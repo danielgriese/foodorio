@@ -1,0 +1,44 @@
+{
+  "name": "foodorio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "generate:importmap": "payload generate:importmap",
+    "generate:types": "payload generate:types",
+    "payload": "payload",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@payloadcms/db-sqlite": "3.86.0",
+    "@payloadcms/next": "3.86.0",
+    "@payloadcms/richtext-lexical": "3.86.0",
+    "@payloadcms/ui": "3.86.0",
+    "graphql": "^16.14.2",
+    "next": "16.2.12",
+    "payload": "3.86.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "sharp": "0.35.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.12",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "overrides": {
+    "brace-expansion": "5.0.8",
+    "dompurify": "3.4.12",
+    "minimatch": "10.2.6",
+    "postcss": "8.5.24",
+    "sharp": "0.35.3"
+  }
+}
