@@ -1,10 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, ExternalLinkIcon, UtensilsIcon } from "lucide-react";
 import Link from "next/link";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -12,12 +12,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { RecipeDetailDocument } from "@/graphql/generated/graphql";
+import {
+  ConfirmCookingDocument,
+  RecipeDetailDocument,
+} from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 import { SOURCE_PROCESSING_POLL_INTERVAL_MS } from "@/sources/source-processing-status";
 
 export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
+  const queryClient = useQueryClient();
   const { data, error, isPending } = useQuery({
     queryKey: ["recipe", recipeId],
     queryFn: () =>
@@ -29,6 +33,18 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
       state.data?.recipe.titleLookupStatus === "pending"
         ? SOURCE_PROCESSING_POLL_INTERVAL_MS
         : false,
+  });
+  const confirmCooking = useMutation({
+    mutationFn: () =>
+      graphqlClient.request({
+        document: ConfirmCookingDocument,
+        variables: {
+          recipeId,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["recipe-library"] }),
   });
 
   if (isPending) {
@@ -117,6 +133,36 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
               Open original
               <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
             </a>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Cooked this Recipe?</CardTitle>
+            <CardDescription>
+              Record one Household Cooking for today. Browsing this page or its
+              Source never records anything.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col items-start gap-3">
+            <Button
+              type="button"
+              size="lg"
+              disabled={confirmCooking.isPending}
+              onClick={() => confirmCooking.mutate()}
+            >
+              {confirmCooking.isPending ? "Recording…" : "Confirm cooked"}
+            </Button>
+            {confirmCooking.isSuccess ? (
+              <p className="text-sm text-muted-foreground" role="status">
+                Cooking recorded for today.
+              </p>
+            ) : null}
+            {confirmCooking.error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {confirmCooking.error.message}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       </main>

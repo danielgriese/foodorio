@@ -1,47 +1,189 @@
 type Query {
   User(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): User
-  Users(draft: Boolean, where: User_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Users
+  Users(
+    draft: Boolean
+    where: User_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): Users
   countUsers(draft: Boolean, trash: Boolean, where: User_where): countUsers
   docAccessUser(id: Int!): usersDocAccess
   meUser: usersMe
   initializedUser: Boolean
   Media(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Media
-  allMedia(draft: Boolean, where: Media_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): allMedia
+  allMedia(
+    draft: Boolean
+    where: Media_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): allMedia
   countallMedia(draft: Boolean, trash: Boolean, where: Media_where): countallMedia
   docAccessMedia(id: Int!): mediaDocAccess
   Household(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Household
-  Households(draft: Boolean, where: Household_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Households
+  Households(
+    draft: Boolean
+    where: Household_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): Households
   countHouseholds(draft: Boolean, trash: Boolean, where: Household_where): countHouseholds
   docAccessHousehold(id: Int!): householdsDocAccess
-  HouseholdMembership(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): HouseholdMembership
-  HouseholdMemberships(draft: Boolean, where: HouseholdMembership_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): HouseholdMemberships
-  countHouseholdMemberships(draft: Boolean, trash: Boolean, where: HouseholdMembership_where): countHouseholdMemberships
+  HouseholdMembership(
+    id: Int!
+    draft: Boolean
+    select: Boolean
+    trash: Boolean
+  ): HouseholdMembership
+  HouseholdMemberships(
+    draft: Boolean
+    where: HouseholdMembership_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): HouseholdMemberships
+  countHouseholdMemberships(
+    draft: Boolean
+    trash: Boolean
+    where: HouseholdMembership_where
+  ): countHouseholdMemberships
   docAccessHouseholdMembership(id: Int!): household_membershipsDocAccess
   ProductAccess(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): ProductAccess
-  ProductAccesses(draft: Boolean, where: ProductAccess_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): ProductAccesses
-  countProductAccesses(draft: Boolean, trash: Boolean, where: ProductAccess_where): countProductAccesses
+  ProductAccesses(
+    draft: Boolean
+    where: ProductAccess_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): ProductAccesses
+  countProductAccesses(
+    draft: Boolean
+    trash: Boolean
+    where: ProductAccess_where
+  ): countProductAccesses
   docAccessProductAccess(id: Int!): product_accessesDocAccess
   meProductAccess: product_accessesMe
   initializedProductAccess: Boolean
   Source(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Source
-  Sources(draft: Boolean, where: Source_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Sources
+  Sources(
+    draft: Boolean
+    where: Source_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): Sources
   countSources(draft: Boolean, trash: Boolean, where: Source_where): countSources
   docAccessSource(id: Int!): sourcesDocAccess
   Recipe(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Recipe
-  Recipes(draft: Boolean, where: Recipe_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Recipes
+  Recipes(
+    draft: Boolean
+    where: Recipe_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): Recipes
   countRecipes(draft: Boolean, trash: Boolean, where: Recipe_where): countRecipes
   docAccessRecipe(id: Int!): recipesDocAccess
+  Cooking(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Cooking
+  Cookings(
+    draft: Boolean
+    where: Cooking_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): Cookings
+  countCookings(draft: Boolean, trash: Boolean, where: Cooking_where): countCookings
+  docAccessCooking(id: Int!): cookingsDocAccess
   PayloadKv(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PayloadKv
-  PayloadKvs(draft: Boolean, where: PayloadKv_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): PayloadKvs
+  PayloadKvs(
+    draft: Boolean
+    where: PayloadKv_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): PayloadKvs
   countPayloadKvs(draft: Boolean, trash: Boolean, where: PayloadKv_where): countPayloadKvs
   docAccessPayloadKv(id: Int!): payload_kvDocAccess
-  PayloadLockedDocument(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PayloadLockedDocument
-  PayloadLockedDocuments(draft: Boolean, where: PayloadLockedDocument_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): PayloadLockedDocuments
-  countPayloadLockedDocuments(draft: Boolean, trash: Boolean, where: PayloadLockedDocument_where): countPayloadLockedDocuments
+  PayloadJob(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PayloadJob
+  PayloadJobs(
+    draft: Boolean
+    where: PayloadJob_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): PayloadJobs
+  countPayloadJobs(draft: Boolean, trash: Boolean, where: PayloadJob_where): countPayloadJobs
+  docAccessPayloadJob(id: Int!): payload_jobsDocAccess
+  PayloadLockedDocument(
+    id: Int!
+    draft: Boolean
+    select: Boolean
+    trash: Boolean
+  ): PayloadLockedDocument
+  PayloadLockedDocuments(
+    draft: Boolean
+    where: PayloadLockedDocument_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): PayloadLockedDocuments
+  countPayloadLockedDocuments(
+    draft: Boolean
+    trash: Boolean
+    where: PayloadLockedDocument_where
+  ): countPayloadLockedDocuments
   docAccessPayloadLockedDocument(id: Int!): payload_locked_documentsDocAccess
   PayloadPreference(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PayloadPreference
-  PayloadPreferences(draft: Boolean, where: PayloadPreference_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): PayloadPreferences
-  countPayloadPreferences(draft: Boolean, trash: Boolean, where: PayloadPreference_where): countPayloadPreferences
+  PayloadPreferences(
+    draft: Boolean
+    where: PayloadPreference_where
+    limit: Int
+    page: Int
+    pagination: Boolean
+    select: Boolean
+    sort: String
+    trash: Boolean
+  ): PayloadPreferences
+  countPayloadPreferences(
+    draft: Boolean
+    trash: Boolean
+    where: PayloadPreference_where
+  ): countPayloadPreferences
   docAccessPayloadPreference(id: Int!): payload_preferencesDocAccess
   Access: Access
   recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
@@ -70,7 +212,8 @@ scalar DateTime
 """
 A field whose value conforms to the standard internet email address format as specified in HTML Spec: https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address.
 """
-scalar EmailAddress @specifiedBy(url: "https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address")
+scalar EmailAddress
+  @specifiedBy(url: "https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address")
 
 type User_Sessions {
   id: String
@@ -397,7 +540,8 @@ type UsersCreateDocAccess {
 """
 The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
 """
-scalar JSONObject @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+scalar JSONObject
+  @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 type UsersReadDocAccess {
   permission: Boolean!
@@ -1231,7 +1375,8 @@ input HouseholdMembership_household_operator {
 """
 The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
 """
-scalar JSON @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+scalar JSON
+  @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 input HouseholdMembership_displayName_operator {
   equals: String
@@ -2734,6 +2879,275 @@ type RecipesDeleteDocAccess {
   where: JSONObject
 }
 
+type Cooking {
+  id: Int!
+  household: Household
+  recipe: Recipe
+  cookedOn: DateTime!
+  updatedAt: DateTime
+  createdAt: DateTime
+}
+
+type Cookings {
+  docs: [Cooking!]!
+  hasNextPage: Boolean!
+  hasPrevPage: Boolean!
+  limit: Int!
+  nextPage: Int
+  offset: Int
+  page: Int!
+  pagingCounter: Int!
+  prevPage: Int
+  totalDocs: Int!
+  totalPages: Int!
+}
+
+input Cooking_where {
+  household: Cooking_household_operator
+  recipe: Cooking_recipe_operator
+  cookedOn: Cooking_cookedOn_operator
+  updatedAt: Cooking_updatedAt_operator
+  createdAt: Cooking_createdAt_operator
+  id: Cooking_id_operator
+  AND: [Cooking_where_and]
+  OR: [Cooking_where_or]
+}
+
+input Cooking_household_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+}
+
+input Cooking_recipe_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+}
+
+input Cooking_cookedOn_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+}
+
+input Cooking_updatedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Cooking_createdAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Cooking_id_operator {
+  equals: Int
+  not_equals: Int
+  greater_than_equal: Int
+  greater_than: Int
+  less_than_equal: Int
+  less_than: Int
+  exists: Boolean
+}
+
+input Cooking_where_and {
+  household: Cooking_household_operator
+  recipe: Cooking_recipe_operator
+  cookedOn: Cooking_cookedOn_operator
+  updatedAt: Cooking_updatedAt_operator
+  createdAt: Cooking_createdAt_operator
+  id: Cooking_id_operator
+  AND: [Cooking_where_and]
+  OR: [Cooking_where_or]
+}
+
+input Cooking_where_or {
+  household: Cooking_household_operator
+  recipe: Cooking_recipe_operator
+  cookedOn: Cooking_cookedOn_operator
+  updatedAt: Cooking_updatedAt_operator
+  createdAt: Cooking_createdAt_operator
+  id: Cooking_id_operator
+  AND: [Cooking_where_and]
+  OR: [Cooking_where_or]
+}
+
+type countCookings {
+  totalDocs: Int
+}
+
+type cookingsDocAccess {
+  fields: CookingsDocAccessFields
+  create: CookingsCreateDocAccess
+  read: CookingsReadDocAccess
+  update: CookingsUpdateDocAccess
+  delete: CookingsDeleteDocAccess
+}
+
+type CookingsDocAccessFields {
+  household: CookingsDocAccessFields_household
+  recipe: CookingsDocAccessFields_recipe
+  cookedOn: CookingsDocAccessFields_cookedOn
+  updatedAt: CookingsDocAccessFields_updatedAt
+  createdAt: CookingsDocAccessFields_createdAt
+}
+
+type CookingsDocAccessFields_household {
+  create: CookingsDocAccessFields_household_Create
+  read: CookingsDocAccessFields_household_Read
+  update: CookingsDocAccessFields_household_Update
+  delete: CookingsDocAccessFields_household_Delete
+}
+
+type CookingsDocAccessFields_household_Create {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_household_Read {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_household_Update {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_household_Delete {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_recipe {
+  create: CookingsDocAccessFields_recipe_Create
+  read: CookingsDocAccessFields_recipe_Read
+  update: CookingsDocAccessFields_recipe_Update
+  delete: CookingsDocAccessFields_recipe_Delete
+}
+
+type CookingsDocAccessFields_recipe_Create {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_recipe_Read {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_recipe_Update {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_recipe_Delete {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_cookedOn {
+  create: CookingsDocAccessFields_cookedOn_Create
+  read: CookingsDocAccessFields_cookedOn_Read
+  update: CookingsDocAccessFields_cookedOn_Update
+  delete: CookingsDocAccessFields_cookedOn_Delete
+}
+
+type CookingsDocAccessFields_cookedOn_Create {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_cookedOn_Read {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_cookedOn_Update {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_cookedOn_Delete {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_updatedAt {
+  create: CookingsDocAccessFields_updatedAt_Create
+  read: CookingsDocAccessFields_updatedAt_Read
+  update: CookingsDocAccessFields_updatedAt_Update
+  delete: CookingsDocAccessFields_updatedAt_Delete
+}
+
+type CookingsDocAccessFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_createdAt {
+  create: CookingsDocAccessFields_createdAt_Create
+  read: CookingsDocAccessFields_createdAt_Read
+  update: CookingsDocAccessFields_createdAt_Update
+  delete: CookingsDocAccessFields_createdAt_Delete
+}
+
+type CookingsDocAccessFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type CookingsDocAccessFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type CookingsCreateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type CookingsReadDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type CookingsUpdateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type CookingsDeleteDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
 type PayloadKv {
   id: Int!
   key: String!
@@ -2890,6 +3304,938 @@ type PayloadKvDeleteDocAccess {
   where: JSONObject
 }
 
+type PayloadJob {
+  id: Int!
+  input: JSON
+  taskStatus: JSON
+  completedAt: DateTime
+  totalTried: Float
+  hasError: Boolean
+  error: JSON
+  log: [PayloadJob_Log!]
+  taskSlug: PayloadJob_taskSlug
+  queue: String
+  waitUntil: DateTime
+  processing: Boolean
+  updatedAt: DateTime
+  createdAt: DateTime
+}
+
+type PayloadJob_Log {
+  executedAt: DateTime
+  completedAt: DateTime
+  taskSlug: PayloadJob_Log_taskSlug
+  taskID: String
+  input: JSON
+  output: JSON
+  state: PayloadJob_Log_state
+  error: JSON
+  id: String
+}
+
+enum PayloadJob_Log_taskSlug {
+  inline
+  process_source_title
+}
+
+enum PayloadJob_Log_state {
+  failed
+  succeeded
+}
+
+enum PayloadJob_taskSlug {
+  inline
+  process_source_title
+}
+
+type PayloadJobs {
+  docs: [PayloadJob!]!
+  hasNextPage: Boolean!
+  hasPrevPage: Boolean!
+  limit: Int!
+  nextPage: Int
+  offset: Int
+  page: Int!
+  pagingCounter: Int!
+  prevPage: Int
+  totalDocs: Int!
+  totalPages: Int!
+}
+
+input PayloadJob_where {
+  input: PayloadJob_input_operator
+  taskStatus: PayloadJob_taskStatus_operator
+  completedAt: PayloadJob_completedAt_operator
+  totalTried: PayloadJob_totalTried_operator
+  hasError: PayloadJob_hasError_operator
+  error: PayloadJob_error_operator
+  log__executedAt: PayloadJob_log__executedAt_operator
+  log__completedAt: PayloadJob_log__completedAt_operator
+  log__taskSlug: PayloadJob_log__taskSlug_operator
+  log__taskID: PayloadJob_log__taskID_operator
+  log__input: PayloadJob_log__input_operator
+  log__output: PayloadJob_log__output_operator
+  log__state: PayloadJob_log__state_operator
+  log__error: PayloadJob_log__error_operator
+  log__id: PayloadJob_log__id_operator
+  taskSlug: PayloadJob_taskSlug_operator
+  queue: PayloadJob_queue_operator
+  waitUntil: PayloadJob_waitUntil_operator
+  processing: PayloadJob_processing_operator
+  updatedAt: PayloadJob_updatedAt_operator
+  createdAt: PayloadJob_createdAt_operator
+  id: PayloadJob_id_operator
+  AND: [PayloadJob_where_and]
+  OR: [PayloadJob_where_or]
+}
+
+input PayloadJob_input_operator {
+  equals: JSON
+  not_equals: JSON
+  like: JSON
+  contains: JSON
+  within: JSON
+  intersects: JSON
+  exists: Boolean
+}
+
+input PayloadJob_taskStatus_operator {
+  equals: JSON
+  not_equals: JSON
+  like: JSON
+  contains: JSON
+  within: JSON
+  intersects: JSON
+  exists: Boolean
+}
+
+input PayloadJob_completedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input PayloadJob_totalTried_operator {
+  equals: Float
+  not_equals: Float
+  greater_than_equal: Float
+  greater_than: Float
+  less_than_equal: Float
+  less_than: Float
+  exists: Boolean
+}
+
+input PayloadJob_hasError_operator {
+  equals: Boolean
+  not_equals: Boolean
+  exists: Boolean
+}
+
+input PayloadJob_error_operator {
+  equals: JSON
+  not_equals: JSON
+  like: JSON
+  contains: JSON
+  within: JSON
+  intersects: JSON
+  exists: Boolean
+}
+
+input PayloadJob_log__executedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+}
+
+input PayloadJob_log__completedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+}
+
+input PayloadJob_log__taskSlug_operator {
+  equals: PayloadJob_log__taskSlug_Input
+  not_equals: PayloadJob_log__taskSlug_Input
+  in: [PayloadJob_log__taskSlug_Input]
+  not_in: [PayloadJob_log__taskSlug_Input]
+  all: [PayloadJob_log__taskSlug_Input]
+}
+
+enum PayloadJob_log__taskSlug_Input {
+  inline
+  process_source_title
+}
+
+input PayloadJob_log__taskID_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input PayloadJob_log__input_operator {
+  equals: JSON
+  not_equals: JSON
+  like: JSON
+  contains: JSON
+  within: JSON
+  intersects: JSON
+  exists: Boolean
+}
+
+input PayloadJob_log__output_operator {
+  equals: JSON
+  not_equals: JSON
+  like: JSON
+  contains: JSON
+  within: JSON
+  intersects: JSON
+  exists: Boolean
+}
+
+input PayloadJob_log__state_operator {
+  equals: PayloadJob_log__state_Input
+  not_equals: PayloadJob_log__state_Input
+  like: PayloadJob_log__state_Input
+  contains: PayloadJob_log__state_Input
+}
+
+enum PayloadJob_log__state_Input {
+  failed
+  succeeded
+}
+
+input PayloadJob_log__error_operator {
+  equals: JSON
+  not_equals: JSON
+  like: JSON
+  contains: JSON
+  within: JSON
+  intersects: JSON
+}
+
+input PayloadJob_log__id_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input PayloadJob_taskSlug_operator {
+  equals: PayloadJob_taskSlug_Input
+  not_equals: PayloadJob_taskSlug_Input
+  in: [PayloadJob_taskSlug_Input]
+  not_in: [PayloadJob_taskSlug_Input]
+  all: [PayloadJob_taskSlug_Input]
+  exists: Boolean
+}
+
+enum PayloadJob_taskSlug_Input {
+  inline
+  process_source_title
+}
+
+input PayloadJob_queue_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input PayloadJob_waitUntil_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input PayloadJob_processing_operator {
+  equals: Boolean
+  not_equals: Boolean
+  exists: Boolean
+}
+
+input PayloadJob_updatedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input PayloadJob_createdAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input PayloadJob_id_operator {
+  equals: Int
+  not_equals: Int
+  greater_than_equal: Int
+  greater_than: Int
+  less_than_equal: Int
+  less_than: Int
+  exists: Boolean
+}
+
+input PayloadJob_where_and {
+  input: PayloadJob_input_operator
+  taskStatus: PayloadJob_taskStatus_operator
+  completedAt: PayloadJob_completedAt_operator
+  totalTried: PayloadJob_totalTried_operator
+  hasError: PayloadJob_hasError_operator
+  error: PayloadJob_error_operator
+  log__executedAt: PayloadJob_log__executedAt_operator
+  log__completedAt: PayloadJob_log__completedAt_operator
+  log__taskSlug: PayloadJob_log__taskSlug_operator
+  log__taskID: PayloadJob_log__taskID_operator
+  log__input: PayloadJob_log__input_operator
+  log__output: PayloadJob_log__output_operator
+  log__state: PayloadJob_log__state_operator
+  log__error: PayloadJob_log__error_operator
+  log__id: PayloadJob_log__id_operator
+  taskSlug: PayloadJob_taskSlug_operator
+  queue: PayloadJob_queue_operator
+  waitUntil: PayloadJob_waitUntil_operator
+  processing: PayloadJob_processing_operator
+  updatedAt: PayloadJob_updatedAt_operator
+  createdAt: PayloadJob_createdAt_operator
+  id: PayloadJob_id_operator
+  AND: [PayloadJob_where_and]
+  OR: [PayloadJob_where_or]
+}
+
+input PayloadJob_where_or {
+  input: PayloadJob_input_operator
+  taskStatus: PayloadJob_taskStatus_operator
+  completedAt: PayloadJob_completedAt_operator
+  totalTried: PayloadJob_totalTried_operator
+  hasError: PayloadJob_hasError_operator
+  error: PayloadJob_error_operator
+  log__executedAt: PayloadJob_log__executedAt_operator
+  log__completedAt: PayloadJob_log__completedAt_operator
+  log__taskSlug: PayloadJob_log__taskSlug_operator
+  log__taskID: PayloadJob_log__taskID_operator
+  log__input: PayloadJob_log__input_operator
+  log__output: PayloadJob_log__output_operator
+  log__state: PayloadJob_log__state_operator
+  log__error: PayloadJob_log__error_operator
+  log__id: PayloadJob_log__id_operator
+  taskSlug: PayloadJob_taskSlug_operator
+  queue: PayloadJob_queue_operator
+  waitUntil: PayloadJob_waitUntil_operator
+  processing: PayloadJob_processing_operator
+  updatedAt: PayloadJob_updatedAt_operator
+  createdAt: PayloadJob_createdAt_operator
+  id: PayloadJob_id_operator
+  AND: [PayloadJob_where_and]
+  OR: [PayloadJob_where_or]
+}
+
+type countPayloadJobs {
+  totalDocs: Int
+}
+
+type payload_jobsDocAccess {
+  fields: PayloadJobsDocAccessFields
+  create: PayloadJobsCreateDocAccess
+  read: PayloadJobsReadDocAccess
+  update: PayloadJobsUpdateDocAccess
+  delete: PayloadJobsDeleteDocAccess
+}
+
+type PayloadJobsDocAccessFields {
+  input: PayloadJobsDocAccessFields_input
+  taskStatus: PayloadJobsDocAccessFields_taskStatus
+  completedAt: PayloadJobsDocAccessFields_completedAt
+  totalTried: PayloadJobsDocAccessFields_totalTried
+  hasError: PayloadJobsDocAccessFields_hasError
+  error: PayloadJobsDocAccessFields_error
+  log: PayloadJobsDocAccessFields_log
+  taskSlug: PayloadJobsDocAccessFields_taskSlug
+  queue: PayloadJobsDocAccessFields_queue
+  waitUntil: PayloadJobsDocAccessFields_waitUntil
+  processing: PayloadJobsDocAccessFields_processing
+  updatedAt: PayloadJobsDocAccessFields_updatedAt
+  createdAt: PayloadJobsDocAccessFields_createdAt
+}
+
+type PayloadJobsDocAccessFields_input {
+  create: PayloadJobsDocAccessFields_input_Create
+  read: PayloadJobsDocAccessFields_input_Read
+  update: PayloadJobsDocAccessFields_input_Update
+  delete: PayloadJobsDocAccessFields_input_Delete
+}
+
+type PayloadJobsDocAccessFields_input_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_input_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_input_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_input_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_taskStatus {
+  create: PayloadJobsDocAccessFields_taskStatus_Create
+  read: PayloadJobsDocAccessFields_taskStatus_Read
+  update: PayloadJobsDocAccessFields_taskStatus_Update
+  delete: PayloadJobsDocAccessFields_taskStatus_Delete
+}
+
+type PayloadJobsDocAccessFields_taskStatus_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_taskStatus_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_taskStatus_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_taskStatus_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_completedAt {
+  create: PayloadJobsDocAccessFields_completedAt_Create
+  read: PayloadJobsDocAccessFields_completedAt_Read
+  update: PayloadJobsDocAccessFields_completedAt_Update
+  delete: PayloadJobsDocAccessFields_completedAt_Delete
+}
+
+type PayloadJobsDocAccessFields_completedAt_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_completedAt_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_completedAt_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_completedAt_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_totalTried {
+  create: PayloadJobsDocAccessFields_totalTried_Create
+  read: PayloadJobsDocAccessFields_totalTried_Read
+  update: PayloadJobsDocAccessFields_totalTried_Update
+  delete: PayloadJobsDocAccessFields_totalTried_Delete
+}
+
+type PayloadJobsDocAccessFields_totalTried_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_totalTried_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_totalTried_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_totalTried_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_hasError {
+  create: PayloadJobsDocAccessFields_hasError_Create
+  read: PayloadJobsDocAccessFields_hasError_Read
+  update: PayloadJobsDocAccessFields_hasError_Update
+  delete: PayloadJobsDocAccessFields_hasError_Delete
+}
+
+type PayloadJobsDocAccessFields_hasError_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_hasError_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_hasError_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_hasError_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_error {
+  create: PayloadJobsDocAccessFields_error_Create
+  read: PayloadJobsDocAccessFields_error_Read
+  update: PayloadJobsDocAccessFields_error_Update
+  delete: PayloadJobsDocAccessFields_error_Delete
+}
+
+type PayloadJobsDocAccessFields_error_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_error_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_error_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_error_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log {
+  create: PayloadJobsDocAccessFields_log_Create
+  read: PayloadJobsDocAccessFields_log_Read
+  update: PayloadJobsDocAccessFields_log_Update
+  delete: PayloadJobsDocAccessFields_log_Delete
+  fields: PayloadJobsDocAccessFields_log_Fields
+}
+
+type PayloadJobsDocAccessFields_log_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_Fields {
+  executedAt: PayloadJobsDocAccessFields_log_executedAt
+  completedAt: PayloadJobsDocAccessFields_log_completedAt
+  taskSlug: PayloadJobsDocAccessFields_log_taskSlug
+  taskID: PayloadJobsDocAccessFields_log_taskID
+  input: PayloadJobsDocAccessFields_log_input
+  output: PayloadJobsDocAccessFields_log_output
+  state: PayloadJobsDocAccessFields_log_state
+  error: PayloadJobsDocAccessFields_log_error
+  id: PayloadJobsDocAccessFields_log_id
+}
+
+type PayloadJobsDocAccessFields_log_executedAt {
+  create: PayloadJobsDocAccessFields_log_executedAt_Create
+  read: PayloadJobsDocAccessFields_log_executedAt_Read
+  update: PayloadJobsDocAccessFields_log_executedAt_Update
+  delete: PayloadJobsDocAccessFields_log_executedAt_Delete
+}
+
+type PayloadJobsDocAccessFields_log_executedAt_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_executedAt_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_executedAt_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_executedAt_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_completedAt {
+  create: PayloadJobsDocAccessFields_log_completedAt_Create
+  read: PayloadJobsDocAccessFields_log_completedAt_Read
+  update: PayloadJobsDocAccessFields_log_completedAt_Update
+  delete: PayloadJobsDocAccessFields_log_completedAt_Delete
+}
+
+type PayloadJobsDocAccessFields_log_completedAt_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_completedAt_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_completedAt_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_completedAt_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_taskSlug {
+  create: PayloadJobsDocAccessFields_log_taskSlug_Create
+  read: PayloadJobsDocAccessFields_log_taskSlug_Read
+  update: PayloadJobsDocAccessFields_log_taskSlug_Update
+  delete: PayloadJobsDocAccessFields_log_taskSlug_Delete
+}
+
+type PayloadJobsDocAccessFields_log_taskSlug_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_taskSlug_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_taskSlug_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_taskSlug_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_taskID {
+  create: PayloadJobsDocAccessFields_log_taskID_Create
+  read: PayloadJobsDocAccessFields_log_taskID_Read
+  update: PayloadJobsDocAccessFields_log_taskID_Update
+  delete: PayloadJobsDocAccessFields_log_taskID_Delete
+}
+
+type PayloadJobsDocAccessFields_log_taskID_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_taskID_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_taskID_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_taskID_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_input {
+  create: PayloadJobsDocAccessFields_log_input_Create
+  read: PayloadJobsDocAccessFields_log_input_Read
+  update: PayloadJobsDocAccessFields_log_input_Update
+  delete: PayloadJobsDocAccessFields_log_input_Delete
+}
+
+type PayloadJobsDocAccessFields_log_input_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_input_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_input_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_input_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_output {
+  create: PayloadJobsDocAccessFields_log_output_Create
+  read: PayloadJobsDocAccessFields_log_output_Read
+  update: PayloadJobsDocAccessFields_log_output_Update
+  delete: PayloadJobsDocAccessFields_log_output_Delete
+}
+
+type PayloadJobsDocAccessFields_log_output_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_output_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_output_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_output_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_state {
+  create: PayloadJobsDocAccessFields_log_state_Create
+  read: PayloadJobsDocAccessFields_log_state_Read
+  update: PayloadJobsDocAccessFields_log_state_Update
+  delete: PayloadJobsDocAccessFields_log_state_Delete
+}
+
+type PayloadJobsDocAccessFields_log_state_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_state_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_state_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_state_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_error {
+  create: PayloadJobsDocAccessFields_log_error_Create
+  read: PayloadJobsDocAccessFields_log_error_Read
+  update: PayloadJobsDocAccessFields_log_error_Update
+  delete: PayloadJobsDocAccessFields_log_error_Delete
+}
+
+type PayloadJobsDocAccessFields_log_error_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_error_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_error_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_error_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_id {
+  create: PayloadJobsDocAccessFields_log_id_Create
+  read: PayloadJobsDocAccessFields_log_id_Read
+  update: PayloadJobsDocAccessFields_log_id_Update
+  delete: PayloadJobsDocAccessFields_log_id_Delete
+}
+
+type PayloadJobsDocAccessFields_log_id_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_id_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_id_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_log_id_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_taskSlug {
+  create: PayloadJobsDocAccessFields_taskSlug_Create
+  read: PayloadJobsDocAccessFields_taskSlug_Read
+  update: PayloadJobsDocAccessFields_taskSlug_Update
+  delete: PayloadJobsDocAccessFields_taskSlug_Delete
+}
+
+type PayloadJobsDocAccessFields_taskSlug_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_taskSlug_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_taskSlug_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_taskSlug_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_queue {
+  create: PayloadJobsDocAccessFields_queue_Create
+  read: PayloadJobsDocAccessFields_queue_Read
+  update: PayloadJobsDocAccessFields_queue_Update
+  delete: PayloadJobsDocAccessFields_queue_Delete
+}
+
+type PayloadJobsDocAccessFields_queue_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_queue_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_queue_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_queue_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_waitUntil {
+  create: PayloadJobsDocAccessFields_waitUntil_Create
+  read: PayloadJobsDocAccessFields_waitUntil_Read
+  update: PayloadJobsDocAccessFields_waitUntil_Update
+  delete: PayloadJobsDocAccessFields_waitUntil_Delete
+}
+
+type PayloadJobsDocAccessFields_waitUntil_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_waitUntil_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_waitUntil_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_waitUntil_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_processing {
+  create: PayloadJobsDocAccessFields_processing_Create
+  read: PayloadJobsDocAccessFields_processing_Read
+  update: PayloadJobsDocAccessFields_processing_Update
+  delete: PayloadJobsDocAccessFields_processing_Delete
+}
+
+type PayloadJobsDocAccessFields_processing_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_processing_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_processing_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_processing_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_updatedAt {
+  create: PayloadJobsDocAccessFields_updatedAt_Create
+  read: PayloadJobsDocAccessFields_updatedAt_Read
+  update: PayloadJobsDocAccessFields_updatedAt_Update
+  delete: PayloadJobsDocAccessFields_updatedAt_Delete
+}
+
+type PayloadJobsDocAccessFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_createdAt {
+  create: PayloadJobsDocAccessFields_createdAt_Create
+  read: PayloadJobsDocAccessFields_createdAt_Read
+  update: PayloadJobsDocAccessFields_createdAt_Update
+  delete: PayloadJobsDocAccessFields_createdAt_Delete
+}
+
+type PayloadJobsDocAccessFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsDocAccessFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsCreateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PayloadJobsReadDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PayloadJobsUpdateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PayloadJobsDeleteDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
 type PayloadLockedDocument {
   id: Int!
   document: PayloadLockedDocument_Document_Relationship
@@ -2912,9 +4258,18 @@ enum PayloadLockedDocument_Document_RelationTo {
   product_accesses
   sources
   recipes
+  cookings
 }
 
-union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | Recipe
+union PayloadLockedDocument_Document =
+  | User
+  | Media
+  | Household
+  | HouseholdMembership
+  | ProductAccess
+  | Source
+  | Recipe
+  | Cooking
 
 type PayloadLockedDocument_User_Relationship {
   relationTo: PayloadLockedDocument_User_RelationTo
@@ -2966,6 +4321,7 @@ enum PayloadLockedDocument_document_Relation_RelationTo {
   product_accesses
   sources
   recipes
+  cookings
 }
 
 input PayloadLockedDocument_globalSlug_operator {
@@ -3493,7 +4849,9 @@ type Access {
   product_accesses: product_accessesAccess
   sources: sourcesAccess
   recipes: recipesAccess
+  cookings: cookingsAccess
   payload_kv: payload_kvAccess
+  payload_jobs: payload_jobsAccess
   payload_locked_documents: payload_locked_documentsAccess
   payload_preferences: payload_preferencesAccess
 }
@@ -5031,6 +6389,157 @@ type RecipesDeleteAccess {
   where: JSONObject
 }
 
+type cookingsAccess {
+  fields: CookingsFields
+  create: CookingsCreateAccess
+  read: CookingsReadAccess
+  update: CookingsUpdateAccess
+  delete: CookingsDeleteAccess
+}
+
+type CookingsFields {
+  household: CookingsFields_household
+  recipe: CookingsFields_recipe
+  cookedOn: CookingsFields_cookedOn
+  updatedAt: CookingsFields_updatedAt
+  createdAt: CookingsFields_createdAt
+}
+
+type CookingsFields_household {
+  create: CookingsFields_household_Create
+  read: CookingsFields_household_Read
+  update: CookingsFields_household_Update
+  delete: CookingsFields_household_Delete
+}
+
+type CookingsFields_household_Create {
+  permission: Boolean!
+}
+
+type CookingsFields_household_Read {
+  permission: Boolean!
+}
+
+type CookingsFields_household_Update {
+  permission: Boolean!
+}
+
+type CookingsFields_household_Delete {
+  permission: Boolean!
+}
+
+type CookingsFields_recipe {
+  create: CookingsFields_recipe_Create
+  read: CookingsFields_recipe_Read
+  update: CookingsFields_recipe_Update
+  delete: CookingsFields_recipe_Delete
+}
+
+type CookingsFields_recipe_Create {
+  permission: Boolean!
+}
+
+type CookingsFields_recipe_Read {
+  permission: Boolean!
+}
+
+type CookingsFields_recipe_Update {
+  permission: Boolean!
+}
+
+type CookingsFields_recipe_Delete {
+  permission: Boolean!
+}
+
+type CookingsFields_cookedOn {
+  create: CookingsFields_cookedOn_Create
+  read: CookingsFields_cookedOn_Read
+  update: CookingsFields_cookedOn_Update
+  delete: CookingsFields_cookedOn_Delete
+}
+
+type CookingsFields_cookedOn_Create {
+  permission: Boolean!
+}
+
+type CookingsFields_cookedOn_Read {
+  permission: Boolean!
+}
+
+type CookingsFields_cookedOn_Update {
+  permission: Boolean!
+}
+
+type CookingsFields_cookedOn_Delete {
+  permission: Boolean!
+}
+
+type CookingsFields_updatedAt {
+  create: CookingsFields_updatedAt_Create
+  read: CookingsFields_updatedAt_Read
+  update: CookingsFields_updatedAt_Update
+  delete: CookingsFields_updatedAt_Delete
+}
+
+type CookingsFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type CookingsFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type CookingsFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type CookingsFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type CookingsFields_createdAt {
+  create: CookingsFields_createdAt_Create
+  read: CookingsFields_createdAt_Read
+  update: CookingsFields_createdAt_Update
+  delete: CookingsFields_createdAt_Delete
+}
+
+type CookingsFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type CookingsFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type CookingsFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type CookingsFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type CookingsCreateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type CookingsReadAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type CookingsUpdateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type CookingsDeleteAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
 type payload_kvAccess {
   fields: PayloadKvFields
   create: PayloadKvCreateAccess
@@ -5106,6 +6615,569 @@ type PayloadKvUpdateAccess {
 }
 
 type PayloadKvDeleteAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type payload_jobsAccess {
+  fields: PayloadJobsFields
+  create: PayloadJobsCreateAccess
+  read: PayloadJobsReadAccess
+  update: PayloadJobsUpdateAccess
+  delete: PayloadJobsDeleteAccess
+}
+
+type PayloadJobsFields {
+  input: PayloadJobsFields_input
+  taskStatus: PayloadJobsFields_taskStatus
+  completedAt: PayloadJobsFields_completedAt
+  totalTried: PayloadJobsFields_totalTried
+  hasError: PayloadJobsFields_hasError
+  error: PayloadJobsFields_error
+  log: PayloadJobsFields_log
+  taskSlug: PayloadJobsFields_taskSlug
+  queue: PayloadJobsFields_queue
+  waitUntil: PayloadJobsFields_waitUntil
+  processing: PayloadJobsFields_processing
+  updatedAt: PayloadJobsFields_updatedAt
+  createdAt: PayloadJobsFields_createdAt
+}
+
+type PayloadJobsFields_input {
+  create: PayloadJobsFields_input_Create
+  read: PayloadJobsFields_input_Read
+  update: PayloadJobsFields_input_Update
+  delete: PayloadJobsFields_input_Delete
+}
+
+type PayloadJobsFields_input_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_input_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_input_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_input_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_taskStatus {
+  create: PayloadJobsFields_taskStatus_Create
+  read: PayloadJobsFields_taskStatus_Read
+  update: PayloadJobsFields_taskStatus_Update
+  delete: PayloadJobsFields_taskStatus_Delete
+}
+
+type PayloadJobsFields_taskStatus_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_taskStatus_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_taskStatus_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_taskStatus_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_completedAt {
+  create: PayloadJobsFields_completedAt_Create
+  read: PayloadJobsFields_completedAt_Read
+  update: PayloadJobsFields_completedAt_Update
+  delete: PayloadJobsFields_completedAt_Delete
+}
+
+type PayloadJobsFields_completedAt_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_completedAt_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_completedAt_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_completedAt_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_totalTried {
+  create: PayloadJobsFields_totalTried_Create
+  read: PayloadJobsFields_totalTried_Read
+  update: PayloadJobsFields_totalTried_Update
+  delete: PayloadJobsFields_totalTried_Delete
+}
+
+type PayloadJobsFields_totalTried_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_totalTried_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_totalTried_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_totalTried_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_hasError {
+  create: PayloadJobsFields_hasError_Create
+  read: PayloadJobsFields_hasError_Read
+  update: PayloadJobsFields_hasError_Update
+  delete: PayloadJobsFields_hasError_Delete
+}
+
+type PayloadJobsFields_hasError_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_hasError_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_hasError_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_hasError_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_error {
+  create: PayloadJobsFields_error_Create
+  read: PayloadJobsFields_error_Read
+  update: PayloadJobsFields_error_Update
+  delete: PayloadJobsFields_error_Delete
+}
+
+type PayloadJobsFields_error_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_error_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_error_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_error_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log {
+  create: PayloadJobsFields_log_Create
+  read: PayloadJobsFields_log_Read
+  update: PayloadJobsFields_log_Update
+  delete: PayloadJobsFields_log_Delete
+  fields: PayloadJobsFields_log_Fields
+}
+
+type PayloadJobsFields_log_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_Fields {
+  executedAt: PayloadJobsFields_log_executedAt
+  completedAt: PayloadJobsFields_log_completedAt
+  taskSlug: PayloadJobsFields_log_taskSlug
+  taskID: PayloadJobsFields_log_taskID
+  input: PayloadJobsFields_log_input
+  output: PayloadJobsFields_log_output
+  state: PayloadJobsFields_log_state
+  error: PayloadJobsFields_log_error
+  id: PayloadJobsFields_log_id
+}
+
+type PayloadJobsFields_log_executedAt {
+  create: PayloadJobsFields_log_executedAt_Create
+  read: PayloadJobsFields_log_executedAt_Read
+  update: PayloadJobsFields_log_executedAt_Update
+  delete: PayloadJobsFields_log_executedAt_Delete
+}
+
+type PayloadJobsFields_log_executedAt_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_executedAt_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_executedAt_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_executedAt_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_completedAt {
+  create: PayloadJobsFields_log_completedAt_Create
+  read: PayloadJobsFields_log_completedAt_Read
+  update: PayloadJobsFields_log_completedAt_Update
+  delete: PayloadJobsFields_log_completedAt_Delete
+}
+
+type PayloadJobsFields_log_completedAt_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_completedAt_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_completedAt_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_completedAt_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_taskSlug {
+  create: PayloadJobsFields_log_taskSlug_Create
+  read: PayloadJobsFields_log_taskSlug_Read
+  update: PayloadJobsFields_log_taskSlug_Update
+  delete: PayloadJobsFields_log_taskSlug_Delete
+}
+
+type PayloadJobsFields_log_taskSlug_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_taskSlug_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_taskSlug_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_taskSlug_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_taskID {
+  create: PayloadJobsFields_log_taskID_Create
+  read: PayloadJobsFields_log_taskID_Read
+  update: PayloadJobsFields_log_taskID_Update
+  delete: PayloadJobsFields_log_taskID_Delete
+}
+
+type PayloadJobsFields_log_taskID_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_taskID_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_taskID_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_taskID_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_input {
+  create: PayloadJobsFields_log_input_Create
+  read: PayloadJobsFields_log_input_Read
+  update: PayloadJobsFields_log_input_Update
+  delete: PayloadJobsFields_log_input_Delete
+}
+
+type PayloadJobsFields_log_input_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_input_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_input_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_input_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_output {
+  create: PayloadJobsFields_log_output_Create
+  read: PayloadJobsFields_log_output_Read
+  update: PayloadJobsFields_log_output_Update
+  delete: PayloadJobsFields_log_output_Delete
+}
+
+type PayloadJobsFields_log_output_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_output_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_output_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_output_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_state {
+  create: PayloadJobsFields_log_state_Create
+  read: PayloadJobsFields_log_state_Read
+  update: PayloadJobsFields_log_state_Update
+  delete: PayloadJobsFields_log_state_Delete
+}
+
+type PayloadJobsFields_log_state_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_state_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_state_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_state_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_error {
+  create: PayloadJobsFields_log_error_Create
+  read: PayloadJobsFields_log_error_Read
+  update: PayloadJobsFields_log_error_Update
+  delete: PayloadJobsFields_log_error_Delete
+}
+
+type PayloadJobsFields_log_error_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_error_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_error_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_error_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_id {
+  create: PayloadJobsFields_log_id_Create
+  read: PayloadJobsFields_log_id_Read
+  update: PayloadJobsFields_log_id_Update
+  delete: PayloadJobsFields_log_id_Delete
+}
+
+type PayloadJobsFields_log_id_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_id_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_id_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_log_id_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_taskSlug {
+  create: PayloadJobsFields_taskSlug_Create
+  read: PayloadJobsFields_taskSlug_Read
+  update: PayloadJobsFields_taskSlug_Update
+  delete: PayloadJobsFields_taskSlug_Delete
+}
+
+type PayloadJobsFields_taskSlug_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_taskSlug_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_taskSlug_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_taskSlug_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_queue {
+  create: PayloadJobsFields_queue_Create
+  read: PayloadJobsFields_queue_Read
+  update: PayloadJobsFields_queue_Update
+  delete: PayloadJobsFields_queue_Delete
+}
+
+type PayloadJobsFields_queue_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_queue_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_queue_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_queue_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_waitUntil {
+  create: PayloadJobsFields_waitUntil_Create
+  read: PayloadJobsFields_waitUntil_Read
+  update: PayloadJobsFields_waitUntil_Update
+  delete: PayloadJobsFields_waitUntil_Delete
+}
+
+type PayloadJobsFields_waitUntil_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_waitUntil_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_waitUntil_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_waitUntil_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_processing {
+  create: PayloadJobsFields_processing_Create
+  read: PayloadJobsFields_processing_Read
+  update: PayloadJobsFields_processing_Update
+  delete: PayloadJobsFields_processing_Delete
+}
+
+type PayloadJobsFields_processing_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_processing_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_processing_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_processing_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_updatedAt {
+  create: PayloadJobsFields_updatedAt_Create
+  read: PayloadJobsFields_updatedAt_Read
+  update: PayloadJobsFields_updatedAt_Update
+  delete: PayloadJobsFields_updatedAt_Delete
+}
+
+type PayloadJobsFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_createdAt {
+  create: PayloadJobsFields_createdAt_Create
+  read: PayloadJobsFields_createdAt_Read
+  update: PayloadJobsFields_createdAt_Update
+  delete: PayloadJobsFields_createdAt_Delete
+}
+
+type PayloadJobsFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type PayloadJobsFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type PayloadJobsCreateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PayloadJobsReadAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PayloadJobsUpdateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PayloadJobsDeleteAccess {
   permission: Boolean!
   where: JSONObject
 }
@@ -5414,12 +7486,19 @@ type PayloadPreferencesDeleteAccess {
 
 enum RecipeLibraryView {
   ALL
+  COOKED_RECENTLY
   TRY
 }
 
 type Mutation {
   createUser(data: mutationUserInput!, draft: Boolean): User
-  updateUser(id: Int!, autosave: Boolean, data: mutationUserUpdateInput!, draft: Boolean, trash: Boolean): User
+  updateUser(
+    id: Int!
+    autosave: Boolean
+    data: mutationUserUpdateInput!
+    draft: Boolean
+    trash: Boolean
+  ): User
   deleteUser(id: Int!, trash: Boolean): User
   refreshTokenUser: usersRefreshedUser
   logoutUser(allSessions: Boolean): String
@@ -5429,19 +7508,49 @@ type Mutation {
   resetPasswordUser(password: String, token: String): usersResetPassword
   verifyEmailUser(token: String): Boolean
   createMedia(data: mutationMediaInput!, draft: Boolean): Media
-  updateMedia(id: Int!, autosave: Boolean, data: mutationMediaUpdateInput!, draft: Boolean, trash: Boolean): Media
+  updateMedia(
+    id: Int!
+    autosave: Boolean
+    data: mutationMediaUpdateInput!
+    draft: Boolean
+    trash: Boolean
+  ): Media
   deleteMedia(id: Int!, trash: Boolean): Media
   duplicateMedia(id: Int!, data: mutationMediaInput!): Media
   createHousehold(data: mutationHouseholdInput!, draft: Boolean): Household
-  updateHousehold(id: Int!, autosave: Boolean, data: mutationHouseholdUpdateInput!, draft: Boolean, trash: Boolean): Household
+  updateHousehold(
+    id: Int!
+    autosave: Boolean
+    data: mutationHouseholdUpdateInput!
+    draft: Boolean
+    trash: Boolean
+  ): Household
   deleteHousehold(id: Int!, trash: Boolean): Household
   duplicateHousehold(id: Int!, data: mutationHouseholdInput!): Household
-  createHouseholdMembership(data: mutationHouseholdMembershipInput!, draft: Boolean): HouseholdMembership
-  updateHouseholdMembership(id: Int!, autosave: Boolean, data: mutationHouseholdMembershipUpdateInput!, draft: Boolean, trash: Boolean): HouseholdMembership
+  createHouseholdMembership(
+    data: mutationHouseholdMembershipInput!
+    draft: Boolean
+  ): HouseholdMembership
+  updateHouseholdMembership(
+    id: Int!
+    autosave: Boolean
+    data: mutationHouseholdMembershipUpdateInput!
+    draft: Boolean
+    trash: Boolean
+  ): HouseholdMembership
   deleteHouseholdMembership(id: Int!, trash: Boolean): HouseholdMembership
-  duplicateHouseholdMembership(id: Int!, data: mutationHouseholdMembershipInput!): HouseholdMembership
+  duplicateHouseholdMembership(
+    id: Int!
+    data: mutationHouseholdMembershipInput!
+  ): HouseholdMembership
   createProductAccess(data: mutationProductAccessInput!, draft: Boolean): ProductAccess
-  updateProductAccess(id: Int!, autosave: Boolean, data: mutationProductAccessUpdateInput!, draft: Boolean, trash: Boolean): ProductAccess
+  updateProductAccess(
+    id: Int!
+    autosave: Boolean
+    data: mutationProductAccessUpdateInput!
+    draft: Boolean
+    trash: Boolean
+  ): ProductAccess
   deleteProductAccess(id: Int!, trash: Boolean): ProductAccess
   refreshTokenProductAccess: product_accessesRefreshedProductAccess
   logoutProductAccess(allSessions: Boolean): String
@@ -5451,17 +7560,52 @@ type Mutation {
   resetPasswordProductAccess(password: String, token: String): product_accessesResetPassword
   verifyEmailProductAccess(token: String): Boolean
   createPayloadKv(data: mutationPayloadKvInput!, draft: Boolean): PayloadKv
-  updatePayloadKv(id: Int!, autosave: Boolean, data: mutationPayloadKvUpdateInput!, draft: Boolean, trash: Boolean): PayloadKv
+  updatePayloadKv(
+    id: Int!
+    autosave: Boolean
+    data: mutationPayloadKvUpdateInput!
+    draft: Boolean
+    trash: Boolean
+  ): PayloadKv
   deletePayloadKv(id: Int!, trash: Boolean): PayloadKv
   duplicatePayloadKv(id: Int!, data: mutationPayloadKvInput!): PayloadKv
-  createPayloadLockedDocument(data: mutationPayloadLockedDocumentInput!, draft: Boolean): PayloadLockedDocument
-  updatePayloadLockedDocument(id: Int!, autosave: Boolean, data: mutationPayloadLockedDocumentUpdateInput!, draft: Boolean, trash: Boolean): PayloadLockedDocument
+  createPayloadJob(data: mutationPayloadJobInput!, draft: Boolean): PayloadJob
+  updatePayloadJob(
+    id: Int!
+    autosave: Boolean
+    data: mutationPayloadJobUpdateInput!
+    draft: Boolean
+    trash: Boolean
+  ): PayloadJob
+  deletePayloadJob(id: Int!, trash: Boolean): PayloadJob
+  duplicatePayloadJob(id: Int!, data: mutationPayloadJobInput!): PayloadJob
+  createPayloadLockedDocument(
+    data: mutationPayloadLockedDocumentInput!
+    draft: Boolean
+  ): PayloadLockedDocument
+  updatePayloadLockedDocument(
+    id: Int!
+    autosave: Boolean
+    data: mutationPayloadLockedDocumentUpdateInput!
+    draft: Boolean
+    trash: Boolean
+  ): PayloadLockedDocument
   deletePayloadLockedDocument(id: Int!, trash: Boolean): PayloadLockedDocument
-  duplicatePayloadLockedDocument(id: Int!, data: mutationPayloadLockedDocumentInput!): PayloadLockedDocument
+  duplicatePayloadLockedDocument(
+    id: Int!
+    data: mutationPayloadLockedDocumentInput!
+  ): PayloadLockedDocument
   createPayloadPreference(data: mutationPayloadPreferenceInput!, draft: Boolean): PayloadPreference
-  updatePayloadPreference(id: Int!, autosave: Boolean, data: mutationPayloadPreferenceUpdateInput!, draft: Boolean, trash: Boolean): PayloadPreference
+  updatePayloadPreference(
+    id: Int!
+    autosave: Boolean
+    data: mutationPayloadPreferenceUpdateInput!
+    draft: Boolean
+    trash: Boolean
+  ): PayloadPreference
   deletePayloadPreference(id: Int!, trash: Boolean): PayloadPreference
   duplicatePayloadPreference(id: Int!, data: mutationPayloadPreferenceInput!): PayloadPreference
+  confirmCooking(recipeId: Int!, timeZone: String!): Cooking!
   startTryQueueVisit(visitId: String!): Boolean!
   saveSourceUrl(url: String!): Recipe!
 }
@@ -5677,6 +7821,82 @@ input mutationPayloadKvUpdateInput {
   data: JSON
 }
 
+input mutationPayloadJobInput {
+  input: JSON
+  taskStatus: JSON
+  completedAt: String
+  totalTried: Float
+  hasError: Boolean
+  error: JSON
+  log: [mutationPayloadJob_LogInput]
+  taskSlug: PayloadJob_taskSlug_MutationInput
+  queue: String
+  waitUntil: String
+  processing: Boolean
+  updatedAt: String
+  createdAt: String
+}
+
+input mutationPayloadJob_LogInput {
+  executedAt: String!
+  completedAt: String!
+  taskSlug: PayloadJob_Log_taskSlug_MutationInput!
+  taskID: String!
+  input: JSON
+  output: JSON
+  state: String!
+  error: JSON
+  id: String
+}
+
+enum PayloadJob_Log_taskSlug_MutationInput {
+  inline
+  process_source_title
+}
+
+enum PayloadJob_taskSlug_MutationInput {
+  inline
+  process_source_title
+}
+
+input mutationPayloadJobUpdateInput {
+  input: JSON
+  taskStatus: JSON
+  completedAt: String
+  totalTried: Float
+  hasError: Boolean
+  error: JSON
+  log: [mutationPayloadJobUpdate_LogInput]
+  taskSlug: PayloadJobUpdate_taskSlug_MutationInput
+  queue: String
+  waitUntil: String
+  processing: Boolean
+  updatedAt: String
+  createdAt: String
+}
+
+input mutationPayloadJobUpdate_LogInput {
+  executedAt: String!
+  completedAt: String!
+  taskSlug: PayloadJobUpdate_Log_taskSlug_MutationInput!
+  taskID: String!
+  input: JSON
+  output: JSON
+  state: String!
+  error: JSON
+  id: String
+}
+
+enum PayloadJobUpdate_Log_taskSlug_MutationInput {
+  inline
+  process_source_title
+}
+
+enum PayloadJobUpdate_taskSlug_MutationInput {
+  inline
+  process_source_title
+}
+
 input mutationPayloadLockedDocumentInput {
   document: PayloadLockedDocument_DocumentRelationshipInput
   globalSlug: String
@@ -5698,6 +7918,7 @@ enum PayloadLockedDocument_DocumentRelationshipInputRelationTo {
   product_accesses
   sources
   recipes
+  cookings
 }
 
 input PayloadLockedDocument_UserRelationshipInput {
@@ -5731,6 +7952,7 @@ enum PayloadLockedDocumentUpdate_DocumentRelationshipInputRelationTo {
   product_accesses
   sources
   recipes
+  cookings
 }
 
 input PayloadLockedDocumentUpdate_UserRelationshipInput {

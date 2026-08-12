@@ -40,6 +40,13 @@ mutation StartTryQueueVisit($visitId: String!) {
   startTryQueueVisit(visitId: $visitId)
 }
 
+mutation ConfirmCooking($recipeId: Int!, $timeZone: String!) {
+  confirmCooking(recipeId: $recipeId, timeZone: $timeZone) {
+    id
+    cookedOn
+  }
+}
+
 query RecipeDetail($id: Int!) {
   recipe(id: $id) {
     id

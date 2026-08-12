@@ -5,6 +5,7 @@ import { buildConfig, type PayloadRequest } from "payload";
 import sharp from "sharp";
 
 import { Media } from "./collections/Media";
+import { Cookings } from "./collections/Cookings";
 import { HouseholdMemberships } from "./collections/HouseholdMemberships";
 import { Households } from "./collections/Households";
 import { ProductAccesses } from "./collections/ProductAccesses";
@@ -12,6 +13,7 @@ import { Recipes } from "./collections/Recipes";
 import { Sources } from "./collections/Sources";
 import { Users } from "./collections/Users";
 import { databaseAdapter } from "./payload/database";
+import { confirmCooking } from "./recipes/cookings";
 import {
   getRecipe,
   listRecipeLibrary,
@@ -39,6 +41,7 @@ export default buildConfig({
     ProductAccesses,
     Sources,
     Recipes,
+    Cookings,
   ],
   db: databaseAdapter,
   editor: lexicalEditor(),
@@ -49,6 +52,7 @@ export default buildConfig({
         name: "RecipeLibraryView",
         values: {
           ALL: { value: "all" },
+          COOKED_RECENTLY: { value: "cookedRecently" },
           TRY: { value: "try" },
         },
       });
@@ -86,6 +90,18 @@ export default buildConfig({
       };
     },
     mutations: (GraphQL, { collections }) => ({
+      confirmCooking: {
+        type: new GraphQL.GraphQLNonNull(collections.cookings.graphQL!.type),
+        args: {
+          recipeId: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt) },
+          timeZone: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString) },
+        },
+        resolve: (
+          _source: unknown,
+          { recipeId, timeZone }: { recipeId: number; timeZone: string },
+          { req }: { req: PayloadRequest },
+        ) => confirmCooking(req, recipeId, timeZone),
+      },
       startTryQueueVisit: {
         type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLBoolean),
         args: {

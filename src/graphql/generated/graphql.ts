@@ -2,29 +2,47 @@
 /** Internal type. DO NOT USE DIRECTLY. */
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
-export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
-import { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
-export type RecipeLibraryView =
-  | 'ALL'
-  | 'TRY';
+export type Incremental<T> =
+  | T
+  | {
+      [P in keyof T]?: P extends " $fragmentName" | "__typename" ? T[P] : never;
+    };
+import { DocumentTypeDecoration } from "@graphql-typed-document-node/core";
+export type RecipeLibraryView = "ALL" | "COOKED_RECENTLY" | "TRY";
 
-export type Recipe_TitleLookupStatus =
-  | 'failed'
-  | 'pending'
-  | 'succeeded';
+export type Recipe_TitleLookupStatus = "failed" | "pending" | "succeeded";
 
 export type RecipeLibraryQueryVariables = Exact<{
   view: RecipeLibraryView;
   visitId: string;
 }>;
 
-
-export type RecipeLibraryQuery = { meProductAccess: { user: { membership: { id: number, displayName: string, household: { id: number } | null } | null } | null } | null, HouseholdMemberships: { docs: Array<{ id: number, displayName: string }> } | null, recipeLibrary: Array<{ id: number, title: string, titleLookupStatus: Recipe_TitleLookupStatus, createdAt: unknown, unseen: boolean | null, source: { id: number, url: string, normalizedUrl: string } | null }> };
+export type RecipeLibraryQuery = {
+  meProductAccess: {
+    user: {
+      membership: {
+        id: number;
+        displayName: string;
+        household: { id: number } | null;
+      } | null;
+    } | null;
+  } | null;
+  HouseholdMemberships: {
+    docs: Array<{ id: number; displayName: string }>;
+  } | null;
+  recipeLibrary: Array<{
+    id: number;
+    title: string;
+    titleLookupStatus: Recipe_TitleLookupStatus;
+    createdAt: unknown;
+    unseen: boolean | null;
+    source: { id: number; url: string; normalizedUrl: string } | null;
+  }>;
+};
 
 export type SaveSourceUrlMutationVariables = Exact<{
   url: string;
 }>;
-
 
 export type SaveSourceUrlMutation = { saveSourceUrl: { id: number } };
 
@@ -32,21 +50,37 @@ export type StartTryQueueVisitMutationVariables = Exact<{
   visitId: string;
 }>;
 
-
 export type StartTryQueueVisitMutation = { startTryQueueVisit: boolean };
+
+export type ConfirmCookingMutationVariables = Exact<{
+  recipeId: number;
+  timeZone: string;
+}>;
+
+export type ConfirmCookingMutation = {
+  confirmCooking: { id: number; cookedOn: unknown };
+};
 
 export type RecipeDetailQueryVariables = Exact<{
   id: number;
 }>;
 
-
-export type RecipeDetailQuery = { recipe: { id: number, title: string, titleLookupStatus: Recipe_TitleLookupStatus, source: { id: number, url: string, normalizedUrl: string } | null } };
+export type RecipeDetailQuery = {
+  recipe: {
+    id: number;
+    title: string;
+    titleLookupStatus: Recipe_TitleLookupStatus;
+    source: { id: number; url: string; normalizedUrl: string } | null;
+  };
+};
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
   implements DocumentTypeDecoration<TResult, TVariables>
 {
-  __apiType?: NonNullable<DocumentTypeDecoration<TResult, TVariables>['__apiType']>;
+  __apiType?: NonNullable<
+    DocumentTypeDecoration<TResult, TVariables>["__apiType"]
+  >;
   private value: string;
   public __meta__?: Record<string, any> | undefined;
 
@@ -93,19 +127,39 @@ export const RecipeLibraryDocument = new TypedDocumentString(`
     }
   }
 }
-    `) as unknown as TypedDocumentString<RecipeLibraryQuery, RecipeLibraryQueryVariables>;
+    `) as unknown as TypedDocumentString<
+  RecipeLibraryQuery,
+  RecipeLibraryQueryVariables
+>;
 export const SaveSourceUrlDocument = new TypedDocumentString(`
     mutation SaveSourceUrl($url: String!) {
   saveSourceUrl(url: $url) {
     id
   }
 }
-    `) as unknown as TypedDocumentString<SaveSourceUrlMutation, SaveSourceUrlMutationVariables>;
+    `) as unknown as TypedDocumentString<
+  SaveSourceUrlMutation,
+  SaveSourceUrlMutationVariables
+>;
 export const StartTryQueueVisitDocument = new TypedDocumentString(`
     mutation StartTryQueueVisit($visitId: String!) {
   startTryQueueVisit(visitId: $visitId)
 }
-    `) as unknown as TypedDocumentString<StartTryQueueVisitMutation, StartTryQueueVisitMutationVariables>;
+    `) as unknown as TypedDocumentString<
+  StartTryQueueVisitMutation,
+  StartTryQueueVisitMutationVariables
+>;
+export const ConfirmCookingDocument = new TypedDocumentString(`
+    mutation ConfirmCooking($recipeId: Int!, $timeZone: String!) {
+  confirmCooking(recipeId: $recipeId, timeZone: $timeZone) {
+    id
+    cookedOn
+  }
+}
+    `) as unknown as TypedDocumentString<
+  ConfirmCookingMutation,
+  ConfirmCookingMutationVariables
+>;
 export const RecipeDetailDocument = new TypedDocumentString(`
     query RecipeDetail($id: Int!) {
   recipe(id: $id) {
@@ -119,4 +173,7 @@ export const RecipeDetailDocument = new TypedDocumentString(`
     }
   }
 }
-    `) as unknown as TypedDocumentString<RecipeDetailQuery, RecipeDetailQueryVariables>;
+    `) as unknown as TypedDocumentString<
+  RecipeDetailQuery,
+  RecipeDetailQueryVariables
+>;

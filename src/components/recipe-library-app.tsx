@@ -29,10 +29,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/components/ui/toggle-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   RecipeLibraryDocument,
   type RecipeLibraryView,
@@ -41,6 +38,18 @@ import {
 } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 import { SOURCE_PROCESSING_POLL_INTERVAL_MS } from "@/sources/source-processing-status";
+
+const viewCopy: Record<
+  RecipeLibraryView,
+  { emptyTitle: string; title: string }
+> = {
+  ALL: { emptyTitle: "No recipes yet", title: "All Recipes" },
+  COOKED_RECENTLY: {
+    emptyTitle: "No Cookings yet",
+    title: "Cooked recently",
+  },
+  TRY: { emptyTitle: "No recipes to try yet", title: "Try" },
+};
 
 export function RecipeLibraryApp() {
   const router = useRouter();
@@ -158,7 +167,8 @@ export function RecipeLibraryApp() {
           <CardHeader>
             <CardTitle>Add a Recipe</CardTitle>
             <CardDescription>
-              Paste the original link to share it with your Household immediately.
+              Paste the original link to share it with your Household
+              immediately.
             </CardDescription>
           </CardHeader>
           <form onSubmit={handleSave}>
@@ -205,7 +215,7 @@ export function RecipeLibraryApp() {
                 Recipe library
               </p>
               <h1 className="text-3xl font-semibold tracking-tight">
-                {view === "TRY" ? "Try" : "All Recipes"}
+                {viewCopy[view].title}
               </h1>
               <p className="text-sm text-muted-foreground">
                 Shared with {memberNames}.
@@ -213,6 +223,7 @@ export function RecipeLibraryApp() {
             </div>
             <nav aria-label="Recipe views">
               <ToggleGroup
+                className="w-full flex-col items-stretch sm:w-fit sm:flex-row sm:items-center"
                 variant="outline"
                 value={[view]}
                 onValueChange={(values) => {
@@ -227,6 +238,9 @@ export function RecipeLibraryApp() {
               >
                 <ToggleGroupItem value="TRY">Try</ToggleGroupItem>
                 <ToggleGroupItem value="ALL">All Recipes</ToggleGroupItem>
+                <ToggleGroupItem value="COOKED_RECENTLY">
+                  Cooked recently
+                </ToggleGroupItem>
               </ToggleGroup>
             </nav>
           </div>
@@ -237,9 +251,7 @@ export function RecipeLibraryApp() {
                 <EmptyMedia variant="icon">
                   <BookOpenIcon />
                 </EmptyMedia>
-                <EmptyTitle>
-                  {view === "TRY" ? "No recipes to try yet" : "No recipes yet"}
-                </EmptyTitle>
+                <EmptyTitle>{viewCopy[view].emptyTitle}</EmptyTitle>
                 <EmptyDescription>
                   Paste a Source URL to add the first shared Recipe.
                 </EmptyDescription>
@@ -248,8 +260,15 @@ export function RecipeLibraryApp() {
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {data.recipeLibrary.map((recipe) => (
-                <li key={recipe.id} data-testid="recipe-card" className="h-full">
-                  <Card size="sm" className="h-full py-0 transition-colors hover:bg-muted/50">
+                <li
+                  key={recipe.id}
+                  data-testid="recipe-card"
+                  className="h-full"
+                >
+                  <Card
+                    size="sm"
+                    className="h-full py-0 transition-colors hover:bg-muted/50"
+                  >
                     <Link
                       href={`/recipes/${recipe.id}`}
                       className="flex h-full focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
