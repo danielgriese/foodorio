@@ -18,6 +18,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: "file:./foodorio-browser-test.db",
       APP_ORIGIN: "http://127.0.0.1:3000",
+      NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3000",
       PAYLOAD_SECRET: "ticket-22-browser-test-secret",
       TRIAL_MEMBER_ALEX_ACCESS_KEY: "browser-access-alex",
       TRIAL_MEMBER_SAM_ACCESS_KEY: "browser-access-sam",

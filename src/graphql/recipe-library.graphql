@@ -1,0 +1,19 @@
+query RecipeLibrary {
+  meProductAccess {
+    user {
+      membership {
+        id
+        displayName
+        household {
+          id
+        }
+      }
+    }
+  }
+  HouseholdMemberships(limit: 100, sort: "createdAt") {
+    docs {
+      id
+      displayName
+    }
+  }
+}

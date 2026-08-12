@@ -65,7 +65,7 @@ afterAll(async () => {
 });
 
 describe("provisionTrialHousehold", () => {
-  it("keeps one durable Household, two memberships, and distinct member access", async () => {
+  it("keeps durable trial and isolation Households with distinct member access", async () => {
     const first = await provisionTrial();
     const second = await provisionTrial();
 
@@ -79,8 +79,8 @@ describe("provisionTrialHousehold", () => {
       payload.find({ collection: "product-accesses", limit: 10 }),
     ]);
 
-    expect(households.docs).toHaveLength(1);
-    expect(memberships.docs).toHaveLength(2);
+    expect(households.docs).toHaveLength(2);
+    expect(memberships.docs).toHaveLength(3);
     expect(productAccesses.docs).toHaveLength(2);
     expect(
       new Set(
@@ -88,23 +88,13 @@ describe("provisionTrialHousehold", () => {
           typeof household === "object" ? household.id : household,
         ),
       ),
-    ).toEqual(new Set([households.docs[0]?.id]));
+    ).toEqual(
+      new Set([first.householdId, first.isolationFixture.householdId]),
+    );
   });
 
   it("scopes enforced Local API lists to the active membership Household", async () => {
     const provisioned = await provisionTrial();
-    const otherHousehold = await payload.create({
-      collection: "households",
-      data: { provisioningKey: `other-household-${randomUUID()}` },
-    });
-    await payload.create({
-      collection: "household-memberships",
-      data: {
-        provisioningKey: `other-member-${randomUUID()}`,
-        displayName: "Taylor",
-        household: otherHousehold.id,
-      },
-    });
     const user = await authenticateAlex();
 
     const [households, memberships] = await Promise.all([
@@ -127,6 +117,9 @@ describe("provisionTrialHousehold", () => {
     ]);
     expect(new Set(memberships.docs.map(({ id }) => id))).toEqual(
       new Set(provisioned.memberships.map(({ id }) => id)),
+    );
+    expect(memberships.docs.map(({ id }) => id)).not.toContain(
+      provisioned.isolationFixture.membership.id,
     );
   });
 

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("each trial member keeps a distinct session in one shared Household", async ({
+test("trial sessions share one Household without exposing other tenants", async ({
   browser,
 }) => {
   const alexContext = await browser.newContext();
@@ -33,6 +33,7 @@ test("each trial member keeps a distinct session in one shared Household", async
     householdId!,
   );
   await expect(samPage.getByText("Alex and Sam")).toBeVisible();
+  await expect(samPage.locator("body")).not.toContainText("Taylor");
 
   await Promise.all([alexContext.close(), samContext.close()]);
 });

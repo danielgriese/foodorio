@@ -11,3 +11,7 @@ Triage uses the five default canonical label names. See `docs/agents/triage-labe
 ### Domain docs
 
 Domain documentation uses the single-context layout. See `docs/agents/domain.md`.
+
+### Client data access
+
+Use TanStack Query, `graphql-request`, and GraphQL Code Generator for client GraphQL access. Keep request lifecycle, caching, and GraphQL types library-managed, and run `npm run generate:graphql` after schema or operation changes. Prefer established libraries for infrastructure; when library choice or fit is uncertain, ask the user before implementation.

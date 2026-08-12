@@ -1,6 +1,11 @@
 import type { Payload } from "payload";
 
 const TRIAL_HOUSEHOLD_KEY = "trial-household";
+const ISOLATED_HOUSEHOLD_KEY = "isolation-household";
+const ISOLATED_MEMBER = {
+  displayName: "Taylor",
+  provisioningKey: "isolation-member-taylor",
+} as const;
 
 const TRIAL_MEMBERS = [
   {
@@ -23,6 +28,10 @@ type ProvisionTrialHouseholdOptions = {
 type ProvisionedTrial = {
   accessUrls: [string, string];
   householdId: number | string;
+  isolationFixture: {
+    householdId: number | string;
+    membership: { displayName: string; id: number | string };
+  };
   memberships: [
     { displayName: string; id: number | string },
     { displayName: string; id: number | string },
@@ -66,6 +75,41 @@ export async function provisionTrialHousehold(
       collection: "households",
       data: { provisioningKey: TRIAL_HOUSEHOLD_KEY },
     }));
+
+  const existingIsolatedHousehold = await findByProvisioningKey(
+    payload,
+    "households",
+    ISOLATED_HOUSEHOLD_KEY,
+  );
+  const isolatedHousehold =
+    existingIsolatedHousehold ??
+    (await payload.create({
+      collection: "households",
+      data: { provisioningKey: ISOLATED_HOUSEHOLD_KEY },
+    }));
+
+  const existingIsolatedMembership = await findByProvisioningKey(
+    payload,
+    "household-memberships",
+    ISOLATED_MEMBER.provisioningKey,
+  );
+  const isolatedMembership = existingIsolatedMembership
+    ? await payload.update({
+        collection: "household-memberships",
+        id: existingIsolatedMembership.id,
+        data: {
+          displayName: ISOLATED_MEMBER.displayName,
+          household: isolatedHousehold.id,
+          endedAt: null,
+        },
+      })
+    : await payload.create({
+        collection: "household-memberships",
+        data: {
+          ...ISOLATED_MEMBER,
+          household: isolatedHousehold.id,
+        },
+      });
 
   const memberships = [];
   for (const member of TRIAL_MEMBERS) {
@@ -131,6 +175,13 @@ export async function provisionTrialHousehold(
 
   return {
     householdId: household.id,
+    isolationFixture: {
+      householdId: isolatedHousehold.id,
+      membership: {
+        displayName: isolatedMembership.displayName,
+        id: isolatedMembership.id,
+      },
+    },
     memberships: memberships.map(({ displayName, id }) => ({ displayName, id })) as
       ProvisionedTrial["memberships"],
     accessUrls: TRIAL_MEMBERS.map(

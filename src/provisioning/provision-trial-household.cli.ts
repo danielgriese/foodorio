@@ -17,7 +17,10 @@ if (!alexAccessKey || !samAccessKey) {
 const accessKeys = { alex: alexAccessKey, sam: samAccessKey };
 
 try {
-  const provisioned = await provisionTrialHousehold(payload, { accessKeys, origin });
+  const provisioned = await provisionTrialHousehold(payload, {
+    accessKeys,
+    origin,
+  });
 
   process.stdout.write(
     [

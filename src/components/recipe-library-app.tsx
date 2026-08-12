@@ -1,7 +1,7 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { BookOpenIcon, HouseIcon, UtensilsIcon } from "lucide-react";
-import { useEffect, useState } from "react";
 
 import {
   Empty,
@@ -10,92 +10,19 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-
-const RECIPE_LIBRARY_QUERY = `
-  query RecipeLibrary {
-    meProductAccess {
-      user {
-        membership {
-          id
-          displayName
-          household {
-            id
-          }
-        }
-      }
-    }
-    HouseholdMemberships(limit: 100, sort: "createdAt") {
-      docs {
-        id
-        displayName
-      }
-    }
-  }
-`;
-
-type RecipeLibraryData = {
-  meProductAccess?: {
-    user?: {
-      membership?: {
-        id: number | string;
-        displayName: string;
-        household: { id: number | string };
-      };
-    };
-  };
-  HouseholdMemberships?: {
-    docs: Array<{ displayName: string; id: number | string }>;
-  };
-};
-
-type ViewState =
-  | { status: "loading" }
-  | { message: string; status: "error" }
-  | { data: RecipeLibraryData; status: "ready" };
+import { RecipeLibraryDocument } from "@/graphql/generated/graphql";
+import { graphqlClient } from "@/lib/graphql-client";
 
 export function RecipeLibraryApp() {
-  const [view, setView] = useState<ViewState>({ status: "loading" });
+  const { data, error, isPending } = useQuery({
+    queryKey: ["recipe-library"],
+    queryFn: () =>
+      graphqlClient.request({
+        document: RecipeLibraryDocument,
+      }),
+  });
 
-  useEffect(() => {
-    const abortController = new AbortController();
-
-    void fetch("/api/graphql", {
-      method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query: RECIPE_LIBRARY_QUERY }),
-      signal: abortController.signal,
-    })
-      .then(async (response) => {
-        const result = (await response.json()) as {
-          data?: RecipeLibraryData;
-          errors?: Array<{ message: string }>;
-        };
-
-        if (!response.ok || result.errors || !result.data) {
-          throw new Error(
-            result.errors?.[0]?.message ?? "Unable to load the Recipe library.",
-          );
-        }
-
-        setView({ data: result.data, status: "ready" });
-      })
-      .catch((error: unknown) => {
-        if (!abortController.signal.aborted) {
-          setView({
-            message:
-              error instanceof Error
-                ? error.message
-                : "Unable to load the Recipe library.",
-            status: "error",
-          });
-        }
-      });
-
-    return () => abortController.abort();
-  }, []);
-
-  if (view.status === "loading") {
+  if (isPending) {
     return (
       <main
         className="flex min-h-screen items-center justify-center"
@@ -106,12 +33,9 @@ export function RecipeLibraryApp() {
     );
   }
 
-  const membership =
-    view.status === "ready"
-      ? view.data.meProductAccess?.user?.membership
-      : undefined;
+  const membership = data?.meProductAccess?.user?.membership;
 
-  if (view.status === "error" || !membership) {
+  if (error || !membership?.household) {
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
         <Empty className="max-w-md border">
@@ -121,8 +45,8 @@ export function RecipeLibraryApp() {
             </EmptyMedia>
             <EmptyTitle>Member access needed</EmptyTitle>
             <EmptyDescription>
-              {view.status === "error"
-                ? view.message
+              {error
+                ? error.message
                 : "Open one of the access links created by the trial provisioning operation."}
             </EmptyDescription>
           </EmptyHeader>
@@ -131,7 +55,7 @@ export function RecipeLibraryApp() {
     );
   }
 
-  const memberNames = view.data.HouseholdMemberships?.docs
+  const memberNames = data.HouseholdMemberships?.docs
     .map(({ displayName }) => displayName)
     .join(" and ");
 
