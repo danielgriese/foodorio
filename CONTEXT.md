@@ -29,6 +29,42 @@ _Avoid_: Collection, archive, recipe database
 **Recipe**:
 A household's current, freely editable copy of cooking instructions initialized from one uniquely identifying Source. It must be workable when captured, but may later become incomplete if externally hosted instructions become unavailable; the household can repair its editable copy.
 
+**Recipe yield**:
+The number of servings or portions represented by a Recipe's current ingredient quantities. A Household member may choose another target yield when evaluating or cooking it; scaled ingredient quantities are estimates and do not imply that instructions, temperatures, vessel sizes, or cooking times scale with them.
+_Avoid_: Household size
+
+**Ingredient**:
+The Foodorio-owned canonical food identity shared across Households and referenced by Recipe ingredients, filters, Use-now ingredients, and Pantry staples. Its identity is independent of external catalogs; form, preparation, and state may qualify it, while distinct foods and possible substitutes remain separate Ingredients.
+_Avoid_: Raw ingredient text, inventory item, substitute
+
+**Ingredient catalog**:
+The Foodorio-maintained shared set of Ingredients and approved Ingredient aliases. It starts with the foods Foodorio needs and grows only through centrally managed changes, never directly through Household activity.
+_Avoid_: External taxonomy, household ingredient list
+
+**Ingredient alias**:
+An approved, language-specific expression that deterministically denotes an Ingredient. Suggested or household-confirmed wording does not become a shared Ingredient alias until Foodorio approves it.
+_Avoid_: Matching candidate, raw ingredient text
+
+**Ingredient qualifier**:
+A form, preparation, or state attached to a Recipe ingredient without changing the Ingredient it references. A separately obtained processed product or distinct food remains its own Ingredient.
+_Avoid_: Ingredient, substitute
+
+**Recipe ingredient**:
+An ingredient entry in a Recipe that preserves its original wording, quantity, unit, and qualifiers while referencing an Ingredient when the identity can be established confidently. An uncertain or unknown identity remains unmapped; a Household member may confirm its mapping for that entry without changing the shared catalog.
+_Avoid_: Ingredient, Pantry staple
+
+**Preparation time**:
+The optional duration of the hands-on preparation a Recipe needs before cooking. It is distinct from the Recipe's elapsed Total time.
+_Avoid_: Total effort, Total time
+
+**Cooking time**:
+The optional duration for which a Recipe is being cooked, whether or not that cooking needs continuous attention. It excludes preparation but may include passive cooking such as baking or simmering.
+_Avoid_: Hands-on time, Cooking
+
+**Total time**:
+The optional elapsed duration from starting a Recipe until it is ready, including preparation, cooking, and any waiting represented by the Recipe. It does not scale when a member chooses another target Recipe yield.
+_Avoid_: Total effort, Preparation time
+
 **Source**:
 The origin and uniqueness boundary of a Recipe's cooking instructions. Within a household, recapturing the same Source resolves to the existing Recipe, while a different Source identifies a different Recipe.
 _Avoid_: Recipe
@@ -54,8 +90,32 @@ The unordered shared subset of the recipe library containing Recipes the househo
 _Avoid_: Watchlist, backlog, want-to-cook list
 
 **Recipe folder**:
-A household-defined grouping used to organize Recipes independently of their lifecycle. A Recipe can be in a Recipe folder while also remaining in the Try queue.
+A flat, household-defined grouping used to organize Recipes independently of their lifecycle. A Recipe may belong to multiple Recipe folders, including folders that represent different dimensions such as cuisine and course, while also remaining in the Try queue.
 _Avoid_: Lifecycle state, queue
+
+**Use-now ingredients**:
+The ingredients a Household member currently wants to use as the starting point for Recipe suggestions. They are intentionally incomplete and do not claim to describe everything available in the household.
+_Avoid_: Fridge inventory, available ingredients
+
+**Pantry staple**:
+An ingredient a Household currently chooses to treat as normally available when judging whether a Recipe can be cooked. It is an assumption rather than tracked stock and may be enabled or disabled as the household's habits or seasons change.
+_Avoid_: Inventory item, ingredient in stock
+
+**Missing ingredient**:
+A Recipe ingredient not covered by the current Use-now ingredients or the Household's enabled Pantry staples. Foodorio shows it as needed and leaves the Household member to decide whether it can be omitted or substituted.
+_Avoid_: Required purchase, unavailable ingredient
+
+**Ingredient shortfall**:
+A matched Recipe ingredient whose member-stated available quantity is lower than the Recipe's required quantity. It remains distinct from a Missing ingredient but counts as an unresolved gap when judging whether the Recipe can be cooked.
+_Avoid_: Missing ingredient
+
+**Ingredient match**:
+A high-confidence equivalence between a Recipe ingredient and a Use-now ingredient or Pantry staple despite differences such as wording, quantity, or preparation. An uncertain form or equivalence is a Possible ingredient match and remains a Missing ingredient unless a Household member accepts it for the current suggestion session.
+_Avoid_: Substitution, related ingredient
+
+**Recipe feasibility**:
+The current suggestion session's estimate of how readily the Household can cook a Recipe from its Use-now ingredients and enabled Pantry staples. It orders suggestions and explains ingredient gaps but does not guarantee that everything needed is available.
+_Avoid_: Recipe eligibility, ingredient availability
 
 **Cooked Recipe**:
 A Recipe the household has prepared at least once. It remains in the recipe library without needing to be a Favorite, which accommodates recipes worth retaining but not cooking regularly.
@@ -73,8 +133,12 @@ The permanent removal of a Recipe and its household information, distinct from t
 _Avoid_: Discard
 
 **Cooking**:
-A dated occurrence of the household preparing a Recipe. Cookings form the Recipe's preparation timeline and determine how often and how recently it was cooked.
+A dated occurrence of the household preparing a Recipe, without member ownership or participant attribution. Cookings form the Recipe's preparation timeline and determine how often and how recently it was cooked.
 _Avoid_: Recipe, cooking note
+
+**Planned Recipe**:
+A Recipe placed on a specific calendar date for the Household to consider or cook. Multiple Planned Recipes may share a date, so placement expresses an option or intention rather than a commitment. Moving or removing it changes only the plan, not the Recipe or its Cooking history.
+_Avoid_: Scheduled Cooking, Cooking
 
 **Recipe note**:
 A Household-member-attributed observation attached to a Recipe rather than to an individual Cooking. It retains a Former member placeholder when its author's membership ends, preserves differing household opinions, and supplements editable recipe fields when the observation does not belong directly in the cooking instructions.
