@@ -8,12 +8,17 @@ export type RecipeLibraryView =
   | 'ALL'
   | 'TRY';
 
+export type Recipe_TitleLookupStatus =
+  | 'failed'
+  | 'pending'
+  | 'succeeded';
+
 export type RecipeLibraryQueryVariables = Exact<{
   view: RecipeLibraryView;
 }>;
 
 
-export type RecipeLibraryQuery = { meProductAccess: { user: { membership: { id: number, displayName: string, household: { id: number } | null } | null } | null } | null, HouseholdMemberships: { docs: Array<{ id: number, displayName: string }> } | null, recipeLibrary: Array<{ id: number, title: string, createdAt: unknown, source: { id: number, url: string, normalizedUrl: string } | null }> };
+export type RecipeLibraryQuery = { meProductAccess: { user: { membership: { id: number, displayName: string, household: { id: number } | null } | null } | null } | null, HouseholdMemberships: { docs: Array<{ id: number, displayName: string }> } | null, recipeLibrary: Array<{ id: number, title: string, titleLookupStatus: Recipe_TitleLookupStatus, createdAt: unknown, source: { id: number, url: string, normalizedUrl: string } | null }> };
 
 export type SaveSourceUrlMutationVariables = Exact<{
   url: string;
@@ -27,7 +32,7 @@ export type RecipeDetailQueryVariables = Exact<{
 }>;
 
 
-export type RecipeDetailQuery = { recipe: { id: number, title: string, source: { id: number, url: string, normalizedUrl: string } | null } };
+export type RecipeDetailQuery = { recipe: { id: number, title: string, titleLookupStatus: Recipe_TitleLookupStatus, source: { id: number, url: string, normalizedUrl: string } | null } };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -70,6 +75,7 @@ export const RecipeLibraryDocument = new TypedDocumentString(`
   recipeLibrary(view: $view) {
     id
     title
+    titleLookupStatus
     createdAt
     source {
       id
@@ -91,6 +97,7 @@ export const RecipeDetailDocument = new TypedDocumentString(`
   recipe(id: $id) {
     id
     title
+    titleLookupStatus
     source {
       id
       url

@@ -15,6 +15,7 @@ import {
 import { RecipeDetailDocument } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
+import { SOURCE_PROCESSING_POLL_INTERVAL_MS } from "@/sources/source-processing-status";
 
 export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const { data, error, isPending } = useQuery({
@@ -24,6 +25,10 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
         document: RecipeDetailDocument,
         variables: { id: recipeId },
       }),
+    refetchInterval: ({ state }) =>
+      state.data?.recipe.titleLookupStatus === "pending"
+        ? SOURCE_PROCESSING_POLL_INTERVAL_MS
+        : false,
   });
 
   if (isPending) {
@@ -82,6 +87,16 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             {recipe.title}
           </h1>
+          {recipe.titleLookupStatus === "pending" ? (
+            <p className="text-sm text-muted-foreground" role="status">
+              Looking up the Source title…
+            </p>
+          ) : null}
+          {recipe.titleLookupStatus === "failed" ? (
+            <p className="text-sm text-muted-foreground" role="status">
+              The Source title could not be loaded.
+            </p>
+          ) : null}
         </div>
 
         <Card>

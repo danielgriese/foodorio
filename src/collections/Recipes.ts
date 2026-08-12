@@ -122,6 +122,13 @@ export const Recipes: CollectionConfig = {
       required: true,
     },
     {
+      name: "titleLookupStatus",
+      type: "select",
+      required: true,
+      defaultValue: "pending",
+      options: ["pending", "succeeded", "failed"],
+    },
+    {
       name: "inTryQueue",
       type: "checkbox",
       required: true,

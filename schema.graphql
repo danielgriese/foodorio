@@ -2237,10 +2237,17 @@ type Recipe {
   household: Household
   source: Source
   title: String!
+  titleLookupStatus: Recipe_titleLookupStatus!
   inTryQueue: Boolean!
   addedBy: HouseholdMembership
   updatedAt: DateTime
   createdAt: DateTime
+}
+
+enum Recipe_titleLookupStatus {
+  pending
+  succeeded
+  failed
 }
 
 type Recipes {
@@ -2261,6 +2268,7 @@ input Recipe_where {
   household: Recipe_household_operator
   source: Recipe_source_operator
   title: Recipe_title_operator
+  titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
   addedBy: Recipe_addedBy_operator
   updatedAt: Recipe_updatedAt_operator
@@ -2294,6 +2302,20 @@ input Recipe_title_operator {
   in: [String]
   not_in: [String]
   all: [String]
+}
+
+input Recipe_titleLookupStatus_operator {
+  equals: Recipe_titleLookupStatus_Input
+  not_equals: Recipe_titleLookupStatus_Input
+  in: [Recipe_titleLookupStatus_Input]
+  not_in: [Recipe_titleLookupStatus_Input]
+  all: [Recipe_titleLookupStatus_Input]
+}
+
+enum Recipe_titleLookupStatus_Input {
+  pending
+  succeeded
+  failed
 }
 
 input Recipe_inTryQueue_operator {
@@ -2345,6 +2367,7 @@ input Recipe_where_and {
   household: Recipe_household_operator
   source: Recipe_source_operator
   title: Recipe_title_operator
+  titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
   addedBy: Recipe_addedBy_operator
   updatedAt: Recipe_updatedAt_operator
@@ -2358,6 +2381,7 @@ input Recipe_where_or {
   household: Recipe_household_operator
   source: Recipe_source_operator
   title: Recipe_title_operator
+  titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
   addedBy: Recipe_addedBy_operator
   updatedAt: Recipe_updatedAt_operator
@@ -2383,6 +2407,7 @@ type RecipesDocAccessFields {
   household: RecipesDocAccessFields_household
   source: RecipesDocAccessFields_source
   title: RecipesDocAccessFields_title
+  titleLookupStatus: RecipesDocAccessFields_titleLookupStatus
   inTryQueue: RecipesDocAccessFields_inTryQueue
   addedBy: RecipesDocAccessFields_addedBy
   updatedAt: RecipesDocAccessFields_updatedAt
@@ -2455,6 +2480,29 @@ type RecipesDocAccessFields_title_Update {
 }
 
 type RecipesDocAccessFields_title_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_titleLookupStatus {
+  create: RecipesDocAccessFields_titleLookupStatus_Create
+  read: RecipesDocAccessFields_titleLookupStatus_Read
+  update: RecipesDocAccessFields_titleLookupStatus_Update
+  delete: RecipesDocAccessFields_titleLookupStatus_Delete
+}
+
+type RecipesDocAccessFields_titleLookupStatus_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_titleLookupStatus_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_titleLookupStatus_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_titleLookupStatus_Delete {
   permission: Boolean!
 }
 
@@ -4584,6 +4632,7 @@ type RecipesFields {
   household: RecipesFields_household
   source: RecipesFields_source
   title: RecipesFields_title
+  titleLookupStatus: RecipesFields_titleLookupStatus
   inTryQueue: RecipesFields_inTryQueue
   addedBy: RecipesFields_addedBy
   updatedAt: RecipesFields_updatedAt
@@ -4656,6 +4705,29 @@ type RecipesFields_title_Update {
 }
 
 type RecipesFields_title_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_titleLookupStatus {
+  create: RecipesFields_titleLookupStatus_Create
+  read: RecipesFields_titleLookupStatus_Read
+  update: RecipesFields_titleLookupStatus_Update
+  delete: RecipesFields_titleLookupStatus_Delete
+}
+
+type RecipesFields_titleLookupStatus_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_titleLookupStatus_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_titleLookupStatus_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_titleLookupStatus_Delete {
   permission: Boolean!
 }
 

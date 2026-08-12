@@ -18,6 +18,7 @@ import {
   saveSourceUrl,
   type RecipeLibraryView,
 } from "./recipes/recipe-library";
+import { sourceProcessing } from "./sources/source-processing";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -93,6 +94,75 @@ export default buildConfig({
         ) => saveSourceUrl(req, url),
       },
     }),
+  },
+  jobs: {
+    autoRun:
+      process.env.NODE_ENV === "test"
+        ? undefined
+        : [
+            {
+              cron: "* * * * * *",
+              disableScheduling: true,
+              queue: "source-processing",
+            },
+          ],
+    tasks: [
+      {
+        slug: "process-source-title",
+        inputSchema: [
+          {
+            name: "recipeId",
+            type: "number",
+            required: true,
+          },
+        ],
+        outputSchema: [],
+        handler: async ({ input, req }) => {
+          const recipe = await req.payload.findByID({
+            collection: "recipes",
+            id: input.recipeId,
+            depth: 1,
+          });
+          const productAccesses = await req.payload.find({
+            collection: "product-accesses",
+            where: {
+              membership: {
+                equals:
+                  typeof recipe.addedBy === "object"
+                    ? recipe.addedBy.id
+                    : recipe.addedBy,
+              },
+            },
+            limit: 1,
+            depth: 0,
+          });
+          const productAccess = productAccesses.docs[0];
+
+          if (!productAccess) {
+            throw new Error("Recipe has no active Source processing access.");
+          }
+
+          req.user = productAccess;
+          await sourceProcessing.process(req, recipe.id);
+
+          return { output: {} };
+        },
+        onFail: async ({ input, req }) => {
+          const recipeId =
+            input && "recipeId" in input ? Number(input.recipeId) : undefined;
+
+          if (recipeId) {
+            await req.payload
+              .update({
+                collection: "recipes",
+                id: recipeId,
+                data: { titleLookupStatus: "failed" },
+              })
+              .catch(() => undefined);
+          }
+        },
+      },
+    ],
   },
   secret: process.env.PAYLOAD_SECRET || "",
   sharp,

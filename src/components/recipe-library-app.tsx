@@ -39,6 +39,7 @@ import {
   SaveSourceUrlDocument,
 } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
+import { SOURCE_PROCESSING_POLL_INTERVAL_MS } from "@/sources/source-processing-status";
 
 export function RecipeLibraryApp() {
   const router = useRouter();
@@ -51,6 +52,12 @@ export function RecipeLibraryApp() {
         document: RecipeLibraryDocument,
         variables: { view },
       }),
+    refetchInterval: ({ state }) =>
+      state.data?.recipeLibrary.some(
+        ({ titleLookupStatus }) => titleLookupStatus === "pending",
+      )
+        ? SOURCE_PROCESSING_POLL_INTERVAL_MS
+        : false,
   });
   const saveRecipe = useMutation({
     mutationFn: (url: string) =>
@@ -239,6 +246,16 @@ export function RecipeLibraryApp() {
                             ? new URL(recipe.source.normalizedUrl).hostname
                             : "Source unavailable"}
                         </CardDescription>
+                        {recipe.titleLookupStatus === "pending" ? (
+                          <p className="text-xs text-muted-foreground">
+                            Looking up title…
+                          </p>
+                        ) : null}
+                        {recipe.titleLookupStatus === "failed" ? (
+                          <p className="text-xs text-muted-foreground">
+                            Link-only Recipe
+                          </p>
+                        ) : null}
                       </CardHeader>
                     </Link>
                   </Card>

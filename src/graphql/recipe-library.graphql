@@ -19,6 +19,7 @@ query RecipeLibrary($view: RecipeLibraryView!) {
   recipeLibrary(view: $view) {
     id
     title
+    titleLookupStatus
     createdAt
     source {
       id
@@ -38,6 +39,7 @@ query RecipeDetail($id: Int!) {
   recipe(id: $id) {
     id
     title
+    titleLookupStatus
     source {
       id
       url
