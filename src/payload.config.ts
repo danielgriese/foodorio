@@ -18,6 +18,7 @@ import {
   saveSourceUrl,
   type RecipeLibraryView,
 } from "./recipes/recipe-library";
+import { startTryQueueVisit } from "./recipes/try-queue-visits";
 import { sourceProcessing } from "./sources/source-processing";
 
 const filename = fileURLToPath(import.meta.url);
@@ -58,15 +59,18 @@ export default buildConfig({
             new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),
           ),
           args: {
+            visitId: {
+              type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString),
+            },
             view: {
               type: new GraphQL.GraphQLNonNull(recipeLibraryView),
             },
           },
           resolve: (
             _source: unknown,
-            { view }: { view: RecipeLibraryView },
+            { view, visitId }: { view: RecipeLibraryView; visitId: string },
             { req }: { req: PayloadRequest },
-          ) => listRecipeLibrary(req, view),
+          ) => listRecipeLibrary(req, view, visitId),
         },
         recipe: {
           type: new GraphQL.GraphQLNonNull(recipeType),
@@ -82,6 +86,17 @@ export default buildConfig({
       };
     },
     mutations: (GraphQL, { collections }) => ({
+      startTryQueueVisit: {
+        type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLBoolean),
+        args: {
+          visitId: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString) },
+        },
+        resolve: (
+          _source: unknown,
+          { visitId }: { visitId: string },
+          { req }: { req: PayloadRequest },
+        ) => startTryQueueVisit(req, visitId),
+      },
       saveSourceUrl: {
         type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
         args: {
@@ -122,6 +137,7 @@ export default buildConfig({
             collection: "recipes",
             id: input.recipeId,
             depth: 1,
+            showHiddenFields: true,
           });
           const productAccesses = await req.payload.find({
             collection: "product-accesses",

@@ -203,6 +203,7 @@ export interface Media {
 export interface Household {
   id: number;
   provisioningKey: string;
+  lastTryQueueDiscoverySequence?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -216,6 +217,9 @@ export interface HouseholdMembership {
   household: number | Household;
   displayName: string;
   endedAt?: string | null;
+  tryQueueVisitId?: string | null;
+  tryQueueUnseenAfterSequence?: number | null;
+  tryQueueSeenThroughSequence?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -273,6 +277,8 @@ export interface Recipe {
   titleLookupStatus: 'pending' | 'succeeded' | 'failed';
   inTryQueue: boolean;
   addedBy: number | HouseholdMembership;
+  tryQueueDiscoverySequence?: number | null;
+  unseen?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -518,6 +524,7 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface HouseholdsSelect<T extends boolean = true> {
   provisioningKey?: T;
+  lastTryQueueDiscoverySequence?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -530,6 +537,9 @@ export interface HouseholdMembershipsSelect<T extends boolean = true> {
   household?: T;
   displayName?: T;
   endedAt?: T;
+  tryQueueVisitId?: T;
+  tryQueueUnseenAfterSequence?: T;
+  tryQueueSeenThroughSequence?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -582,6 +592,8 @@ export interface RecipesSelect<T extends boolean = true> {
   titleLookupStatus?: T;
   inTryQueue?: T;
   addedBy?: T;
+  tryQueueDiscoverySequence?: T;
+  unseen?: T;
   updatedAt?: T;
   createdAt?: T;
 }

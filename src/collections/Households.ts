@@ -30,5 +30,11 @@ export const Households: CollectionConfig = {
         update: operatorOnlyField,
       },
     },
+    {
+      name: "lastTryQueueDiscoverySequence",
+      type: "number",
+      defaultValue: 0,
+      hidden: true,
+    },
   ],
 };

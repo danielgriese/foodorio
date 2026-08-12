@@ -10,6 +10,10 @@ import {
   listRecipeLibrary,
   saveSourceUrl,
 } from "../../src/recipes/recipe-library";
+import {
+  allocateTryQueueDiscoverySequence,
+  startTryQueueVisit,
+} from "../../src/recipes/try-queue-visits";
 
 const databasePath = `./foodorio-recipe-library-test-${randomUUID()}.db`;
 process.env.DATABASE_URL = `file:${databasePath}`;
@@ -17,6 +21,7 @@ process.env.PAYLOAD_SECRET = "ticket-23-integration-test-secret";
 
 let payload: Payload;
 let alex: TypedUser;
+let sam: TypedUser;
 
 beforeAll(async () => {
   const [{ default: config }, { getPayload }] = await Promise.all([
@@ -53,6 +58,20 @@ beforeAll(async () => {
   }
 
   alex = login.user;
+
+  const samLogin = await payload.login({
+    collection: "product-accesses",
+    data: {
+      username: "trial-member-sam-access",
+      password: "trial-access-sam",
+    },
+  });
+
+  if (!samLogin.user) {
+    throw new Error("Expected Sam's trial access to authenticate.");
+  }
+
+  sam = samLogin.user;
 });
 
 afterAll(async () => {
@@ -101,6 +120,278 @@ describe("Recipe library", () => {
     expect(recipes.totalDocs).toBe(1);
   });
 
+  it("marks another member's additions unseen for one Try queue visit", async () => {
+    const alexRecipe = await saveSourceUrl(
+      await createLocalReq({ user: alex }, payload),
+      "https://recipes.example/alex-unseen",
+    );
+    const samRecipe = await saveSourceUrl(
+      await createLocalReq({ user: sam }, payload),
+      "https://recipes.example/sam-seen",
+    );
+
+    const firstVisitRequest = await createLocalReq({ user: sam }, payload);
+    await startTryQueueVisit(firstVisitRequest, "sam-visit-one");
+    const firstVisit = await listRecipeLibrary(
+      firstVisitRequest,
+      "try",
+      "sam-visit-one",
+    );
+
+    expect(firstVisit.find(({ id }) => id === alexRecipe.id)?.unseen).toBe(true);
+    expect(firstVisit.find(({ id }) => id === samRecipe.id)?.unseen).toBe(false);
+    expect(firstVisit.every((recipe) => !("addedBy" in recipe))).toBe(true);
+
+    await payload.update({
+      collection: "recipes",
+      id: alexRecipe.id,
+      data: { title: "Alex edited this later" },
+      user: alex,
+      overrideAccess: false,
+    });
+    await expect(
+      payload.update({
+        collection: "recipes",
+        id: alexRecipe.id,
+        data: { tryQueueDiscoverySequence: 999_999 },
+        user: alex,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow("A Recipe's Try queue discovery sequence cannot change.");
+    const addedDuringVisit = await saveSourceUrl(
+      await createLocalReq({ user: alex }, payload),
+      "https://recipes.example/added-during-sam-visit",
+    );
+
+    const sameVisitRequest = await createLocalReq({ user: sam }, payload);
+    await startTryQueueVisit(sameVisitRequest, "sam-visit-one");
+    const sameVisit = await listRecipeLibrary(
+      sameVisitRequest,
+      "try",
+      "sam-visit-one",
+    );
+    const followingVisitRequest = await createLocalReq({ user: sam }, payload);
+    await startTryQueueVisit(followingVisitRequest, "sam-visit-two");
+    const followingVisit = await listRecipeLibrary(
+      followingVisitRequest,
+      "try",
+      "sam-visit-two",
+    );
+
+    expect(sameVisit.find(({ id }) => id === alexRecipe.id)?.unseen).toBe(true);
+    expect(sameVisit.find(({ id }) => id === addedDuringVisit.id)?.unseen).toBe(
+      true,
+    );
+    expect(followingVisit.find(({ id }) => id === alexRecipe.id)?.unseen).toBe(
+      false,
+    );
+    expect(
+      followingVisit.find(({ id }) => id === addedDuringVisit.id)?.unseen,
+    ).toBe(false);
+  });
+
+  it("keeps Try queue visit state private to the authenticated membership", async () => {
+    const otherHousehold = await payload.create({
+      collection: "households",
+      data: { provisioningKey: `ticket-25-household-${randomUUID()}` },
+    });
+    const otherMembership = await payload.create({
+      collection: "household-memberships",
+      data: {
+        provisioningKey: `ticket-25-member-${randomUUID()}`,
+        displayName: "Morgan",
+        household: otherHousehold.id,
+        tryQueueVisitId: "other-household-visit",
+        tryQueueSeenThroughSequence: 777,
+      },
+    });
+
+    const samVisitRequest = await createLocalReq({ user: sam }, payload);
+    await startTryQueueVisit(samVisitRequest, "private-sam-visit");
+    await listRecipeLibrary(
+      samVisitRequest,
+      "try",
+      "private-sam-visit",
+    );
+
+    expect(
+      await payload.findByID({
+        collection: "household-memberships",
+        id: otherMembership.id,
+      }),
+    ).toMatchObject({
+      tryQueueSeenThroughSequence: 777,
+      tryQueueVisitId: "other-household-visit",
+    });
+
+    const visibleMemberships = await payload.find({
+      collection: "household-memberships",
+      pagination: false,
+      user: sam,
+      overrideAccess: false,
+    });
+
+    expect(visibleMemberships.docs).not.toHaveLength(0);
+    expect(
+      visibleMemberships.docs.every(
+        (membership) =>
+          membership.tryQueueVisitId === undefined &&
+          membership.tryQueueUnseenAfterSequence === undefined &&
+          membership.tryQueueSeenThroughSequence === undefined,
+      ),
+    ).toBe(true);
+  });
+
+  it("assigns and protects discovery sequence for member Local API writes", async () => {
+    const [households, memberships] = await Promise.all([
+      payload.find({
+        collection: "households",
+        user: alex,
+        overrideAccess: false,
+      }),
+      payload.find({
+        collection: "household-memberships",
+        user: alex,
+        overrideAccess: false,
+      }),
+    ]);
+    const household = households.docs[0];
+    const alexMembership = memberships.docs.find(
+      ({ displayName }) => displayName === "Alex",
+    );
+
+    if (!household || !alexMembership) {
+      throw new Error("Expected Alex's active Household membership.");
+    }
+
+    const source = await payload.create({
+      collection: "sources",
+      data: {
+        household: household.id,
+        identityKey: "member-cannot-choose",
+        normalizedUrl: "member-cannot-choose",
+        url: "https://recipes.example/member-cannot-choose-sequence",
+      },
+      user: alex,
+      overrideAccess: false,
+    });
+    const recipe = await payload.create({
+      collection: "recipes",
+      data: {
+        addedBy: alexMembership.id,
+        household: household.id,
+        inTryQueue: true,
+        source: source.id,
+        title: "Server assigned",
+        titleLookupStatus: "succeeded",
+        tryQueueDiscoverySequence: 999_999,
+      },
+      showHiddenFields: true,
+      user: alex,
+      overrideAccess: false,
+    });
+
+    expect(recipe.tryQueueDiscoverySequence).not.toBe(999_999);
+    await expect(
+      payload.update({
+        collection: "recipes",
+        id: recipe.id,
+        data: { tryQueueDiscoverySequence: 999_999 },
+        user: alex,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow("A Recipe's Try queue discovery sequence cannot change.");
+  });
+
+  it("retries discovery sequence allocation after a concurrent claim", async () => {
+    const households = await payload.find({
+      collection: "households",
+      user: alex,
+      overrideAccess: false,
+    });
+    const household = households.docs[0];
+
+    if (!household) {
+      throw new Error("Expected Alex's active Household.");
+    }
+
+    const before = await payload.findByID({
+      collection: "households",
+      id: household.id,
+      showHiddenFields: true,
+    });
+    const originalUpdate = payload.update.bind(payload);
+    let simulateConcurrentClaim = true;
+    payload.update = async (options) => {
+      if (
+        simulateConcurrentClaim &&
+        options.collection === "households" &&
+        "where" in options
+      ) {
+        simulateConcurrentClaim = false;
+        await originalUpdate({
+          collection: "households",
+          id: household.id,
+          data: {
+            lastTryQueueDiscoverySequence:
+              (before.lastTryQueueDiscoverySequence ?? 0) + 1,
+          },
+        });
+      }
+
+      if ("where" in options && options.where) {
+        return originalUpdate(options);
+      }
+
+      return originalUpdate(options);
+    };
+
+    try {
+      const allocated = await allocateTryQueueDiscoverySequence(
+        await createLocalReq({ user: alex }, payload),
+      );
+
+      expect(allocated).toBe((before.lastTryQueueDiscoverySequence ?? 0) + 2);
+    } finally {
+      payload.update = originalUpdate;
+    }
+  });
+
+  it("marks a new Recipe unseen when SQLite reuses a deleted Recipe ID", async () => {
+    const deletedRecipe = await saveSourceUrl(
+      await createLocalReq({ user: alex }, payload),
+      "https://recipes.example/deleted-highest-id",
+    );
+    const firstVisitRequest = await createLocalReq({ user: sam }, payload);
+    await startTryQueueVisit(firstVisitRequest, "recipe-id-reuse-one");
+    await listRecipeLibrary(firstVisitRequest, "try", "recipe-id-reuse-one");
+
+    await payload.delete({
+      collection: "recipes",
+      id: deletedRecipe.id,
+      user: alex,
+      overrideAccess: false,
+    });
+    const replacement = await saveSourceUrl(
+      await createLocalReq({ user: alex }, payload),
+      "https://recipes.example/reused-highest-id",
+    );
+
+    expect(replacement.id).toBe(deletedRecipe.id);
+
+    const followingVisitRequest = await createLocalReq({ user: sam }, payload);
+    await startTryQueueVisit(followingVisitRequest, "recipe-id-reuse-two");
+    const followingVisit = await listRecipeLibrary(
+      followingVisitRequest,
+      "try",
+      "recipe-id-reuse-two",
+    );
+
+    expect(followingVisit.find(({ id }) => id === replacement.id)?.unseen).toBe(
+      true,
+    );
+  });
+
   it("saves a valid Source URL with undecodable path bytes", async () => {
     const recipe = await saveSourceUrl(
       await createLocalReq({ user: alex }, payload),
@@ -133,7 +424,12 @@ describe("Recipe library", () => {
     }
 
     const samRequest = await createLocalReq({ user: samLogin.user }, payload);
-    const tryRecipes = await listRecipeLibrary(samRequest, "try");
+    await startTryQueueVisit(samRequest, "newest-first-visit");
+    const tryRecipes = await listRecipeLibrary(
+      samRequest,
+      "try",
+      "newest-first-visit",
+    );
 
     expect(tryRecipes.findIndex(({ id }) => id === newest.id)).toBeLessThan(
       tryRecipes.findIndex(({ id }) => id === first.id),
@@ -149,6 +445,7 @@ describe("Recipe library", () => {
     const allRecipes = await listRecipeLibrary(
       await createLocalReq({ user: samLogin.user }, payload),
       "all",
+      "all-recipes-visit",
     );
 
     expect(allRecipes.map(({ id }) => id)).toContain(newest.id);
@@ -169,6 +466,7 @@ describe("Recipe library", () => {
     const allRecipes = await listRecipeLibrary(
       await createLocalReq({ user: alex }, payload),
       "all",
+      "large-library-visit",
     );
     const listedIds = new Set(allRecipes.map(({ id }) => id));
 

@@ -81,6 +81,7 @@ test("members save and share link-only Recipes through the product", async ({
   await expect(alexTryCards).toHaveCount(2);
   await expect(alexTryCards.nth(0)).toContainText("newest soup");
   await expect(alexTryCards.nth(1)).toContainText("older pasta");
+  await expect(alexPage.getByText("New", { exact: true })).toHaveCount(0);
 
   const samContext = await browser.newContext();
   const samPage = await samContext.newPage();
@@ -89,9 +90,13 @@ test("members save and share link-only Recipes through the product", async ({
   const samTryCards = samPage.getByTestId("recipe-card");
   await expect(samTryCards).toHaveCount(2);
   await expect(samTryCards.nth(0)).toContainText("newest soup");
+  await expect(samPage.getByText("New", { exact: true })).toHaveCount(2);
+  await samPage.waitForTimeout(600);
+  await expect(samPage.getByText("New", { exact: true })).toHaveCount(2);
   await samPage.getByRole("link", { name: /older pasta/ }).click();
   await expect(samPage.getByRole("link", { name: "Open original" })).toBeVisible();
   await samPage.getByRole("link", { name: "Recipe library" }).click();
+  await expect(samPage.getByText("New", { exact: true })).toHaveCount(0);
   await samPage.getByRole("button", { name: "All Recipes" }).click();
   await expect(samPage.getByTestId("recipe-card")).toHaveCount(2);
 

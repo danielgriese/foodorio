@@ -44,7 +44,7 @@ type Query {
   countPayloadPreferences(draft: Boolean, trash: Boolean, where: PayloadPreference_where): countPayloadPreferences
   docAccessPayloadPreference(id: Int!): payload_preferencesDocAccess
   Access: Access
-  recipeLibrary(view: RecipeLibraryView!): [Recipe!]!
+  recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
   recipe(id: Int!): Recipe!
 }
 
@@ -973,6 +973,7 @@ type MediaDeleteDocAccess {
 type Household {
   id: Int!
   provisioningKey: String
+  lastTryQueueDiscoverySequence: Float
   updatedAt: DateTime
   createdAt: DateTime
 }
@@ -1173,6 +1174,9 @@ type HouseholdMembership {
   household: Household
   displayName: String!
   endedAt: DateTime
+  tryQueueVisitId: String
+  tryQueueUnseenAfterSequence: Float
+  tryQueueSeenThroughSequence: Float
   updatedAt: DateTime
   createdAt: DateTime
 }
@@ -1196,6 +1200,9 @@ input HouseholdMembership_where {
   household: HouseholdMembership_household_operator
   displayName: HouseholdMembership_displayName_operator
   endedAt: HouseholdMembership_endedAt_operator
+  tryQueueVisitId: HouseholdMembership_tryQueueVisitId_operator
+  tryQueueUnseenAfterSequence: HouseholdMembership_tryQueueUnseenAfterSequence_operator
+  tryQueueSeenThroughSequence: HouseholdMembership_tryQueueSeenThroughSequence_operator
   updatedAt: HouseholdMembership_updatedAt_operator
   createdAt: HouseholdMembership_createdAt_operator
   id: HouseholdMembership_id_operator
@@ -1247,6 +1254,37 @@ input HouseholdMembership_endedAt_operator {
   exists: Boolean
 }
 
+input HouseholdMembership_tryQueueVisitId_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input HouseholdMembership_tryQueueUnseenAfterSequence_operator {
+  equals: Float
+  not_equals: Float
+  greater_than_equal: Float
+  greater_than: Float
+  less_than_equal: Float
+  less_than: Float
+  exists: Boolean
+}
+
+input HouseholdMembership_tryQueueSeenThroughSequence_operator {
+  equals: Float
+  not_equals: Float
+  greater_than_equal: Float
+  greater_than: Float
+  less_than_equal: Float
+  less_than: Float
+  exists: Boolean
+}
+
 input HouseholdMembership_updatedAt_operator {
   equals: DateTime
   not_equals: DateTime
@@ -1284,6 +1322,9 @@ input HouseholdMembership_where_and {
   household: HouseholdMembership_household_operator
   displayName: HouseholdMembership_displayName_operator
   endedAt: HouseholdMembership_endedAt_operator
+  tryQueueVisitId: HouseholdMembership_tryQueueVisitId_operator
+  tryQueueUnseenAfterSequence: HouseholdMembership_tryQueueUnseenAfterSequence_operator
+  tryQueueSeenThroughSequence: HouseholdMembership_tryQueueSeenThroughSequence_operator
   updatedAt: HouseholdMembership_updatedAt_operator
   createdAt: HouseholdMembership_createdAt_operator
   id: HouseholdMembership_id_operator
@@ -1296,6 +1337,9 @@ input HouseholdMembership_where_or {
   household: HouseholdMembership_household_operator
   displayName: HouseholdMembership_displayName_operator
   endedAt: HouseholdMembership_endedAt_operator
+  tryQueueVisitId: HouseholdMembership_tryQueueVisitId_operator
+  tryQueueUnseenAfterSequence: HouseholdMembership_tryQueueUnseenAfterSequence_operator
+  tryQueueSeenThroughSequence: HouseholdMembership_tryQueueSeenThroughSequence_operator
   updatedAt: HouseholdMembership_updatedAt_operator
   createdAt: HouseholdMembership_createdAt_operator
   id: HouseholdMembership_id_operator
@@ -1320,6 +1364,9 @@ type HouseholdMembershipsDocAccessFields {
   household: HouseholdMembershipsDocAccessFields_household
   displayName: HouseholdMembershipsDocAccessFields_displayName
   endedAt: HouseholdMembershipsDocAccessFields_endedAt
+  tryQueueVisitId: HouseholdMembershipsDocAccessFields_tryQueueVisitId
+  tryQueueUnseenAfterSequence: HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence
+  tryQueueSeenThroughSequence: HouseholdMembershipsDocAccessFields_tryQueueSeenThroughSequence
   updatedAt: HouseholdMembershipsDocAccessFields_updatedAt
   createdAt: HouseholdMembershipsDocAccessFields_createdAt
 }
@@ -1413,6 +1460,75 @@ type HouseholdMembershipsDocAccessFields_endedAt_Update {
 }
 
 type HouseholdMembershipsDocAccessFields_endedAt_Delete {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueVisitId {
+  create: HouseholdMembershipsDocAccessFields_tryQueueVisitId_Create
+  read: HouseholdMembershipsDocAccessFields_tryQueueVisitId_Read
+  update: HouseholdMembershipsDocAccessFields_tryQueueVisitId_Update
+  delete: HouseholdMembershipsDocAccessFields_tryQueueVisitId_Delete
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueVisitId_Create {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueVisitId_Read {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueVisitId_Update {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueVisitId_Delete {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence {
+  create: HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence_Create
+  read: HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence_Read
+  update: HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence_Update
+  delete: HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence_Delete
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence_Create {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence_Read {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence_Update {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence_Delete {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueSeenThroughSequence {
+  create: HouseholdMembershipsDocAccessFields_tryQueueSeenThroughSequence_Create
+  read: HouseholdMembershipsDocAccessFields_tryQueueSeenThroughSequence_Read
+  update: HouseholdMembershipsDocAccessFields_tryQueueSeenThroughSequence_Update
+  delete: HouseholdMembershipsDocAccessFields_tryQueueSeenThroughSequence_Delete
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueSeenThroughSequence_Create {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueSeenThroughSequence_Read {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueSeenThroughSequence_Update {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_tryQueueSeenThroughSequence_Delete {
   permission: Boolean!
 }
 
@@ -2240,6 +2356,8 @@ type Recipe {
   titleLookupStatus: Recipe_titleLookupStatus!
   inTryQueue: Boolean!
   addedBy: HouseholdMembership
+  tryQueueDiscoverySequence: Float
+  unseen: Boolean
   updatedAt: DateTime
   createdAt: DateTime
 }
@@ -2270,7 +2388,7 @@ input Recipe_where {
   title: Recipe_title_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
-  addedBy: Recipe_addedBy_operator
+  unseen: Recipe_unseen_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
   id: Recipe_id_operator
@@ -2323,12 +2441,10 @@ input Recipe_inTryQueue_operator {
   not_equals: Boolean
 }
 
-input Recipe_addedBy_operator {
-  equals: JSON
-  not_equals: JSON
-  in: [JSON]
-  not_in: [JSON]
-  all: [JSON]
+input Recipe_unseen_operator {
+  equals: Boolean
+  not_equals: Boolean
+  exists: Boolean
 }
 
 input Recipe_updatedAt_operator {
@@ -2369,7 +2485,7 @@ input Recipe_where_and {
   title: Recipe_title_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
-  addedBy: Recipe_addedBy_operator
+  unseen: Recipe_unseen_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
   id: Recipe_id_operator
@@ -2383,7 +2499,7 @@ input Recipe_where_or {
   title: Recipe_title_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
-  addedBy: Recipe_addedBy_operator
+  unseen: Recipe_unseen_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
   id: Recipe_id_operator
@@ -2409,7 +2525,7 @@ type RecipesDocAccessFields {
   title: RecipesDocAccessFields_title
   titleLookupStatus: RecipesDocAccessFields_titleLookupStatus
   inTryQueue: RecipesDocAccessFields_inTryQueue
-  addedBy: RecipesDocAccessFields_addedBy
+  unseen: RecipesDocAccessFields_unseen
   updatedAt: RecipesDocAccessFields_updatedAt
   createdAt: RecipesDocAccessFields_createdAt
 }
@@ -2529,26 +2645,26 @@ type RecipesDocAccessFields_inTryQueue_Delete {
   permission: Boolean!
 }
 
-type RecipesDocAccessFields_addedBy {
-  create: RecipesDocAccessFields_addedBy_Create
-  read: RecipesDocAccessFields_addedBy_Read
-  update: RecipesDocAccessFields_addedBy_Update
-  delete: RecipesDocAccessFields_addedBy_Delete
+type RecipesDocAccessFields_unseen {
+  create: RecipesDocAccessFields_unseen_Create
+  read: RecipesDocAccessFields_unseen_Read
+  update: RecipesDocAccessFields_unseen_Update
+  delete: RecipesDocAccessFields_unseen_Delete
 }
 
-type RecipesDocAccessFields_addedBy_Create {
+type RecipesDocAccessFields_unseen_Create {
   permission: Boolean!
 }
 
-type RecipesDocAccessFields_addedBy_Read {
+type RecipesDocAccessFields_unseen_Read {
   permission: Boolean!
 }
 
-type RecipesDocAccessFields_addedBy_Update {
+type RecipesDocAccessFields_unseen_Update {
   permission: Boolean!
 }
 
-type RecipesDocAccessFields_addedBy_Delete {
+type RecipesDocAccessFields_unseen_Delete {
   permission: Boolean!
 }
 
@@ -4026,6 +4142,9 @@ type HouseholdMembershipsFields {
   household: HouseholdMembershipsFields_household
   displayName: HouseholdMembershipsFields_displayName
   endedAt: HouseholdMembershipsFields_endedAt
+  tryQueueVisitId: HouseholdMembershipsFields_tryQueueVisitId
+  tryQueueUnseenAfterSequence: HouseholdMembershipsFields_tryQueueUnseenAfterSequence
+  tryQueueSeenThroughSequence: HouseholdMembershipsFields_tryQueueSeenThroughSequence
   updatedAt: HouseholdMembershipsFields_updatedAt
   createdAt: HouseholdMembershipsFields_createdAt
 }
@@ -4119,6 +4238,75 @@ type HouseholdMembershipsFields_endedAt_Update {
 }
 
 type HouseholdMembershipsFields_endedAt_Delete {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueVisitId {
+  create: HouseholdMembershipsFields_tryQueueVisitId_Create
+  read: HouseholdMembershipsFields_tryQueueVisitId_Read
+  update: HouseholdMembershipsFields_tryQueueVisitId_Update
+  delete: HouseholdMembershipsFields_tryQueueVisitId_Delete
+}
+
+type HouseholdMembershipsFields_tryQueueVisitId_Create {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueVisitId_Read {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueVisitId_Update {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueVisitId_Delete {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueUnseenAfterSequence {
+  create: HouseholdMembershipsFields_tryQueueUnseenAfterSequence_Create
+  read: HouseholdMembershipsFields_tryQueueUnseenAfterSequence_Read
+  update: HouseholdMembershipsFields_tryQueueUnseenAfterSequence_Update
+  delete: HouseholdMembershipsFields_tryQueueUnseenAfterSequence_Delete
+}
+
+type HouseholdMembershipsFields_tryQueueUnseenAfterSequence_Create {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueUnseenAfterSequence_Read {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueUnseenAfterSequence_Update {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueUnseenAfterSequence_Delete {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueSeenThroughSequence {
+  create: HouseholdMembershipsFields_tryQueueSeenThroughSequence_Create
+  read: HouseholdMembershipsFields_tryQueueSeenThroughSequence_Read
+  update: HouseholdMembershipsFields_tryQueueSeenThroughSequence_Update
+  delete: HouseholdMembershipsFields_tryQueueSeenThroughSequence_Delete
+}
+
+type HouseholdMembershipsFields_tryQueueSeenThroughSequence_Create {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueSeenThroughSequence_Read {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueSeenThroughSequence_Update {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_tryQueueSeenThroughSequence_Delete {
   permission: Boolean!
 }
 
@@ -4634,7 +4822,7 @@ type RecipesFields {
   title: RecipesFields_title
   titleLookupStatus: RecipesFields_titleLookupStatus
   inTryQueue: RecipesFields_inTryQueue
-  addedBy: RecipesFields_addedBy
+  unseen: RecipesFields_unseen
   updatedAt: RecipesFields_updatedAt
   createdAt: RecipesFields_createdAt
 }
@@ -4754,26 +4942,26 @@ type RecipesFields_inTryQueue_Delete {
   permission: Boolean!
 }
 
-type RecipesFields_addedBy {
-  create: RecipesFields_addedBy_Create
-  read: RecipesFields_addedBy_Read
-  update: RecipesFields_addedBy_Update
-  delete: RecipesFields_addedBy_Delete
+type RecipesFields_unseen {
+  create: RecipesFields_unseen_Create
+  read: RecipesFields_unseen_Read
+  update: RecipesFields_unseen_Update
+  delete: RecipesFields_unseen_Delete
 }
 
-type RecipesFields_addedBy_Create {
+type RecipesFields_unseen_Create {
   permission: Boolean!
 }
 
-type RecipesFields_addedBy_Read {
+type RecipesFields_unseen_Read {
   permission: Boolean!
 }
 
-type RecipesFields_addedBy_Update {
+type RecipesFields_unseen_Update {
   permission: Boolean!
 }
 
-type RecipesFields_addedBy_Delete {
+type RecipesFields_unseen_Delete {
   permission: Boolean!
 }
 
@@ -5274,6 +5462,7 @@ type Mutation {
   updatePayloadPreference(id: Int!, autosave: Boolean, data: mutationPayloadPreferenceUpdateInput!, draft: Boolean, trash: Boolean): PayloadPreference
   deletePayloadPreference(id: Int!, trash: Boolean): PayloadPreference
   duplicatePayloadPreference(id: Int!, data: mutationPayloadPreferenceInput!): PayloadPreference
+  startTryQueueVisit(visitId: String!): Boolean!
   saveSourceUrl(url: String!): Recipe!
 }
 
@@ -5372,12 +5561,14 @@ input mutationMediaUpdateInput {
 
 input mutationHouseholdInput {
   provisioningKey: String
+  lastTryQueueDiscoverySequence: Float
   updatedAt: String
   createdAt: String
 }
 
 input mutationHouseholdUpdateInput {
   provisioningKey: String
+  lastTryQueueDiscoverySequence: Float
   updatedAt: String
   createdAt: String
 }
@@ -5387,6 +5578,9 @@ input mutationHouseholdMembershipInput {
   household: Int
   displayName: String!
   endedAt: String
+  tryQueueVisitId: String
+  tryQueueUnseenAfterSequence: Float
+  tryQueueSeenThroughSequence: Float
   updatedAt: String
   createdAt: String
 }
@@ -5396,6 +5590,9 @@ input mutationHouseholdMembershipUpdateInput {
   household: Int
   displayName: String
   endedAt: String
+  tryQueueVisitId: String
+  tryQueueUnseenAfterSequence: Float
+  tryQueueSeenThroughSequence: Float
   updatedAt: String
   createdAt: String
 }

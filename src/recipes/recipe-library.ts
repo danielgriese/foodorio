@@ -7,6 +7,7 @@ import {
 
 import type { Recipe } from "../payload-types";
 import {
+  relationshipId,
   requireActiveHouseholdMembership,
 } from "../access/household-access";
 import {
@@ -16,13 +17,19 @@ import {
 import {
   type SourceProcessing,
 } from "../sources/source-processing";
+import { getTryQueueVisit } from "./try-queue-visits";
 
 export type RecipeLibraryView = "all" | "try";
+export type RecipeLibraryItem = Omit<
+  Recipe,
+  "addedBy" | "tryQueueDiscoverySequence"
+> & { unseen: boolean };
 
 export async function listRecipeLibrary(
   req: PayloadRequest,
   view: RecipeLibraryView,
-): Promise<Recipe[]> {
+  visitId: string,
+): Promise<RecipeLibraryItem[]> {
   await requireActiveHouseholdMembership(req);
 
   const recipes = await req.payload.find({
@@ -32,10 +39,25 @@ export async function listRecipeLibrary(
     pagination: false,
     depth: 0,
     overrideAccess: false,
+    showHiddenFields: true,
     req,
   });
+  const visit = view === "try" ? await getTryQueueVisit(req, visitId) : undefined;
 
-  return recipes.docs;
+  return recipes.docs.map(
+    ({ addedBy, tryQueueDiscoverySequence, ...recipe }) => {
+      const unseen = Boolean(
+        visit &&
+          relationshipId(addedBy) !== visit.membershipId &&
+          tryQueueDiscoverySequence !== null &&
+          tryQueueDiscoverySequence !== undefined &&
+          (!visit.unseenAfterSequence ||
+            tryQueueDiscoverySequence > visit.unseenAfterSequence),
+      );
+
+      return { ...recipe, unseen };
+    },
+  );
 }
 
 export async function getRecipe(

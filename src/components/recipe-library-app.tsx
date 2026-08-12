@@ -37,6 +37,7 @@ import {
   RecipeLibraryDocument,
   type RecipeLibraryView,
   SaveSourceUrlDocument,
+  StartTryQueueVisitDocument,
 } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 import { SOURCE_PROCESSING_POLL_INTERVAL_MS } from "@/sources/source-processing-status";
@@ -45,13 +46,24 @@ export function RecipeLibraryApp() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [view, setView] = useState<RecipeLibraryView>("TRY");
+  const [tryQueueVisitId, setTryQueueVisitId] = useState(() =>
+    crypto.randomUUID(),
+  );
   const { data, error, isPending } = useQuery({
-    queryKey: ["recipe-library", view],
-    queryFn: () =>
-      graphqlClient.request({
+    queryKey: ["recipe-library", view, tryQueueVisitId],
+    queryFn: async () => {
+      if (view === "TRY") {
+        await graphqlClient.request({
+          document: StartTryQueueVisitDocument,
+          variables: { visitId: tryQueueVisitId },
+        });
+      }
+
+      return graphqlClient.request({
         document: RecipeLibraryDocument,
-        variables: { view },
-      }),
+        variables: { view, visitId: tryQueueVisitId },
+      });
+    },
     refetchInterval: ({ state }) =>
       state.data?.recipeLibrary.some(
         ({ titleLookupStatus }) => titleLookupStatus === "pending",
@@ -206,6 +218,9 @@ export function RecipeLibraryApp() {
                 onValueChange={(values) => {
                   const nextView = values[0] as RecipeLibraryView | undefined;
                   if (nextView) {
+                    if (nextView === "TRY" && view !== "TRY") {
+                      setTryQueueVisitId(crypto.randomUUID());
+                    }
                     setView(nextView);
                   }
                 }}
@@ -240,7 +255,14 @@ export function RecipeLibraryApp() {
                       className="flex h-full focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       <CardHeader className="w-full py-(--card-spacing)">
-                        <CardTitle>{recipe.title}</CardTitle>
+                        <div className="flex items-start justify-between gap-3">
+                          <CardTitle>{recipe.title}</CardTitle>
+                          {view === "TRY" && recipe.unseen ? (
+                            <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+                              New
+                            </span>
+                          ) : null}
+                        </div>
                         <CardDescription>
                           {recipe.source
                             ? new URL(recipe.source.normalizedUrl).hostname

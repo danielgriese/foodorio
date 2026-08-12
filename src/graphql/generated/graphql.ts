@@ -15,10 +15,11 @@ export type Recipe_TitleLookupStatus =
 
 export type RecipeLibraryQueryVariables = Exact<{
   view: RecipeLibraryView;
+  visitId: string;
 }>;
 
 
-export type RecipeLibraryQuery = { meProductAccess: { user: { membership: { id: number, displayName: string, household: { id: number } | null } | null } | null } | null, HouseholdMemberships: { docs: Array<{ id: number, displayName: string }> } | null, recipeLibrary: Array<{ id: number, title: string, titleLookupStatus: Recipe_TitleLookupStatus, createdAt: unknown, source: { id: number, url: string, normalizedUrl: string } | null }> };
+export type RecipeLibraryQuery = { meProductAccess: { user: { membership: { id: number, displayName: string, household: { id: number } | null } | null } | null } | null, HouseholdMemberships: { docs: Array<{ id: number, displayName: string }> } | null, recipeLibrary: Array<{ id: number, title: string, titleLookupStatus: Recipe_TitleLookupStatus, createdAt: unknown, unseen: boolean | null, source: { id: number, url: string, normalizedUrl: string } | null }> };
 
 export type SaveSourceUrlMutationVariables = Exact<{
   url: string;
@@ -26,6 +27,13 @@ export type SaveSourceUrlMutationVariables = Exact<{
 
 
 export type SaveSourceUrlMutation = { saveSourceUrl: { id: number } };
+
+export type StartTryQueueVisitMutationVariables = Exact<{
+  visitId: string;
+}>;
+
+
+export type StartTryQueueVisitMutation = { startTryQueueVisit: boolean };
 
 export type RecipeDetailQueryVariables = Exact<{
   id: number;
@@ -54,7 +62,7 @@ export class TypedDocumentString<TResult, TVariables>
 }
 
 export const RecipeLibraryDocument = new TypedDocumentString(`
-    query RecipeLibrary($view: RecipeLibraryView!) {
+    query RecipeLibrary($view: RecipeLibraryView!, $visitId: String!) {
   meProductAccess {
     user {
       membership {
@@ -72,11 +80,12 @@ export const RecipeLibraryDocument = new TypedDocumentString(`
       displayName
     }
   }
-  recipeLibrary(view: $view) {
+  recipeLibrary(view: $view, visitId: $visitId) {
     id
     title
     titleLookupStatus
     createdAt
+    unseen
     source {
       id
       url
@@ -92,6 +101,11 @@ export const SaveSourceUrlDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SaveSourceUrlMutation, SaveSourceUrlMutationVariables>;
+export const StartTryQueueVisitDocument = new TypedDocumentString(`
+    mutation StartTryQueueVisit($visitId: String!) {
+  startTryQueueVisit(visitId: $visitId)
+}
+    `) as unknown as TypedDocumentString<StartTryQueueVisitMutation, StartTryQueueVisitMutationVariables>;
 export const RecipeDetailDocument = new TypedDocumentString(`
     query RecipeDetail($id: Int!) {
   recipe(id: $id) {

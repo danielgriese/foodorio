@@ -9,6 +9,7 @@ import {
   relationshipId,
   requireActiveHouseholdMembership,
 } from "../access/household-access";
+import { allocateTryQueueDiscoverySequence } from "../recipes/try-queue-visits";
 
 const prepareRecipe: CollectionBeforeValidateHook = async ({
   data,
@@ -71,6 +72,12 @@ const prepareRecipe: CollectionBeforeValidateHook = async ({
   if (operation === "create") {
     data.household = active.householdId;
     data.addedBy = active.membershipId;
+    data.tryQueueDiscoverySequence = await allocateTryQueueDiscoverySequence(req);
+  } else if (
+    data.tryQueueDiscoverySequence !== undefined &&
+    data.tryQueueDiscoverySequence !== originalDoc?.tryQueueDiscoverySequence
+  ) {
+    throw new Error("A Recipe's Try queue discovery sequence cannot change.");
   }
 
   return data;
@@ -140,9 +147,22 @@ export const Recipes: CollectionConfig = {
       type: "relationship",
       relationTo: "household-memberships",
       required: true,
+      hidden: true,
       access: {
-        read: operatorOnlyField,
         update: operatorOnlyField,
+      },
+    },
+    {
+      name: "tryQueueDiscoverySequence",
+      type: "number",
+      hidden: true,
+    },
+    {
+      name: "unseen",
+      type: "checkbox",
+      virtual: true,
+      admin: {
+        hidden: true,
       },
     },
   ],

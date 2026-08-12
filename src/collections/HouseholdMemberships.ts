@@ -50,5 +50,29 @@ export const HouseholdMemberships: CollectionConfig = {
       type: "date",
       index: true,
     },
+    {
+      name: "tryQueueVisitId",
+      type: "text",
+      access: {
+        read: operatorOnlyField,
+        update: operatorOnlyField,
+      },
+    },
+    {
+      name: "tryQueueUnseenAfterSequence",
+      type: "number",
+      access: {
+        read: operatorOnlyField,
+        update: operatorOnlyField,
+      },
+    },
+    {
+      name: "tryQueueSeenThroughSequence",
+      type: "number",
+      access: {
+        read: operatorOnlyField,
+        update: operatorOnlyField,
+      },
+    },
   ],
 };

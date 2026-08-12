@@ -1,4 +1,4 @@
-query RecipeLibrary($view: RecipeLibraryView!) {
+query RecipeLibrary($view: RecipeLibraryView!, $visitId: String!) {
   meProductAccess {
     user {
       membership {
@@ -16,11 +16,12 @@ query RecipeLibrary($view: RecipeLibraryView!) {
       displayName
     }
   }
-  recipeLibrary(view: $view) {
+  recipeLibrary(view: $view, visitId: $visitId) {
     id
     title
     titleLookupStatus
     createdAt
+    unseen
     source {
       id
       url
@@ -33,6 +34,10 @@ mutation SaveSourceUrl($url: String!) {
   saveSourceUrl(url: $url) {
     id
   }
+}
+
+mutation StartTryQueueVisit($visitId: String!) {
+  startTryQueueVisit(visitId: $visitId)
 }
 
 query RecipeDetail($id: Int!) {
