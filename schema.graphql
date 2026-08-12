@@ -23,6 +23,14 @@ type Query {
   docAccessProductAccess(id: Int!): product_accessesDocAccess
   meProductAccess: product_accessesMe
   initializedProductAccess: Boolean
+  Source(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Source
+  Sources(draft: Boolean, where: Source_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Sources
+  countSources(draft: Boolean, trash: Boolean, where: Source_where): countSources
+  docAccessSource(id: Int!): sourcesDocAccess
+  Recipe(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Recipe
+  Recipes(draft: Boolean, where: Recipe_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Recipes
+  countRecipes(draft: Boolean, trash: Boolean, where: Recipe_where): countRecipes
+  docAccessRecipe(id: Int!): recipesDocAccess
   PayloadKv(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PayloadKv
   PayloadKvs(draft: Boolean, where: PayloadKv_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): PayloadKvs
   countPayloadKvs(draft: Boolean, trash: Boolean, where: PayloadKv_where): countPayloadKvs
@@ -36,6 +44,8 @@ type Query {
   countPayloadPreferences(draft: Boolean, trash: Boolean, where: PayloadPreference_where): countPayloadPreferences
   docAccessPayloadPreference(id: Int!): payload_preferencesDocAccess
   Access: Access
+  recipeLibrary(view: RecipeLibraryView!): [Recipe!]!
+  recipe(id: Int!): Recipe!
 }
 
 type User {
@@ -1950,6 +1960,616 @@ type product_accessesMe {
   user: ProductAccess
 }
 
+type Source {
+  id: Int!
+  household: Household
+  url: String!
+  normalizedUrl: String!
+  identityKey: String
+  updatedAt: DateTime
+  createdAt: DateTime
+}
+
+type Sources {
+  docs: [Source!]!
+  hasNextPage: Boolean!
+  hasPrevPage: Boolean!
+  limit: Int!
+  nextPage: Int
+  offset: Int
+  page: Int!
+  pagingCounter: Int!
+  prevPage: Int
+  totalDocs: Int!
+  totalPages: Int!
+}
+
+input Source_where {
+  household: Source_household_operator
+  url: Source_url_operator
+  normalizedUrl: Source_normalizedUrl_operator
+  updatedAt: Source_updatedAt_operator
+  createdAt: Source_createdAt_operator
+  id: Source_id_operator
+  AND: [Source_where_and]
+  OR: [Source_where_or]
+}
+
+input Source_household_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+}
+
+input Source_url_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input Source_normalizedUrl_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input Source_updatedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Source_createdAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Source_id_operator {
+  equals: Int
+  not_equals: Int
+  greater_than_equal: Int
+  greater_than: Int
+  less_than_equal: Int
+  less_than: Int
+  exists: Boolean
+}
+
+input Source_where_and {
+  household: Source_household_operator
+  url: Source_url_operator
+  normalizedUrl: Source_normalizedUrl_operator
+  updatedAt: Source_updatedAt_operator
+  createdAt: Source_createdAt_operator
+  id: Source_id_operator
+  AND: [Source_where_and]
+  OR: [Source_where_or]
+}
+
+input Source_where_or {
+  household: Source_household_operator
+  url: Source_url_operator
+  normalizedUrl: Source_normalizedUrl_operator
+  updatedAt: Source_updatedAt_operator
+  createdAt: Source_createdAt_operator
+  id: Source_id_operator
+  AND: [Source_where_and]
+  OR: [Source_where_or]
+}
+
+type countSources {
+  totalDocs: Int
+}
+
+type sourcesDocAccess {
+  fields: SourcesDocAccessFields
+  create: SourcesCreateDocAccess
+  read: SourcesReadDocAccess
+  update: SourcesUpdateDocAccess
+  delete: SourcesDeleteDocAccess
+}
+
+type SourcesDocAccessFields {
+  household: SourcesDocAccessFields_household
+  url: SourcesDocAccessFields_url
+  normalizedUrl: SourcesDocAccessFields_normalizedUrl
+  updatedAt: SourcesDocAccessFields_updatedAt
+  createdAt: SourcesDocAccessFields_createdAt
+}
+
+type SourcesDocAccessFields_household {
+  create: SourcesDocAccessFields_household_Create
+  read: SourcesDocAccessFields_household_Read
+  update: SourcesDocAccessFields_household_Update
+  delete: SourcesDocAccessFields_household_Delete
+}
+
+type SourcesDocAccessFields_household_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_household_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_household_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_household_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_url {
+  create: SourcesDocAccessFields_url_Create
+  read: SourcesDocAccessFields_url_Read
+  update: SourcesDocAccessFields_url_Update
+  delete: SourcesDocAccessFields_url_Delete
+}
+
+type SourcesDocAccessFields_url_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_url_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_url_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_url_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_normalizedUrl {
+  create: SourcesDocAccessFields_normalizedUrl_Create
+  read: SourcesDocAccessFields_normalizedUrl_Read
+  update: SourcesDocAccessFields_normalizedUrl_Update
+  delete: SourcesDocAccessFields_normalizedUrl_Delete
+}
+
+type SourcesDocAccessFields_normalizedUrl_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_normalizedUrl_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_normalizedUrl_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_normalizedUrl_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_updatedAt {
+  create: SourcesDocAccessFields_updatedAt_Create
+  read: SourcesDocAccessFields_updatedAt_Read
+  update: SourcesDocAccessFields_updatedAt_Update
+  delete: SourcesDocAccessFields_updatedAt_Delete
+}
+
+type SourcesDocAccessFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_createdAt {
+  create: SourcesDocAccessFields_createdAt_Create
+  read: SourcesDocAccessFields_createdAt_Read
+  update: SourcesDocAccessFields_createdAt_Update
+  delete: SourcesDocAccessFields_createdAt_Delete
+}
+
+type SourcesDocAccessFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type SourcesCreateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type SourcesReadDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type SourcesUpdateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type SourcesDeleteDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type Recipe {
+  id: Int!
+  household: Household
+  source: Source
+  title: String!
+  inTryQueue: Boolean!
+  addedBy: HouseholdMembership
+  updatedAt: DateTime
+  createdAt: DateTime
+}
+
+type Recipes {
+  docs: [Recipe!]!
+  hasNextPage: Boolean!
+  hasPrevPage: Boolean!
+  limit: Int!
+  nextPage: Int
+  offset: Int
+  page: Int!
+  pagingCounter: Int!
+  prevPage: Int
+  totalDocs: Int!
+  totalPages: Int!
+}
+
+input Recipe_where {
+  household: Recipe_household_operator
+  source: Recipe_source_operator
+  title: Recipe_title_operator
+  inTryQueue: Recipe_inTryQueue_operator
+  addedBy: Recipe_addedBy_operator
+  updatedAt: Recipe_updatedAt_operator
+  createdAt: Recipe_createdAt_operator
+  id: Recipe_id_operator
+  AND: [Recipe_where_and]
+  OR: [Recipe_where_or]
+}
+
+input Recipe_household_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+}
+
+input Recipe_source_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+}
+
+input Recipe_title_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input Recipe_inTryQueue_operator {
+  equals: Boolean
+  not_equals: Boolean
+}
+
+input Recipe_addedBy_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+}
+
+input Recipe_updatedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Recipe_createdAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Recipe_id_operator {
+  equals: Int
+  not_equals: Int
+  greater_than_equal: Int
+  greater_than: Int
+  less_than_equal: Int
+  less_than: Int
+  exists: Boolean
+}
+
+input Recipe_where_and {
+  household: Recipe_household_operator
+  source: Recipe_source_operator
+  title: Recipe_title_operator
+  inTryQueue: Recipe_inTryQueue_operator
+  addedBy: Recipe_addedBy_operator
+  updatedAt: Recipe_updatedAt_operator
+  createdAt: Recipe_createdAt_operator
+  id: Recipe_id_operator
+  AND: [Recipe_where_and]
+  OR: [Recipe_where_or]
+}
+
+input Recipe_where_or {
+  household: Recipe_household_operator
+  source: Recipe_source_operator
+  title: Recipe_title_operator
+  inTryQueue: Recipe_inTryQueue_operator
+  addedBy: Recipe_addedBy_operator
+  updatedAt: Recipe_updatedAt_operator
+  createdAt: Recipe_createdAt_operator
+  id: Recipe_id_operator
+  AND: [Recipe_where_and]
+  OR: [Recipe_where_or]
+}
+
+type countRecipes {
+  totalDocs: Int
+}
+
+type recipesDocAccess {
+  fields: RecipesDocAccessFields
+  create: RecipesCreateDocAccess
+  read: RecipesReadDocAccess
+  update: RecipesUpdateDocAccess
+  delete: RecipesDeleteDocAccess
+}
+
+type RecipesDocAccessFields {
+  household: RecipesDocAccessFields_household
+  source: RecipesDocAccessFields_source
+  title: RecipesDocAccessFields_title
+  inTryQueue: RecipesDocAccessFields_inTryQueue
+  addedBy: RecipesDocAccessFields_addedBy
+  updatedAt: RecipesDocAccessFields_updatedAt
+  createdAt: RecipesDocAccessFields_createdAt
+}
+
+type RecipesDocAccessFields_household {
+  create: RecipesDocAccessFields_household_Create
+  read: RecipesDocAccessFields_household_Read
+  update: RecipesDocAccessFields_household_Update
+  delete: RecipesDocAccessFields_household_Delete
+}
+
+type RecipesDocAccessFields_household_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_household_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_household_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_household_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_source {
+  create: RecipesDocAccessFields_source_Create
+  read: RecipesDocAccessFields_source_Read
+  update: RecipesDocAccessFields_source_Update
+  delete: RecipesDocAccessFields_source_Delete
+}
+
+type RecipesDocAccessFields_source_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_source_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_source_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_source_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_title {
+  create: RecipesDocAccessFields_title_Create
+  read: RecipesDocAccessFields_title_Read
+  update: RecipesDocAccessFields_title_Update
+  delete: RecipesDocAccessFields_title_Delete
+}
+
+type RecipesDocAccessFields_title_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_title_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_title_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_title_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_inTryQueue {
+  create: RecipesDocAccessFields_inTryQueue_Create
+  read: RecipesDocAccessFields_inTryQueue_Read
+  update: RecipesDocAccessFields_inTryQueue_Update
+  delete: RecipesDocAccessFields_inTryQueue_Delete
+}
+
+type RecipesDocAccessFields_inTryQueue_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_inTryQueue_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_inTryQueue_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_inTryQueue_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_addedBy {
+  create: RecipesDocAccessFields_addedBy_Create
+  read: RecipesDocAccessFields_addedBy_Read
+  update: RecipesDocAccessFields_addedBy_Update
+  delete: RecipesDocAccessFields_addedBy_Delete
+}
+
+type RecipesDocAccessFields_addedBy_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_addedBy_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_addedBy_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_addedBy_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_updatedAt {
+  create: RecipesDocAccessFields_updatedAt_Create
+  read: RecipesDocAccessFields_updatedAt_Read
+  update: RecipesDocAccessFields_updatedAt_Update
+  delete: RecipesDocAccessFields_updatedAt_Delete
+}
+
+type RecipesDocAccessFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_createdAt {
+  create: RecipesDocAccessFields_createdAt_Create
+  read: RecipesDocAccessFields_createdAt_Read
+  update: RecipesDocAccessFields_createdAt_Update
+  delete: RecipesDocAccessFields_createdAt_Delete
+}
+
+type RecipesDocAccessFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type RecipesCreateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipesReadDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipesUpdateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipesDeleteDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
 type PayloadKv {
   id: Int!
   key: String!
@@ -2126,9 +2746,11 @@ enum PayloadLockedDocument_Document_RelationTo {
   households
   household_memberships
   product_accesses
+  sources
+  recipes
 }
 
-union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess
+union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | Recipe
 
 type PayloadLockedDocument_User_Relationship {
   relationTo: PayloadLockedDocument_User_RelationTo
@@ -2178,6 +2800,8 @@ enum PayloadLockedDocument_document_Relation_RelationTo {
   households
   household_memberships
   product_accesses
+  sources
+  recipes
 }
 
 input PayloadLockedDocument_globalSlug_operator {
@@ -2703,6 +3327,8 @@ type Access {
   households: householdsAccess
   household_memberships: household_membershipsAccess
   product_accesses: product_accessesAccess
+  sources: sourcesAccess
+  recipes: recipesAccess
   payload_kv: payload_kvAccess
   payload_locked_documents: payload_locked_documentsAccess
   payload_preferences: payload_preferencesAccess
@@ -3795,6 +4421,356 @@ type ProductAccessesUnlockAccess {
   where: JSONObject
 }
 
+type sourcesAccess {
+  fields: SourcesFields
+  create: SourcesCreateAccess
+  read: SourcesReadAccess
+  update: SourcesUpdateAccess
+  delete: SourcesDeleteAccess
+}
+
+type SourcesFields {
+  household: SourcesFields_household
+  url: SourcesFields_url
+  normalizedUrl: SourcesFields_normalizedUrl
+  updatedAt: SourcesFields_updatedAt
+  createdAt: SourcesFields_createdAt
+}
+
+type SourcesFields_household {
+  create: SourcesFields_household_Create
+  read: SourcesFields_household_Read
+  update: SourcesFields_household_Update
+  delete: SourcesFields_household_Delete
+}
+
+type SourcesFields_household_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_household_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_household_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_household_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_url {
+  create: SourcesFields_url_Create
+  read: SourcesFields_url_Read
+  update: SourcesFields_url_Update
+  delete: SourcesFields_url_Delete
+}
+
+type SourcesFields_url_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_url_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_url_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_url_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_normalizedUrl {
+  create: SourcesFields_normalizedUrl_Create
+  read: SourcesFields_normalizedUrl_Read
+  update: SourcesFields_normalizedUrl_Update
+  delete: SourcesFields_normalizedUrl_Delete
+}
+
+type SourcesFields_normalizedUrl_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_normalizedUrl_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_normalizedUrl_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_normalizedUrl_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_updatedAt {
+  create: SourcesFields_updatedAt_Create
+  read: SourcesFields_updatedAt_Read
+  update: SourcesFields_updatedAt_Update
+  delete: SourcesFields_updatedAt_Delete
+}
+
+type SourcesFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_createdAt {
+  create: SourcesFields_createdAt_Create
+  read: SourcesFields_createdAt_Read
+  update: SourcesFields_createdAt_Update
+  delete: SourcesFields_createdAt_Delete
+}
+
+type SourcesFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type SourcesCreateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type SourcesReadAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type SourcesUpdateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type SourcesDeleteAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type recipesAccess {
+  fields: RecipesFields
+  create: RecipesCreateAccess
+  read: RecipesReadAccess
+  update: RecipesUpdateAccess
+  delete: RecipesDeleteAccess
+}
+
+type RecipesFields {
+  household: RecipesFields_household
+  source: RecipesFields_source
+  title: RecipesFields_title
+  inTryQueue: RecipesFields_inTryQueue
+  addedBy: RecipesFields_addedBy
+  updatedAt: RecipesFields_updatedAt
+  createdAt: RecipesFields_createdAt
+}
+
+type RecipesFields_household {
+  create: RecipesFields_household_Create
+  read: RecipesFields_household_Read
+  update: RecipesFields_household_Update
+  delete: RecipesFields_household_Delete
+}
+
+type RecipesFields_household_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_household_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_household_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_household_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_source {
+  create: RecipesFields_source_Create
+  read: RecipesFields_source_Read
+  update: RecipesFields_source_Update
+  delete: RecipesFields_source_Delete
+}
+
+type RecipesFields_source_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_source_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_source_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_source_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_title {
+  create: RecipesFields_title_Create
+  read: RecipesFields_title_Read
+  update: RecipesFields_title_Update
+  delete: RecipesFields_title_Delete
+}
+
+type RecipesFields_title_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_title_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_title_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_title_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_inTryQueue {
+  create: RecipesFields_inTryQueue_Create
+  read: RecipesFields_inTryQueue_Read
+  update: RecipesFields_inTryQueue_Update
+  delete: RecipesFields_inTryQueue_Delete
+}
+
+type RecipesFields_inTryQueue_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_inTryQueue_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_inTryQueue_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_inTryQueue_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_addedBy {
+  create: RecipesFields_addedBy_Create
+  read: RecipesFields_addedBy_Read
+  update: RecipesFields_addedBy_Update
+  delete: RecipesFields_addedBy_Delete
+}
+
+type RecipesFields_addedBy_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_addedBy_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_addedBy_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_addedBy_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_updatedAt {
+  create: RecipesFields_updatedAt_Create
+  read: RecipesFields_updatedAt_Read
+  update: RecipesFields_updatedAt_Update
+  delete: RecipesFields_updatedAt_Delete
+}
+
+type RecipesFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_createdAt {
+  create: RecipesFields_createdAt_Create
+  read: RecipesFields_createdAt_Read
+  update: RecipesFields_createdAt_Update
+  delete: RecipesFields_createdAt_Delete
+}
+
+type RecipesFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type RecipesCreateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipesReadAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipesUpdateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipesDeleteAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
 type payload_kvAccess {
   fields: PayloadKvFields
   create: PayloadKvCreateAccess
@@ -4176,6 +5152,11 @@ type PayloadPreferencesDeleteAccess {
   where: JSONObject
 }
 
+enum RecipeLibraryView {
+  ALL
+  TRY
+}
+
 type Mutation {
   createUser(data: mutationUserInput!, draft: Boolean): User
   updateUser(id: Int!, autosave: Boolean, data: mutationUserUpdateInput!, draft: Boolean, trash: Boolean): User
@@ -4221,6 +5202,7 @@ type Mutation {
   updatePayloadPreference(id: Int!, autosave: Boolean, data: mutationPayloadPreferenceUpdateInput!, draft: Boolean, trash: Boolean): PayloadPreference
   deletePayloadPreference(id: Int!, trash: Boolean): PayloadPreference
   duplicatePayloadPreference(id: Int!, data: mutationPayloadPreferenceInput!): PayloadPreference
+  saveSourceUrl(url: String!): Recipe!
 }
 
 input mutationUserInput {
@@ -4445,6 +5427,8 @@ enum PayloadLockedDocument_DocumentRelationshipInputRelationTo {
   households
   household_memberships
   product_accesses
+  sources
+  recipes
 }
 
 input PayloadLockedDocument_UserRelationshipInput {
@@ -4476,6 +5460,8 @@ enum PayloadLockedDocumentUpdate_DocumentRelationshipInputRelationTo {
   households
   household_memberships
   product_accesses
+  sources
+  recipes
 }
 
 input PayloadLockedDocumentUpdate_UserRelationshipInput {

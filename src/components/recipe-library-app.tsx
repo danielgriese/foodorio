@@ -1,8 +1,19 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { BookOpenIcon, HouseIcon, UtensilsIcon } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpenIcon, HouseIcon, LinkIcon, UtensilsIcon } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -10,16 +21,47 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { RecipeLibraryDocument } from "@/graphql/generated/graphql";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/ui/toggle-group";
+import {
+  RecipeLibraryDocument,
+  type RecipeLibraryView,
+  SaveSourceUrlDocument,
+} from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 
 export function RecipeLibraryApp() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [view, setView] = useState<RecipeLibraryView>("TRY");
   const { data, error, isPending } = useQuery({
-    queryKey: ["recipe-library"],
+    queryKey: ["recipe-library", view],
     queryFn: () =>
       graphqlClient.request({
         document: RecipeLibraryDocument,
+        variables: { view },
       }),
+  });
+  const saveRecipe = useMutation({
+    mutationFn: (url: string) =>
+      graphqlClient.request({
+        document: SaveSourceUrlDocument,
+        variables: { url },
+      }),
+    onSuccess: async ({ saveSourceUrl }) => {
+      await queryClient.invalidateQueries({ queryKey: ["recipe-library"] });
+      router.push(`/recipes/${saveSourceUrl.id}`);
+    },
   });
 
   if (isPending) {
@@ -59,6 +101,15 @@ export function RecipeLibraryApp() {
     .map(({ displayName }) => displayName)
     .join(" and ");
 
+  function handleSave(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const sourceUrl = String(formData.get("sourceUrl") ?? "");
+
+    saveRecipe.mutate(sourceUrl);
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="border-b">
@@ -83,26 +134,119 @@ export function RecipeLibraryApp() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-5 py-10 sm:px-8">
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-muted-foreground">Recipe library</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Try</h1>
-          <p className="text-sm text-muted-foreground">
-            Shared with {memberNames}.
-          </p>
-        </div>
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-5 py-8 sm:px-8 sm:py-10">
+        <Card>
+          <CardHeader>
+            <CardTitle>Add a Recipe</CardTitle>
+            <CardDescription>
+              Paste the original link to share it with your Household immediately.
+            </CardDescription>
+          </CardHeader>
+          <form onSubmit={handleSave}>
+            <CardContent>
+              <FieldGroup>
+                <Field data-invalid={Boolean(saveRecipe.error)}>
+                  <FieldLabel htmlFor="source-url">Source URL</FieldLabel>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input
+                      id="source-url"
+                      name="sourceUrl"
+                      type="url"
+                      inputMode="url"
+                      autoComplete="url"
+                      placeholder="https://…"
+                      required
+                      aria-invalid={Boolean(saveRecipe.error)}
+                      className="h-9"
+                    />
+                    <Button
+                      type="submit"
+                      size="lg"
+                      disabled={saveRecipe.isPending}
+                    >
+                      {saveRecipe.isPending ? (
+                        <Spinner data-icon="inline-start" />
+                      ) : (
+                        <LinkIcon data-icon="inline-start" aria-hidden="true" />
+                      )}
+                      {saveRecipe.isPending ? "Saving…" : "Save Recipe"}
+                    </Button>
+                  </div>
+                  <FieldError>{saveRecipe.error?.message}</FieldError>
+                </Field>
+              </FieldGroup>
+            </CardContent>
+          </form>
+        </Card>
 
-        <Empty className="min-h-80 border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <BookOpenIcon />
-            </EmptyMedia>
-            <EmptyTitle>No recipes to try yet</EmptyTitle>
-            <EmptyDescription>
-              Recipes your Household wants to cook will appear here.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <section className="flex flex-col gap-5">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-medium text-muted-foreground">
+                Recipe library
+              </p>
+              <h1 className="text-3xl font-semibold tracking-tight">
+                {view === "TRY" ? "Try" : "All Recipes"}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Shared with {memberNames}.
+              </p>
+            </div>
+            <nav aria-label="Recipe views">
+              <ToggleGroup
+                variant="outline"
+                value={[view]}
+                onValueChange={(values) => {
+                  const nextView = values[0] as RecipeLibraryView | undefined;
+                  if (nextView) {
+                    setView(nextView);
+                  }
+                }}
+              >
+                <ToggleGroupItem value="TRY">Try</ToggleGroupItem>
+                <ToggleGroupItem value="ALL">All Recipes</ToggleGroupItem>
+              </ToggleGroup>
+            </nav>
+          </div>
+
+          {data.recipeLibrary.length === 0 ? (
+            <Empty className="min-h-80 border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <BookOpenIcon />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {view === "TRY" ? "No recipes to try yet" : "No recipes yet"}
+                </EmptyTitle>
+                <EmptyDescription>
+                  Paste a Source URL to add the first shared Recipe.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {data.recipeLibrary.map((recipe) => (
+                <li key={recipe.id} data-testid="recipe-card" className="h-full">
+                  <Card size="sm" className="h-full py-0 transition-colors hover:bg-muted/50">
+                    <Link
+                      href={`/recipes/${recipe.id}`}
+                      className="flex h-full focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <CardHeader className="w-full py-(--card-spacing)">
+                        <CardTitle>{recipe.title}</CardTitle>
+                        <CardDescription>
+                          {recipe.source
+                            ? new URL(recipe.source.normalizedUrl).hostname
+                            : "Source unavailable"}
+                        </CardDescription>
+                      </CardHeader>
+                    </Link>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
     </div>
   );

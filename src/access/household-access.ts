@@ -1,11 +1,11 @@
 import type { Access, PayloadRequest, Where } from "payload";
 
-type ActiveHouseholdMembership = {
+export type ActiveHouseholdMembership = {
   householdId: number | string;
   membershipId: number | string;
 };
 
-function relationshipId(
+export function relationshipId(
   relationship: { id: number | string } | number | string,
 ): number | string {
   return typeof relationship === "object" ? relationship.id : relationship;
@@ -80,6 +80,26 @@ export const activeHouseholdOnly = operatorOrHouseholdScope(
   ({ householdId }) => ({ id: { equals: householdId } }),
 );
 
-export const activeHouseholdMembershipsOnly = operatorOrHouseholdScope(
+export const activeHouseholdRecordsOnly = operatorOrHouseholdScope(
   ({ householdId }) => ({ household: { equals: householdId } }),
 );
+
+export const activeHouseholdMember: Access = async ({ req }) => {
+  if (isPayloadOperator(req)) {
+    return true;
+  }
+
+  return Boolean(await resolveActiveHouseholdMembership(req));
+};
+
+export async function requireActiveHouseholdMembership(
+  req: PayloadRequest,
+): Promise<ActiveHouseholdMembership> {
+  const active = await resolveActiveHouseholdMembership(req);
+
+  if (!active) {
+    throw new Error("An active Household membership is required.");
+  }
+
+  return active;
+}

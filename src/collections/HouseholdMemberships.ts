@@ -1,7 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import {
-  activeHouseholdMembershipsOnly,
+  activeHouseholdRecordsOnly,
   operatorOnly,
   operatorOnlyField,
 } from "../access/household-access";
@@ -14,7 +14,7 @@ export const HouseholdMemberships: CollectionConfig = {
   access: {
     admin: operatorOnly,
     create: operatorOnly,
-    read: activeHouseholdMembershipsOnly,
+    read: activeHouseholdRecordsOnly,
     update: operatorOnly,
     delete: operatorOnly,
   },

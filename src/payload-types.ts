@@ -73,6 +73,8 @@ export interface Config {
     households: Household;
     'household-memberships': HouseholdMembership;
     'product-accesses': ProductAccess;
+    sources: Source;
+    recipes: Recipe;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -85,6 +87,8 @@ export interface Config {
     households: HouseholdsSelect<false> | HouseholdsSelect<true>;
     'household-memberships': HouseholdMembershipsSelect<false> | HouseholdMembershipsSelect<true>;
     'product-accesses': ProductAccessesSelect<false> | ProductAccessesSelect<true>;
+    sources: SourcesSelect<false> | SourcesSelect<true>;
+    recipes: RecipesSelect<false> | RecipesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -238,6 +242,33 @@ export interface ProductAccess {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sources".
+ */
+export interface Source {
+  id: number;
+  household: number | Household;
+  url: string;
+  normalizedUrl: string;
+  identityKey: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "recipes".
+ */
+export interface Recipe {
+  id: number;
+  household: number | Household;
+  source: number | Source;
+  title: string;
+  inTryQueue: boolean;
+  addedBy: number | HouseholdMembership;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -279,6 +310,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'product-accesses';
         value: number | ProductAccess;
+      } | null)
+    | ({
+        relationTo: 'sources';
+        value: number | Source;
+      } | null)
+    | ({
+        relationTo: 'recipes';
+        value: number | Recipe;
       } | null);
   globalSlug?: string | null;
   user:
@@ -418,6 +457,31 @@ export interface ProductAccessesSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sources_select".
+ */
+export interface SourcesSelect<T extends boolean = true> {
+  household?: T;
+  url?: T;
+  normalizedUrl?: T;
+  identityKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "recipes_select".
+ */
+export interface RecipesSelect<T extends boolean = true> {
+  household?: T;
+  source?: T;
+  title?: T;
+  inTryQueue?: T;
+  addedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

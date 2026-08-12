@@ -1,15 +1,23 @@
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildConfig } from "payload";
+import { buildConfig, type PayloadRequest } from "payload";
 import sharp from "sharp";
 
 import { Media } from "./collections/Media";
 import { HouseholdMemberships } from "./collections/HouseholdMemberships";
 import { Households } from "./collections/Households";
 import { ProductAccesses } from "./collections/ProductAccesses";
+import { Recipes } from "./collections/Recipes";
+import { Sources } from "./collections/Sources";
 import { Users } from "./collections/Users";
 import { databaseAdapter } from "./payload/database";
+import {
+  getRecipe,
+  listRecipeLibrary,
+  saveSourceUrl,
+  type RecipeLibraryView,
+} from "./recipes/recipe-library";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -21,9 +29,71 @@ export default buildConfig({
       baseDir: dirname,
     },
   },
-  collections: [Users, Media, Households, HouseholdMemberships, ProductAccesses],
+  collections: [
+    Users,
+    Media,
+    Households,
+    HouseholdMemberships,
+    ProductAccesses,
+    Sources,
+    Recipes,
+  ],
   db: databaseAdapter,
   editor: lexicalEditor(),
+  graphQL: {
+    queries: (GraphQL, { collections }) => {
+      const recipeType = collections.recipes.graphQL!.type;
+      const recipeLibraryView = new GraphQL.GraphQLEnumType({
+        name: "RecipeLibraryView",
+        values: {
+          ALL: { value: "all" },
+          TRY: { value: "try" },
+        },
+      });
+
+      return {
+        recipeLibrary: {
+          type: new GraphQL.GraphQLNonNull(
+            new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),
+          ),
+          args: {
+            view: {
+              type: new GraphQL.GraphQLNonNull(recipeLibraryView),
+            },
+          },
+          resolve: (
+            _source: unknown,
+            { view }: { view: RecipeLibraryView },
+            { req }: { req: PayloadRequest },
+          ) => listRecipeLibrary(req, view),
+        },
+        recipe: {
+          type: new GraphQL.GraphQLNonNull(recipeType),
+          args: {
+            id: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt) },
+          },
+          resolve: (
+            _source: unknown,
+            { id }: { id: number },
+            { req }: { req: PayloadRequest },
+          ) => getRecipe(req, id),
+        },
+      };
+    },
+    mutations: (GraphQL, { collections }) => ({
+      saveSourceUrl: {
+        type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
+        args: {
+          url: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString) },
+        },
+        resolve: (
+          _source: unknown,
+          { url }: { url: string },
+          { req }: { req: PayloadRequest },
+        ) => saveSourceUrl(req, url),
+      },
+    }),
+  },
   secret: process.env.PAYLOAD_SECRET || "",
   sharp,
   typescript: {

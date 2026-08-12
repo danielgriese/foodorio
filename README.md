@@ -29,16 +29,20 @@ module and its package when the production database is chosen:
 - `@payloadcms/db-mongodb` for MongoDB
 - `@payloadcms/db-sqlite` for SQLite or a libSQL-compatible service
 
-No product-specific collections have been designed yet. The scaffold includes
-only Payload's standard authenticated `users` and upload-enabled `media`
-collections.
+The Home POC stores explicit Household-owned `sources` and `recipes` alongside
+the provisioned Household membership records. Product reads and writes go
+through the Household access module; Payload's `users` collection remains an
+operator-only administration identity.
 
 ## Commands
 
 ```bash
 npm run dev
 npm run lint
+npm run typecheck
+npm test
 npm run build
+npm run generate:graphql
 npm run generate:types
 npm run generate:importmap
 ```

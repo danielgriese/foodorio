@@ -4,10 +4,30 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
-export type RecipeLibraryQueryVariables = Exact<{ [key: string]: never; }>;
+export type RecipeLibraryView =
+  | 'ALL'
+  | 'TRY';
+
+export type RecipeLibraryQueryVariables = Exact<{
+  view: RecipeLibraryView;
+}>;
 
 
-export type RecipeLibraryQuery = { meProductAccess: { user: { membership: { id: number, displayName: string, household: { id: number } | null } | null } | null } | null, HouseholdMemberships: { docs: Array<{ id: number, displayName: string }> } | null };
+export type RecipeLibraryQuery = { meProductAccess: { user: { membership: { id: number, displayName: string, household: { id: number } | null } | null } | null } | null, HouseholdMemberships: { docs: Array<{ id: number, displayName: string }> } | null, recipeLibrary: Array<{ id: number, title: string, createdAt: unknown, source: { id: number, url: string, normalizedUrl: string } | null }> };
+
+export type SaveSourceUrlMutationVariables = Exact<{
+  url: string;
+}>;
+
+
+export type SaveSourceUrlMutation = { saveSourceUrl: { id: number } };
+
+export type RecipeDetailQueryVariables = Exact<{
+  id: number;
+}>;
+
+
+export type RecipeDetailQuery = { recipe: { id: number, title: string, source: { id: number, url: string, normalizedUrl: string } | null } };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -29,7 +49,7 @@ export class TypedDocumentString<TResult, TVariables>
 }
 
 export const RecipeLibraryDocument = new TypedDocumentString(`
-    query RecipeLibrary {
+    query RecipeLibrary($view: RecipeLibraryView!) {
   meProductAccess {
     user {
       membership {
@@ -47,5 +67,35 @@ export const RecipeLibraryDocument = new TypedDocumentString(`
       displayName
     }
   }
+  recipeLibrary(view: $view) {
+    id
+    title
+    createdAt
+    source {
+      id
+      url
+      normalizedUrl
+    }
+  }
 }
     `) as unknown as TypedDocumentString<RecipeLibraryQuery, RecipeLibraryQueryVariables>;
+export const SaveSourceUrlDocument = new TypedDocumentString(`
+    mutation SaveSourceUrl($url: String!) {
+  saveSourceUrl(url: $url) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<SaveSourceUrlMutation, SaveSourceUrlMutationVariables>;
+export const RecipeDetailDocument = new TypedDocumentString(`
+    query RecipeDetail($id: Int!) {
+  recipe(id: $id) {
+    id
+    title
+    source {
+      id
+      url
+      normalizedUrl
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<RecipeDetailQuery, RecipeDetailQueryVariables>;

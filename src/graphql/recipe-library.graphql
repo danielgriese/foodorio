@@ -1,4 +1,4 @@
-query RecipeLibrary {
+query RecipeLibrary($view: RecipeLibraryView!) {
   meProductAccess {
     user {
       membership {
@@ -14,6 +14,34 @@ query RecipeLibrary {
     docs {
       id
       displayName
+    }
+  }
+  recipeLibrary(view: $view) {
+    id
+    title
+    createdAt
+    source {
+      id
+      url
+      normalizedUrl
+    }
+  }
+}
+
+mutation SaveSourceUrl($url: String!) {
+  saveSourceUrl(url: $url) {
+    id
+  }
+}
+
+query RecipeDetail($id: Int!) {
+  recipe(id: $id) {
+    id
+    title
+    source {
+      id
+      url
+      normalizedUrl
     }
   }
 }
