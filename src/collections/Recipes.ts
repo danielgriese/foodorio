@@ -27,10 +27,21 @@ const prepareRecipe: CollectionBeforeValidateHook = async ({
       data.judgment !== originalDoc?.judgment) ||
       (data.inTryQueue !== undefined &&
         data.inTryQueue !== originalDoc?.inTryQueue));
+  const changesCookingUndo =
+    operation === "update" &&
+    data.pendingCookingUndoTokenHash !== undefined &&
+    data.pendingCookingUndoTokenHash !==
+      originalDoc?.pendingCookingUndoTokenHash;
 
   if (changesLifecycle && req.context.allowRecipeLifecycleMutation !== true) {
     throw new Error(
       "Recipe lifecycle changes must use the Recipe-library operation.",
+    );
+  }
+
+  if (changesCookingUndo && req.context.allowCookingUndoMutation !== true) {
+    throw new Error(
+      "Cooking Undo changes must use the Recipe-library operation.",
     );
   }
 
@@ -212,6 +223,16 @@ export const Recipes: CollectionConfig = {
       name: "tryQueueDiscoverySequence",
       type: "number",
       hidden: true,
+    },
+    {
+      name: "pendingCookingUndoTokenHash",
+      type: "text",
+      hidden: true,
+      access: {
+        read: ({ req }) =>
+          isPayloadOperator(req) ||
+          req.context.allowCookingUndoMutation === true,
+      },
     },
     {
       name: "unseen",

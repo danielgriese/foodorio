@@ -54,7 +54,15 @@ export type ConfirmCookingMutationVariables = Exact<{
 }>;
 
 
-export type ConfirmCookingMutation = { confirmCooking: { id: number, cookedOn: unknown } };
+export type ConfirmCookingMutation = { confirmCooking: { id: number, cookedOn: string, undoToken: string } };
+
+export type UndoCookingMutationVariables = Exact<{
+  recipeId: number;
+  undoToken: string;
+}>;
+
+
+export type UndoCookingMutation = { undoCooking: { id: number, inTryQueue: boolean } };
 
 export type SetRecipeJudgmentMutationVariables = Exact<{
   recipeId: number;
@@ -141,9 +149,18 @@ export const ConfirmCookingDocument = new TypedDocumentString(`
   confirmCooking(recipeId: $recipeId, timeZone: $timeZone) {
     id
     cookedOn
+    undoToken
   }
 }
     `) as unknown as TypedDocumentString<ConfirmCookingMutation, ConfirmCookingMutationVariables>;
+export const UndoCookingDocument = new TypedDocumentString(`
+    mutation UndoCooking($recipeId: Int!, $undoToken: String!) {
+  undoCooking(recipeId: $recipeId, undoToken: $undoToken) {
+    id
+    inTryQueue
+  }
+}
+    `) as unknown as TypedDocumentString<UndoCookingMutation, UndoCookingMutationVariables>;
 export const SetRecipeJudgmentDocument = new TypedDocumentString(`
     mutation SetRecipeJudgment($recipeId: Int!, $judgment: RecipeJudgmentInput!) {
   setRecipeJudgment(recipeId: $recipeId, judgment: $judgment) {

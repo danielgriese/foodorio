@@ -281,6 +281,7 @@ export interface Recipe {
   judgment: 'favorite' | 'neutral' | 'discarded';
   addedBy: number | HouseholdMembership;
   tryQueueDiscoverySequence?: number | null;
+  pendingCookingUndoTokenHash?: string | null;
   unseen?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -613,6 +614,7 @@ export interface RecipesSelect<T extends boolean = true> {
   judgment?: T;
   addedBy?: T;
   tryQueueDiscoverySequence?: T;
+  pendingCookingUndoTokenHash?: T;
   unseen?: T;
   updatedAt?: T;
   createdAt?: T;

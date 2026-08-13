@@ -5,11 +5,15 @@ import type { Payload, TypedUser } from "payload";
 import { createLocalReq } from "payload";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { confirmCooking } from "../../src/recipes/cookings";
+import {
+  confirmCooking,
+  undoCooking,
+} from "../../src/recipes/cookings";
 import { provisionTrialHousehold } from "../../src/provisioning/provision-trial-household";
 import {
   listRecipeLibrary,
   saveSourceUrl,
+  setRecipeJudgment,
 } from "../../src/recipes/recipe-library";
 
 const databasePath = `./foodorio-cookings-test-${randomUUID()}.db`;
@@ -168,6 +172,107 @@ describe("Household Cookings", () => {
     );
   });
 
+  it("undoes a first Cooking and restores its prior Try queue membership", async () => {
+    const recipe = await saveSourceUrl(
+      await createLocalReq({ user: alex }, payload),
+      "https://recipes.example/undo-first-cooking",
+    );
+    const confirmation = await confirmCooking(
+      await createLocalReq({ user: sam }, payload),
+      recipe.id,
+      "Europe/Brussels",
+    );
+
+    await undoCooking(
+      await createLocalReq({ user: sam }, payload),
+      recipe.id,
+      confirmation.undoToken,
+    );
+
+    const [cookings, restoredRecipe] = await Promise.all([
+      payload.find({
+        collection: "cookings",
+        where: { recipe: { equals: recipe.id } },
+        user: sam,
+        overrideAccess: false,
+        pagination: false,
+      }),
+      payload.findByID({
+        collection: "recipes",
+        id: recipe.id,
+        user: sam,
+        overrideAccess: false,
+      }),
+    ]);
+
+    expect(cookings.docs).toHaveLength(0);
+    expect(restoredRecipe.inTryQueue).toBe(true);
+  });
+
+  it("undoes only the latest repeated Cooking without changing prior lifecycle data", async () => {
+    const recipe = await saveSourceUrl(
+      await createLocalReq({ user: alex }, payload),
+      "https://recipes.example/undo-repeated-cooking",
+    );
+    const firstConfirmation = await confirmCooking(
+      await createLocalReq({ user: alex }, payload),
+      recipe.id,
+      "Europe/Brussels",
+    );
+    await setRecipeJudgment(
+      await createLocalReq({ user: sam }, payload),
+      recipe.id,
+      "favorite",
+    );
+    const repeatedConfirmation = await confirmCooking(
+      await createLocalReq({ user: sam }, payload),
+      recipe.id,
+      "Europe/Brussels",
+    );
+
+    await expect(
+      undoCooking(
+        await createLocalReq({ user: alex }, payload),
+        recipe.id,
+        firstConfirmation.undoToken,
+      ),
+    ).rejects.toThrow("This Cooking can no longer be undone.");
+    await undoCooking(
+      await createLocalReq({ user: sam }, payload),
+      recipe.id,
+      repeatedConfirmation.undoToken,
+    );
+
+    const [cookings, unchangedRecipe] = await Promise.all([
+      payload.find({
+        collection: "cookings",
+        where: { recipe: { equals: recipe.id } },
+        user: sam,
+        overrideAccess: false,
+        pagination: false,
+      }),
+      payload.findByID({
+        collection: "recipes",
+        id: recipe.id,
+        user: sam,
+        overrideAccess: false,
+      }),
+    ]);
+
+    expect(cookings.docs.map(({ id }) => id)).toEqual([firstConfirmation.id]);
+    expect(unchangedRecipe).toMatchObject({
+      inTryQueue: false,
+      judgment: "favorite",
+    });
+    await expect(
+      undoCooking(
+        await createLocalReq({ user: sam }, payload),
+        recipe.id,
+        repeatedConfirmation.undoToken,
+      ),
+    ).rejects.toThrow("This Cooking can no longer be undone.");
+  });
+
   it("rolls back a first Cooking when Try queue removal fails", async () => {
     const recipe = await saveSourceUrl(
       await createLocalReq({ user: alex }, payload),
@@ -220,6 +325,157 @@ describe("Household Cookings", () => {
 
     expect(cookings.docs).toHaveLength(0);
     expect(unchangedRecipe.inTryQueue).toBe(true);
+  });
+
+  it("rolls back Cooking deletion when restoring Try queue membership fails", async () => {
+    const recipe = await saveSourceUrl(
+      await createLocalReq({ user: alex }, payload),
+      "https://recipes.example/atomic-undo",
+    );
+    const confirmation = await confirmCooking(
+      await createLocalReq({ user: sam }, payload),
+      recipe.id,
+      "Europe/Brussels",
+    );
+    const originalUpdate = payload.update.bind(payload);
+    payload.update = async (options) => {
+      if (
+        options.collection === "recipes" &&
+        "id" in options &&
+        options.id !== undefined
+      ) {
+        throw new Error("Try queue restoration unavailable");
+      }
+
+      if ("where" in options && options.where) {
+        return originalUpdate(options);
+      }
+
+      return originalUpdate(options);
+    };
+
+    try {
+      await expect(
+        undoCooking(
+          await createLocalReq({ user: sam }, payload),
+          recipe.id,
+          confirmation.undoToken,
+        ),
+      ).rejects.toThrow("Try queue restoration unavailable");
+    } finally {
+      payload.update = originalUpdate;
+    }
+
+    const [cookingsAfterFailure, recipeAfterFailure] = await Promise.all([
+      payload.find({
+        collection: "cookings",
+        where: { recipe: { equals: recipe.id } },
+        user: sam,
+        overrideAccess: false,
+        pagination: false,
+      }),
+      payload.findByID({
+        collection: "recipes",
+        id: recipe.id,
+        user: sam,
+        overrideAccess: false,
+      }),
+    ]);
+
+    expect(cookingsAfterFailure.docs.map(({ id }) => id)).toEqual([
+      confirmation.id,
+    ]);
+    expect(recipeAfterFailure.inTryQueue).toBe(false);
+
+    await undoCooking(
+      await createLocalReq({ user: sam }, payload),
+      recipe.id,
+      confirmation.undoToken,
+    );
+    const [cookingsAfterRetry, recipeAfterRetry] = await Promise.all([
+      payload.find({
+        collection: "cookings",
+        where: { recipe: { equals: recipe.id } },
+        user: sam,
+        overrideAccess: false,
+        pagination: false,
+      }),
+      payload.findByID({
+        collection: "recipes",
+        id: recipe.id,
+        user: sam,
+        overrideAccess: false,
+      }),
+    ]);
+
+    expect(cookingsAfterRetry.docs).toHaveLength(0);
+    expect(recipeAfterRetry.inTryQueue).toBe(true);
+  });
+
+  it("rejects an Undo capability presented by another Household", async () => {
+    const accessKey = randomUUID();
+    const otherHousehold = await payload.create({
+      collection: "households",
+      data: { provisioningKey: `ticket-28-household-${randomUUID()}` },
+    });
+    const otherMembership = await payload.create({
+      collection: "household-memberships",
+      data: {
+        provisioningKey: `ticket-28-member-${randomUUID()}`,
+        displayName: "Morgan",
+        household: otherHousehold.id,
+      },
+    });
+    const username = `ticket-28-access-${randomUUID()}`;
+    await payload.create({
+      collection: "product-accesses",
+      data: {
+        provisioningKey: username,
+        accessKey,
+        username,
+        password: accessKey,
+        membership: otherMembership.id,
+      },
+    });
+    const login = await payload.login({
+      collection: "product-accesses",
+      data: { username, password: accessKey },
+    });
+
+    if (!login.user) {
+      throw new Error("Expected the other Household member to authenticate.");
+    }
+
+    const otherRequest = await createLocalReq({ user: login.user }, payload);
+    const recipe = await saveSourceUrl(
+      otherRequest,
+      "https://other.example/protected-undo",
+    );
+    const confirmation = await confirmCooking(
+      otherRequest,
+      recipe.id,
+      "Europe/Brussels",
+    );
+
+    await expect(
+      undoCooking(
+        await createLocalReq({ user: alex }, payload),
+        recipe.id,
+        confirmation.undoToken,
+      ),
+    ).rejects.toThrow();
+
+    const protectedCookings = await payload.find({
+      collection: "cookings",
+      where: { recipe: { equals: recipe.id } },
+      user: login.user,
+      overrideAccess: false,
+      pagination: false,
+    });
+
+    expect(protectedCookings.docs.map(({ id }) => id)).toEqual([
+      confirmation.id,
+    ]);
   });
 
   it("isolates Cooking operations and Recipe relationships by Household", async () => {

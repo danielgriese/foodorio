@@ -45,6 +45,14 @@ mutation ConfirmCooking($recipeId: Int!, $timeZone: String!) {
   confirmCooking(recipeId: $recipeId, timeZone: $timeZone) {
     id
     cookedOn
+    undoToken
+  }
+}
+
+mutation UndoCooking($recipeId: Int!, $undoToken: String!) {
+  undoCooking(recipeId: $recipeId, undoToken: $undoToken) {
+    id
+    inTryQueue
   }
 }
 

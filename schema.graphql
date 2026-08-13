@@ -2366,6 +2366,7 @@ type Recipe {
   judgment: Recipe_judgment!
   addedBy: HouseholdMembership
   tryQueueDiscoverySequence: Float
+  pendingCookingUndoTokenHash: String
   unseen: Boolean
   updatedAt: DateTime
   createdAt: DateTime
@@ -7468,10 +7469,11 @@ type Mutation {
   updatePayloadPreference(id: Int!, autosave: Boolean, data: mutationPayloadPreferenceUpdateInput!, draft: Boolean, trash: Boolean): PayloadPreference
   deletePayloadPreference(id: Int!, trash: Boolean): PayloadPreference
   duplicatePayloadPreference(id: Int!, data: mutationPayloadPreferenceInput!): PayloadPreference
-  confirmCooking(recipeId: Int!, timeZone: String!): Cooking!
+  confirmCooking(recipeId: Int!, timeZone: String!): CookingConfirmation!
   startTryQueueVisit(visitId: String!): Boolean!
   saveSourceUrl(url: String!): Recipe!
   setRecipeJudgment(judgment: RecipeJudgmentInput!, recipeId: Int!): Recipe!
+  undoCooking(recipeId: Int!, undoToken: String!): Recipe!
 }
 
 input mutationUserInput {
@@ -7863,6 +7865,12 @@ input PayloadPreferenceUpdate_UserRelationshipInput {
 enum PayloadPreferenceUpdate_UserRelationshipInputRelationTo {
   users
   product_accesses
+}
+
+type CookingConfirmation {
+  cookedOn: String!
+  id: Int!
+  undoToken: String!
 }
 
 enum RecipeJudgmentInput {

@@ -18,6 +18,7 @@ import {
   type RecipeJudgmentInput,
   RecipeDetailDocument,
   SetRecipeJudgmentDocument,
+  UndoCookingDocument,
 } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
@@ -47,8 +48,21 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
       }),
+    onMutate: () => undoCooking.reset(),
     onSuccess: async () => {
       setShowCookingJudgment(true);
+      await queryClient.invalidateQueries({ queryKey: ["recipe-library"] });
+    },
+  });
+  const undoCooking = useMutation({
+    mutationFn: (undoToken: string) =>
+      graphqlClient.request({
+        document: UndoCookingDocument,
+        variables: { recipeId, undoToken },
+      }),
+    onSuccess: async () => {
+      setShowCookingJudgment(false);
+      confirmCooking.reset();
       await queryClient.invalidateQueries({ queryKey: ["recipe-library"] });
     },
   });
@@ -212,14 +226,34 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
             <Button
               type="button"
               size="lg"
-              disabled={confirmCooking.isPending}
+              disabled={confirmCooking.isPending || undoCooking.isPending}
               onClick={() => confirmCooking.mutate()}
             >
               {confirmCooking.isPending ? "Recording…" : "Confirm cooked"}
             </Button>
-            {confirmCooking.isSuccess ? (
+            {confirmCooking.data ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm text-muted-foreground" role="status">
+                  Cooking recorded for today.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={undoCooking.isPending}
+                  onClick={() =>
+                    undoCooking.mutate(
+                      confirmCooking.data.confirmCooking.undoToken,
+                    )
+                  }
+                >
+                  {undoCooking.isPending ? "Undoing…" : "Undo Cooking"}
+                </Button>
+              </div>
+            ) : null}
+            {undoCooking.isSuccess ? (
               <p className="text-sm text-muted-foreground" role="status">
-                Cooking recorded for today.
+                Cooking undone.
               </p>
             ) : null}
             {showCookingJudgment ? (
@@ -258,6 +292,11 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
             {setJudgment.error ? (
               <p className="text-sm text-destructive" role="alert">
                 {setJudgment.error.message}
+              </p>
+            ) : null}
+            {undoCooking.error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {undoCooking.error.message}
               </p>
             ) : null}
           </CardContent>

@@ -13,7 +13,7 @@ import { Recipes } from "./collections/Recipes";
 import { Sources } from "./collections/Sources";
 import { Users } from "./collections/Users";
 import { databaseAdapter } from "./payload/database";
-import { confirmCooking } from "./recipes/cookings";
+import { confirmCooking, undoCooking } from "./recipes/cookings";
 import {
   getRecipe,
   listRecipeLibrary,
@@ -93,68 +93,108 @@ export default buildConfig({
         },
       };
     },
-    mutations: (GraphQL, { collections }) => ({
-      confirmCooking: {
-        type: new GraphQL.GraphQLNonNull(collections.cookings.graphQL!.type),
-        args: {
-          recipeId: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt) },
-          timeZone: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString) },
-        },
-        resolve: (
-          _source: unknown,
-          { recipeId, timeZone }: { recipeId: number; timeZone: string },
-          { req }: { req: PayloadRequest },
-        ) => confirmCooking(req, recipeId, timeZone),
-      },
-      startTryQueueVisit: {
-        type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLBoolean),
-        args: {
-          visitId: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString) },
-        },
-        resolve: (
-          _source: unknown,
-          { visitId }: { visitId: string },
-          { req }: { req: PayloadRequest },
-        ) => startTryQueueVisit(req, visitId),
-      },
-      saveSourceUrl: {
-        type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
-        args: {
-          url: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString) },
-        },
-        resolve: (
-          _source: unknown,
-          { url }: { url: string },
-          { req }: { req: PayloadRequest },
-        ) => saveSourceUrl(req, url),
-      },
-      setRecipeJudgment: {
-        type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
-        args: {
-          judgment: {
-            type: new GraphQL.GraphQLNonNull(
-              new GraphQL.GraphQLEnumType({
-                name: "RecipeJudgmentInput",
-                values: {
-                  DISCARDED: { value: "discarded" },
-                  FAVORITE: { value: "favorite" },
-                  NEUTRAL: { value: "neutral" },
-                },
-              }),
-            ),
+    mutations: (GraphQL, { collections }) => {
+      const cookingConfirmation = new GraphQL.GraphQLObjectType({
+        name: "CookingConfirmation",
+        fields: {
+          cookedOn: {
+            type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString),
           },
-          recipeId: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt) },
+          id: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt) },
+          undoToken: {
+            type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString),
+          },
         },
-        resolve: (
-          _source: unknown,
-          {
-            judgment,
-            recipeId,
-          }: { judgment: RecipeJudgment; recipeId: number },
-          { req }: { req: PayloadRequest },
-        ) => setRecipeJudgment(req, recipeId, judgment),
-      },
-    }),
+      });
+
+      return {
+        confirmCooking: {
+          type: new GraphQL.GraphQLNonNull(cookingConfirmation),
+          args: {
+            recipeId: {
+              type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt),
+            },
+            timeZone: {
+              type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString),
+            },
+          },
+          resolve: (
+            _source: unknown,
+            { recipeId, timeZone }: { recipeId: number; timeZone: string },
+            { req }: { req: PayloadRequest },
+          ) => confirmCooking(req, recipeId, timeZone),
+        },
+        startTryQueueVisit: {
+          type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLBoolean),
+          args: {
+            visitId: {
+              type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString),
+            },
+          },
+          resolve: (
+            _source: unknown,
+            { visitId }: { visitId: string },
+            { req }: { req: PayloadRequest },
+          ) => startTryQueueVisit(req, visitId),
+        },
+        saveSourceUrl: {
+          type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
+          args: {
+            url: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString) },
+          },
+          resolve: (
+            _source: unknown,
+            { url }: { url: string },
+            { req }: { req: PayloadRequest },
+          ) => saveSourceUrl(req, url),
+        },
+        setRecipeJudgment: {
+          type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
+          args: {
+            judgment: {
+              type: new GraphQL.GraphQLNonNull(
+                new GraphQL.GraphQLEnumType({
+                  name: "RecipeJudgmentInput",
+                  values: {
+                    DISCARDED: { value: "discarded" },
+                    FAVORITE: { value: "favorite" },
+                    NEUTRAL: { value: "neutral" },
+                  },
+                }),
+              ),
+            },
+            recipeId: {
+              type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt),
+            },
+          },
+          resolve: (
+            _source: unknown,
+            {
+              judgment,
+              recipeId,
+            }: { judgment: RecipeJudgment; recipeId: number },
+            { req }: { req: PayloadRequest },
+          ) => setRecipeJudgment(req, recipeId, judgment),
+        },
+        undoCooking: {
+          type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
+          args: {
+            recipeId: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt) },
+            undoToken: {
+              type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString),
+            },
+          },
+          resolve: (
+            _source: unknown,
+            {
+              recipeId,
+              undoToken,
+            }: { recipeId: number; undoToken: string },
+            { req }: { req: PayloadRequest },
+          ) => undoCooking(req, recipeId, undoToken),
+        },
+      };
+    },
   },
   jobs: {
     autoRun:

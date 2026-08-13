@@ -51,6 +51,20 @@ test.beforeAll(async () => {
       return;
     }
 
+    if (request.url === "/undo-first") {
+      response
+        .writeHead(200, { "content-type": "text/html" })
+        .end("<title>Undo Gnocchi</title>");
+      return;
+    }
+
+    if (request.url === "/undo-repeated") {
+      response
+        .writeHead(200, { "content-type": "text/html" })
+        .end("<title>Repeat Paella</title>");
+      return;
+    }
+
     response
       .writeHead(200, { "content-type": "text/html" })
       .end("<title>One-Pot &amp; Pasta</title>");
@@ -387,4 +401,43 @@ test("members set and reverse Recipe judgments without losing Cooking history", 
   ).toBeVisible();
 
   await Promise.all([alexContext.close(), samContext.close()]);
+});
+
+test("members immediately Undo first and repeated Cookings", async ({ page }) => {
+  await page.goto("/enter/browser-access-alex");
+  await page.getByLabel("Source URL").fill(`${sourceOrigin}/undo-first`);
+  await page.getByRole("button", { name: "Save Recipe" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Undo Gnocchi" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Confirm cooked" }).click();
+  await expect(page.getByText("Cooking recorded for today.")).toBeVisible();
+  await page.getByRole("button", { name: "Undo Cooking" }).click();
+  await expect(page.getByText("Cooking undone.")).toBeVisible();
+  await page.getByRole("link", { name: "Recipe library" }).click();
+  await expect(page.getByRole("link", { name: /Undo Gnocchi/ })).toBeVisible();
+
+  await page.getByLabel("Source URL").fill(`${sourceOrigin}/undo-repeated`);
+  await page.getByRole("button", { name: "Save Recipe" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Repeat Paella" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Confirm cooked" }).click();
+  await page
+    .getByRole("region", { name: "Cooking judgment" })
+    .getByRole("button", { name: "Not now" })
+    .click();
+  await page.getByRole("button", { name: "Confirm cooked" }).click();
+  await page.getByRole("button", { name: "Undo Cooking" }).click();
+  await expect(page.getByText("Cooking undone.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Recipe library" }).click();
+  await expect(page.getByRole("link", { name: /Repeat Paella/ })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Cooked recently" }).click();
+  await expect(
+    page.getByRole("link", { name: /Repeat Paella/ }),
+  ).toBeVisible();
 });
