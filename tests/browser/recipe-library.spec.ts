@@ -37,6 +37,20 @@ test.beforeAll(async () => {
       return;
     }
 
+    if (request.url === "/judgment-cooked") {
+      response
+        .writeHead(200, { "content-type": "text/html" })
+        .end("<title>Judgment Risotto</title>");
+      return;
+    }
+
+    if (request.url === "/judgment-never") {
+      response
+        .writeHead(200, { "content-type": "text/html" })
+        .end("<title>Restored Tart</title>");
+      return;
+    }
+
     response
       .writeHead(200, { "content-type": "text/html" })
       .end("<title>One-Pot &amp; Pasta</title>");
@@ -234,6 +248,143 @@ test("Cooking is deliberate, shared, repeatable, and ordered by recency", async 
   await expect(alexPage.getByTestId("recipe-card").first()).toContainText(
     "Shared Curry",
   );
+
+  await Promise.all([alexContext.close(), samContext.close()]);
+});
+
+test("members set and reverse Recipe judgments without losing Cooking history", async ({
+  browser,
+}) => {
+  const alexContext = await browser.newContext();
+  const alexPage = await alexContext.newPage();
+  const samContext = await browser.newContext();
+  const samPage = await samContext.newPage();
+
+  await alexPage.goto("/enter/browser-access-alex");
+  await alexPage
+    .getByLabel("Source URL")
+    .fill(`${sourceOrigin}/judgment-cooked`);
+  await alexPage.getByRole("button", { name: "Save Recipe" }).click();
+  await expect(
+    alexPage.getByRole("heading", { name: "Judgment Risotto" }),
+  ).toBeVisible();
+
+  await alexPage.getByRole("button", { name: "Confirm cooked" }).click();
+  const cookingJudgment = alexPage.getByRole("region", {
+    name: "Cooking judgment",
+  });
+  await expect(
+    cookingJudgment.getByRole("button", { name: "Favorite" }),
+  ).toBeVisible();
+  await expect(
+    cookingJudgment.getByRole("button", { name: "Keep" }),
+  ).toBeVisible();
+  await expect(
+    cookingJudgment.getByRole("button", { name: "Discard" }),
+  ).toBeVisible();
+  await cookingJudgment.getByRole("button", { name: "Not now" }).click();
+  await expect(cookingJudgment).toHaveCount(0);
+  await expect(alexPage.getByText("Current judgment: Keep")).toBeVisible();
+
+  await samPage.goto("/enter/browser-access-sam");
+  await samPage.getByRole("button", { name: "All Recipes" }).click();
+  await samPage.getByRole("link", { name: /Judgment Risotto/ }).click();
+  await samPage.getByRole("button", { name: "Confirm cooked" }).click();
+  await samPage
+    .getByRole("region", { name: "Cooking judgment" })
+    .getByRole("button", { name: "Favorite" })
+    .click();
+  await expect(samPage.getByText("Current judgment: Favorite")).toBeVisible();
+
+  await alexPage.reload();
+  await expect(alexPage.getByText("Current judgment: Favorite")).toBeVisible();
+  await alexPage.getByRole("link", { name: "Recipe library" }).click();
+  await alexPage.getByRole("button", { name: "Favorites" }).click();
+  await expect(
+    alexPage.getByRole("link", { name: /Judgment Risotto/ }),
+  ).toBeVisible();
+  await alexPage.getByRole("link", { name: /Judgment Risotto/ }).click();
+  await alexPage
+    .getByRole("region", { name: "Recipe judgment" })
+    .getByRole("button", { name: "Discard" })
+    .click();
+  await expect(
+    alexPage.getByText("Current judgment: Discarded"),
+  ).toBeVisible();
+
+  await alexPage.getByRole("link", { name: "Recipe library" }).click();
+  await expect(
+    alexPage.getByRole("link", { name: /Judgment Risotto/ }),
+  ).toHaveCount(0);
+  await alexPage.getByRole("button", { name: "Discarded" }).click();
+  await expect(
+    alexPage.getByRole("link", { name: /Judgment Risotto/ }),
+  ).toBeVisible();
+  await alexPage.getByRole("button", { name: "All Recipes" }).click();
+  await expect(
+    alexPage.getByRole("heading", { name: "All Recipes" }),
+  ).toBeVisible();
+  await expect(
+    alexPage.getByRole("link", { name: /Judgment Risotto/ }),
+  ).toBeVisible();
+  await alexPage.getByRole("button", { name: "Cooked recently" }).click();
+  await expect(
+    alexPage.getByRole("link", { name: /Judgment Risotto/ }),
+  ).toHaveCount(0);
+
+  await samPage.getByRole("link", { name: "Recipe library" }).click();
+  await samPage.getByRole("button", { name: "Discarded" }).click();
+  await samPage.getByRole("link", { name: /Judgment Risotto/ }).click();
+  await samPage
+    .getByRole("region", { name: "Recipe judgment" })
+    .getByRole("button", { name: "Keep" })
+    .click();
+
+  await alexPage.getByRole("button", { name: "Discarded" }).click();
+  await expect(
+    alexPage.getByRole("heading", { name: "Discarded" }),
+  ).toBeVisible();
+  await expect(
+    alexPage.getByRole("link", { name: /Judgment Risotto/ }),
+  ).toHaveCount(0);
+  await alexPage.getByRole("button", { name: "All Recipes" }).click();
+  await expect(
+    alexPage.getByRole("heading", { name: "All Recipes" }),
+  ).toBeVisible();
+  await expect(
+    alexPage.getByRole("link", { name: /Judgment Risotto/ }),
+  ).toBeVisible();
+  await alexPage.getByRole("button", { name: "Cooked recently" }).click();
+  await expect(
+    alexPage.getByRole("link", { name: /Judgment Risotto/ }),
+  ).toBeVisible();
+  await alexPage.getByRole("button", { name: "Discarded" }).click();
+  await expect(
+    alexPage.getByRole("link", { name: /Judgment Risotto/ }),
+  ).toHaveCount(0);
+
+  await alexPage
+    .getByLabel("Source URL")
+    .fill(`${sourceOrigin}/judgment-never`);
+  await alexPage.getByRole("button", { name: "Save Recipe" }).click();
+  await expect(
+    alexPage.getByRole("heading", { name: "Restored Tart" }),
+  ).toBeVisible();
+  await alexPage
+    .getByRole("region", { name: "Recipe judgment" })
+    .getByRole("button", { name: "Discard" })
+    .click();
+  await alexPage.getByRole("link", { name: "Recipe library" }).click();
+  await alexPage.getByRole("button", { name: "Discarded" }).click();
+  await alexPage.getByRole("link", { name: /Restored Tart/ }).click();
+  await alexPage
+    .getByRole("region", { name: "Recipe judgment" })
+    .getByRole("button", { name: "Keep" })
+    .click();
+  await alexPage.getByRole("link", { name: "Recipe library" }).click();
+  await expect(
+    alexPage.getByRole("link", { name: /Restored Tart/ }),
+  ).toBeVisible();
 
   await Promise.all([alexContext.close(), samContext.close()]);
 });

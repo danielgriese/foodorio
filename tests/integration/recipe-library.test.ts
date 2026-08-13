@@ -281,6 +281,7 @@ describe("Recipe library", () => {
         addedBy: alexMembership.id,
         household: household.id,
         inTryQueue: true,
+        judgment: "neutral",
         source: source.id,
         title: "Server assigned",
         titleLookupStatus: "succeeded",
@@ -531,6 +532,7 @@ describe("Recipe library", () => {
         title: "Other Household Recipe",
         titleLookupStatus: "succeeded",
         inTryQueue: true,
+        judgment: "neutral",
         addedBy: otherMembership.id,
       },
     });
@@ -602,6 +604,7 @@ describe("Recipe library", () => {
           title: "Cross-related Recipe",
           titleLookupStatus: "succeeded",
           inTryQueue: true,
+          judgment: "neutral",
           addedBy: otherMembership.id,
         },
         ...memberOperation,

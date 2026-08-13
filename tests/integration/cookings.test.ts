@@ -262,6 +262,7 @@ describe("Household Cookings", () => {
         addedBy: otherMembership.id,
         household: otherHousehold.id,
         inTryQueue: false,
+        judgment: "neutral",
         source: otherSource.id,
         title: "Other Household Cooking",
         titleLookupStatus: "succeeded",

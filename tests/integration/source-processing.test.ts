@@ -184,6 +184,7 @@ describe("Source processing", () => {
         addedBy: otherMembership.id,
         household: otherHousehold.id,
         inTryQueue: true,
+        judgment: "neutral",
         source: otherSource.id,
         title: "Private Recipe",
         titleLookupStatus: "pending",

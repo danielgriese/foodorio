@@ -17,11 +17,27 @@ const prepareRecipe: CollectionBeforeValidateHook = async ({
   originalDoc,
   req,
 }) => {
-  if (!data || !req.user || isPayloadOperator(req)) {
+  if (!data) {
     return data;
   }
 
-  const active = await requireActiveHouseholdMembership(req);
+  const changesLifecycle =
+    operation === "update" &&
+    ((data.judgment !== undefined &&
+      data.judgment !== originalDoc?.judgment) ||
+      (data.inTryQueue !== undefined &&
+        data.inTryQueue !== originalDoc?.inTryQueue));
+
+  if (changesLifecycle && req.context.allowRecipeLifecycleMutation !== true) {
+    throw new Error(
+      "Recipe lifecycle changes must use the Recipe-library operation.",
+    );
+  }
+
+  const active =
+    req.user && !isPayloadOperator(req)
+      ? await requireActiveHouseholdMembership(req)
+      : undefined;
   const requestedHousehold = data.household
     ? relationshipId(data.household)
     : originalDoc?.household
@@ -29,10 +45,17 @@ const prepareRecipe: CollectionBeforeValidateHook = async ({
       : undefined;
 
   if (
+    active &&
     requestedHousehold !== undefined &&
     requestedHousehold !== active.householdId
   ) {
     throw new Error("A Recipe cannot belong to another Household.");
+  }
+
+  const householdId = active?.householdId ?? requestedHousehold;
+
+  if (!householdId) {
+    throw new Error("A Recipe requires a Household.");
   }
 
   const sourceId = data.source
@@ -45,13 +68,17 @@ const prepareRecipe: CollectionBeforeValidateHook = async ({
     throw new Error("A Recipe requires a Source.");
   }
 
-  await req.payload.findByID({
+  const source = await req.payload.findByID({
     collection: "sources",
     id: sourceId,
     depth: 0,
-    overrideAccess: false,
+    overrideAccess: !active,
     req,
   });
+
+  if (relationshipId(source.household) !== householdId) {
+    throw new Error("A Recipe and its Source must belong to the same Household.");
+  }
 
   const requestedMembership = data.addedBy
     ? relationshipId(data.addedBy)
@@ -59,17 +86,38 @@ const prepareRecipe: CollectionBeforeValidateHook = async ({
   const originalMembership = originalDoc?.addedBy
     ? relationshipId(originalDoc.addedBy)
     : undefined;
+  const membershipId = requestedMembership ?? originalMembership;
+
+  if (!membershipId) {
+    throw new Error("A Recipe requires an adding Household member.");
+  }
+
+  const membership = await req.payload.findByID({
+    collection: "household-memberships",
+    id: membershipId,
+    depth: 0,
+    overrideAccess: !active,
+    req,
+  });
+
+  if (relationshipId(membership.household) !== householdId) {
+    throw new Error(
+      "A Recipe and its adding member must belong to the same Household.",
+    );
+  }
 
   if (
-    (operation === "create" && requestedMembership !== active.membershipId) ||
-    (operation === "update" &&
+    active &&
+    ((operation === "create" &&
+      requestedMembership !== active.membershipId) ||
+      (operation === "update" &&
       requestedMembership !== undefined &&
-      requestedMembership !== originalMembership)
+      requestedMembership !== originalMembership))
   ) {
     throw new Error("A Recipe cannot be attributed to another Household member.");
   }
 
-  if (operation === "create") {
+  if (operation === "create" && active) {
     data.household = active.householdId;
     data.addedBy = active.membershipId;
     data.tryQueueDiscoverySequence = await allocateTryQueueDiscoverySequence(req);
@@ -141,6 +189,14 @@ export const Recipes: CollectionConfig = {
       required: true,
       defaultValue: true,
       index: true,
+    },
+    {
+      name: "judgment",
+      type: "select",
+      required: true,
+      defaultValue: "neutral",
+      index: true,
+      options: ["favorite", "neutral", "discarded"],
     },
     {
       name: "addedBy",

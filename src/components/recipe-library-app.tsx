@@ -48,6 +48,11 @@ const viewCopy: Record<
     emptyTitle: "No Cookings yet",
     title: "Cooked recently",
   },
+  DISCARDED: {
+    emptyTitle: "No Discarded Recipes",
+    title: "Discarded",
+  },
+  FAVORITES: { emptyTitle: "No Favorites yet", title: "Favorites" },
   TRY: { emptyTitle: "No recipes to try yet", title: "Try" },
 };
 
@@ -238,9 +243,11 @@ export function RecipeLibraryApp() {
               >
                 <ToggleGroupItem value="TRY">Try</ToggleGroupItem>
                 <ToggleGroupItem value="ALL">All Recipes</ToggleGroupItem>
+                <ToggleGroupItem value="FAVORITES">Favorites</ToggleGroupItem>
                 <ToggleGroupItem value="COOKED_RECENTLY">
                   Cooked recently
                 </ToggleGroupItem>
+                <ToggleGroupItem value="DISCARDED">Discarded</ToggleGroupItem>
               </ToggleGroup>
             </nav>
           </div>

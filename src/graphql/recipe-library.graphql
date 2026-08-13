@@ -20,6 +20,7 @@ query RecipeLibrary($view: RecipeLibraryView!, $visitId: String!) {
     id
     title
     titleLookupStatus
+    judgment
     createdAt
     unseen
     source {
@@ -47,11 +48,23 @@ mutation ConfirmCooking($recipeId: Int!, $timeZone: String!) {
   }
 }
 
+mutation SetRecipeJudgment(
+  $recipeId: Int!
+  $judgment: RecipeJudgmentInput!
+) {
+  setRecipeJudgment(recipeId: $recipeId, judgment: $judgment) {
+    id
+    judgment
+    inTryQueue
+  }
+}
+
 query RecipeDetail($id: Int!) {
   recipe(id: $id) {
     id
     title
     titleLookupStatus
+    judgment
     source {
       id
       url

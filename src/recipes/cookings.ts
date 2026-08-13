@@ -1,12 +1,8 @@
-import {
-  commitTransaction,
-  initTransaction,
-  killTransaction,
-  type PayloadRequest,
-} from "payload";
+import { type PayloadRequest } from "payload";
 
 import { requireActiveHouseholdMembership } from "../access/household-access";
 import type { Cooking } from "../payload-types";
+import { withRecipeLifecycleTransaction } from "./transactions";
 
 function currentDateInTimeZone(timeZone: string): string {
   let parts: Intl.DateTimeFormatPart[];
@@ -34,9 +30,7 @@ export async function confirmCooking(
   timeZone: string,
 ): Promise<Cooking> {
   const active = await requireActiveHouseholdMembership(req);
-  const ownsTransaction = await initTransaction(req);
-
-  try {
+  return withRecipeLifecycleTransaction(req, recipeId, async () => {
     const recipe = await req.payload.findByID({
       collection: "recipes",
       id: recipeId,
@@ -67,19 +61,13 @@ export async function confirmCooking(
         collection: "recipes",
         id: recipe.id,
         data: { inTryQueue: false },
+        context: { allowRecipeLifecycleMutation: true },
         depth: 0,
         overrideAccess: false,
         req,
       });
     }
 
-    if (ownsTransaction) {
-      await commitTransaction(req);
-    }
-
     return cooking;
-  } catch (error) {
-    await killTransaction(req);
-    throw error;
-  }
+  });
 }

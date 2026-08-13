@@ -18,6 +18,8 @@ import {
   getRecipe,
   listRecipeLibrary,
   saveSourceUrl,
+  setRecipeJudgment,
+  type RecipeJudgment,
   type RecipeLibraryView,
 } from "./recipes/recipe-library";
 import { startTryQueueVisit } from "./recipes/try-queue-visits";
@@ -53,6 +55,8 @@ export default buildConfig({
         values: {
           ALL: { value: "all" },
           COOKED_RECENTLY: { value: "cookedRecently" },
+          DISCARDED: { value: "discarded" },
+          FAVORITES: { value: "favorites" },
           TRY: { value: "try" },
         },
       });
@@ -123,6 +127,32 @@ export default buildConfig({
           { url }: { url: string },
           { req }: { req: PayloadRequest },
         ) => saveSourceUrl(req, url),
+      },
+      setRecipeJudgment: {
+        type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
+        args: {
+          judgment: {
+            type: new GraphQL.GraphQLNonNull(
+              new GraphQL.GraphQLEnumType({
+                name: "RecipeJudgmentInput",
+                values: {
+                  DISCARDED: { value: "discarded" },
+                  FAVORITE: { value: "favorite" },
+                  NEUTRAL: { value: "neutral" },
+                },
+              }),
+            ),
+          },
+          recipeId: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt) },
+        },
+        resolve: (
+          _source: unknown,
+          {
+            judgment,
+            recipeId,
+          }: { judgment: RecipeJudgment; recipeId: number },
+          { req }: { req: PayloadRequest },
+        ) => setRecipeJudgment(req, recipeId, judgment),
       },
     }),
   },

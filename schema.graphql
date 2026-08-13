@@ -1,189 +1,55 @@
 type Query {
   User(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): User
-  Users(
-    draft: Boolean
-    where: User_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): Users
+  Users(draft: Boolean, where: User_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Users
   countUsers(draft: Boolean, trash: Boolean, where: User_where): countUsers
   docAccessUser(id: Int!): usersDocAccess
   meUser: usersMe
   initializedUser: Boolean
   Media(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Media
-  allMedia(
-    draft: Boolean
-    where: Media_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): allMedia
+  allMedia(draft: Boolean, where: Media_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): allMedia
   countallMedia(draft: Boolean, trash: Boolean, where: Media_where): countallMedia
   docAccessMedia(id: Int!): mediaDocAccess
   Household(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Household
-  Households(
-    draft: Boolean
-    where: Household_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): Households
+  Households(draft: Boolean, where: Household_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Households
   countHouseholds(draft: Boolean, trash: Boolean, where: Household_where): countHouseholds
   docAccessHousehold(id: Int!): householdsDocAccess
-  HouseholdMembership(
-    id: Int!
-    draft: Boolean
-    select: Boolean
-    trash: Boolean
-  ): HouseholdMembership
-  HouseholdMemberships(
-    draft: Boolean
-    where: HouseholdMembership_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): HouseholdMemberships
-  countHouseholdMemberships(
-    draft: Boolean
-    trash: Boolean
-    where: HouseholdMembership_where
-  ): countHouseholdMemberships
+  HouseholdMembership(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): HouseholdMembership
+  HouseholdMemberships(draft: Boolean, where: HouseholdMembership_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): HouseholdMemberships
+  countHouseholdMemberships(draft: Boolean, trash: Boolean, where: HouseholdMembership_where): countHouseholdMemberships
   docAccessHouseholdMembership(id: Int!): household_membershipsDocAccess
   ProductAccess(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): ProductAccess
-  ProductAccesses(
-    draft: Boolean
-    where: ProductAccess_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): ProductAccesses
-  countProductAccesses(
-    draft: Boolean
-    trash: Boolean
-    where: ProductAccess_where
-  ): countProductAccesses
+  ProductAccesses(draft: Boolean, where: ProductAccess_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): ProductAccesses
+  countProductAccesses(draft: Boolean, trash: Boolean, where: ProductAccess_where): countProductAccesses
   docAccessProductAccess(id: Int!): product_accessesDocAccess
   meProductAccess: product_accessesMe
   initializedProductAccess: Boolean
   Source(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Source
-  Sources(
-    draft: Boolean
-    where: Source_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): Sources
+  Sources(draft: Boolean, where: Source_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Sources
   countSources(draft: Boolean, trash: Boolean, where: Source_where): countSources
   docAccessSource(id: Int!): sourcesDocAccess
   Recipe(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Recipe
-  Recipes(
-    draft: Boolean
-    where: Recipe_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): Recipes
+  Recipes(draft: Boolean, where: Recipe_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Recipes
   countRecipes(draft: Boolean, trash: Boolean, where: Recipe_where): countRecipes
   docAccessRecipe(id: Int!): recipesDocAccess
   Cooking(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Cooking
-  Cookings(
-    draft: Boolean
-    where: Cooking_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): Cookings
+  Cookings(draft: Boolean, where: Cooking_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Cookings
   countCookings(draft: Boolean, trash: Boolean, where: Cooking_where): countCookings
   docAccessCooking(id: Int!): cookingsDocAccess
   PayloadKv(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PayloadKv
-  PayloadKvs(
-    draft: Boolean
-    where: PayloadKv_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): PayloadKvs
+  PayloadKvs(draft: Boolean, where: PayloadKv_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): PayloadKvs
   countPayloadKvs(draft: Boolean, trash: Boolean, where: PayloadKv_where): countPayloadKvs
   docAccessPayloadKv(id: Int!): payload_kvDocAccess
   PayloadJob(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PayloadJob
-  PayloadJobs(
-    draft: Boolean
-    where: PayloadJob_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): PayloadJobs
+  PayloadJobs(draft: Boolean, where: PayloadJob_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): PayloadJobs
   countPayloadJobs(draft: Boolean, trash: Boolean, where: PayloadJob_where): countPayloadJobs
   docAccessPayloadJob(id: Int!): payload_jobsDocAccess
-  PayloadLockedDocument(
-    id: Int!
-    draft: Boolean
-    select: Boolean
-    trash: Boolean
-  ): PayloadLockedDocument
-  PayloadLockedDocuments(
-    draft: Boolean
-    where: PayloadLockedDocument_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): PayloadLockedDocuments
-  countPayloadLockedDocuments(
-    draft: Boolean
-    trash: Boolean
-    where: PayloadLockedDocument_where
-  ): countPayloadLockedDocuments
+  PayloadLockedDocument(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PayloadLockedDocument
+  PayloadLockedDocuments(draft: Boolean, where: PayloadLockedDocument_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): PayloadLockedDocuments
+  countPayloadLockedDocuments(draft: Boolean, trash: Boolean, where: PayloadLockedDocument_where): countPayloadLockedDocuments
   docAccessPayloadLockedDocument(id: Int!): payload_locked_documentsDocAccess
   PayloadPreference(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PayloadPreference
-  PayloadPreferences(
-    draft: Boolean
-    where: PayloadPreference_where
-    limit: Int
-    page: Int
-    pagination: Boolean
-    select: Boolean
-    sort: String
-    trash: Boolean
-  ): PayloadPreferences
-  countPayloadPreferences(
-    draft: Boolean
-    trash: Boolean
-    where: PayloadPreference_where
-  ): countPayloadPreferences
+  PayloadPreferences(draft: Boolean, where: PayloadPreference_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): PayloadPreferences
+  countPayloadPreferences(draft: Boolean, trash: Boolean, where: PayloadPreference_where): countPayloadPreferences
   docAccessPayloadPreference(id: Int!): payload_preferencesDocAccess
   Access: Access
   recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
@@ -212,8 +78,7 @@ scalar DateTime
 """
 A field whose value conforms to the standard internet email address format as specified in HTML Spec: https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address.
 """
-scalar EmailAddress
-  @specifiedBy(url: "https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address")
+scalar EmailAddress @specifiedBy(url: "https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address")
 
 type User_Sessions {
   id: String
@@ -540,8 +405,7 @@ type UsersCreateDocAccess {
 """
 The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
 """
-scalar JSONObject
-  @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+scalar JSONObject @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 type UsersReadDocAccess {
   permission: Boolean!
@@ -1375,8 +1239,7 @@ input HouseholdMembership_household_operator {
 """
 The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
 """
-scalar JSON
-  @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+scalar JSON @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 input HouseholdMembership_displayName_operator {
   equals: String
@@ -2500,6 +2363,7 @@ type Recipe {
   title: String!
   titleLookupStatus: Recipe_titleLookupStatus!
   inTryQueue: Boolean!
+  judgment: Recipe_judgment!
   addedBy: HouseholdMembership
   tryQueueDiscoverySequence: Float
   unseen: Boolean
@@ -2511,6 +2375,12 @@ enum Recipe_titleLookupStatus {
   pending
   succeeded
   failed
+}
+
+enum Recipe_judgment {
+  favorite
+  neutral
+  discarded
 }
 
 type Recipes {
@@ -2533,6 +2403,7 @@ input Recipe_where {
   title: Recipe_title_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
+  judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
@@ -2586,6 +2457,20 @@ input Recipe_inTryQueue_operator {
   not_equals: Boolean
 }
 
+input Recipe_judgment_operator {
+  equals: Recipe_judgment_Input
+  not_equals: Recipe_judgment_Input
+  in: [Recipe_judgment_Input]
+  not_in: [Recipe_judgment_Input]
+  all: [Recipe_judgment_Input]
+}
+
+enum Recipe_judgment_Input {
+  favorite
+  neutral
+  discarded
+}
+
 input Recipe_unseen_operator {
   equals: Boolean
   not_equals: Boolean
@@ -2630,6 +2515,7 @@ input Recipe_where_and {
   title: Recipe_title_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
+  judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
@@ -2644,6 +2530,7 @@ input Recipe_where_or {
   title: Recipe_title_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
+  judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
@@ -2670,6 +2557,7 @@ type RecipesDocAccessFields {
   title: RecipesDocAccessFields_title
   titleLookupStatus: RecipesDocAccessFields_titleLookupStatus
   inTryQueue: RecipesDocAccessFields_inTryQueue
+  judgment: RecipesDocAccessFields_judgment
   unseen: RecipesDocAccessFields_unseen
   updatedAt: RecipesDocAccessFields_updatedAt
   createdAt: RecipesDocAccessFields_createdAt
@@ -2787,6 +2675,29 @@ type RecipesDocAccessFields_inTryQueue_Update {
 }
 
 type RecipesDocAccessFields_inTryQueue_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_judgment {
+  create: RecipesDocAccessFields_judgment_Create
+  read: RecipesDocAccessFields_judgment_Read
+  update: RecipesDocAccessFields_judgment_Update
+  delete: RecipesDocAccessFields_judgment_Delete
+}
+
+type RecipesDocAccessFields_judgment_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_judgment_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_judgment_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_judgment_Delete {
   permission: Boolean!
 }
 
@@ -4261,15 +4172,7 @@ enum PayloadLockedDocument_Document_RelationTo {
   cookings
 }
 
-union PayloadLockedDocument_Document =
-  | User
-  | Media
-  | Household
-  | HouseholdMembership
-  | ProductAccess
-  | Source
-  | Recipe
-  | Cooking
+union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | Recipe | Cooking
 
 type PayloadLockedDocument_User_Relationship {
   relationTo: PayloadLockedDocument_User_RelationTo
@@ -6180,6 +6083,7 @@ type RecipesFields {
   title: RecipesFields_title
   titleLookupStatus: RecipesFields_titleLookupStatus
   inTryQueue: RecipesFields_inTryQueue
+  judgment: RecipesFields_judgment
   unseen: RecipesFields_unseen
   updatedAt: RecipesFields_updatedAt
   createdAt: RecipesFields_createdAt
@@ -6297,6 +6201,29 @@ type RecipesFields_inTryQueue_Update {
 }
 
 type RecipesFields_inTryQueue_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_judgment {
+  create: RecipesFields_judgment_Create
+  read: RecipesFields_judgment_Read
+  update: RecipesFields_judgment_Update
+  delete: RecipesFields_judgment_Delete
+}
+
+type RecipesFields_judgment_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_judgment_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_judgment_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_judgment_Delete {
   permission: Boolean!
 }
 
@@ -7487,18 +7414,14 @@ type PayloadPreferencesDeleteAccess {
 enum RecipeLibraryView {
   ALL
   COOKED_RECENTLY
+  DISCARDED
+  FAVORITES
   TRY
 }
 
 type Mutation {
   createUser(data: mutationUserInput!, draft: Boolean): User
-  updateUser(
-    id: Int!
-    autosave: Boolean
-    data: mutationUserUpdateInput!
-    draft: Boolean
-    trash: Boolean
-  ): User
+  updateUser(id: Int!, autosave: Boolean, data: mutationUserUpdateInput!, draft: Boolean, trash: Boolean): User
   deleteUser(id: Int!, trash: Boolean): User
   refreshTokenUser: usersRefreshedUser
   logoutUser(allSessions: Boolean): String
@@ -7508,49 +7431,19 @@ type Mutation {
   resetPasswordUser(password: String, token: String): usersResetPassword
   verifyEmailUser(token: String): Boolean
   createMedia(data: mutationMediaInput!, draft: Boolean): Media
-  updateMedia(
-    id: Int!
-    autosave: Boolean
-    data: mutationMediaUpdateInput!
-    draft: Boolean
-    trash: Boolean
-  ): Media
+  updateMedia(id: Int!, autosave: Boolean, data: mutationMediaUpdateInput!, draft: Boolean, trash: Boolean): Media
   deleteMedia(id: Int!, trash: Boolean): Media
   duplicateMedia(id: Int!, data: mutationMediaInput!): Media
   createHousehold(data: mutationHouseholdInput!, draft: Boolean): Household
-  updateHousehold(
-    id: Int!
-    autosave: Boolean
-    data: mutationHouseholdUpdateInput!
-    draft: Boolean
-    trash: Boolean
-  ): Household
+  updateHousehold(id: Int!, autosave: Boolean, data: mutationHouseholdUpdateInput!, draft: Boolean, trash: Boolean): Household
   deleteHousehold(id: Int!, trash: Boolean): Household
   duplicateHousehold(id: Int!, data: mutationHouseholdInput!): Household
-  createHouseholdMembership(
-    data: mutationHouseholdMembershipInput!
-    draft: Boolean
-  ): HouseholdMembership
-  updateHouseholdMembership(
-    id: Int!
-    autosave: Boolean
-    data: mutationHouseholdMembershipUpdateInput!
-    draft: Boolean
-    trash: Boolean
-  ): HouseholdMembership
+  createHouseholdMembership(data: mutationHouseholdMembershipInput!, draft: Boolean): HouseholdMembership
+  updateHouseholdMembership(id: Int!, autosave: Boolean, data: mutationHouseholdMembershipUpdateInput!, draft: Boolean, trash: Boolean): HouseholdMembership
   deleteHouseholdMembership(id: Int!, trash: Boolean): HouseholdMembership
-  duplicateHouseholdMembership(
-    id: Int!
-    data: mutationHouseholdMembershipInput!
-  ): HouseholdMembership
+  duplicateHouseholdMembership(id: Int!, data: mutationHouseholdMembershipInput!): HouseholdMembership
   createProductAccess(data: mutationProductAccessInput!, draft: Boolean): ProductAccess
-  updateProductAccess(
-    id: Int!
-    autosave: Boolean
-    data: mutationProductAccessUpdateInput!
-    draft: Boolean
-    trash: Boolean
-  ): ProductAccess
+  updateProductAccess(id: Int!, autosave: Boolean, data: mutationProductAccessUpdateInput!, draft: Boolean, trash: Boolean): ProductAccess
   deleteProductAccess(id: Int!, trash: Boolean): ProductAccess
   refreshTokenProductAccess: product_accessesRefreshedProductAccess
   logoutProductAccess(allSessions: Boolean): String
@@ -7560,54 +7453,25 @@ type Mutation {
   resetPasswordProductAccess(password: String, token: String): product_accessesResetPassword
   verifyEmailProductAccess(token: String): Boolean
   createPayloadKv(data: mutationPayloadKvInput!, draft: Boolean): PayloadKv
-  updatePayloadKv(
-    id: Int!
-    autosave: Boolean
-    data: mutationPayloadKvUpdateInput!
-    draft: Boolean
-    trash: Boolean
-  ): PayloadKv
+  updatePayloadKv(id: Int!, autosave: Boolean, data: mutationPayloadKvUpdateInput!, draft: Boolean, trash: Boolean): PayloadKv
   deletePayloadKv(id: Int!, trash: Boolean): PayloadKv
   duplicatePayloadKv(id: Int!, data: mutationPayloadKvInput!): PayloadKv
   createPayloadJob(data: mutationPayloadJobInput!, draft: Boolean): PayloadJob
-  updatePayloadJob(
-    id: Int!
-    autosave: Boolean
-    data: mutationPayloadJobUpdateInput!
-    draft: Boolean
-    trash: Boolean
-  ): PayloadJob
+  updatePayloadJob(id: Int!, autosave: Boolean, data: mutationPayloadJobUpdateInput!, draft: Boolean, trash: Boolean): PayloadJob
   deletePayloadJob(id: Int!, trash: Boolean): PayloadJob
   duplicatePayloadJob(id: Int!, data: mutationPayloadJobInput!): PayloadJob
-  createPayloadLockedDocument(
-    data: mutationPayloadLockedDocumentInput!
-    draft: Boolean
-  ): PayloadLockedDocument
-  updatePayloadLockedDocument(
-    id: Int!
-    autosave: Boolean
-    data: mutationPayloadLockedDocumentUpdateInput!
-    draft: Boolean
-    trash: Boolean
-  ): PayloadLockedDocument
+  createPayloadLockedDocument(data: mutationPayloadLockedDocumentInput!, draft: Boolean): PayloadLockedDocument
+  updatePayloadLockedDocument(id: Int!, autosave: Boolean, data: mutationPayloadLockedDocumentUpdateInput!, draft: Boolean, trash: Boolean): PayloadLockedDocument
   deletePayloadLockedDocument(id: Int!, trash: Boolean): PayloadLockedDocument
-  duplicatePayloadLockedDocument(
-    id: Int!
-    data: mutationPayloadLockedDocumentInput!
-  ): PayloadLockedDocument
+  duplicatePayloadLockedDocument(id: Int!, data: mutationPayloadLockedDocumentInput!): PayloadLockedDocument
   createPayloadPreference(data: mutationPayloadPreferenceInput!, draft: Boolean): PayloadPreference
-  updatePayloadPreference(
-    id: Int!
-    autosave: Boolean
-    data: mutationPayloadPreferenceUpdateInput!
-    draft: Boolean
-    trash: Boolean
-  ): PayloadPreference
+  updatePayloadPreference(id: Int!, autosave: Boolean, data: mutationPayloadPreferenceUpdateInput!, draft: Boolean, trash: Boolean): PayloadPreference
   deletePayloadPreference(id: Int!, trash: Boolean): PayloadPreference
   duplicatePayloadPreference(id: Int!, data: mutationPayloadPreferenceInput!): PayloadPreference
   confirmCooking(recipeId: Int!, timeZone: String!): Cooking!
   startTryQueueVisit(visitId: String!): Boolean!
   saveSourceUrl(url: String!): Recipe!
+  setRecipeJudgment(judgment: RecipeJudgmentInput!, recipeId: Int!): Recipe!
 }
 
 input mutationUserInput {
@@ -7999,4 +7863,10 @@ input PayloadPreferenceUpdate_UserRelationshipInput {
 enum PayloadPreferenceUpdate_UserRelationshipInputRelationTo {
   users
   product_accesses
+}
+
+enum RecipeJudgmentInput {
+  DISCARDED
+  FAVORITE
+  NEUTRAL
 }

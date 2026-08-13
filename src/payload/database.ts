@@ -6,8 +6,10 @@ import { sqliteAdapter } from "@payloadcms/db-sqlite";
  * Postgres or MongoDB isolated from the rest of the Payload configuration.
  */
 export const databaseAdapter = sqliteAdapter({
+  busyTimeout: 5_000,
   client: {
     url: process.env.DATABASE_URL || "file:./foodorio.db",
   },
   transactionOptions: {},
+  wal: true,
 });

@@ -13,8 +13,15 @@ import {
 import { linkOnlyRecipeTitle, normalizeSourceUrl } from "../sources/source-url";
 import { type SourceProcessing } from "../sources/source-processing";
 import { getTryQueueVisit } from "./try-queue-visits";
+import { withRecipeLifecycleTransaction } from "./transactions";
 
-export type RecipeLibraryView = "all" | "cookedRecently" | "try";
+export type RecipeJudgment = "discarded" | "favorite" | "neutral";
+export type RecipeLibraryView =
+  | "all"
+  | "cookedRecently"
+  | "discarded"
+  | "favorites"
+  | "try";
 export type RecipeLibraryItem = Omit<
   Recipe,
   "addedBy" | "tryQueueDiscoverySequence"
@@ -59,7 +66,12 @@ export async function listRecipeLibrary(
 
     const recipes = await req.payload.find({
       collection: "recipes",
-      where: { id: { in: recipeIds } },
+      where: {
+        and: [
+          { id: { in: recipeIds } },
+          { judgment: { not_equals: "discarded" } },
+        ],
+      },
       pagination: false,
       depth: 0,
       overrideAccess: false,
@@ -83,7 +95,19 @@ export async function listRecipeLibrary(
 
   const recipes = await req.payload.find({
     collection: "recipes",
-    where: view === "try" ? { inTryQueue: { equals: true } } : undefined,
+    where:
+      view === "try"
+        ? {
+            and: [
+              { inTryQueue: { equals: true } },
+              { judgment: { not_equals: "discarded" } },
+            ],
+          }
+        : view === "favorites"
+          ? { judgment: { equals: "favorite" } }
+          : view === "discarded"
+            ? { judgment: { equals: "discarded" } }
+            : undefined,
     sort: "-createdAt",
     pagination: false,
     depth: 0,
@@ -106,6 +130,43 @@ export async function listRecipeLibrary(
     );
 
     return toRecipeLibraryItem(recipe, unseen);
+  });
+}
+
+export async function setRecipeJudgment(
+  req: PayloadRequest,
+  recipeId: number,
+  judgment: RecipeJudgment,
+): Promise<Recipe> {
+  await requireActiveHouseholdMembership(req);
+  return withRecipeLifecycleTransaction(req, recipeId, async () => {
+    const recipe = await req.payload.findByID({
+      collection: "recipes",
+      id: recipeId,
+      depth: 0,
+      overrideAccess: false,
+      req,
+    });
+    const cookings = await req.payload.count({
+      collection: "cookings",
+      where: { recipe: { equals: recipe.id } },
+      overrideAccess: false,
+      req,
+    });
+    const updated = await req.payload.update({
+      collection: "recipes",
+      id: recipe.id,
+      data: {
+        inTryQueue: judgment !== "discarded" && cookings.totalDocs === 0,
+        judgment,
+      },
+      context: { allowRecipeLifecycleMutation: true },
+      depth: 1,
+      overrideAccess: false,
+      req,
+    });
+
+    return updated;
   });
 }
 
@@ -194,6 +255,7 @@ export async function saveSourceUrl(
         addedBy: membershipId,
         household: householdId,
         inTryQueue: true,
+        judgment: "neutral",
         source: source.id,
         title: linkOnlyRecipeTitle(normalizedUrl),
         titleLookupStatus: "pending",

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, ExternalLinkIcon, UtensilsIcon } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -14,7 +15,9 @@ import {
 } from "@/components/ui/card";
 import {
   ConfirmCookingDocument,
+  type RecipeJudgmentInput,
   RecipeDetailDocument,
+  SetRecipeJudgmentDocument,
 } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
@@ -22,6 +25,7 @@ import { SOURCE_PROCESSING_POLL_INTERVAL_MS } from "@/sources/source-processing-
 
 export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const queryClient = useQueryClient();
+  const [showCookingJudgment, setShowCookingJudgment] = useState(false);
   const { data, error, isPending } = useQuery({
     queryKey: ["recipe", recipeId],
     queryFn: () =>
@@ -43,8 +47,24 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
       }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["recipe-library"] }),
+    onSuccess: async () => {
+      setShowCookingJudgment(true);
+      await queryClient.invalidateQueries({ queryKey: ["recipe-library"] });
+    },
+  });
+  const setJudgment = useMutation({
+    mutationFn: (judgment: RecipeJudgmentInput) =>
+      graphqlClient.request({
+        document: SetRecipeJudgmentDocument,
+        variables: { judgment, recipeId },
+      }),
+    onSuccess: async () => {
+      setShowCookingJudgment(false);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["recipe", recipeId] }),
+        queryClient.invalidateQueries({ queryKey: ["recipe-library"] }),
+      ]);
+    },
   });
 
   if (isPending) {
@@ -76,6 +96,28 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
 
   const { recipe } = data;
   const sourceHost = new URL(source.normalizedUrl).hostname;
+  const judgmentLabel = {
+    discarded: "Discarded",
+    favorite: "Favorite",
+    neutral: "Keep",
+  }[recipe.judgment];
+
+  function judgmentButton(
+    label: string,
+    judgment: RecipeJudgmentInput,
+    destructive = false,
+  ) {
+    return (
+      <Button
+        type="button"
+        variant={destructive ? "destructive" : "outline"}
+        disabled={setJudgment.isPending}
+        onClick={() => setJudgment.mutate(judgment)}
+      >
+        {label}
+      </Button>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -137,6 +179,28 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
         </Card>
 
         <Card>
+          <section aria-labelledby="recipe-judgment-title">
+            <CardHeader>
+              <CardTitle id="recipe-judgment-title">Recipe judgment</CardTitle>
+              <CardDescription>
+                <span className="font-medium text-foreground">
+                  Current judgment: {judgmentLabel}
+                </span>
+                <span className="mt-1 block">
+                  Change what your Household currently thinks without changing
+                  Cooking history.
+                </span>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              {judgmentButton("Favorite", "FAVORITE")}
+              {judgmentButton("Keep", "NEUTRAL")}
+              {judgmentButton("Discard", "DISCARDED", true)}
+            </CardContent>
+          </section>
+        </Card>
+
+        <Card>
           <CardHeader>
             <CardTitle>Cooked this Recipe?</CardTitle>
             <CardDescription>
@@ -158,9 +222,42 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                 Cooking recorded for today.
               </p>
             ) : null}
+            {showCookingJudgment ? (
+              <section
+                className="flex w-full flex-col gap-3 rounded-lg border bg-muted/30 p-4"
+                aria-labelledby="cooking-judgment-title"
+              >
+                <div>
+                  <h3 id="cooking-judgment-title" className="font-medium">
+                    Cooking judgment
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    What does your Household think of this Recipe now?
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {judgmentButton("Favorite", "FAVORITE")}
+                  {judgmentButton("Keep", "NEUTRAL")}
+                  {judgmentButton("Discard", "DISCARDED", true)}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={setJudgment.isPending}
+                    onClick={() => setShowCookingJudgment(false)}
+                  >
+                    Not now
+                  </Button>
+                </div>
+              </section>
+            ) : null}
             {confirmCooking.error ? (
               <p className="text-sm text-destructive" role="alert">
                 {confirmCooking.error.message}
+              </p>
+            ) : null}
+            {setJudgment.error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {setJudgment.error.message}
               </p>
             ) : null}
           </CardContent>

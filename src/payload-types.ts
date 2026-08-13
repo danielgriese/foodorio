@@ -13,95 +13,90 @@
  * via the `definition` "supportedTimezones".
  */
 export type SupportedTimezones =
-  | "Pacific/Midway"
-  | "Pacific/Niue"
-  | "Pacific/Honolulu"
-  | "Pacific/Rarotonga"
-  | "America/Anchorage"
-  | "Pacific/Gambier"
-  | "America/Los_Angeles"
-  | "America/Tijuana"
-  | "America/Denver"
-  | "America/Phoenix"
-  | "America/Chicago"
-  | "America/Guatemala"
-  | "America/New_York"
-  | "America/Bogota"
-  | "America/Caracas"
-  | "America/Santiago"
-  | "America/Buenos_Aires"
-  | "America/Sao_Paulo"
-  | "Atlantic/South_Georgia"
-  | "Atlantic/Azores"
-  | "Atlantic/Cape_Verde"
-  | "Europe/London"
-  | "Europe/Berlin"
-  | "Africa/Lagos"
-  | "Europe/Athens"
-  | "Africa/Cairo"
-  | "Europe/Moscow"
-  | "Asia/Riyadh"
-  | "Asia/Dubai"
-  | "Asia/Baku"
-  | "Asia/Karachi"
-  | "Asia/Tashkent"
-  | "Asia/Calcutta"
-  | "Asia/Dhaka"
-  | "Asia/Almaty"
-  | "Asia/Jakarta"
-  | "Asia/Bangkok"
-  | "Asia/Shanghai"
-  | "Asia/Singapore"
-  | "Asia/Tokyo"
-  | "Asia/Seoul"
-  | "Australia/Brisbane"
-  | "Australia/Sydney"
-  | "Pacific/Guam"
-  | "Pacific/Noumea"
-  | "Pacific/Auckland"
-  | "Pacific/Fiji";
+  | 'Pacific/Midway'
+  | 'Pacific/Niue'
+  | 'Pacific/Honolulu'
+  | 'Pacific/Rarotonga'
+  | 'America/Anchorage'
+  | 'Pacific/Gambier'
+  | 'America/Los_Angeles'
+  | 'America/Tijuana'
+  | 'America/Denver'
+  | 'America/Phoenix'
+  | 'America/Chicago'
+  | 'America/Guatemala'
+  | 'America/New_York'
+  | 'America/Bogota'
+  | 'America/Caracas'
+  | 'America/Santiago'
+  | 'America/Buenos_Aires'
+  | 'America/Sao_Paulo'
+  | 'Atlantic/South_Georgia'
+  | 'Atlantic/Azores'
+  | 'Atlantic/Cape_Verde'
+  | 'Europe/London'
+  | 'Europe/Berlin'
+  | 'Africa/Lagos'
+  | 'Europe/Athens'
+  | 'Africa/Cairo'
+  | 'Europe/Moscow'
+  | 'Asia/Riyadh'
+  | 'Asia/Dubai'
+  | 'Asia/Baku'
+  | 'Asia/Karachi'
+  | 'Asia/Tashkent'
+  | 'Asia/Calcutta'
+  | 'Asia/Dhaka'
+  | 'Asia/Almaty'
+  | 'Asia/Jakarta'
+  | 'Asia/Bangkok'
+  | 'Asia/Shanghai'
+  | 'Asia/Singapore'
+  | 'Asia/Tokyo'
+  | 'Asia/Seoul'
+  | 'Australia/Brisbane'
+  | 'Australia/Sydney'
+  | 'Pacific/Guam'
+  | 'Pacific/Noumea'
+  | 'Pacific/Auckland'
+  | 'Pacific/Fiji';
 
 export interface Config {
   auth: {
     users: UserAuthOperations;
-    "product-accesses": ProductAccessAuthOperations;
+    'product-accesses': ProductAccessAuthOperations;
   };
   blocks: {};
   collections: {
     users: User;
     media: Media;
     households: Household;
-    "household-memberships": HouseholdMembership;
-    "product-accesses": ProductAccess;
+    'household-memberships': HouseholdMembership;
+    'product-accesses': ProductAccess;
     sources: Source;
     recipes: Recipe;
     cookings: Cooking;
-    "payload-kv": PayloadKv;
-    "payload-jobs": PayloadJob;
-    "payload-locked-documents": PayloadLockedDocument;
-    "payload-preferences": PayloadPreference;
-    "payload-migrations": PayloadMigration;
+    'payload-kv': PayloadKv;
+    'payload-jobs': PayloadJob;
+    'payload-locked-documents': PayloadLockedDocument;
+    'payload-preferences': PayloadPreference;
+    'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     households: HouseholdsSelect<false> | HouseholdsSelect<true>;
-    "household-memberships":
-      HouseholdMembershipsSelect<false> | HouseholdMembershipsSelect<true>;
-    "product-accesses":
-      ProductAccessesSelect<false> | ProductAccessesSelect<true>;
+    'household-memberships': HouseholdMembershipsSelect<false> | HouseholdMembershipsSelect<true>;
+    'product-accesses': ProductAccessesSelect<false> | ProductAccessesSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     recipes: RecipesSelect<false> | RecipesSelect<true>;
     cookings: CookingsSelect<false> | CookingsSelect<true>;
-    "payload-kv": PayloadKvSelect<false> | PayloadKvSelect<true>;
-    "payload-jobs": PayloadJobsSelect<false> | PayloadJobsSelect<true>;
-    "payload-locked-documents":
-      PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
-    "payload-preferences":
-      PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
-    "payload-migrations":
-      PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
+    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
+    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
+    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
     defaultIDType: number;
@@ -116,7 +111,7 @@ export interface Config {
   user: User | ProductAccess;
   jobs: {
     tasks: {
-      "process-source-title": TaskProcessSourceTitle;
+      'process-source-title': TaskProcessSourceTitle;
       inline: {
         input: unknown;
         output: unknown;
@@ -182,7 +177,7 @@ export interface User {
       }[]
     | null;
   password?: string | null;
-  collection: "users";
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -257,7 +252,7 @@ export interface ProductAccess {
       }[]
     | null;
   password?: string | null;
-  collection: "product-accesses";
+  collection: 'product-accesses';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -281,8 +276,9 @@ export interface Recipe {
   household: number | Household;
   source: number | Source;
   title: string;
-  titleLookupStatus: "pending" | "succeeded" | "failed";
+  titleLookupStatus: 'pending' | 'succeeded' | 'failed';
   inTryQueue: boolean;
+  judgment: 'favorite' | 'neutral' | 'discarded';
   addedBy: number | HouseholdMembership;
   tryQueueDiscoverySequence?: number | null;
   unseen?: boolean | null;
@@ -370,7 +366,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: "inline" | "process-source-title";
+        taskSlug: 'inline' | 'process-source-title';
         taskID: string;
         input?:
           | {
@@ -390,7 +386,7 @@ export interface PayloadJob {
           | number
           | boolean
           | null;
-        state: "failed" | "succeeded";
+        state: 'failed' | 'succeeded';
         error?:
           | {
               [k: string]: unknown;
@@ -403,7 +399,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ("inline" | "process-source-title") | null;
+  taskSlug?: ('inline' | 'process-source-title') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -418,45 +414,45 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: "users";
+        relationTo: 'users';
         value: number | User;
       } | null)
     | ({
-        relationTo: "media";
+        relationTo: 'media';
         value: number | Media;
       } | null)
     | ({
-        relationTo: "households";
+        relationTo: 'households';
         value: number | Household;
       } | null)
     | ({
-        relationTo: "household-memberships";
+        relationTo: 'household-memberships';
         value: number | HouseholdMembership;
       } | null)
     | ({
-        relationTo: "product-accesses";
+        relationTo: 'product-accesses';
         value: number | ProductAccess;
       } | null)
     | ({
-        relationTo: "sources";
+        relationTo: 'sources';
         value: number | Source;
       } | null)
     | ({
-        relationTo: "recipes";
+        relationTo: 'recipes';
         value: number | Recipe;
       } | null)
     | ({
-        relationTo: "cookings";
+        relationTo: 'cookings';
         value: number | Cooking;
       } | null);
   globalSlug?: string | null;
   user:
     | {
-        relationTo: "users";
+        relationTo: 'users';
         value: number | User;
       }
     | {
-        relationTo: "product-accesses";
+        relationTo: 'product-accesses';
         value: number | ProductAccess;
       };
   updatedAt: string;
@@ -470,11 +466,11 @@ export interface PayloadPreference {
   id: number;
   user:
     | {
-        relationTo: "users";
+        relationTo: 'users';
         value: number | User;
       }
     | {
-        relationTo: "product-accesses";
+        relationTo: 'product-accesses';
         value: number | ProductAccess;
       };
   key?: string | null;
@@ -614,6 +610,7 @@ export interface RecipesSelect<T extends boolean = true> {
   title?: T;
   titleLookupStatus?: T;
   inTryQueue?: T;
+  judgment?: T;
   addedBy?: T;
   tryQueueDiscoverySequence?: T;
   unseen?: T;
@@ -710,7 +707,7 @@ export interface CollectionsWidget {
   data?: {
     [k: string]: unknown;
   };
-  width: "full";
+  width: 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -730,6 +727,7 @@ export interface Auth {
   [k: string]: unknown;
 }
 
-declare module "payload" {
+
+declare module 'payload' {
   export interface GeneratedTypes extends Config {}
 }
