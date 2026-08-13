@@ -34,6 +34,12 @@ the provisioned Household membership records. Product reads and writes go
 through the Household access module; Payload's `users` collection remains an
 operator-only administration identity.
 
+## Home POC trial
+
+Follow the [Home POC trial handoff](docs/specs/2026-08-13-home-poc-trial-handoff.md)
+to provision the fixed two-member Household, distribute its distinct product
+access paths, and record the separate two-week validation evidence.
+
 ## Commands
 
 ```bash

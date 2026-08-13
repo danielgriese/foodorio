@@ -10,7 +10,10 @@ export default defineConfig({
   globalTeardown: "./tests/browser/global-teardown.ts",
   use: {
     baseURL: browserTestOrigin,
+    hasTouch: true,
+    isMobile: true,
     trace: "retain-on-failure",
+    viewport: { height: 844, width: 390 },
   },
   webServer: {
     command:

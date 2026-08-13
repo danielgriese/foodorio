@@ -125,6 +125,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
       <Button
         type="button"
         variant={destructive ? "destructive" : "outline"}
+        className="min-h-11"
         disabled={setJudgment.isPending}
         onClick={() => setJudgment.mutate(judgment)}
       >
@@ -143,7 +144,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
           </div>
           <Link
             href="/"
-            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+            className="flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
           >
             <ArrowLeftIcon aria-hidden="true" />
             Recipe library
@@ -184,7 +185,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
               href={source.url}
               target="_blank"
               rel="noreferrer"
-              className={cn(buttonVariants({ size: "lg" }))}
+              className={cn(buttonVariants({ size: "lg" }), "min-h-11")}
             >
               Open original
               <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
@@ -226,6 +227,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
             <Button
               type="button"
               size="lg"
+              className="min-h-11"
               disabled={confirmCooking.isPending || undoCooking.isPending}
               onClick={() => confirmCooking.mutate()}
             >
@@ -240,6 +242,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                   type="button"
                   size="sm"
                   variant="outline"
+                  className="min-h-11"
                   disabled={undoCooking.isPending}
                   onClick={() =>
                     undoCooking.mutate(
@@ -276,6 +279,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                   <Button
                     type="button"
                     variant="ghost"
+                    className="min-h-11"
                     disabled={setJudgment.isPending}
                     onClick={() => setShowCookingJudgment(false)}
                   >

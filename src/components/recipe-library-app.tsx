@@ -191,11 +191,12 @@ export function RecipeLibraryApp() {
                       placeholder="https://…"
                       required
                       aria-invalid={Boolean(saveRecipe.error)}
-                      className="h-9"
+                      className="h-11"
                     />
                     <Button
                       type="submit"
                       size="lg"
+                      className="min-h-11"
                       disabled={saveRecipe.isPending}
                     >
                       {saveRecipe.isPending ? (
@@ -241,13 +242,24 @@ export function RecipeLibraryApp() {
                   }
                 }}
               >
-                <ToggleGroupItem value="TRY">Try</ToggleGroupItem>
-                <ToggleGroupItem value="ALL">All Recipes</ToggleGroupItem>
-                <ToggleGroupItem value="FAVORITES">Favorites</ToggleGroupItem>
-                <ToggleGroupItem value="COOKED_RECENTLY">
+                <ToggleGroupItem className="min-h-11" value="TRY">
+                  Try
+                </ToggleGroupItem>
+                <ToggleGroupItem className="min-h-11" value="ALL">
+                  All Recipes
+                </ToggleGroupItem>
+                <ToggleGroupItem className="min-h-11" value="FAVORITES">
+                  Favorites
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  className="min-h-11"
+                  value="COOKED_RECENTLY"
+                >
                   Cooked recently
                 </ToggleGroupItem>
-                <ToggleGroupItem value="DISCARDED">Discarded</ToggleGroupItem>
+                <ToggleGroupItem className="min-h-11" value="DISCARDED">
+                  Discarded
+                </ToggleGroupItem>
               </ToggleGroup>
             </nav>
           </div>

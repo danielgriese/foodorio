@@ -65,6 +65,13 @@ test.beforeAll(async () => {
       return;
     }
 
+    if (request.url === "/handoff") {
+      response
+        .writeHead(200, { "content-type": "text/html" })
+        .end("<title>Household Handoff Stew</title>");
+      return;
+    }
+
     response
       .writeHead(200, { "content-type": "text/html" })
       .end("<title>One-Pot &amp; Pasta</title>");
@@ -440,4 +447,73 @@ test("members immediately Undo first and repeated Cookings", async ({ page }) =>
   await expect(
     page.getByRole("link", { name: /Repeat Paella/ }),
   ).toBeVisible();
+});
+
+test("the persistent two-member loop is comfortable on a representative phone", async ({
+  browser,
+}) => {
+  const alexContext = await browser.newContext();
+  const alexPage = await alexContext.newPage();
+  const samContext = await browser.newContext();
+  const samPage = await samContext.newPage();
+
+  expect(alexPage.viewportSize()).toEqual({ height: 844, width: 390 });
+
+  await alexPage.goto("/enter/browser-access-alex");
+  await alexPage.reload();
+  await expect(alexPage.getByTestId("active-membership")).toHaveText("Alex");
+  await alexPage.getByLabel("Source URL").fill(`${sourceOrigin}/handoff`);
+  await alexPage.getByRole("button", { name: "Save Recipe" }).click();
+  await expect(
+    alexPage.getByRole("heading", { name: "Household Handoff Stew" }),
+  ).toBeVisible();
+
+  await samPage.goto("/enter/browser-access-sam");
+  await samPage.reload();
+  await expect(samPage.getByTestId("active-membership")).toHaveText("Sam");
+  await samPage
+    .getByRole("link", { name: /Household Handoff Stew/ })
+    .click();
+
+  const sourcePagePromise = samPage.waitForEvent("popup");
+  await samPage.getByRole("link", { name: "Open original" }).click();
+  await (await sourcePagePromise).close();
+  await samPage.getByRole("button", { name: "Confirm cooked" }).click();
+  await samPage
+    .getByRole("region", { name: "Cooking judgment" })
+    .getByRole("button", { name: "Favorite" })
+    .click();
+  await expect(samPage.getByText("Current judgment: Favorite")).toBeVisible();
+
+  await alexPage.getByRole("link", { name: "Recipe library" }).click();
+  await alexPage.getByRole("button", { name: "Favorites" }).click();
+  await expect(
+    alexPage.getByRole("link", { name: /Household Handoff Stew/ }),
+  ).toBeVisible();
+
+  const controls = [
+    alexPage.getByLabel("Source URL"),
+    alexPage.getByRole("button", { name: "Save Recipe" }),
+    alexPage.getByRole("button", { name: "Try" }),
+    alexPage.getByRole("button", { name: "All Recipes" }),
+    alexPage.getByRole("button", { name: "Favorites" }),
+    alexPage.getByRole("button", { name: "Cooked recently" }),
+    alexPage.getByRole("button", { name: "Discarded" }),
+  ];
+
+  for (const control of controls) {
+    const box = await control.boundingBox();
+    expect(box, "expected a visible mobile control").not.toBeNull();
+    expect(box!.height, "expected a comfortable touch target").toBeGreaterThanOrEqual(
+      44,
+    );
+  }
+
+  expect(
+    await alexPage.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+
+  await Promise.all([alexContext.close(), samContext.close()]);
 });
