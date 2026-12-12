@@ -67,6 +67,7 @@ type Query {
   recipeLibrarySearch(query: RecipeLibraryQueryInput!, visitId: String, limit: Int): RecipeLibrarySearchResult!
   ingredientSearch(query: String!, limit: Int): [IngredientSummary!]!
   householdIngredients: [HouseholdIngredient!]!
+  quickPicks(limit: Int, exclude: [Int!]): [Recipe!]!
   recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
   recipe(id: Int!): Recipe!
 }

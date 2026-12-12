@@ -33,7 +33,6 @@ export function useSetCookSoonVote() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["recipe", recipeId] }),
         queryClient.invalidateQueries({ queryKey: RECIPE_LIBRARY_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: ["quick-picks"] }),
       ]);
     },
   });

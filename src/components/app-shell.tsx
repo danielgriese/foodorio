@@ -29,7 +29,7 @@ type NavItem = {
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Home", icon: HomeIcon, match: (path) => path === "/" },
+  { href: "/", label: "Home", icon: HomeIcon, match: (path) => path === "/" || path.startsWith("/picks") },
   {
     href: "/library",
     label: "Recipe library",
@@ -41,7 +41,7 @@ const NAV_ITEMS: NavItem[] = [
     href: "/plan",
     label: "Meal plan",
     icon: CalendarDaysIcon,
-    match: (path) => path.startsWith("/plan") || path.startsWith("/picks"),
+    match: (path) => path.startsWith("/plan"),
   },
   {
     href: "/captures",

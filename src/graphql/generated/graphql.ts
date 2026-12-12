@@ -289,6 +289,14 @@ export type ConfirmPlannedCookingMutationVariables = Exact<{
 
 export type ConfirmPlannedCookingMutation = { confirmPlannedCooking: { id: number, cookedOn: string, undoToken: string } };
 
+export type QuickPicksQueryVariables = Exact<{
+  limit?: number | null | undefined;
+  exclude?: Array<number> | number | null | undefined;
+}>;
+
+
+export type QuickPicksQuery = { quickPicks: Array<{ id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: string | null, diets: Array<Recipe_Diets> | null, publisher: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null, source: { id: number, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null }> };
+
 export type AddHouseholdMemberMutationVariables = Exact<{
   displayName: string;
 }>;
@@ -870,6 +878,50 @@ export const ConfirmPlannedCookingDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ConfirmPlannedCookingMutation, ConfirmPlannedCookingMutationVariables>;
+export const QuickPicksDocument = new TypedDocumentString(`
+    query QuickPicks($limit: Int, $exclude: [Int!]) {
+  quickPicks(limit: $limit, exclude: $exclude) {
+    ...RecipeCardFields
+  }
+}
+    fragment RecipeCardFields on Recipe {
+  id
+  title
+  linkOnly
+  judgment
+  inTryQueue
+  createdAt
+  unseen
+  lastCookedOn
+  cookingCount
+  cookSoonVoters
+  cookSoonVotedByMe
+  plannedOn
+  image {
+    id
+    url
+    alt
+    sizes {
+      card {
+        url
+        width
+        height
+      }
+    }
+  }
+  imageUrl
+  servings
+  totalTimeMinutes
+  course
+  diets
+  publisher
+  source {
+    id
+    kind
+    page
+    normalizedUrl
+  }
+}`) as unknown as TypedDocumentString<QuickPicksQuery, QuickPicksQueryVariables>;
 export const AddHouseholdMemberDocument = new TypedDocumentString(`
     mutation AddHouseholdMember($displayName: String!) {
   addHouseholdMember(displayName: $displayName) {

@@ -33,6 +33,7 @@ import {
 } from "./recipes/recipe-library";
 import { mealPlanMutations } from "./graphql/meal-plan-mutations";
 import { recipeLibrarySearchQuery } from "./graphql/recipe-library-search-query";
+import { quickPicks } from "./recipes/quick-picks";
 import { startTryQueueVisit } from "./recipes/try-queue-visits";
 
 const filename = fileURLToPath(import.meta.url);
@@ -84,6 +85,24 @@ export default buildConfig({
           view: recipeLibraryView,
         }),
         ...ingredientQueries(GraphQL),
+        quickPicks: {
+          type: new GraphQL.GraphQLNonNull(
+            new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),
+          ),
+          args: {
+            limit: { type: GraphQL.GraphQLInt },
+            exclude: {
+              type: new GraphQL.GraphQLList(
+                new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt),
+              ),
+            },
+          },
+          resolve: (
+            _source: unknown,
+            { limit, exclude }: { limit?: number; exclude?: number[] },
+            { req }: { req: PayloadRequest },
+          ) => quickPicks(req, { limit, exclude }),
+        },
         recipeLibrary: {
           type: new GraphQL.GraphQLNonNull(
             new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),

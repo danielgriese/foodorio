@@ -69,3 +69,9 @@ mutation ConfirmPlannedCooking($plannedRecipeId: Int!, $timeZone: String!) {
     undoToken
   }
 }
+
+query QuickPicks($limit: Int, $exclude: [Int!]) {
+  quickPicks(limit: $limit, exclude: $exclude) {
+    ...RecipeCardFields
+  }
+}

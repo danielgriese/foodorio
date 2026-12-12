@@ -309,6 +309,27 @@ function EmptyTryQueue() {
   );
 }
 
+/** The way into Quick picks, shown with the Cook-soon list. */
+function QuickPicksLink() {
+  return (
+    <Link
+      href="/picks"
+      className="flex items-center gap-3 rounded-2xl bg-primary p-3 pr-4 text-primary-foreground shadow-card transition-colors hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+    >
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-foreground/15">
+        <SparklesIcon aria-hidden="true" className="size-6" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-semibold">Quick picks</span>
+        <span className="truncate text-sm opacity-85">
+          10 Recipes, one tap each. Find your Matches.
+        </span>
+      </span>
+      <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
+    </Link>
+  );
+}
+
 function EmptyCookSoon() {
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-secondary p-5">
@@ -398,6 +419,7 @@ export function HomeApp() {
               title="Cook soon"
               variant="wide"
               empty={<EmptyCookSoon />}
+              action={<QuickPicksLink />}
             />
             <RecipeRail
               view="TRY"
