@@ -1,3 +1,4 @@
+import { hasRecipeContent } from "../../recipes/recipe-savability";
 import { extractWithModel } from "../llm";
 import type { ExtractionAdapter, ExtractionResult } from "../types";
 
@@ -23,7 +24,7 @@ export const photoPagesAdapter: ExtractionAdapter = {
       ].join(" "),
     });
 
-    if ((assisted.content.ingredients?.length ?? 0) === 0) {
+    if (!hasRecipeContent(assisted.content)) {
       throw new Error(
         "No recipe was recognized in the photos. Retake them sharper and closer, or complete the recipe manually.",
       );

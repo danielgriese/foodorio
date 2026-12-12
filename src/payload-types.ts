@@ -369,8 +369,48 @@ export interface Recipe {
       }[]
     | null;
   tags?: string[] | null;
-  course?: string | null;
-  cuisine?: string | null;
+  course?:
+    | (
+        | 'breakfast'
+        | 'starter'
+        | 'soup'
+        | 'salad'
+        | 'main'
+        | 'side'
+        | 'dessert'
+        | 'baking'
+        | 'snack'
+        | 'drink'
+        | 'sauce'
+      )
+    | null;
+  cuisine?:
+    | (
+        | 'german'
+        | 'austrian'
+        | 'italian'
+        | 'french'
+        | 'spanish'
+        | 'greek'
+        | 'turkish'
+        | 'middleEastern'
+        | 'northAfrican'
+        | 'indian'
+        | 'chinese'
+        | 'japanese'
+        | 'korean'
+        | 'thai'
+        | 'vietnamese'
+        | 'mexican'
+        | 'latinAmerican'
+        | 'american'
+        | 'british'
+        | 'scandinavian'
+        | 'easternEuropean'
+        | 'mediterranean'
+        | 'other'
+      )
+    | null;
   diets?: ('vegetarian' | 'vegan' | 'glutenFree' | 'dairyFree' | 'lowCarb')[] | null;
   difficulty?: ('easy' | 'medium' | 'hard') | null;
   notes?: string | null;
@@ -541,8 +581,48 @@ export interface CaptureDraft {
       }[]
     | null;
   tags?: string[] | null;
-  course?: string | null;
-  cuisine?: string | null;
+  course?:
+    | (
+        | 'breakfast'
+        | 'starter'
+        | 'soup'
+        | 'salad'
+        | 'main'
+        | 'side'
+        | 'dessert'
+        | 'baking'
+        | 'snack'
+        | 'drink'
+        | 'sauce'
+      )
+    | null;
+  cuisine?:
+    | (
+        | 'german'
+        | 'austrian'
+        | 'italian'
+        | 'french'
+        | 'spanish'
+        | 'greek'
+        | 'turkish'
+        | 'middleEastern'
+        | 'northAfrican'
+        | 'indian'
+        | 'chinese'
+        | 'japanese'
+        | 'korean'
+        | 'thai'
+        | 'vietnamese'
+        | 'mexican'
+        | 'latinAmerican'
+        | 'american'
+        | 'british'
+        | 'scandinavian'
+        | 'easternEuropean'
+        | 'mediterranean'
+        | 'other'
+      )
+    | null;
   diets?: ('vegetarian' | 'vegan' | 'glutenFree' | 'dairyFree' | 'lowCarb')[] | null;
   difficulty?: ('easy' | 'medium' | 'hard') | null;
   notes?: string | null;

@@ -1,3 +1,4 @@
+import { hasRecipeContent } from "../../recipes/recipe-savability";
 import { extractWithModel, MODEL_NOT_CONFIGURED_WARNING } from "../llm";
 import { isWebSource, readSourcePage } from "../source-page";
 import { parseRecipePage, readableText } from "../structured-data";
@@ -28,12 +29,8 @@ export const recipeWebsiteAdapter: ExtractionAdapter = {
     const { recipe, metadata } = parseRecipePage(html, page.finalUrl);
     const warnings: string[] = [];
 
-    if (recipe && (recipe.content.ingredients?.length ?? 0) > 0) {
+    if (recipe && hasRecipeContent(recipe.content)) {
       warnings.push(...recipe.warnings);
-
-      if ((recipe.content.steps?.length ?? 0) === 0) {
-        warnings.push("No preparation steps were found in the page data.");
-      }
 
       if (!recipe.content.imageUrl) {
         warnings.push("No recipe image was found.");
@@ -51,7 +48,7 @@ export const recipeWebsiteAdapter: ExtractionAdapter = {
         })
       : null;
 
-    if (assisted && (assisted.content.ingredients?.length ?? 0) > 0) {
+    if (assisted && hasRecipeContent(assisted.content)) {
       return {
         content: {
           ...assisted.content,
@@ -61,6 +58,7 @@ export const recipeWebsiteAdapter: ExtractionAdapter = {
         },
         warnings: [...warnings, ...assisted.warnings],
         method: "model-assisted",
+        classified: assisted.classified,
       };
     }
 
@@ -78,7 +76,6 @@ export const recipeWebsiteAdapter: ExtractionAdapter = {
       warnings: [
         ...warnings,
         ...(assisted?.warnings ?? [MODEL_NOT_CONFIGURED_WARNING]),
-        "Add the ingredients and steps manually, or retry later.",
       ].filter((warning, index, all) => all.indexOf(warning) === index),
       method: "page-metadata",
     };

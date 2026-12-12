@@ -8,6 +8,7 @@ import type {
   RecipeIngredientContent,
   RecipeStepContent,
 } from "../recipes/recipe-content";
+import { courseFromText, cuisineFromText } from "../recipes/recipe-classification";
 
 /**
  * Reads schema.org Recipe data (JSON-LD first, then Microdata) and page
@@ -436,8 +437,9 @@ function recipeFromNode(
     tags: [...new Set([...category, ...cuisine, ...keywords])]
       .filter((tag) => tag !== creatorName && tag.length <= 40)
       .slice(0, 12),
-    course: category[0] ?? null,
-    cuisine: cuisine[0] ?? null,
+    // The first category or cuisine that names a preset ("Hauptgericht" -> main).
+    course: courseFromText(category),
+    cuisine: cuisineFromText(cuisine),
     diets: parseDiets(node.suitableForDiet, keywords),
     creatorName,
     publisher: personName(node.publisher, byId),
@@ -487,8 +489,8 @@ function microdataRecipe($: CheerioAPI, baseUrl: string): PartialRecipeContent |
     ingredients: ingredientValues.map((original) => ({ original })),
     steps: instructions.flatMap((text) => parseInstructions(text)),
     tags: splitTextList(propValues("keywords")[0]),
-    course: propValues("recipeCategory")[0] ?? null,
-    cuisine: propValues("recipeCuisine")[0] ?? null,
+    course: courseFromText(propValues("recipeCategory")),
+    cuisine: cuisineFromText(propValues("recipeCuisine")),
     creatorName: propValues("author")[0] ?? null,
   };
 }

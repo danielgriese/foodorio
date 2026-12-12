@@ -98,6 +98,17 @@ fetch → adapter → cache the image → draft ready or failed.
 | Photos of pages | Shrunk in the browser to fit one 4 MB upload, then read by the vision model. The Recipe starts without an image; the member may pick a page photo. |
 | Pasted text, Write a recipe | Pasted text is read by the model; a written recipe skips the draft. |
 
+Partial content is kept: ingredients without steps (or steps without
+ingredients) make a ready Capture draft with a warning that names what is
+missing. A Capture with a Source link but no ingredients or steps can be
+saved as a link-only Recipe after a warning; "Capture again" on the Recipe
+reads the Source later. The rule lives in `src/recipes/recipe-savability.ts`.
+
+The model also suggests diets, a course, a cuisine, and up to 5 tags. Content
+read without the model (schema.org data, Cookidoo) gets one small
+classification call. Servings and times come only from the Source. Course
+and cuisine are preset lists in `src/recipes/recipe-classification.ts`.
+
 Ingredient lines keep their original wording. A deterministic German/English
 parser (`src/recipes/ingredient-parser.ts`) splits quantity, unit, name, and
 qualifiers, and `src/ingredients/` maps names to the Ingredient catalog.

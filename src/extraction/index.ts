@@ -2,8 +2,18 @@ import {
   normalizeRecipeContent,
   type RecipeContent,
 } from "../recipes/recipe-content";
+import {
+  hasRecipeContent,
+  recipeContentGapWarnings,
+} from "../recipes/recipe-savability";
 import { extractionAdapters } from "./adapters";
-import type { ExtractionAdapter, ExtractionMethod, SourceInput } from "./types";
+import { classifyWithModel } from "./llm";
+import type {
+  ExtractionAdapter,
+  ExtractionMethod,
+  RecipeClassification,
+  SourceInput,
+} from "./types";
 
 export type { ExtractionAdapter, ExtractionResult, SourceInput } from "./types";
 
@@ -14,14 +24,40 @@ export type RecipeExtraction = {
   warnings: string[];
 };
 
+export type ClassifyRecipe = (
+  content: RecipeContent,
+) => Promise<RecipeClassification | null>;
+
+/**
+ * Suggestions fill what the Source did not state: a course, cuisine, or
+ * diets the Source names win; suggested tags replace the Source's keyword
+ * lists, which are often long and noisy.
+ */
+function withClassification(
+  content: RecipeContent,
+  suggestion: RecipeClassification,
+): RecipeContent {
+  return normalizeRecipeContent({
+    ...content,
+    course: content.course ?? suggestion.course,
+    cuisine: content.cuisine ?? suggestion.cuisine,
+    diets: content.diets.length > 0 ? content.diets : suggestion.diets,
+    tags: suggestion.tags.length > 0 ? suggestion.tags : content.tags,
+  });
+}
+
 /**
  * The single Source-processing entry point: selects the adapter for the
  * Source, runs it, and returns normalized draft content plus warnings.
- * Throws when the Source yields nothing usable. See ./types.ts.
+ * Content read without the model (schema.org data, Cookidoo) gets one small
+ * classification call. Partial content is kept, with warnings that name
+ * what is missing. Throws when the Source yields nothing usable. See
+ * ./types.ts.
  */
 export async function extractRecipe(
   input: SourceInput,
   adapters: ExtractionAdapter[] = extractionAdapters,
+  classify: ClassifyRecipe = classifyWithModel,
 ): Promise<RecipeExtraction> {
   const adapter = adapters.find((candidate) => candidate.matches(input));
 
@@ -30,11 +66,23 @@ export async function extractRecipe(
   }
 
   const result = await adapter.extract(input);
+  let content = normalizeRecipeContent(result.content);
+  const warnings = [...result.warnings];
+
+  if (!result.classified && hasRecipeContent(content)) {
+    try {
+      const suggestion = await classify(content);
+      content = suggestion ? withClassification(content, suggestion) : content;
+    } catch {
+      // Classification is a suggestion; the Capture works without it.
+      warnings.push("Diet, course, and cuisine could not be suggested. Set them yourself.");
+    }
+  }
 
   return {
     adapter: adapter.name,
-    content: normalizeRecipeContent(result.content),
+    content,
     method: result.method,
-    warnings: [...new Set(result.warnings)],
+    warnings: [...new Set([...warnings, ...recipeContentGapWarnings(content)])],
   };
 }

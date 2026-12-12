@@ -19,6 +19,14 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import type { RecipeContentInput } from "@/graphql/generated/graphql";
 import {
+  COURSE_LABELS,
+  CUISINE_LABELS,
+  RECIPE_COURSES,
+  RECIPE_CUISINES,
+  type RecipeCourse,
+  type RecipeCuisine,
+} from "@/recipes/recipe-classification";
+import {
   RECIPE_DIETS,
   RECIPE_DIFFICULTIES,
   type RecipeDifficulty,
@@ -212,11 +220,33 @@ export function RecipeContentForm({
         <div className="grid gap-4 sm:grid-cols-3">
           <Field>
             <FieldLabel htmlFor="recipe-course">Course</FieldLabel>
-            <Input id="recipe-course" {...text("course")} />
+            <NativeSelect
+              id="recipe-course"
+              value={form.course}
+              onChange={(event) => set("course", event.target.value as RecipeCourse | "")}
+            >
+              <NativeSelectOption value="">Not set</NativeSelectOption>
+              {RECIPE_COURSES.map((course) => (
+                <NativeSelectOption key={course} value={course}>
+                  {COURSE_LABELS[course]}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
           </Field>
           <Field>
             <FieldLabel htmlFor="recipe-cuisine">Cuisine</FieldLabel>
-            <Input id="recipe-cuisine" {...text("cuisine")} />
+            <NativeSelect
+              id="recipe-cuisine"
+              value={form.cuisine}
+              onChange={(event) => set("cuisine", event.target.value as RecipeCuisine | "")}
+            >
+              <NativeSelectOption value="">Not set</NativeSelectOption>
+              {RECIPE_CUISINES.map((cuisine) => (
+                <NativeSelectOption key={cuisine} value={cuisine}>
+                  {CUISINE_LABELS[cuisine]}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
           </Field>
           <Field>
             <FieldLabel htmlFor="recipe-difficulty">Difficulty</FieldLabel>
