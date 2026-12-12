@@ -28,6 +28,7 @@ import {
   type RecipeJudgment,
   type RecipeLibraryView,
 } from "./recipes/recipe-library";
+import { recipeLibrarySearchQuery } from "./graphql/recipe-library-search-query";
 import { startTryQueueVisit } from "./recipes/try-queue-visits";
 
 const filename = fileURLToPath(import.meta.url);
@@ -78,6 +79,10 @@ export default buildConfig({
       });
 
       return {
+        recipeLibrarySearch: recipeLibrarySearchQuery(GraphQL, {
+          recipe: recipeType,
+          view: recipeLibraryView,
+        }),
         ...ingredientQueries(GraphQL),
         recipeLibrary: {
           type: new GraphQL.GraphQLNonNull(

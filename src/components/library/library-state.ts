@@ -1,0 +1,195 @@
+import type {
+  RecipeLibraryQueryInput,
+  RecipeLibrarySort,
+  RecipeLibraryView,
+  RecipeTotalTimeRange,
+} from "@/graphql/generated/graphql";
+
+/**
+ * Recipe library screen state, kept in the URL so Back, reload, and
+ * sharing a link restore the same view, search, filters, and sort.
+ */
+export type LibraryState = {
+  view: RecipeLibraryView;
+  text: string;
+  courses: string[];
+  cuisines: string[];
+  diets: string[];
+  difficulties: string[];
+  totalTime: RecipeTotalTimeRange | null;
+  sources: string[];
+  tags: string[];
+  includeIngredients: string[];
+  excludeIngredients: string[];
+  hasImage: boolean;
+  sort: RecipeLibrarySort | null;
+};
+
+export type ListFilterKey =
+  | "courses"
+  | "cuisines"
+  | "diets"
+  | "difficulties"
+  | "sources"
+  | "tags"
+  | "includeIngredients"
+  | "excludeIngredients";
+
+export const DEFAULT_VIEW: RecipeLibraryView = "ALL";
+
+const VIEW_PARAMS: Record<RecipeLibraryView, string> = {
+  TRY: "try",
+  ALL: "all",
+  FAVORITES: "favorites",
+  COOKED_RECENTLY: "cooked",
+  DISCARDED: "discarded",
+};
+const SORT_PARAMS: Record<RecipeLibrarySort, string> = {
+  NEWEST: "newest",
+  RECENTLY_COOKED: "cooked",
+  SHORTEST_TIME: "time",
+  TITLE: "title",
+};
+const TIME_PARAMS: Record<RecipeTotalTimeRange, string> = {
+  LE15: "15",
+  LE30: "30",
+  LE45: "45",
+  LE60: "60",
+  GT60: "60plus",
+};
+const LIST_PARAMS: Record<ListFilterKey, string> = {
+  courses: "course",
+  cuisines: "cuisine",
+  diets: "diet",
+  difficulties: "difficulty",
+  sources: "source",
+  tags: "tag",
+  includeIngredients: "inc",
+  excludeIngredients: "exc",
+};
+
+export const VIEW_LABELS: Record<RecipeLibraryView, string> = {
+  TRY: "Try queue",
+  ALL: "All Recipes",
+  FAVORITES: "Favorites",
+  COOKED_RECENTLY: "Cooked recently",
+  DISCARDED: "Discarded",
+};
+export const VIEW_ORDER: RecipeLibraryView[] = [
+  "TRY",
+  "ALL",
+  "FAVORITES",
+  "COOKED_RECENTLY",
+  "DISCARDED",
+];
+export const SORT_LABELS: Record<RecipeLibrarySort, string> = {
+  NEWEST: "Newest added",
+  RECENTLY_COOKED: "Recently cooked",
+  SHORTEST_TIME: "Shortest time",
+  TITLE: "Title A–Z",
+};
+export const TIME_LABELS: Record<RecipeTotalTimeRange, string> = {
+  LE15: "≤ 15 min",
+  LE30: "≤ 30 min",
+  LE45: "≤ 45 min",
+  LE60: "≤ 1 h",
+  GT60: "> 1 h",
+};
+
+/** The view's own default sort, used when the member picks none. */
+export function defaultSort(view: RecipeLibraryView): RecipeLibrarySort {
+  return view === "COOKED_RECENTLY" ? "RECENTLY_COOKED" : "NEWEST";
+}
+
+function reverse<T extends string>(map: Record<T, string>, value: string | null) {
+  return (Object.keys(map) as T[]).find((key) => map[key] === value) ?? null;
+}
+
+export function parseLibraryState(params: URLSearchParams): LibraryState {
+  const list = (key: ListFilterKey) =>
+    params.getAll(LIST_PARAMS[key]).filter(Boolean);
+
+  return {
+    view: reverse(VIEW_PARAMS, params.get("view")) ?? DEFAULT_VIEW,
+    text: params.get("q") ?? "",
+    courses: list("courses"),
+    cuisines: list("cuisines"),
+    diets: list("diets"),
+    difficulties: list("difficulties"),
+    totalTime: reverse(TIME_PARAMS, params.get("time")),
+    sources: list("sources"),
+    tags: list("tags"),
+    includeIngredients: list("includeIngredients"),
+    excludeIngredients: list("excludeIngredients"),
+    hasImage: params.get("img") === "1",
+    sort: reverse(SORT_PARAMS, params.get("sort")),
+  };
+}
+
+export function libraryHref(state: Partial<LibraryState>): string {
+  const params = new URLSearchParams();
+  const full = { ...EMPTY_FILTERS, view: DEFAULT_VIEW, text: "", sort: null, ...state };
+
+  if (full.view !== DEFAULT_VIEW) params.set("view", VIEW_PARAMS[full.view]);
+  if (full.text.trim()) params.set("q", full.text.trim());
+  for (const key of Object.keys(LIST_PARAMS) as ListFilterKey[]) {
+    for (const value of full[key]) params.append(LIST_PARAMS[key], value);
+  }
+  if (full.totalTime) params.set("time", TIME_PARAMS[full.totalTime]);
+  if (full.hasImage) params.set("img", "1");
+  if (full.sort && full.sort !== defaultSort(full.view)) {
+    params.set("sort", SORT_PARAMS[full.sort]);
+  }
+
+  const query = params.toString();
+  return query ? `/library?${query}` : "/library";
+}
+
+export const EMPTY_FILTERS: Omit<LibraryState, "view" | "text" | "sort"> = {
+  courses: [],
+  cuisines: [],
+  diets: [],
+  difficulties: [],
+  totalTime: null,
+  sources: [],
+  tags: [],
+  includeIngredients: [],
+  excludeIngredients: [],
+  hasImage: false,
+};
+
+/** Filters only: not the view, search text, or sort. */
+export function activeFilterCount(state: LibraryState): number {
+  return (
+    (Object.keys(LIST_PARAMS) as ListFilterKey[]).reduce(
+      (count, key) => count + state[key].length,
+      0,
+    ) +
+    (state.totalTime ? 1 : 0) +
+    (state.hasImage ? 1 : 0)
+  );
+}
+
+export function toQueryInput(state: LibraryState): RecipeLibraryQueryInput {
+  return {
+    view: state.view,
+    text: state.text.trim() || null,
+    courses: state.courses,
+    cuisines: state.cuisines,
+    diets: state.diets,
+    difficulties: state.difficulties,
+    totalTime: state.totalTime,
+    sources: state.sources,
+    tags: state.tags,
+    includeIngredients: state.includeIngredients,
+    excludeIngredients: state.excludeIngredients,
+    hasImage: state.hasImage || null,
+    sort: state.sort,
+  };
+}
+
+export function toggleValue(values: string[], value: string): string[] {
+  return values.includes(value)
+    ? values.filter((item) => item !== value)
+    : [...values, value];
+}

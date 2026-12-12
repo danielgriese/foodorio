@@ -386,6 +386,8 @@ export interface Recipe {
   tryQueueDiscoverySequence?: number | null;
   pendingCookingUndoTokenHash?: string | null;
   unseen?: boolean | null;
+  lastCookedOn?: string | null;
+  cookingCount?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -882,6 +884,8 @@ export interface RecipesSelect<T extends boolean = true> {
   tryQueueDiscoverySequence?: T;
   pendingCookingUndoTokenHash?: T;
   unseen?: T;
+  lastCookedOn?: T;
+  cookingCount?: T;
   updatedAt?: T;
   createdAt?: T;
 }

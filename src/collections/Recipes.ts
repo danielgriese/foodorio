@@ -256,5 +256,22 @@ export const Recipes: CollectionConfig = {
         hidden: true,
       },
     },
+    {
+      // Filled by the Recipe-library operations from the Recipe's Cookings.
+      name: "lastCookedOn",
+      type: "date",
+      virtual: true,
+      admin: {
+        hidden: true,
+      },
+    },
+    {
+      name: "cookingCount",
+      type: "number",
+      virtual: true,
+      admin: {
+        hidden: true,
+      },
+    },
   ],
 };
