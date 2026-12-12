@@ -11,6 +11,7 @@ type Option = { value: string; label: string; count: number };
 
 export type QuickFilterGroup =
   | "course"
+  | "occasion"
   | "cuisine"
   | "dishType"
   | "mainIngredient"
@@ -34,6 +35,7 @@ const COURSE_LIMIT = 3;
 const GROUP_LIMIT = 2;
 const GROUP_ORDER: QuickFilterGroup[] = [
   "course",
+  "occasion",
   "cuisine",
   "dishType",
   "mainIngredient",
@@ -66,11 +68,11 @@ function isUseful(count: number, total: number): boolean {
  * - Active filters come first, in group order, and stay even when they
  *   match everything.
  * - A facet that already has a selection offers no other values: for
- *   "any of" facets (course, cuisine, dish type, source, time) another
+ *   "any of" facets (course, occasion, cuisine, dish type, source, time) another
  *   value would widen the result, not narrow it.
  * - The rest are values that split the result: not all of it, not almost
- *   none. Course values come first, then the best splits of every other
- *   group (two per group), up to the limit.
+ *   none. Course values come first, then Occasion values, then the best
+ *   splits of every other group (two per group), up to the limit.
  * - A cuisine group such as "Asian" selects all its cuisines in the
  *   filter state, so the filter sheet shows the same cuisines selected.
  */
@@ -84,7 +86,7 @@ export function buildQuickFilters(
 
   const addListFacet = (
     group: QuickFilterGroup,
-    key: "courses" | "cuisines" | "dishTypes" | "diets" | "sources",
+    key: "courses" | "occasions" | "cuisines" | "dishTypes" | "diets" | "sources",
     options: Option[],
     { narrowsWhenActive = false } = {},
   ) => {
@@ -112,6 +114,7 @@ export function buildQuickFilters(
   };
 
   addListFacet("course", "courses", facets.courses);
+  addListFacet("occasion", "occasions", facets.occasions);
   addListFacet("dishType", "dishTypes", facets.dishTypes);
   addListFacet("diet", "diets", facets.diets);
   addListFacet("source", "sources", facets.sources);
@@ -236,8 +239,11 @@ export function buildQuickFilters(
   for (const filter of sorted.filter((item) => item.group === "course")) {
     if (room() > 0) take(filter, COURSE_LIMIT);
   }
+  for (const filter of sorted.filter((item) => item.group === "occasion")) {
+    if (room() > 0) take(filter, GROUP_LIMIT);
+  }
   // Only the best time range is useful; ranges overlap.
-  for (const filter of sorted.filter((item) => item.group !== "course")) {
+  for (const filter of sorted.filter((item) => item.group !== "course" && item.group !== "occasion")) {
     if (room() > 0) take(filter, filter.group === "time" ? 1 : GROUP_LIMIT);
   }
 

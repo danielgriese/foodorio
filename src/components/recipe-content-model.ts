@@ -1,7 +1,16 @@
 import type { RecipeContentInput } from "@/graphql/generated/graphql";
-import type { RecipeCourse, RecipeCuisine } from "@/recipes/recipe-classification";
-import { courseFromText, cuisineFromText } from "@/recipes/recipe-classification";
+import type {
+  RecipeCourse,
+  RecipeCuisine,
+  RecipeOccasion,
+} from "@/recipes/recipe-classification";
+import {
+  courseFromText,
+  cuisineFromText,
+  occasionFromText,
+} from "@/recipes/recipe-classification";
 import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
+import { type EstimableField, estimatedFieldsFrom } from "@/recipes/recipe-estimates";
 
 /**
  * Client-side mapping between GraphQL content (Recipe or Capture draft),
@@ -35,8 +44,11 @@ export type ContentSource = {
   tags?: Maybe<string[]>;
   course?: Maybe<string>;
   cuisine?: Maybe<string>;
+  occasion?: Maybe<string>;
   diets?: Maybe<string[]>;
   difficulty?: Maybe<string>;
+  /** Fields whose value the model estimated (see src/recipes/recipe-estimates.ts). */
+  estimatedFields?: Maybe<string[]>;
   notes?: Maybe<string>;
   publisher?: Maybe<string>;
   creatorName?: Maybe<string>;
@@ -64,6 +76,7 @@ export type RecipeFormState = {
   tags: string;
   course: RecipeCourse | "";
   cuisine: RecipeCuisine | "";
+  occasion: RecipeOccasion | "";
   diets: RecipeDiet[];
   difficulty: RecipeDifficulty | "";
   notes: string;
@@ -146,6 +159,7 @@ export function toFormState(source: ContentSource): RecipeFormState {
     tags: (source.tags ?? []).join(", "),
     course: courseFromText(source.course) ?? "",
     cuisine: cuisineFromText(source.cuisine) ?? "",
+    occasion: occasionFromText(source.occasion) ?? "",
     diets: (source.diets ?? []) as RecipeDiet[],
     difficulty: (source.difficulty ?? "") as RecipeDifficulty | "",
     notes: source.notes ?? "",
@@ -222,6 +236,7 @@ export function toContentInput(
       .filter(Boolean),
     course: form.course || null,
     cuisine: form.cuisine || null,
+    occasion: form.occasion || null,
     diets: form.diets,
     difficulty: form.difficulty || null,
     notes: optionalText(form.notes),
@@ -229,6 +244,44 @@ export function toContentInput(
     creatorName: optionalText(form.creatorName),
     instructionsHandoff: form.instructionsHandoff,
   };
+}
+
+/** Whether a field of the content holds a model estimate. */
+export function isEstimated(
+  source: { estimatedFields?: Maybe<readonly string[]> },
+  field: EstimableField,
+): boolean {
+  return estimatedFieldsFrom(source.estimatedFields).includes(field);
+}
+
+/**
+ * Whether the form still shows the estimate for a field. It mirrors the
+ * server rule: a member's change makes the value their own.
+ */
+export function showsEstimate(
+  form: RecipeFormState,
+  source: ContentSource,
+  field: EstimableField,
+): boolean {
+  if (!isEstimated(source, field)) {
+    return false;
+  }
+
+  const initial = toFormState(source)[field];
+  const current = form[field];
+
+  return Array.isArray(initial) && Array.isArray(current)
+    ? [...initial].sort().join() === [...current].sort().join()
+    : initial === current;
+}
+
+/** "~45 min" for an estimate, "45 min" for a stated time. */
+export function formatEstimatedMinutes(
+  minutes: Maybe<number>,
+  estimated: boolean,
+): string | null {
+  const text = formatMinutes(minutes);
+  return text && estimated ? `~${text}` : text;
 }
 
 export function formatMinutes(minutes: Maybe<number>): string | null {

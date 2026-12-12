@@ -15,6 +15,7 @@ import {
 type Spec = {
   course?: string;
   cuisine?: string;
+  occasion?: string;
   diets?: string[];
   minutes?: number;
   /** [key, category, label] of mapped catalog Ingredients. */
@@ -44,6 +45,7 @@ function candidate(spec: Spec): Candidate {
       judgment: "none",
       course: spec.course,
       cuisine: spec.cuisine,
+      occasion: spec.occasion,
       diets: spec.diets ?? [],
       totalTimeMinutes: spec.minutes,
     },
@@ -67,14 +69,14 @@ const chicken: [string, string, string][] = [["chicken", "meat", "Chicken"]];
 const salt: [string, string, string][] = [["salt", "spice", "Salt"]];
 
 const library = [
-  candidate({ course: "main", cuisine: "italian", mapped: [...pasta, ...salt], minutes: 25 }),
-  candidate({ course: "main", cuisine: "italian", mapped: pasta, minutes: 40, diets: ["vegetarian"] }),
+  candidate({ course: "main", cuisine: "italian", mapped: [...pasta, ...salt], minutes: 25, occasion: "weekday" }),
+  candidate({ course: "main", cuisine: "italian", mapped: pasta, minutes: 40, diets: ["vegetarian"], occasion: "weekday" }),
   candidate({ course: "main", cuisine: "thai", mapped: chicken, minutes: 25 }),
-  candidate({ course: "main", cuisine: "chinese", mapped: [...chicken, ...salt], minutes: 70 }),
+  candidate({ course: "main", cuisine: "chinese", mapped: [...chicken, ...salt], minutes: 70, occasion: "weekend" }),
   candidate({ course: "dessert", cuisine: "french", mapped: salt, minutes: 20, diets: ["vegetarian"] }),
   candidate({ course: "salad", cuisine: "greek", mapped: salt, minutes: 10, diets: ["vegetarian", "vegan"] }),
   candidate({ course: "main", cuisine: "japanese", minutes: 30 }),
-  candidate({ course: "main", cuisine: "german", mapped: pasta, minutes: 45 }),
+  candidate({ course: "main", cuisine: "german", mapped: pasta, minutes: 45, occasion: "weekend" }),
   candidate({ inTryQueue: false, course: "main", cuisine: "thai" }),
 ];
 
@@ -140,6 +142,20 @@ describe("quick filters", () => {
     expect(list.map((filter) => filter.label)).toEqual(
       expect.arrayContaining(["Main", "Asian", "Pasta", "Chicken", "Vegetarian"]),
     );
+  });
+
+  it("places Occasion right after course and filters by it", () => {
+    const list = filters();
+    const groups = list.map((filter) => filter.group);
+    const weekday = list.find((filter) => filter.key === "occasion:weekday");
+
+    expect(weekday).toMatchObject({ label: "Weekday", count: 2 });
+    expect(groups.indexOf("occasion")).toBe(groups.lastIndexOf("course") + 1);
+    expect(search({ ...baseQuery, occasions: ["weekend"] }).totalCount).toBe(2);
+    expect(search(baseQuery).facets.occasions.map((option) => option.value)).toEqual([
+      "weekday",
+      "weekend",
+    ]);
   });
 
   it("skips values that match everything or almost nothing", () => {

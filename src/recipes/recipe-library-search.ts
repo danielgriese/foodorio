@@ -16,6 +16,8 @@ import {
   courseLabel,
   cuisineLabel,
   DISH_TYPE_LABELS,
+  occasionLabel,
+  RECIPE_OCCASIONS,
   dishTypesFromIngredientKeys,
   MAIN_INGREDIENT_CATEGORIES,
 } from "./recipe-classification";
@@ -71,6 +73,8 @@ export type RecipeLibraryQuery = {
   text?: string | null;
   courses?: string[] | null;
   cuisines?: string[] | null;
+  /** Occasion presets: weekday, weekend, dinnerParty. */
+  occasions?: string[] | null;
   /** Derived dish types such as pasta, see `dishTypesFromIngredientKeys`. */
   dishTypes?: string[] | null;
   /** A Recipe must carry every selected diet. */
@@ -101,6 +105,7 @@ export type RecipeLibraryFacets = {
   views: FacetOption[];
   courses: FacetOption[];
   cuisines: FacetOption[];
+  occasions: FacetOption[];
   /** Derived from mapped Ingredients: pasta, noodles, rice. */
   dishTypes: FacetOption[];
   /**
@@ -221,6 +226,7 @@ type FacetName =
   | "view"
   | "courses"
   | "cuisines"
+  | "occasions"
   | "dishTypes"
   | "diets"
   | "difficulties"
@@ -335,6 +341,15 @@ function matches(
     skip !== "cuisines" &&
     cuisines.length > 0 &&
     !(entry.cuisineKey && cuisines.includes(entry.cuisineKey))
+  ) {
+    return false;
+  }
+
+  const occasions = query.occasions ?? [];
+  if (
+    skip !== "occasions" &&
+    occasions.length > 0 &&
+    !(recipe.occasion && occasions.includes(recipe.occasion))
   ) {
     return false;
   }
@@ -510,6 +525,14 @@ function computeFacets(
     ),
     cuisines: facet(library, query, "cuisines", (entry) =>
       labelled(cuisineLabel(entry.recipe.cuisine), entry.cuisineKey),
+    ),
+    occasions: facet(library, query, "occasions", (entry) =>
+      entry.recipe.occasion
+        ? [{ value: entry.recipe.occasion, label: occasionLabel(entry.recipe.occasion) ?? entry.recipe.occasion }]
+        : [],
+    ).sort(
+      (a, b) =>
+        RECIPE_OCCASIONS.indexOf(a.value as never) - RECIPE_OCCASIONS.indexOf(b.value as never),
     ),
     dishTypes: facet(library, query, "dishTypes", (entry) =>
       entry.dishTypeKeys.map((value) => ({

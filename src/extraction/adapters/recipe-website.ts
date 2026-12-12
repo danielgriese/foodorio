@@ -87,6 +87,7 @@ export async function readRecipeWebPage(page: RecipeWebPage): Promise<Extraction
       warnings: [...warnings, ...assisted.warnings],
       method: "model-assisted",
       classified: assisted.classified,
+      estimates: assisted.estimates,
     };
   }
 

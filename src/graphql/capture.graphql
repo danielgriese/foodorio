@@ -35,8 +35,10 @@ fragment CaptureDraftContentFields on CaptureDraft {
   tags
   course
   cuisine
+  occasion
   diets
   difficulty
+  estimatedFields
   notes
   publisher
   creatorName

@@ -5,6 +5,7 @@ import * as migration_20261212_194156_member_access_key_source from './20261212_
 import * as migration_20261212_200347_course_cuisine_presets from './20261212_200347_course_cuisine_presets';
 import * as migration_20261212_204501_cook_soon_votes_and_meal_plan from './20261212_204501_cook_soon_votes_and_meal_plan';
 import * as migration_20261212_205044_discovery_sources_creator_websites from './20261212_205044_discovery_sources_creator_websites';
+import * as migration_20261212_210148_estimates_and_occasion from './20261212_210148_estimates_and_occasion';
 
 export const migrations = [
   {
@@ -40,6 +41,11 @@ export const migrations = [
   {
     up: migration_20261212_205044_discovery_sources_creator_websites.up,
     down: migration_20261212_205044_discovery_sources_creator_websites.down,
-    name: '20261212_205044_discovery_sources_creator_websites'
+    name: '20261212_205044_discovery_sources_creator_websites',
+  },
+  {
+    up: migration_20261212_210148_estimates_and_occasion.up,
+    down: migration_20261212_210148_estimates_and_occasion.down,
+    name: '20261212_210148_estimates_and_occasion'
   },
 ];

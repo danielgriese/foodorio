@@ -419,8 +419,25 @@ export interface Recipe {
         | 'other'
       )
     | null;
+  occasion?: ('weekday' | 'weekend' | 'dinnerParty') | null;
   diets?: ('vegetarian' | 'vegan' | 'glutenFree' | 'dairyFree' | 'lowCarb')[] | null;
   difficulty?: ('easy' | 'medium' | 'hard') | null;
+  /**
+   * Fields whose value the model estimated because the Source did not state it. A member's edit removes the field.
+   */
+  estimatedFields?:
+    | (
+        | 'servings'
+        | 'prepTimeMinutes'
+        | 'cookTimeMinutes'
+        | 'totalTimeMinutes'
+        | 'difficulty'
+        | 'occasion'
+        | 'course'
+        | 'cuisine'
+        | 'diets'
+      )[]
+    | null;
   notes?: string | null;
   publisher?: string | null;
   creatorName?: string | null;
@@ -428,6 +445,10 @@ export interface Recipe {
    * The cooking instructions stay at the Source (e.g. Cookidoo).
    */
   instructionsHandoff?: boolean | null;
+  /**
+   * When missing values were last estimated (Capture or recipes:estimate).
+   */
+  estimatesCheckedAt?: string | null;
   titleLookupStatus: 'pending' | 'succeeded' | 'failed';
   inTryQueue: boolean;
   judgment: 'favorite' | 'neutral' | 'discarded';
@@ -657,8 +678,25 @@ export interface CaptureDraft {
         | 'other'
       )
     | null;
+  occasion?: ('weekday' | 'weekend' | 'dinnerParty') | null;
   diets?: ('vegetarian' | 'vegan' | 'glutenFree' | 'dairyFree' | 'lowCarb')[] | null;
   difficulty?: ('easy' | 'medium' | 'hard') | null;
+  /**
+   * Fields whose value the model estimated because the Source did not state it. A member's edit removes the field.
+   */
+  estimatedFields?:
+    | (
+        | 'servings'
+        | 'prepTimeMinutes'
+        | 'cookTimeMinutes'
+        | 'totalTimeMinutes'
+        | 'difficulty'
+        | 'occasion'
+        | 'course'
+        | 'cuisine'
+        | 'diets'
+      )[]
+    | null;
   notes?: string | null;
   publisher?: string | null;
   creatorName?: string | null;
@@ -1046,12 +1084,15 @@ export interface RecipesSelect<T extends boolean = true> {
   tags?: T;
   course?: T;
   cuisine?: T;
+  occasion?: T;
   diets?: T;
   difficulty?: T;
+  estimatedFields?: T;
   notes?: T;
   publisher?: T;
   creatorName?: T;
   instructionsHandoff?: T;
+  estimatesCheckedAt?: T;
   titleLookupStatus?: T;
   inTryQueue?: T;
   judgment?: T;
@@ -1148,8 +1189,10 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
   tags?: T;
   course?: T;
   cuisine?: T;
+  occasion?: T;
   diets?: T;
   difficulty?: T;
+  estimatedFields?: T;
   notes?: T;
   publisher?: T;
   creatorName?: T;

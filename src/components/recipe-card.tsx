@@ -11,7 +11,7 @@ import { sourcePlatform } from "@/recipes/source-platform";
 import { useMe, useSetRecipeJudgment } from "./app-data";
 import { CookSoonCardButton } from "./cook-soon";
 import { plannedForLabel } from "./meal-plan";
-import { formatMinutes } from "./recipe-content-model";
+import { formatEstimatedMinutes, isEstimated } from "./recipe-content-model";
 import { RecipeImage } from "./recipe-image";
 
 export function cardImageUrl(recipe: RecipeCardFieldsFragment): string | null {
@@ -114,7 +114,8 @@ export function RecipeCard({
   meta?: "source" | "cooked";
 }) {
   const { data: me } = useMe();
-  const time = formatMinutes(recipe.totalTimeMinutes);
+  const timeEstimated = isEstimated(recipe, "totalTimeMinutes");
+  const time = formatEstimatedMinutes(recipe.totalTimeMinutes, timeEstimated);
   const discarded = recipe.judgment === "discarded";
   const planned = discarded ? null : plannedForLabel(recipe.plannedOn);
   const secondary =
@@ -156,7 +157,10 @@ export function RecipeCard({
           {time ? (
             <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 text-xs font-medium text-white backdrop-blur-md">
               <ClockIcon aria-hidden="true" className="size-3.5" />
-              {time}
+              <span aria-hidden={timeEstimated || undefined}>{time}</span>
+              {timeEstimated ? (
+                <span className="sr-only">, estimated</span>
+              ) : null}
             </span>
           ) : null}
           {showNew && recipe.unseen ? (

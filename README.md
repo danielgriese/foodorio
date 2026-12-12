@@ -28,6 +28,7 @@ Domain terms are defined in [CONTEXT.md](CONTEXT.md).
    npm run provision:trial      # trial Household (Alex, Sam) used by the tests
    npm run ingredients:sync     # loads the Ingredient catalog
    npm run ingredients:backfill # maps existing Recipe lines; safe to rerun
+   npm run recipes:estimate     # optional: Estimates for stored Recipes (model calls)
    ```
 
 7. Open a printed access URL. It signs that member in for 30 days.
@@ -107,10 +108,25 @@ missing. A Capture with a Source link but no ingredients or steps can be
 saved as a link-only Recipe after a warning; "Capture again" on the Recipe
 reads the Source later. The rule lives in `src/recipes/recipe-savability.ts`.
 
-The model also suggests diets, a course, a cuisine, and up to 5 tags. Content
-read without the model (schema.org data, Cookidoo) gets one small
-classification call. Servings and times come only from the Source. Course
-and cuisine are preset lists in `src/recipes/recipe-classification.ts`.
+The model also suggests diets, a course, a cuisine, an Occasion (Weekday,
+Weekend, Dinner party), and up to 5 tags. When the Source does not state
+servings, prep, cook, or total time, or difficulty, the model fills them with
+a good-sense Estimate from the ingredients, amounts, and method. A value the
+Source states always wins, and a Capture without ingredients or steps gets no
+Estimates. The estimated fields are listed in `estimatedFields` on the draft
+and the Recipe and shown with a quiet "~" or "estimated" marker; a member's
+change removes a field from the list (`src/recipes/recipe-estimates.ts`).
+Content read without the model (schema.org data, Cookidoo) gets one small
+classification call that returns the same suggestions; there is no extra
+call. Course, cuisine, and Occasion are preset lists in
+`src/recipes/recipe-classification.ts`.
+
+`npm run recipes:estimate -- --limit 50` fills missing servings, times,
+difficulty, and Occasion of stored Recipes with that classification call
+(one call per Recipe, at most `--limit` per run). It is safe to rerun: it
+skips Recipes that were checked already or have nothing missing, and never
+changes a stored value. The Vercel build runs it with `--limit 20` and
+continues when it fails.
 
 Ingredient lines keep their original wording. A deterministic German/English
 parser (`src/recipes/ingredient-parser.ts`) splits quantity, unit, name, and

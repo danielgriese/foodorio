@@ -299,6 +299,16 @@ export const Recipes: CollectionConfig = {
     },
     ...recipeContentFields,
     {
+      // Set once estimates had their chance: at Capture confirmation, for a
+      // written Recipe, or by `npm run recipes:estimate`, which skips it.
+      name: "estimatesCheckedAt",
+      type: "date",
+      admin: {
+        readOnly: true,
+        description: "When missing values were last estimated (Capture or recipes:estimate).",
+      },
+    },
+    {
       name: "titleLookupStatus",
       type: "select",
       required: true,

@@ -17,7 +17,11 @@ import {
   submitTextCapture,
 } from "../capture/capture-inputs";
 import { pickCaptureCandidate, searchCreatorWebsite } from "../capture/link-search-requests";
-import { RECIPE_COURSES, RECIPE_CUISINES } from "../recipes/recipe-classification";
+import {
+  RECIPE_COURSES,
+  RECIPE_CUISINES,
+  RECIPE_OCCASIONS,
+} from "../recipes/recipe-classification";
 import { RECIPE_DIETS, RECIPE_DIFFICULTIES } from "../recipes/recipe-content";
 import type { PartialRecipeContent } from "../recipes/recipe-content";
 import { withMemberErrors } from "./member-errors";
@@ -61,6 +65,12 @@ export function captureMutations(
     name: "RecipeCuisineInput",
     values: Object.fromEntries(
       RECIPE_CUISINES.map((cuisine) => [cuisine, { value: cuisine }]),
+    ),
+  });
+  const recipeOccasionInput = new GraphQLEnumType({
+    name: "RecipeOccasionInput",
+    values: Object.fromEntries(
+      RECIPE_OCCASIONS.map((occasion) => [occasion, { value: occasion }]),
     ),
   });
   const ingredientSourceInput = new GraphQLEnumType({
@@ -110,6 +120,7 @@ export function captureMutations(
       tags: { type: new GraphQLList(nonNull(GraphQLString)) },
       course: { type: recipeCourseInput },
       cuisine: { type: recipeCuisineInput },
+      occasion: { type: recipeOccasionInput },
       diets: { type: new GraphQLList(nonNull(recipeDietInput)) },
       difficulty: { type: recipeDifficultyInput },
       notes: { type: GraphQLString },

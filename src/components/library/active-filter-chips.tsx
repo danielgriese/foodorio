@@ -18,6 +18,7 @@ type Chip = { key: string; label: string; remove: Partial<LibraryState>; tone?: 
 const FACET_KEYS: Partial<Record<ListFilterKey, keyof RecipeLibraryFacetsFieldsFragment>> = {
   courses: "courses",
   cuisines: "cuisines",
+  occasions: "occasions",
   dishTypes: "dishTypes",
   diets: "diets",
   difficulties: "difficulties",

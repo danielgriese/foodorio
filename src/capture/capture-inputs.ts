@@ -323,6 +323,8 @@ export async function createManualRecipe(
       collection: "recipes",
       data: {
         ...recipeContentData(content),
+        // A written Recipe holds the member's own values; nothing is estimated.
+        estimatesCheckedAt: new Date().toISOString(),
         image: imageId,
         linkOnly: false,
         titleLookupStatus: "succeeded",

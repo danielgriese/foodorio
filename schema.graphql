@@ -3589,12 +3589,15 @@ type Recipe {
   tags: [String!]
   course: Recipe_course
   cuisine: Recipe_cuisine
+  occasion: Recipe_occasion
   diets: [Recipe_diets!]
   difficulty: Recipe_difficulty
+  estimatedFields: [Recipe_estimatedFields!]
   notes: String
   publisher: String
   creatorName: String
   instructionsHandoff: Boolean
+  estimatesCheckedAt: DateTime
   titleLookupStatus: Recipe_titleLookupStatus!
   inTryQueue: Boolean!
   judgment: Recipe_judgment!
@@ -3730,6 +3733,12 @@ enum Recipe_cuisine {
   other
 }
 
+enum Recipe_occasion {
+  weekday
+  weekend
+  dinnerParty
+}
+
 enum Recipe_diets {
   vegetarian
   vegan
@@ -3742,6 +3751,18 @@ enum Recipe_difficulty {
   easy
   medium
   hard
+}
+
+enum Recipe_estimatedFields {
+  servings
+  prepTimeMinutes
+  cookTimeMinutes
+  totalTimeMinutes
+  difficulty
+  occasion
+  course
+  cuisine
+  diets
 }
 
 enum Recipe_titleLookupStatus {
@@ -3800,12 +3821,15 @@ input Recipe_where {
   tags: Recipe_tags_operator
   course: Recipe_course_operator
   cuisine: Recipe_cuisine_operator
+  occasion: Recipe_occasion_operator
   diets: Recipe_diets_operator
   difficulty: Recipe_difficulty_operator
+  estimatedFields: Recipe_estimatedFields_operator
   notes: Recipe_notes_operator
   publisher: Recipe_publisher_operator
   creatorName: Recipe_creatorName_operator
   instructionsHandoff: Recipe_instructionsHandoff_operator
+  estimatesCheckedAt: Recipe_estimatesCheckedAt_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
   judgment: Recipe_judgment_operator
@@ -4148,6 +4172,21 @@ enum Recipe_cuisine_Input {
   other
 }
 
+input Recipe_occasion_operator {
+  equals: Recipe_occasion_Input
+  not_equals: Recipe_occasion_Input
+  in: [Recipe_occasion_Input]
+  not_in: [Recipe_occasion_Input]
+  all: [Recipe_occasion_Input]
+  exists: Boolean
+}
+
+enum Recipe_occasion_Input {
+  weekday
+  weekend
+  dinnerParty
+}
+
 input Recipe_diets_operator {
   equals: Recipe_diets_Input
   not_equals: Recipe_diets_Input
@@ -4178,6 +4217,27 @@ enum Recipe_difficulty_Input {
   easy
   medium
   hard
+}
+
+input Recipe_estimatedFields_operator {
+  equals: Recipe_estimatedFields_Input
+  not_equals: Recipe_estimatedFields_Input
+  in: [Recipe_estimatedFields_Input]
+  not_in: [Recipe_estimatedFields_Input]
+  all: [Recipe_estimatedFields_Input]
+  exists: Boolean
+}
+
+enum Recipe_estimatedFields_Input {
+  servings
+  prepTimeMinutes
+  cookTimeMinutes
+  totalTimeMinutes
+  difficulty
+  occasion
+  course
+  cuisine
+  diets
 }
 
 input Recipe_notes_operator {
@@ -4213,6 +4273,17 @@ input Recipe_creatorName_operator {
 input Recipe_instructionsHandoff_operator {
   equals: Boolean
   not_equals: Boolean
+  exists: Boolean
+}
+
+input Recipe_estimatesCheckedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
   exists: Boolean
 }
 
@@ -4366,12 +4437,15 @@ input Recipe_where_and {
   tags: Recipe_tags_operator
   course: Recipe_course_operator
   cuisine: Recipe_cuisine_operator
+  occasion: Recipe_occasion_operator
   diets: Recipe_diets_operator
   difficulty: Recipe_difficulty_operator
+  estimatedFields: Recipe_estimatedFields_operator
   notes: Recipe_notes_operator
   publisher: Recipe_publisher_operator
   creatorName: Recipe_creatorName_operator
   instructionsHandoff: Recipe_instructionsHandoff_operator
+  estimatesCheckedAt: Recipe_estimatesCheckedAt_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
   judgment: Recipe_judgment_operator
@@ -4418,12 +4492,15 @@ input Recipe_where_or {
   tags: Recipe_tags_operator
   course: Recipe_course_operator
   cuisine: Recipe_cuisine_operator
+  occasion: Recipe_occasion_operator
   diets: Recipe_diets_operator
   difficulty: Recipe_difficulty_operator
+  estimatedFields: Recipe_estimatedFields_operator
   notes: Recipe_notes_operator
   publisher: Recipe_publisher_operator
   creatorName: Recipe_creatorName_operator
   instructionsHandoff: Recipe_instructionsHandoff_operator
+  estimatesCheckedAt: Recipe_estimatesCheckedAt_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
   judgment: Recipe_judgment_operator
@@ -4471,12 +4548,15 @@ type RecipesDocAccessFields {
   tags: RecipesDocAccessFields_tags
   course: RecipesDocAccessFields_course
   cuisine: RecipesDocAccessFields_cuisine
+  occasion: RecipesDocAccessFields_occasion
   diets: RecipesDocAccessFields_diets
   difficulty: RecipesDocAccessFields_difficulty
+  estimatedFields: RecipesDocAccessFields_estimatedFields
   notes: RecipesDocAccessFields_notes
   publisher: RecipesDocAccessFields_publisher
   creatorName: RecipesDocAccessFields_creatorName
   instructionsHandoff: RecipesDocAccessFields_instructionsHandoff
+  estimatesCheckedAt: RecipesDocAccessFields_estimatesCheckedAt
   titleLookupStatus: RecipesDocAccessFields_titleLookupStatus
   inTryQueue: RecipesDocAccessFields_inTryQueue
   judgment: RecipesDocAccessFields_judgment
@@ -5224,6 +5304,29 @@ type RecipesDocAccessFields_cuisine_Delete {
   permission: Boolean!
 }
 
+type RecipesDocAccessFields_occasion {
+  create: RecipesDocAccessFields_occasion_Create
+  read: RecipesDocAccessFields_occasion_Read
+  update: RecipesDocAccessFields_occasion_Update
+  delete: RecipesDocAccessFields_occasion_Delete
+}
+
+type RecipesDocAccessFields_occasion_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_occasion_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_occasion_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_occasion_Delete {
+  permission: Boolean!
+}
+
 type RecipesDocAccessFields_diets {
   create: RecipesDocAccessFields_diets_Create
   read: RecipesDocAccessFields_diets_Read
@@ -5267,6 +5370,29 @@ type RecipesDocAccessFields_difficulty_Update {
 }
 
 type RecipesDocAccessFields_difficulty_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_estimatedFields {
+  create: RecipesDocAccessFields_estimatedFields_Create
+  read: RecipesDocAccessFields_estimatedFields_Read
+  update: RecipesDocAccessFields_estimatedFields_Update
+  delete: RecipesDocAccessFields_estimatedFields_Delete
+}
+
+type RecipesDocAccessFields_estimatedFields_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_estimatedFields_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_estimatedFields_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_estimatedFields_Delete {
   permission: Boolean!
 }
 
@@ -5359,6 +5485,29 @@ type RecipesDocAccessFields_instructionsHandoff_Update {
 }
 
 type RecipesDocAccessFields_instructionsHandoff_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_estimatesCheckedAt {
+  create: RecipesDocAccessFields_estimatesCheckedAt_Create
+  read: RecipesDocAccessFields_estimatesCheckedAt_Read
+  update: RecipesDocAccessFields_estimatesCheckedAt_Update
+  delete: RecipesDocAccessFields_estimatesCheckedAt_Delete
+}
+
+type RecipesDocAccessFields_estimatesCheckedAt_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_estimatesCheckedAt_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_estimatesCheckedAt_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_estimatesCheckedAt_Delete {
   permission: Boolean!
 }
 
@@ -5674,8 +5823,10 @@ type CaptureDraft {
   tags: [String!]
   course: CaptureDraft_course
   cuisine: CaptureDraft_cuisine
+  occasion: CaptureDraft_occasion
   diets: [CaptureDraft_diets!]
   difficulty: CaptureDraft_difficulty
+  estimatedFields: [CaptureDraft_estimatedFields!]
   notes: String
   publisher: String
   creatorName: String
@@ -5797,6 +5948,12 @@ enum CaptureDraft_cuisine {
   other
 }
 
+enum CaptureDraft_occasion {
+  weekday
+  weekend
+  dinnerParty
+}
+
 enum CaptureDraft_diets {
   vegetarian
   vegan
@@ -5809,6 +5966,18 @@ enum CaptureDraft_difficulty {
   easy
   medium
   hard
+}
+
+enum CaptureDraft_estimatedFields {
+  servings
+  prepTimeMinutes
+  cookTimeMinutes
+  totalTimeMinutes
+  difficulty
+  occasion
+  course
+  cuisine
+  diets
 }
 
 type CaptureDrafts {
@@ -5883,8 +6052,10 @@ input CaptureDraft_where {
   tags: CaptureDraft_tags_operator
   course: CaptureDraft_course_operator
   cuisine: CaptureDraft_cuisine_operator
+  occasion: CaptureDraft_occasion_operator
   diets: CaptureDraft_diets_operator
   difficulty: CaptureDraft_difficulty_operator
+  estimatedFields: CaptureDraft_estimatedFields_operator
   notes: CaptureDraft_notes_operator
   publisher: CaptureDraft_publisher_operator
   creatorName: CaptureDraft_creatorName_operator
@@ -6536,6 +6707,21 @@ enum CaptureDraft_cuisine_Input {
   other
 }
 
+input CaptureDraft_occasion_operator {
+  equals: CaptureDraft_occasion_Input
+  not_equals: CaptureDraft_occasion_Input
+  in: [CaptureDraft_occasion_Input]
+  not_in: [CaptureDraft_occasion_Input]
+  all: [CaptureDraft_occasion_Input]
+  exists: Boolean
+}
+
+enum CaptureDraft_occasion_Input {
+  weekday
+  weekend
+  dinnerParty
+}
+
 input CaptureDraft_diets_operator {
   equals: CaptureDraft_diets_Input
   not_equals: CaptureDraft_diets_Input
@@ -6566,6 +6752,27 @@ enum CaptureDraft_difficulty_Input {
   easy
   medium
   hard
+}
+
+input CaptureDraft_estimatedFields_operator {
+  equals: CaptureDraft_estimatedFields_Input
+  not_equals: CaptureDraft_estimatedFields_Input
+  in: [CaptureDraft_estimatedFields_Input]
+  not_in: [CaptureDraft_estimatedFields_Input]
+  all: [CaptureDraft_estimatedFields_Input]
+  exists: Boolean
+}
+
+enum CaptureDraft_estimatedFields_Input {
+  servings
+  prepTimeMinutes
+  cookTimeMinutes
+  totalTimeMinutes
+  difficulty
+  occasion
+  course
+  cuisine
+  diets
 }
 
 input CaptureDraft_notes_operator {
@@ -6694,8 +6901,10 @@ input CaptureDraft_where_and {
   tags: CaptureDraft_tags_operator
   course: CaptureDraft_course_operator
   cuisine: CaptureDraft_cuisine_operator
+  occasion: CaptureDraft_occasion_operator
   diets: CaptureDraft_diets_operator
   difficulty: CaptureDraft_difficulty_operator
+  estimatedFields: CaptureDraft_estimatedFields_operator
   notes: CaptureDraft_notes_operator
   publisher: CaptureDraft_publisher_operator
   creatorName: CaptureDraft_creatorName_operator
@@ -6765,8 +6974,10 @@ input CaptureDraft_where_or {
   tags: CaptureDraft_tags_operator
   course: CaptureDraft_course_operator
   cuisine: CaptureDraft_cuisine_operator
+  occasion: CaptureDraft_occasion_operator
   diets: CaptureDraft_diets_operator
   difficulty: CaptureDraft_difficulty_operator
+  estimatedFields: CaptureDraft_estimatedFields_operator
   notes: CaptureDraft_notes_operator
   publisher: CaptureDraft_publisher_operator
   creatorName: CaptureDraft_creatorName_operator
@@ -6825,8 +7036,10 @@ type CaptureDraftsDocAccessFields {
   tags: CaptureDraftsDocAccessFields_tags
   course: CaptureDraftsDocAccessFields_course
   cuisine: CaptureDraftsDocAccessFields_cuisine
+  occasion: CaptureDraftsDocAccessFields_occasion
   diets: CaptureDraftsDocAccessFields_diets
   difficulty: CaptureDraftsDocAccessFields_difficulty
+  estimatedFields: CaptureDraftsDocAccessFields_estimatedFields
   notes: CaptureDraftsDocAccessFields_notes
   publisher: CaptureDraftsDocAccessFields_publisher
   creatorName: CaptureDraftsDocAccessFields_creatorName
@@ -8281,6 +8494,29 @@ type CaptureDraftsDocAccessFields_cuisine_Delete {
   permission: Boolean!
 }
 
+type CaptureDraftsDocAccessFields_occasion {
+  create: CaptureDraftsDocAccessFields_occasion_Create
+  read: CaptureDraftsDocAccessFields_occasion_Read
+  update: CaptureDraftsDocAccessFields_occasion_Update
+  delete: CaptureDraftsDocAccessFields_occasion_Delete
+}
+
+type CaptureDraftsDocAccessFields_occasion_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_occasion_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_occasion_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_occasion_Delete {
+  permission: Boolean!
+}
+
 type CaptureDraftsDocAccessFields_diets {
   create: CaptureDraftsDocAccessFields_diets_Create
   read: CaptureDraftsDocAccessFields_diets_Read
@@ -8324,6 +8560,29 @@ type CaptureDraftsDocAccessFields_difficulty_Update {
 }
 
 type CaptureDraftsDocAccessFields_difficulty_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_estimatedFields {
+  create: CaptureDraftsDocAccessFields_estimatedFields_Create
+  read: CaptureDraftsDocAccessFields_estimatedFields_Read
+  update: CaptureDraftsDocAccessFields_estimatedFields_Update
+  delete: CaptureDraftsDocAccessFields_estimatedFields_Delete
+}
+
+type CaptureDraftsDocAccessFields_estimatedFields_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_estimatedFields_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_estimatedFields_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_estimatedFields_Delete {
   permission: Boolean!
 }
 
@@ -12745,12 +13004,15 @@ type RecipesFields {
   tags: RecipesFields_tags
   course: RecipesFields_course
   cuisine: RecipesFields_cuisine
+  occasion: RecipesFields_occasion
   diets: RecipesFields_diets
   difficulty: RecipesFields_difficulty
+  estimatedFields: RecipesFields_estimatedFields
   notes: RecipesFields_notes
   publisher: RecipesFields_publisher
   creatorName: RecipesFields_creatorName
   instructionsHandoff: RecipesFields_instructionsHandoff
+  estimatesCheckedAt: RecipesFields_estimatesCheckedAt
   titleLookupStatus: RecipesFields_titleLookupStatus
   inTryQueue: RecipesFields_inTryQueue
   judgment: RecipesFields_judgment
@@ -13498,6 +13760,29 @@ type RecipesFields_cuisine_Delete {
   permission: Boolean!
 }
 
+type RecipesFields_occasion {
+  create: RecipesFields_occasion_Create
+  read: RecipesFields_occasion_Read
+  update: RecipesFields_occasion_Update
+  delete: RecipesFields_occasion_Delete
+}
+
+type RecipesFields_occasion_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_occasion_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_occasion_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_occasion_Delete {
+  permission: Boolean!
+}
+
 type RecipesFields_diets {
   create: RecipesFields_diets_Create
   read: RecipesFields_diets_Read
@@ -13541,6 +13826,29 @@ type RecipesFields_difficulty_Update {
 }
 
 type RecipesFields_difficulty_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_estimatedFields {
+  create: RecipesFields_estimatedFields_Create
+  read: RecipesFields_estimatedFields_Read
+  update: RecipesFields_estimatedFields_Update
+  delete: RecipesFields_estimatedFields_Delete
+}
+
+type RecipesFields_estimatedFields_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_estimatedFields_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_estimatedFields_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_estimatedFields_Delete {
   permission: Boolean!
 }
 
@@ -13633,6 +13941,29 @@ type RecipesFields_instructionsHandoff_Update {
 }
 
 type RecipesFields_instructionsHandoff_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_estimatesCheckedAt {
+  create: RecipesFields_estimatesCheckedAt_Create
+  read: RecipesFields_estimatesCheckedAt_Read
+  update: RecipesFields_estimatesCheckedAt_Update
+  delete: RecipesFields_estimatesCheckedAt_Delete
+}
+
+type RecipesFields_estimatesCheckedAt_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_estimatesCheckedAt_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_estimatesCheckedAt_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_estimatesCheckedAt_Delete {
   permission: Boolean!
 }
 
@@ -13952,8 +14283,10 @@ type CaptureDraftsFields {
   tags: CaptureDraftsFields_tags
   course: CaptureDraftsFields_course
   cuisine: CaptureDraftsFields_cuisine
+  occasion: CaptureDraftsFields_occasion
   diets: CaptureDraftsFields_diets
   difficulty: CaptureDraftsFields_difficulty
+  estimatedFields: CaptureDraftsFields_estimatedFields
   notes: CaptureDraftsFields_notes
   publisher: CaptureDraftsFields_publisher
   creatorName: CaptureDraftsFields_creatorName
@@ -15408,6 +15741,29 @@ type CaptureDraftsFields_cuisine_Delete {
   permission: Boolean!
 }
 
+type CaptureDraftsFields_occasion {
+  create: CaptureDraftsFields_occasion_Create
+  read: CaptureDraftsFields_occasion_Read
+  update: CaptureDraftsFields_occasion_Update
+  delete: CaptureDraftsFields_occasion_Delete
+}
+
+type CaptureDraftsFields_occasion_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_occasion_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_occasion_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_occasion_Delete {
+  permission: Boolean!
+}
+
 type CaptureDraftsFields_diets {
   create: CaptureDraftsFields_diets_Create
   read: CaptureDraftsFields_diets_Read
@@ -15451,6 +15807,29 @@ type CaptureDraftsFields_difficulty_Update {
 }
 
 type CaptureDraftsFields_difficulty_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_estimatedFields {
+  create: CaptureDraftsFields_estimatedFields_Create
+  read: CaptureDraftsFields_estimatedFields_Read
+  update: CaptureDraftsFields_estimatedFields_Update
+  delete: CaptureDraftsFields_estimatedFields_Delete
+}
+
+type CaptureDraftsFields_estimatedFields_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_estimatedFields_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_estimatedFields_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_estimatedFields_Delete {
   permission: Boolean!
 }
 
@@ -16848,6 +17227,7 @@ type RecipeLibraryFacets {
   views: [RecipeLibraryFacetOption!]!
   courses: [RecipeLibraryFacetOption!]!
   cuisines: [RecipeLibraryFacetOption!]!
+  occasions: [RecipeLibraryFacetOption!]!
   dishTypes: [RecipeLibraryFacetOption!]!
   mainIngredients: [RecipeLibraryFacetOption!]!
   diets: [RecipeLibraryFacetOption!]!
@@ -16871,6 +17251,7 @@ input RecipeLibraryQueryInput {
   text: String
   courses: [String!]
   cuisines: [String!]
+  occasions: [String!]
   dishTypes: [String!]
   diets: [String!]
   difficulties: [String!]
@@ -17450,6 +17831,7 @@ input RecipeContentInput {
   tags: [String!]
   course: RecipeCourseInput
   cuisine: RecipeCuisineInput
+  occasion: RecipeOccasionInput
   diets: [RecipeDietInput!]
   difficulty: RecipeDifficultyInput
   notes: String
@@ -17524,6 +17906,12 @@ enum RecipeCuisineInput {
   easternEuropean
   mediterranean
   other
+}
+
+enum RecipeOccasionInput {
+  weekday
+  weekend
+  dinnerParty
 }
 
 enum RecipeDietInput {

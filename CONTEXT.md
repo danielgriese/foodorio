@@ -65,6 +65,14 @@ _Avoid_: Hands-on time, Cooking
 The optional elapsed duration from starting a Recipe until it is ready, including preparation, cooking, and any waiting represented by the Recipe. It does not scale when a member chooses another target Recipe yield.
 _Avoid_: Total effort, Preparation time
 
+**Estimate**:
+A value for a Recipe's servings, Preparation time, Cooking time, Total time, difficulty, Occasion, course, cuisine, or diets that Foodorio inferred at Capture because the Source did not state it. It is a good-sense guess from the ingredients, their amounts, and the method, never an invented ingredient, amount, or step; a value the Source states always wins, and content without ingredients or steps gets none. A Recipe and its Capture draft keep one list of the fields that hold Estimates, and Foodorio shows them with a quiet marker. When a Household member saves a changed value, that value is theirs and no longer an Estimate.
+_Avoid_: Guess, default, suggestion (for these fields), hallucination
+
+**Occasion**:
+The optional preset that says when a Recipe suits the Household's week: Weekday (quick and easy, for when time is short), Weekend (takes time, for example a four-hour stew), or Dinner party (menu-worthy, for guests). Foodorio infers it at Capture as an Estimate; a Household member may change it.
+_Avoid_: Meal type, course, effort level
+
 **Source**:
 The origin and uniqueness boundary of a Recipe's cooking instructions. Within a household, recapturing the same Source resolves to the existing Recipe, while a different Source identifies a different Recipe.
 _Avoid_: Recipe

@@ -32,7 +32,8 @@ import {
   RecipeDetailDocument,
   UndoCookingDocument,
 } from "@/graphql/generated/graphql";
-import { courseLabel, cuisineLabel } from "@/recipes/recipe-classification";
+import { courseLabel, cuisineLabel, occasionLabel } from "@/recipes/recipe-classification";
+import type { EstimableField } from "@/recipes/recipe-estimates";
 import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
 import { sourcePlatform } from "@/recipes/source-platform";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
@@ -48,6 +49,7 @@ import {
   DIFFICULTY_LABELS,
   formatMinutes,
   heroImageUrl,
+  isEstimated,
 } from "./recipe-content-model";
 import { IngredientList } from "./recipe-detail/ingredient-list";
 import { useWakeLock } from "./recipe-detail/use-wake-lock";
@@ -101,42 +103,91 @@ function Description({ text }: { text: string }) {
 }
 
 function MetaRow({ recipe }: { recipe: DetailRecipe }) {
-  const cells = [
-    { icon: ClockIcon, label: "Total", value: formatMinutes(recipe.totalTimeMinutes) },
-    { icon: TimerIcon, label: "Prep", value: formatMinutes(recipe.prepTimeMinutes) },
-    { icon: FlameIcon, label: "Cook", value: formatMinutes(recipe.cookTimeMinutes) },
-    {
-      icon: UsersIcon,
-      label: "Serves",
-      value: recipe.servings ? String(recipe.servings) : recipe.yieldText,
-    },
-    {
-      icon: GaugeIcon,
-      label: "Difficulty",
-      value: recipe.difficulty
-        ? DIFFICULTY_LABELS[recipe.difficulty as RecipeDifficulty]
-        : null,
-    },
-  ].filter((cell) => cell.value);
+  const cells = (
+    [
+      {
+        icon: ClockIcon,
+        label: "Total",
+        field: "totalTimeMinutes",
+        value: formatMinutes(recipe.totalTimeMinutes),
+      },
+      {
+        icon: TimerIcon,
+        label: "Prep",
+        field: "prepTimeMinutes",
+        value: formatMinutes(recipe.prepTimeMinutes),
+      },
+      {
+        icon: FlameIcon,
+        label: "Cook",
+        field: "cookTimeMinutes",
+        value: formatMinutes(recipe.cookTimeMinutes),
+      },
+      {
+        icon: UsersIcon,
+        label: "Serves",
+        field: recipe.servings ? "servings" : null,
+        value: recipe.servings ? String(recipe.servings) : recipe.yieldText,
+      },
+      {
+        icon: GaugeIcon,
+        label: "Difficulty",
+        field: "difficulty",
+        value: recipe.difficulty
+          ? DIFFICULTY_LABELS[recipe.difficulty as RecipeDifficulty]
+          : null,
+      },
+    ] satisfies {
+      icon: typeof ClockIcon;
+      label: string;
+      field: EstimableField | null;
+      value: string | null | undefined;
+    }[]
+  )
+    .filter((cell) => cell.value)
+    .map((cell) => ({
+      ...cell,
+      estimated: cell.field ? isEstimated(recipe, cell.field) : false,
+    }));
 
   if (cells.length === 0) {
     return null;
   }
 
   return (
+    <div className="flex flex-col gap-1.5">
     <dl
       className="grid divide-x divide-border rounded-2xl bg-card py-3 shadow-card"
       style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}
       data-testid="recipe-meta"
     >
-      {cells.map(({ icon: Icon, label, value }) => (
+      {cells.map(({ icon: Icon, label, value, estimated }) => (
         <div key={label} className="flex min-w-0 flex-col items-center gap-1 px-1 text-center">
           <Icon aria-hidden="true" className="size-[18px] text-primary" />
-          <dd className="truncate text-sm font-semibold sm:text-base">{value}</dd>
+          <dd
+            className="truncate text-sm font-semibold sm:text-base"
+            data-estimated={estimated || undefined}
+            title={estimated ? "Estimated by Foodorio" : undefined}
+          >
+            {estimated ? (
+              <>
+                <span aria-hidden="true">~{value}</span>
+                <span className="sr-only">{value}, estimated</span>
+              </>
+            ) : (
+              value
+            )}
+          </dd>
           <dt className="text-[11px] text-muted-foreground uppercase tracking-wide">{label}</dt>
         </div>
       ))}
     </dl>
+      {cells.some((cell) => cell.estimated) ? (
+        <p className="px-1 text-xs text-muted-foreground" data-testid="estimate-note">
+          ~ Estimated from the ingredients and steps; the Source does not state it.
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -448,9 +499,16 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const ingredients = recipe.ingredients ?? [];
   const steps = recipe.steps ?? [];
   const isFavorite = recipe.judgment === "favorite";
-  const classification = [courseLabel(recipe.course), cuisineLabel(recipe.cuisine)].filter(
-    (label): label is string => Boolean(label),
+  const classification = (
+    [
+      { field: "course", label: courseLabel(recipe.course) },
+      { field: "cuisine", label: cuisineLabel(recipe.cuisine) },
+      { field: "occasion", label: occasionLabel(recipe.occasion) },
+    ] satisfies { field: EstimableField; label: string | null }[]
+  ).flatMap(({ field, label }) =>
+    label ? [{ label, estimated: isEstimated(recipe, field) }] : [],
   );
+  const dietsEstimated = isEstimated(recipe, "diets");
   const openOriginalLabel = openSourceLabel(source);
 
   return (
@@ -552,20 +610,30 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
             {recipe.description ? <Description text={recipe.description} /> : null}
             {classification.length + (recipe.diets ?? []).length + (recipe.tags ?? []).length > 0 ? (
               <div className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-                {classification.map((label) => (
+                {classification.map(({ label, estimated }) => (
                   <span
                     key={label}
-                    className="flex h-7 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-xs font-semibold text-primary"
+                    title={estimated ? "Suggested by Foodorio" : undefined}
+                    className={cn(
+                      "flex h-7 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-xs font-semibold text-primary",
+                      estimated && "border border-dashed border-primary/40",
+                    )}
                   >
                     {label}
+                    {estimated ? <span className="sr-only">, estimated</span> : null}
                   </span>
                 ))}
                 {(recipe.diets ?? []).map((diet) => (
                   <span
                     key={diet}
-                    className="flex h-7 shrink-0 items-center rounded-full bg-success/12 px-2.5 text-xs font-semibold text-success"
+                    title={dietsEstimated ? "Suggested by Foodorio" : undefined}
+                    className={cn(
+                      "flex h-7 shrink-0 items-center rounded-full bg-success/12 px-2.5 text-xs font-semibold text-success",
+                      dietsEstimated && "border border-dashed border-success/40",
+                    )}
                   >
                     {DIET_LABELS[diet as RecipeDiet]}
+                    {dietsEstimated ? <span className="sr-only">, estimated</span> : null}
                   </span>
                 ))}
                 {(recipe.tags ?? []).slice(0, 12).map((tag) => (

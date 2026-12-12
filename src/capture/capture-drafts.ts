@@ -10,13 +10,22 @@ import {
   requireActiveHouseholdMembership,
   type ActiveHouseholdMembership,
 } from "../access/household-access";
-import { recipeContentData } from "../collections/fields/recipe-content-fields";
+import {
+  recipeContentData,
+  recipeContentFromDoc,
+} from "../collections/fields/recipe-content-fields";
 import { cacheRemoteImage } from "../media/media-storage";
 import type { CaptureDraft, Recipe } from "../payload-types";
 import {
   normalizeRecipeContent,
   type PartialRecipeContent,
 } from "../recipes/recipe-content";
+import {
+  estimatedFieldsFrom,
+  keptEstimates,
+  withoutEstimates,
+  type EstimableField,
+} from "../recipes/recipe-estimates";
 import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { normalizeSourceUrl } from "../sources/source-url";
 import type { LinkSearchData } from "./link-search";
@@ -452,6 +461,13 @@ export async function confirmCapture(
 
     const data = {
       ...recipeContentData(content),
+      // A value the member changed in review is no longer an estimate.
+      estimatedFields: keptEstimates(
+        recipeContentFromDoc(draft),
+        content,
+        estimatedFieldsFrom(draft.estimatedFields),
+      ),
+      estimatesCheckedAt: new Date().toISOString(),
       image: imageId,
       linkOnly,
       titleLookupStatus: "succeeded" as const,
@@ -585,6 +601,13 @@ export async function updateRecipeContent(
     id: recipe.id,
     data: {
       ...recipeContentData(content),
+      // Server rule: a field whose saved value differs from the stored one
+      // is no longer an estimate.
+      estimatedFields: keptEstimates(
+        recipeContentFromDoc(recipe),
+        content,
+        estimatedFieldsFrom(recipe.estimatedFields),
+      ),
       image: imageId,
       linkOnly,
     },
@@ -655,6 +678,8 @@ export async function completeDraftExtraction(
         linkSearch?: LinkSearchData | null;
         /** Photo Captures: index of the page photo that mainly shows the dish. */
         dishPhotoIndex?: number | null;
+        /** The fields of `content` that hold model estimates. */
+        estimated?: EstimableField[];
       }
     | { ok: false; errorMessage: string },
 ): Promise<void> {
@@ -703,7 +728,9 @@ export async function completeDraftExtraction(
       errorMessage: null,
       extractionMethod: result.method,
       warnings: result.warnings,
-      extracted: content,
+      estimatedFields: result.estimated ?? [],
+      // The Source snapshot keeps what the Source stated, not estimates.
+      extracted: withoutEstimates(content, result.estimated ?? []),
       ...linkedPageData(result.linkedPage ?? null),
       creatorHandle: result.sourceCreator ?? draft.creatorHandle ?? null,
       linkSearch: result.linkSearch ?? NO_LINK_SEARCH,

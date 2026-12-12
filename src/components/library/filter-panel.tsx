@@ -2,6 +2,7 @@
 
 import {
   BookmarkIcon,
+  CalendarDaysIcon,
   ChefHatIcon,
   CircleMinusIcon,
   CirclePlusIcon,
@@ -388,6 +389,7 @@ export function FilterPanel({
       ) : null}
 
       {list("courses", "Course", ChefHatIcon, facets.courses, 10)}
+      {list("occasions", "Occasion", CalendarDaysIcon, facets.occasions)}
       {list("dishTypes", "Dish type", UtensilsIcon, facets.dishTypes)}
       {list("diets", "Diet", LeafIcon, facets.diets)}
       {list("cuisines", "Cuisine", GlobeIcon, facets.cuisines, 10)}

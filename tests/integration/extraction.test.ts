@@ -18,10 +18,12 @@ function adapter(result: ExtractionResult): ExtractionAdapter {
 
 const input = { kind: "url" as const, url: "https://example.com/r", normalizedUrl: "https://example.com/r" };
 const suggestion = {
-  diets: ["vegetarian" as const],
-  course: "dessert" as const,
-  cuisine: "italian" as const,
   tags: ["pasta", "quick"],
+  estimates: {
+    diets: ["vegetarian" as const],
+    course: "dessert" as const,
+    cuisine: "italian" as const,
+  },
 };
 
 describe("extractRecipe", () => {
@@ -53,6 +55,8 @@ describe("extractRecipe", () => {
       servings: null,
       totalTimeMinutes: null,
     });
+    // The stated course is no estimate; the suggested cuisine and diets are.
+    expect(extraction.estimated).toEqual(["cuisine", "diets"]);
     expect(extraction.warnings).toEqual([RECIPE_CONTENT_GAP_WARNINGS.instructions]);
   });
 

@@ -49,7 +49,9 @@ fragment RecipeCardFields on Recipe {
   servings
   totalTimeMinutes
   course
+  occasion
   diets
+  estimatedFields
   publisher
   source {
     id
@@ -73,6 +75,9 @@ fragment RecipeLibraryFacetsFields on RecipeLibraryFacets {
     ...FacetOptionFields
   }
   cuisines {
+    ...FacetOptionFields
+  }
+  occasions {
     ...FacetOptionFields
   }
   dishTypes {
@@ -191,8 +196,10 @@ fragment RecipeContentFields on Recipe {
   tags
   course
   cuisine
+  occasion
   diets
   difficulty
+  estimatedFields
   notes
   publisher
   creatorName

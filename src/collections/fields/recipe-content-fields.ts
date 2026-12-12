@@ -11,9 +11,15 @@ import {
 import {
   COURSE_LABELS,
   CUISINE_LABELS,
+  OCCASION_LABELS,
   RECIPE_COURSES,
   RECIPE_CUISINES,
+  RECIPE_OCCASIONS,
 } from "../../recipes/recipe-classification";
+import {
+  ESTIMABLE_FIELD_LABELS,
+  ESTIMABLE_FIELDS,
+} from "../../recipes/recipe-estimates";
 
 /**
  * Recipe content fields shared by Recipes and Capture drafts so both have the
@@ -88,6 +94,12 @@ export const recipeContentFields: Field[] = [
     options: RECIPE_CUISINES.map((value) => ({ value, label: CUISINE_LABELS[value] })),
   },
   {
+    name: "occasion",
+    type: "select",
+    index: true,
+    options: RECIPE_OCCASIONS.map((value) => ({ value, label: OCCASION_LABELS[value] })),
+  },
+  {
     name: "diets",
     type: "select",
     hasMany: true,
@@ -97,6 +109,16 @@ export const recipeContentFields: Field[] = [
     name: "difficulty",
     type: "select",
     options: [...RECIPE_DIFFICULTIES],
+  },
+  {
+    name: "estimatedFields",
+    type: "select",
+    hasMany: true,
+    options: ESTIMABLE_FIELDS.map((value) => ({ value, label: ESTIMABLE_FIELD_LABELS[value] })),
+    admin: {
+      description:
+        "Fields whose value the model estimated because the Source did not state it. A member's edit removes the field.",
+    },
   },
   { name: "notes", type: "textarea" },
   { name: "publisher", type: "text" },
@@ -138,6 +160,7 @@ type StoredRecipeContent = {
   tags?: string[] | null;
   course?: string | null;
   cuisine?: string | null;
+  occasion?: string | null;
   diets?: string[] | null;
   difficulty?: string | null;
   notes?: string | null;
@@ -188,6 +211,7 @@ export function recipeContentData(content: RecipeContent) {
     tags: content.tags,
     course: content.course,
     cuisine: content.cuisine,
+    occasion: content.occasion,
     diets: content.diets,
     difficulty: content.difficulty,
     notes: content.notes,

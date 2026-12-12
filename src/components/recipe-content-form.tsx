@@ -21,11 +21,16 @@ import type { RecipeContentInput } from "@/graphql/generated/graphql";
 import {
   COURSE_LABELS,
   CUISINE_LABELS,
+  OCCASION_DESCRIPTIONS,
+  OCCASION_LABELS,
   RECIPE_COURSES,
   RECIPE_CUISINES,
+  RECIPE_OCCASIONS,
   type RecipeCourse,
   type RecipeCuisine,
+  type RecipeOccasion,
 } from "@/recipes/recipe-classification";
+import type { EstimableField } from "@/recipes/recipe-estimates";
 import {
   RECIPE_DIETS,
   RECIPE_DIFFICULTIES,
@@ -38,12 +43,25 @@ import {
   DIFFICULTY_LABELS,
   ingredientLines,
   type RecipeFormState,
+  showsEstimate,
   toContentInput,
   toFormState,
 } from "./recipe-content-model";
 import { IngredientMappingPanel } from "./ingredient-mapping-panel";
 import { RecipeImage } from "./recipe-image";
 import { RecipePhotoActions } from "./recipe-photo-actions";
+
+/** Quiet marker on a label whose value the model estimated. */
+function EstimateMark() {
+  return (
+    <span
+      data-testid="estimate-mark"
+      className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground"
+    >
+      estimated
+    </span>
+  );
+}
 
 /**
  * Editable Recipe content, shared by Capture review and Recipe editing.
@@ -66,6 +84,9 @@ export function RecipeContentForm({
   actions: (getInput: () => RecipeContentInput) => React.ReactNode;
 }) {
   const [form, setForm] = useState<RecipeFormState>(() => toFormState(source));
+  // The marker goes away as soon as the member changes the value.
+  const mark = (field: EstimableField) =>
+    showsEstimate(form, source, field) ? <EstimateMark /> : null;
   const set = <Key extends keyof RecipeFormState>(
     key: Key,
     value: RecipeFormState[Key],
@@ -134,7 +155,10 @@ export function RecipeContentForm({
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Field>
-            <FieldLabel htmlFor="recipe-servings">Servings</FieldLabel>
+            <FieldLabel htmlFor="recipe-servings">
+              Servings
+              {mark("servings")}
+            </FieldLabel>
             <Input
               id="recipe-servings"
               inputMode="numeric"
@@ -142,7 +166,10 @@ export function RecipeContentForm({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="recipe-prep">Prep (min)</FieldLabel>
+            <FieldLabel htmlFor="recipe-prep">
+              Prep (min)
+              {mark("prepTimeMinutes")}
+            </FieldLabel>
             <Input
               id="recipe-prep"
               inputMode="numeric"
@@ -150,7 +177,10 @@ export function RecipeContentForm({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="recipe-cook">Cook (min)</FieldLabel>
+            <FieldLabel htmlFor="recipe-cook">
+              Cook (min)
+              {mark("cookTimeMinutes")}
+            </FieldLabel>
             <Input
               id="recipe-cook"
               inputMode="numeric"
@@ -158,7 +188,10 @@ export function RecipeContentForm({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="recipe-total">Total (min)</FieldLabel>
+            <FieldLabel htmlFor="recipe-total">
+              Total (min)
+              {mark("totalTimeMinutes")}
+            </FieldLabel>
             <Input
               id="recipe-total"
               inputMode="numeric"
@@ -244,9 +277,12 @@ export function RecipeContentForm({
           <FieldDescription>Separate tags with commas.</FieldDescription>
         </Field>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor="recipe-course">Course</FieldLabel>
+            <FieldLabel htmlFor="recipe-course">
+              Course
+              {mark("course")}
+            </FieldLabel>
             <NativeSelect
               id="recipe-course"
               value={form.course}
@@ -261,7 +297,10 @@ export function RecipeContentForm({
             </NativeSelect>
           </Field>
           <Field>
-            <FieldLabel htmlFor="recipe-cuisine">Cuisine</FieldLabel>
+            <FieldLabel htmlFor="recipe-cuisine">
+              Cuisine
+              {mark("cuisine")}
+            </FieldLabel>
             <NativeSelect
               id="recipe-cuisine"
               value={form.cuisine}
@@ -276,7 +315,10 @@ export function RecipeContentForm({
             </NativeSelect>
           </Field>
           <Field>
-            <FieldLabel htmlFor="recipe-difficulty">Difficulty</FieldLabel>
+            <FieldLabel htmlFor="recipe-difficulty">
+              Difficulty
+              {mark("difficulty")}
+            </FieldLabel>
             <NativeSelect
               id="recipe-difficulty"
               value={form.difficulty}
@@ -292,10 +334,31 @@ export function RecipeContentForm({
               ))}
             </NativeSelect>
           </Field>
+          <Field>
+            <FieldLabel htmlFor="recipe-occasion">
+              Occasion
+              {mark("occasion")}
+            </FieldLabel>
+            <NativeSelect
+              id="recipe-occasion"
+              value={form.occasion}
+              onChange={(event) => set("occasion", event.target.value as RecipeOccasion | "")}
+            >
+              <NativeSelectOption value="">Not set</NativeSelectOption>
+              {RECIPE_OCCASIONS.map((occasion) => (
+                <NativeSelectOption key={occasion} value={occasion}>
+                  {OCCASION_LABELS[occasion]}: {OCCASION_DESCRIPTIONS[occasion]}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
         </div>
 
         <FieldSet>
-          <FieldLegend variant="label">Diet</FieldLegend>
+          <FieldLegend variant="label">
+            Diet
+            {mark("diets")}
+          </FieldLegend>
           <div className="flex flex-wrap gap-x-6 gap-y-3">
             {RECIPE_DIETS.map((diet) => (
               <Field key={diet} orientation="horizontal" className="w-auto">

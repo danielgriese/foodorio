@@ -10,7 +10,13 @@ import {
   searchCreatorRecipe,
   type LinkSearchData,
 } from "../capture/link-search";
+import { recipeContentFromDoc } from "../collections/fields/recipe-content-fields";
 import { normalizeRecipeContent, type PartialRecipeContent } from "../recipes/recipe-content";
+import {
+  applyEstimates,
+  estimatedFieldsFrom,
+  pickEstimates,
+} from "../recipes/recipe-estimates";
 import { extractRecipe, type RecipeExtraction, type SourceInput } from "../extraction";
 import { cacheRemoteImage, readImageForModel } from "../media/media-storage";
 
@@ -224,9 +230,15 @@ export async function rerunLinkSearch(
     return null;
   }
 
+  // `extracted` holds the Source values only; the draft keeps the estimates.
+  const restored = applyEstimates(
+    normalizeRecipeContent((draft.extracted ?? { title: draft.title }) as PartialRecipeContent),
+    pickEstimates(recipeContentFromDoc(draft), estimatedFieldsFrom(draft.estimatedFields)),
+  );
   const base: RecipeExtraction = {
     adapter: "instagram",
-    content: normalizeRecipeContent((draft.extracted ?? { title: draft.title }) as PartialRecipeContent),
+    content: restored.content,
+    estimated: restored.estimated,
     method: draft.extractionMethod ?? "page-metadata",
     warnings: draft.warnings ?? [],
     sourceCreator: draft.creatorHandle ?? null,
@@ -288,6 +300,7 @@ export async function markDraftReady(
     sourceCreator: extraction.sourceCreator ?? null,
     linkSearch,
     dishPhotoIndex: extraction.dishPhotoIndex ?? null,
+    estimated: extraction.estimated,
   });
 }
 
