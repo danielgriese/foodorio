@@ -40,20 +40,29 @@ const MODES: { mode: Mode; label: string; icon: typeof LinkIcon }[] = [
 ];
 
 const MAX_PHOTOS = 8;
-const UPLOAD_EDGE = 2400;
+/**
+ * Hosted functions reject request bodies over about 4.5 MB, so one upload
+ * stays under this budget: photos shrink further until they fit.
+ */
+const UPLOAD_BUDGET_BYTES = 4_000_000;
+const UPLOAD_STEPS = [
+  { edge: 2000, quality: 0.82 },
+  { edge: 1600, quality: 0.75 },
+  { edge: 1280, quality: 0.7 },
+];
 
 /** Shrinks a phone photo before upload (keeps requests small); falls back to the original. */
-async function downscale(file: File): Promise<Blob> {
+async function downscale(file: File, edge: number, quality: number): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, UPLOAD_EDGE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
     canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.85),
+      canvas.toBlob(resolve, "image/jpeg", quality),
     );
     return blob ?? file;
   } catch {
@@ -81,10 +90,20 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
   const [files, setFiles] = useState<{ file: File; preview: string }[]>([]);
   const upload = useMutation({
     mutationFn: async (photos: File[]) => {
-      const body = new FormData();
-      for (const photo of photos) {
-        body.append("photos", await downscale(photo), photo.name.replace(/\.\w+$/, ".jpg"));
+      let blobs: Blob[] = [];
+      for (const { edge, quality } of UPLOAD_STEPS) {
+        blobs = await Promise.all(photos.map((photo) => downscale(photo, edge, quality)));
+        if (blobs.reduce((sum, blob) => sum + blob.size, 0) <= UPLOAD_BUDGET_BYTES) {
+          break;
+        }
       }
+      if (blobs.reduce((sum, blob) => sum + blob.size, 0) > UPLOAD_BUDGET_BYTES) {
+        throw new Error("These photos are too large to send at once. Send fewer pages.");
+      }
+      const body = new FormData();
+      blobs.forEach((blob, index) => {
+        body.append("photos", blob, photos[index].name.replace(/\.\w+$/, ".jpg"));
+      });
       const response = await fetch("/captures/photos", {
         method: "POST",
         body,

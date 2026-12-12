@@ -73,9 +73,9 @@ addUnit("Knolle", "knollen");
 addUnit("Flasche", "flaschen");
 addUnit("Tafel", "tafeln");
 // English units.
-addUnit("cup", "cups", "c.");
-addUnit("tbsp", "tbsp.", "tbs", "tbs.", "tablespoon", "tablespoons", "tblsp");
-addUnit("tsp", "tsp.", "teaspoon", "teaspoons");
+addUnit("cup", "cups", "c.", "cupful", "cupfuls");
+addUnit("tbsp", "tbsp.", "tbs", "tbs.", "tablespoon", "tablespoons", "tblsp", "tablespoonful", "tablespoonfuls");
+addUnit("tsp", "tsp.", "teaspoon", "teaspoons", "teaspoonful", "teaspoonfuls");
 addUnit("oz", "oz.", "ounce", "ounces");
 addUnit("fl oz", "fl. oz.", "fl oz.", "fluid ounce", "fluid ounces");
 addUnit("lb", "lb.", "lbs", "lbs.", "pound", "pounds");
@@ -312,7 +312,10 @@ export function parseIngredientLine(line: string): ParsedIngredient {
     return empty;
   }
 
-  let rest = original.replace(/^[-•*·–]\s*/, "");
+  let rest = original
+    .replace(/^[-•*·–]\s*/, "")
+    // Chefkoch plural markers: "Ei(er)", "Prise(n)", "Zehe(n)".
+    .replace(/(\p{L})\((?:e|n|en|er|s|es|nen)\)(?=$|[\s,])/gu, "$1");
   let quantity: number | null = null;
   let quantityMax: number | null = null;
   let unit: string | null = null;
@@ -366,6 +369,13 @@ export function parseIngredientLine(line: string): ParsedIngredient {
       unit = canonical;
       rest = remaining;
       qualifiers.push(...(unitText?.modifiers ?? []));
+
+      // Chefkoch writes the measure modifier after the unit: "1 TL, gestr. Zimt".
+      const trailing = rest.match(/^,\s*/) ? takeModifiers(rest.replace(/^,\s*/, "")) : null;
+      if (trailing && trailing.modifiers.length > 0) {
+        qualifiers.push(...trailing.modifiers);
+        rest = trailing.rest;
+      }
     }
   }
 

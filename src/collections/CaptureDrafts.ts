@@ -87,11 +87,14 @@ export const CaptureDrafts: CollectionConfig = {
       name: "pageHtml",
       type: "textarea",
       hidden: true,
+      // Payload's default text limit is 40,000 characters; pages are larger.
+      maxLength: 2_000_000,
     },
     {
       // Recipe text the member pasted; also the fallback for blocked links.
       name: "pastedText",
       type: "textarea",
+      maxLength: 60_000,
     },
     {
       // Member photos of printed pages, in page order.

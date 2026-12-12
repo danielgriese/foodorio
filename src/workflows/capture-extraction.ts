@@ -43,10 +43,11 @@ export async function captureExtractionWorkflow(
 
   const { extraction } = result;
 
-  // Photo Captures keep their first photo as the suggested Recipe image.
+  // Photo Captures start without a Recipe image: a printed page looks poor
+  // as a library card. The member may pick one of the page photos.
   const imageId =
     source.kind === "photos"
-      ? (source.mediaIds[0] ?? null)
+      ? null
       : await cacheDraftImage(extraction.content.imageUrl, extraction.content.title);
   await markDraftReady(draftId, attempt, extraction, imageId);
 

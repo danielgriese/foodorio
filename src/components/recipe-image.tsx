@@ -116,6 +116,8 @@ export function RecipeImage({
         alt={alt}
         fill
         unoptimized
+        // Some recipe CDNs refuse hotlinked images that carry a foreign Referer.
+        referrerPolicy="no-referrer"
         priority={priority}
         sizes={sizes}
         onError={() => setFailedSrc(src ?? null)}

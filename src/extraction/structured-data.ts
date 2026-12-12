@@ -1,5 +1,7 @@
 import { load, type CheerioAPI } from "cheerio";
 
+import { formatQuantity } from "../recipes/ingredient-parser";
+
 import type {
   PartialRecipeContent,
   RecipeDiet,
@@ -295,7 +297,11 @@ function parseInstructions(value: JsonValue | undefined): RecipeStepContent[] {
  * themselves stay as the Source wrote them.
  */
 export function tidyIngredientLine(line: string): string {
-  let text = line.replace(/\s+/g, " ").trim();
+  let text = line
+    .replace(/\s+/g, " ")
+    .trim()
+    // Float noise from CMS exports: "2.3333332538605 cups" -> "2⅓ cups".
+    .replace(/\b\d+\.\d{4,}\b/g, (number) => formatQuantity(Number(number)));
   let previous = "";
 
   while (previous !== text) {
@@ -382,6 +388,26 @@ function parseDiets(value: JsonValue | undefined, keywords: string[]): RecipeDie
   return [...diets];
 }
 
+/**
+ * Drops SEO and byline suffixes some sites add to the recipe name:
+ * "Kichererbsenragout Rezept", "Apfelkuchen von heresbach", "Pancakes Recipe".
+ */
+export function tidyRecipeTitle(title: string | null, creatorName: string | null): string | null {
+  if (!title) {
+    return null;
+  }
+
+  let text = title.replace(/\s+/g, " ").trim();
+
+  if (creatorName) {
+    const escaped = creatorName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    text = text.replace(new RegExp(`\\s+(?:von|by)\\s+${escaped}$`, "i"), "");
+  }
+
+  text = text.replace(/\s*[-–|:]?\s*(?:Rezept|Recipe)$/i, "").trim();
+  return text || title;
+}
+
 function recipeFromNode(
   node: JsonObject,
   baseUrl: string,
@@ -394,7 +420,7 @@ function recipeFromNode(
   const { servings, yieldText } = parseYield(node.recipeYield);
 
   return {
-    title: plainText(node.name) ?? plainText(node.headline),
+    title: tidyRecipeTitle(plainText(node.name) ?? plainText(node.headline), creatorName),
     description: plainText(node.description),
     imageUrl: pickImage(node.image ?? node.thumbnailUrl, baseUrl),
     servings,

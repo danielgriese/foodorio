@@ -131,7 +131,9 @@ export function usePhotoCaptureChoice(draft: Draft | null | undefined) {
   const [heroPhotoId, setHeroPhotoId] = useState<number | null | undefined>(undefined);
   const [publication, setPublication] = useState<string | undefined>(undefined);
   const [page, setPage] = useState<string | undefined>(undefined);
-  const hero = heroPhotoId === undefined ? (draft?.image?.id ?? photos[0]?.id ?? null) : heroPhotoId;
+  // A photo of a printed page makes a poor library card, so photo Captures
+  // start without a Recipe image; the member can pick a page photo.
+  const hero = heroPhotoId === undefined ? (draft?.image?.id ?? null) : heroPhotoId;
   const publicationTitle = publication ?? draft?.publisher ?? "";
   const pageText = page ?? draft?.sourcePage ?? "";
 
@@ -164,8 +166,8 @@ export function usePhotoCaptureChoice(draft: Draft | null | undefined) {
         <div className="flex flex-col gap-1">
           <h2 className="font-heading text-xl font-semibold">Photographed pages</h2>
           <p className="text-sm text-muted-foreground">
-            Compare the fields below with the photos. Tap a photo to use it as the Recipe
-            image.
+            Compare the fields below with the photos. Page photos rarely make a good
+            library picture, so the Recipe has no image unless you tap a photo.
           </p>
         </div>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
