@@ -559,8 +559,13 @@ describe("Follow the link on a Capture draft", () => {
     await expect(searchCreatorWebsite(await memberReq(), draftId, "instagram.com/unsure")).rejects.toThrow(
       /own website/,
     );
-    const searched = await searchCreatorWebsite(await memberReq(), draftId, "unsure.example");
-    expect(searched).toMatchObject({ status: "processing", attempt: 3, linkSearch: { rerun: "search" } });
+    // A recipe link is read for this draft; only the site is remembered.
+    const searched = await searchCreatorWebsite(await memberReq(), draftId, "unsure.example/recipes/biscuits");
+    expect(searched).toMatchObject({
+      status: "processing",
+      attempt: 3,
+      linkSearch: { rerun: "search", pickedUrl: "https://unsure.example/recipes/biscuits" },
+    });
 
     const memory = await payload.find({
       collection: "creator-websites",

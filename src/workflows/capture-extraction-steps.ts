@@ -238,6 +238,11 @@ export async function rerunLinkSearch(
       base,
       followUp: { caption: search.caption, handle: search.handle ?? null, dishName: search.dishName ?? null },
       pickedUrl: search.rerun === "pick" ? (search.pickedUrl ?? null) : null,
+      memberUrl: search.rerun === "search" ? (search.pickedUrl ?? null) : null,
+      otherCandidates: (search.candidates ?? []).map((candidate) => ({
+        url: candidate.url,
+        title: candidate.title ?? candidate.url,
+      })),
     });
   } catch {
     return {

@@ -4,7 +4,7 @@ import { BudgetExhaustedError, type FetchBudget } from "./fetch-budget";
 import { findRecipeCandidates, rankTitledLinks, type RecipeCandidate } from "./find-recipe-on-site";
 import { hostKind, isNonRecipePage, siteLabel, siteOrigin } from "./hosts";
 import type { RobotsRules } from "./robots";
-import { CONFIDENT_NAME_MATCH, dishMatchScore } from "./text-match";
+import { CONFIDENT_NAME_MATCH, isSameDish } from "./text-match";
 
 /**
  * Follow the link: from an Instagram caption that points elsewhere ("link
@@ -45,10 +45,14 @@ export type FollowInput = {
   caption: string;
   dishName: string | null;
   handle: string | null;
-  /** The remembered Creator website (or a page the member entered). */
+  /** The remembered Creator website: a site to search, never a Recipe page. */
   knownWebsite: string | null;
+  /** A website or recipe link the member just entered for this draft. */
+  memberUrl?: string | null;
   /** A candidate page the member picked; read it without a name check. */
   pickedUrl?: string | null;
+  /** The candidates shown with the pick, offered again if the pick fails. */
+  otherCandidates?: { url: string; title: string }[];
 };
 
 export type ChooseCandidate = (input: {
@@ -115,7 +119,7 @@ export async function followCreatorLink(
   budget: FetchBudget,
   chooseCandidate: ChooseCandidate,
 ): Promise<LinkSearchOutcome> {
-  const robotsCache = new Map<string, RobotsRules>();
+  const robotsCache = new Map<string, RobotsRules | null>();
 
   // A page the member picked from the candidates.
   if (input.pickedUrl) {
@@ -128,10 +132,12 @@ export async function followCreatorLink(
     if (check.kind === "page" && check.hasRecipe) {
       return outcome({ state: "found", site, page: check.page, via: "picked" });
     }
+    const others = (input.otherCandidates ?? []).filter((candidate) => candidate.url !== input.pickedUrl);
     return outcome({
-      state: check.kind === "blocked" ? "blocked" : "notFound",
+      state: check.kind === "blocked" ? "blocked" : others.length > 0 ? "candidates" : "notFound",
       site,
-      page: null,
+      candidates: others,
+      via: "picked",
     });
   }
 
@@ -150,12 +156,13 @@ export async function followCreatorLink(
   let blockedSite: string | null = null;
 
   // 1. Direct links to a page on an own site (caption link, or a recipe
-  //    page the member entered): the creator pointed there, so a page with
-  //    a Recipe is accepted without a name check.
-  for (const link of links.websites.filter((website) => isDeepPage(website.url)).slice(0, 2)) {
-    if (link.via !== "caption" && link.via !== "memory") {
-      continue;
-    }
+  //    link the member just entered): the creator or the member pointed
+  //    there, so a page with a Recipe is accepted without a name check.
+  const direct = links.websites.filter(
+    (website) => (website.via === "caption" || website.via === "member") && isDeepPage(website.url),
+  );
+
+  for (const link of direct.slice(0, 2)) {
     if (budget.remainingFetches === 0) {
       break;
     }
@@ -179,9 +186,12 @@ export async function followCreatorLink(
   }
 
   const website = links.websites[0] ?? null;
-  const rememberedWebsite = website
-    ? { url: website.via === "caption" && isDeepPage(website.url) ? `${siteOrigin(website.url)}/` : website.url, via: website.via }
-    : null;
+  const guessed = website?.via === "guess";
+  // A guessed site is remembered only once a Recipe there matched the dish.
+  const rememberedWebsite =
+    website && !guessed
+      ? { url: isDeepPage(website.url) ? `${siteOrigin(website.url)}/` : website.url, via: website.via }
+      : null;
 
   if (!website && links.titledLinks.length === 0) {
     if (links.gated.length > 0) {
@@ -193,7 +203,9 @@ export async function followCreatorLink(
   const site = website ? siteLabel(website.url) : siteLabel(links.titledLinks[0].url);
 
   if (!input.dishName) {
-    return outcome({ state: "notFound", site, website: rememberedWebsite, profile });
+    return guessed
+      ? outcome({ state: "noWebsite", profile })
+      : outcome({ state: "notFound", site, website: rememberedWebsite, profile });
   }
 
   // 2. Candidates: link-page titles, then site discovery on up to 2 sites.
@@ -214,7 +226,11 @@ export async function followCreatorLink(
         break;
       }
       const found = await findRecipeCandidates(
-        { websiteUrl: site.via === "caption" && isDeepPage(site.url) ? `${siteOrigin(site.url)}/` : site.url, dishName: input.dishName },
+        {
+          // A recipe link names the site; an archive page is searched as given.
+          websiteUrl: site.via === "caption" || site.via === "member" ? siteOrigin(site.url) + "/" : site.url,
+          dishName: input.dishName,
+        },
         budget,
         { reserveFetches: MAX_VERIFIED_PAGES, robotsCache },
       );
@@ -232,7 +248,9 @@ export async function followCreatorLink(
     .slice(0, 5);
 
   if (ranked.length === 0) {
-    return outcome({ state: "notFound", site, website: rememberedWebsite, profile });
+    return guessed
+      ? outcome({ state: "noWebsite", profile })
+      : outcome({ state: "notFound", site, website: rememberedWebsite, profile });
   }
 
   // 3. Let the model choose among the top candidates, then verify.
@@ -279,13 +297,14 @@ export async function followCreatorLink(
       continue;
     }
 
-    if (dishMatchScore(input.dishName, check.recipeName) >= CONFIDENT_NAME_MATCH) {
+    if (isSameDish(input.dishName, check.recipeName)) {
       return outcome({
         state: check.paywalled ? "paywalled" : "found",
         site: siteLabel(candidate.url),
         page: check.page,
         via: website?.via ?? "linkPage",
-        website: rememberedWebsite,
+        website:
+          rememberedWebsite ?? (guessed && website ? { url: website.url, via: "guess" as const } : null),
         profile,
       });
     }
@@ -314,9 +333,13 @@ export function linkSearchMessage(
         result.via === "picked"
           ? "the page you picked"
           : result.via === "caption"
-            ? "the link in the caption"
-            : result.via === "memory"
+            ? "the caption"
+            : result.via === "member"
+              ? "the link you entered"
+              : result.via === "memory"
               ? `${creator}'s remembered website`
+              : result.via === "guess"
+                ? `the website named like ${creator}`
               : result.via === "linkPage"
                 ? `${creator}'s link page`
                 : `${creator}'s profile`;
@@ -329,8 +352,13 @@ export function linkSearchMessage(
     case "blocked":
       return `${site} does not let Foodorio read the page. Open it and use Save to Foodorio in your browser, paste the text, or save it as a link.`;
     case "candidates":
-      return `Foodorio found possible matches on ${site}. Is one of these the Recipe?`;
+      return result.via === "picked"
+        ? "The page you picked holds no recipe Foodorio can read. Is one of the others the Recipe?"
+        : `Foodorio found possible matches on ${site}. Is one of these the Recipe?`;
     case "notFound":
+      if (result.via === "picked") {
+        return `The page you picked on ${site} holds no recipe Foodorio can read. Enter the recipe link if you find it, or save it as a link.`;
+      }
       return dishName
         ? `Foodorio looked on ${site} but found no recipe matching "${dishName}". Enter the recipe link if you find it, or save it as a link.`
         : `Foodorio found ${site}, but the caption names no dish to look for. Enter the recipe link if you find it, or save it as a link.`;

@@ -10,11 +10,11 @@ const LINK_PAGE_HOSTS =
 const NEWSLETTER_HOSTS =
   /(^|\.)(substack\.com|kit\.com|convertkit\.com|ck\.page|beehiiv\.com|mailchi\.mp|eepurl\.com|list-manage\.com|sibforms\.com|flodesk\.com|patreon\.com|buttondown\.email|ghost\.io)$/i;
 const OTHER_HOSTS =
-  /(^|\.)(instagram\.com|instagr\.am|facebook\.com|fb\.me|tiktok\.com|youtube\.com|youtu\.be|pinterest\.\w+|pin\.it|x\.com|twitter\.com|threads\.net|spotify\.com|apple\.com|google\.com|amazon\.\w+|amzn\.to|amzn\.eu|etsy\.com|shopify\.com|myshopify\.com|ltk\.app|liketk\.it|shopltk\.com|wonder\.com|whatsapp\.com|wa\.me|t\.me|telegram\.me|paypal\.\w+|gofundme\.com|eventbrite\.\w+|calendly\.com|bit\.ly|lezione-online\.it)$/i;
+  /(^|\.)(instagram\.com|instagr\.am|facebook\.com|fb\.me|tiktok\.com|youtube\.com|youtu\.be|pinterest\.\w+|pin\.it|x\.com|twitter\.com|threads\.net|spotify\.com|apple\.com|google\.com|amazon\.\w+|amzn\.to|amzn\.eu|etsy\.com|shopify\.com|myshopify\.com|ltk\.app|liketk\.it|shopltk\.com|wonder\.com|whatsapp\.com|wa\.me|t\.me|telegram\.me|paypal\.\w+|gofundme\.com|eventbrite\.\w+|calendly\.com|bit\.ly)$/i;
 /** Subdomains and paths that are not recipe sections of an own site. */
 const NON_RECIPE_SUBDOMAIN = /^(shop|store|app|apps|book|books|merch|kurs|courses?|academy|members?|newsletter|news|mail)\./i;
 const NON_RECIPE_PATH =
-  /^\/(?:[a-z]{2}\/)?(impressum|imprint|datenschutz|privacy|legal|kontakt|contact|about|ueber-uns|shop|store|app|cookbook|kochbuch|backbuch|newsletter|podcast|kurse?|courses?|cart|account|login)(\/|$)/i;
+  /^\/(?:[a-z]{2}\/)?(impressum|imprint|datenschutz|privacy|legal|kontakt|contact|about|ueber-uns|shop|store|app|cookbook|kochbuch|backbuch|newsletter|podcast|kurse?|courses?|corso|corsi|cours|formation|workshops?|cart|account|login|products?|collections)(\/|$)/i;
 
 export function hostKind(url: string): HostKind {
   let parsed: URL;

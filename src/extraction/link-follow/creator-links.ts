@@ -10,7 +10,7 @@ import { hostKind, isNonRecipePage, siteOrigin } from "./hosts";
  * text, one fetch), and a Linktree page (link titles). Instagram may refuse
  * the profile or change its format; that only means fewer links.
  */
-export type LinkVia = "caption" | "linkPage" | "profile" | "bio" | "memory";
+export type LinkVia = "caption" | "linkPage" | "profile" | "bio" | "memory" | "member" | "guess";
 
 export type CreatorLink = { url: string; title: string | null; via: LinkVia };
 
@@ -164,7 +164,15 @@ export async function collectCreatorLinks(
     caption,
     handle,
     knownWebsite,
-  }: { caption: string; handle: string | null; knownWebsite: string | null },
+    memberUrl = null,
+  }: {
+    caption: string;
+    handle: string | null;
+    /** The remembered Creator website: a site to search. */
+    knownWebsite: string | null;
+    /** A website or recipe link the member just entered for this draft. */
+    memberUrl?: string | null;
+  },
   budget: FetchBudget,
 ): Promise<CreatorLinks> {
   const result: CreatorLinks = {
@@ -190,13 +198,17 @@ export async function collectCreatorLinks(
       linkPages.push(url);
     } else if (kind === "newsletter") {
       result.gated.push({ url, title, via });
-    } else if (kind === "website") {
-      // A legal, shop, or cookbook page still names the creator's site.
-      const target = isNonRecipePage(url) ? `${siteOrigin(url)}/` : url;
-      if (!result.websites.some((website) => website.url === target)) {
-        result.websites.push({ url: target, title, via });
+    } else if (kind === "website" && !isNonRecipePage(url)) {
+      // Legal, shop, course, or cookbook pages are skipped: they may be on
+      // someone else's site. The creator's own site usually has its own link.
+      if (!result.websites.some((website) => website.url === url)) {
+        result.websites.push({ url, title, via });
       }
     }
+  }
+
+  if (memberUrl) {
+    add(memberUrl, null, "member");
   }
 
   for (const url of textLinks(caption)) {
@@ -264,6 +276,18 @@ export async function collectCreatorLinks(
       }
       result.unreadableLinkPages.push(readable);
     }
+  }
+
+  // Many creators publish on <handle>.com while their bio link is a
+  // JavaScript-only link page. A guess is only a place to look.
+  if (
+    result.websites.length === 0 &&
+    result.titledLinks.length === 0 &&
+    result.gated.length === 0 &&
+    handle &&
+    /^[a-z0-9]{4,30}$/i.test(handle)
+  ) {
+    result.websites.push({ url: `https://${handle.toLowerCase()}.com/`, title: null, via: "guess" });
   }
 
   return result;

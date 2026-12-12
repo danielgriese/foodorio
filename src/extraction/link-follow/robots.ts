@@ -101,19 +101,21 @@ export function parseRobots(text: string): RobotsRules {
 
 const ALLOW_ALL: RobotsRules = { isAllowed: () => true, sitemaps: [] };
 
-/** Reads robots.txt once per origin within one search. A missing file allows all. */
+/**
+ * Reads robots.txt once per origin within one search. A missing file (any
+ * HTTP error status) allows all; null means the site is not reachable at
+ * all (no such host, connection refused), so the search skips it.
+ */
 export async function readRobots(
   origin: string,
   budget: FetchBudget,
-  cache: Map<string, RobotsRules>,
-): Promise<RobotsRules> {
-  const cached = cache.get(origin);
-
-  if (cached) {
-    return cached;
+  cache: Map<string, RobotsRules | null>,
+): Promise<RobotsRules | null> {
+  if (cache.has(origin)) {
+    return cache.get(origin) ?? null;
   }
 
-  let rules = ALLOW_ALL;
+  let rules: RobotsRules | null = ALLOW_ALL;
 
   try {
     const response = await budget.fetch(`${origin}/robots.txt`, {
@@ -122,10 +124,13 @@ export async function readRobots(
     });
     rules = parseRobots(response.body.toString("utf8"));
   } catch (error) {
-    // 404 means no rules. Other failures (5xx, timeouts) also allow, like
-    // a crawler that retries later; the budget error must surface.
+    // 404 means no rules; other HTTP errors also allow. The budget error
+    // must surface.
     if (error instanceof Error && /budget/i.test(error.message)) {
       throw error;
+    }
+    if (!(error instanceof Error && /HTTP \d{3}/.test(error.message))) {
+      rules = null;
     }
   }
 

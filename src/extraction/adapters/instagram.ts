@@ -118,6 +118,11 @@ function captionTitle(caption: string | null): string | null {
   return firstLine ? firstLine.slice(0, 90) : null;
 }
 
+/** A caption's first line is a dish name only when it is short. */
+function shortDishName(line: string | null): string | null {
+  return line && line.split(/\s+/).length <= 8 ? line : null;
+}
+
 /**
  * The caption sends the reader elsewhere for the full recipe: a link, a
  * domain, "link in bio", "Rezept in der Bio", "recipe on my blog", a
@@ -208,7 +213,7 @@ export const instagramAdapter: ExtractionAdapter = {
         ? {
             caption: post.caption,
             handle: post.author ?? null,
-            dishName: assisted.content.title ?? captionTitle(post.caption),
+            dishName: assisted.content.title ?? shortDishName(captionTitle(post.caption)),
           }
         : undefined;
 

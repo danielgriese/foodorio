@@ -75,5 +75,22 @@ export function dishMatchScore(dishName: string, candidateText: string): number 
   return Math.max(0, recall - Math.min(0.2, extra * 0.03));
 }
 
-/** A page's Recipe name names the same dish (the check before an automatic pick). */
+/** Ranking threshold: a candidate this good stops further discovery. */
 export const CONFIDENT_NAME_MATCH = 0.6;
+
+function coverage(from: string[], to: string[]): number {
+  return from.length === 0 ? 0 : from.reduce((sum, token) => sum + tokenMatches(token, to), 0) / from.length;
+}
+
+/**
+ * Whether a page's Recipe name names the same dish: the check before an
+ * automatic pick. Most dish words must be in the name, and most name words
+ * in the dish ("Cookies" is not "Seedy Quinoa Breakfast Cookies"; "Orange
+ * Ginger Biscotti" is not "Biscotti with Ginger & Chocolate"). A wrong pick
+ * is worse than asking the member.
+ */
+export function isSameDish(dishName: string, recipeName: string): boolean {
+  const dish = matchTokens(dishName);
+  const name = matchTokens(recipeName);
+  return coverage(dish, name) >= 0.75 && coverage(name, dish) >= 0.5;
+}

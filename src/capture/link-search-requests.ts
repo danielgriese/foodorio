@@ -95,13 +95,15 @@ export async function searchCreatorWebsite(
     throw new Error("Foodorio does not know the creator of this post.");
   }
 
-  const websiteUrl = normalizeWebsiteInput(website);
+  const enteredUrl = normalizeWebsiteInput(website);
+  // Remember the site, not a recipe link: later Captures from this creator
+  // search the site for their own dish.
   await rememberCreatorWebsite(req, {
     householdId: relationshipId(draft.household as number | { id: number }),
     handle,
-    websiteUrl,
+    websiteUrl: `${new URL(enteredUrl).origin}/`,
     learnedFrom: "member",
   });
 
-  return rerun(req, draft, { rerun: "search", pickedUrl: null });
+  return rerun(req, draft, { rerun: "search", pickedUrl: enteredUrl });
 }

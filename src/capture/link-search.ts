@@ -85,11 +85,16 @@ export async function searchCreatorRecipe(
     base,
     followUp,
     pickedUrl = null,
+    memberUrl = null,
+    otherCandidates = [],
   }: {
     householdId: number | string;
     base: RecipeExtraction;
     followUp: FollowUp;
     pickedUrl?: string | null;
+    /** A website or recipe link the member entered for this draft. */
+    memberUrl?: string | null;
+    otherCandidates?: { url: string; title: string }[];
   },
   deps: LinkSearchDeps = {},
 ): Promise<{ extraction: RecipeExtraction; linkSearch: LinkSearchData }> {
@@ -124,13 +129,22 @@ export async function searchCreatorRecipe(
   try {
     const knownWebsite = handle ? await findCreatorWebsite(req, { householdId, handle }) : null;
     const outcome: LinkSearchOutcome = await followCreatorLink(
-      { caption: followUp.caption, dishName: followUp.dishName, handle, knownWebsite, pickedUrl },
+      {
+        caption: followUp.caption,
+        dishName: followUp.dishName,
+        handle,
+        knownWebsite,
+        memberUrl,
+        pickedUrl,
+        otherCandidates,
+      },
       budget,
       deps.chooseCandidate ??
         ((input) => chooseRecipeCandidate(input, { timeoutMs: Math.min(15_000, budget.remainingMs()) })),
     );
 
-    if (outcome.website && outcome.website.via !== "memory" && handle) {
+    // The member's entry is already remembered (as a site).
+    if (outcome.website && outcome.website.via !== "memory" && outcome.website.via !== "member" && handle) {
       await rememberCreatorWebsite(req, {
         householdId,
         handle,

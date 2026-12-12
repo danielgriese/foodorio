@@ -50,7 +50,10 @@ function searchQuery(dishName: string): string {
   return dishName
     .replace(/[^\p{L}\p{N}\s-]+/gu, " ")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
+    .split(" ")
+    .slice(0, 6)
+    .join(" ");
 }
 
 export function parseWordPressSearch(json: string): { url: string; title: string }[] {
@@ -125,7 +128,7 @@ export function parseListingLinks(html: string, pageUrl: string): { url: string;
 export type SiteSearch = {
   /** Fetches to keep for verifying candidate pages. */
   reserveFetches: number;
-  robotsCache: Map<string, RobotsRules>;
+  robotsCache: Map<string, RobotsRules | null>;
 };
 
 export async function findRecipeCandidates(
@@ -168,6 +171,11 @@ export async function findRecipeCandidates(
   }
 
   const robots = await readRobots(origin, budget, robotsCache);
+
+  if (!robots) {
+    return [];
+  }
+
   const query = searchQuery(dishName);
 
   // 1. WordPress REST search (most creator blogs run WordPress).

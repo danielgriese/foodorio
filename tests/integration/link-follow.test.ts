@@ -16,7 +16,7 @@ import {
 } from "../../src/extraction/link-follow/follow-creator-link";
 import { parseSitemap } from "../../src/extraction/link-follow/find-recipe-on-site";
 import { parseRobots } from "../../src/extraction/link-follow/robots";
-import { dishMatchScore } from "../../src/extraction/link-follow/text-match";
+import { dishMatchScore, isSameDish } from "../../src/extraction/link-follow/text-match";
 
 const fixture = (name: string) =>
   readFileSync(new URL(`./fixtures/link-follow/${name}`, import.meta.url), "utf8");
@@ -93,6 +93,15 @@ describe("matching and crawler rules", () => {
     expect(dishMatchScore("Vegan Biscuits & Gravy", "Vegan Biscuits and Gravy")).toBe(1);
     expect(dishMatchScore("Veganer Joghurtkloß", "veganer joghurtkloss beerensosse")).toBeGreaterThan(0.6);
     expect(dishMatchScore("Miso Butter Cod", "Chipotle cod tacos")).toBeLessThan(0.4);
+  });
+
+  it("picks automatically only when the Recipe name names the same dish (real cases)", () => {
+    expect(isSameDish("Vegan Biscuits & Gravy", "Vegan Biscuits and Gravy")).toBe(true);
+    expect(isSameDish("Spinach & Artichoke Dip", "Cheesy Vegan Spinach and Artichoke Dip")).toBe(true);
+    expect(isSameDish("Peppermint Patties", "5-Ingredient Peppermint Patties")).toBe(true);
+    expect(isSameDish("Veganer Joghurtkloß", "Veganer Joghurtkloß mit Beerensoße")).toBe(true);
+    expect(isSameDish("Cookies", "Seedy Quinoa Breakfast Cookies")).toBe(false);
+    expect(isSameDish("Orange Ginger Biscotti", "Gluten-Free Biscotti with Ginger & Chocolate")).toBe(false);
   });
 
   it("obeys Disallow rules for all agents and reads sitemap lines", () => {
@@ -328,6 +337,46 @@ describe("follow the link", () => {
     expect(calls.length).toBeLessThanOrEqual(8);
   });
 
+  it("looks on <handle>.com when the bio only has a JavaScript link page, and accepts only a name match", async () => {
+    const profile = {
+      text: '<script>{"biography":"Full recipes","bio_links":[{"title":"","url":"https:\\/\\/linkin.bio\\/plantkitchen"},{"title":"Our course","url":"https:\\/\\/courses.example\\/corso\\/bread"}]}</script>',
+      type: "text/html",
+    };
+    const { fetch, calls } = fakeFetch({
+      "https://www.instagram.com/plantkitchen/": profile,
+      "https://plantkitchen.com/wp-json/wp/v2/search?search=Vegan%20Biscuits%20Gravy&per_page=10": {
+        json: [{ title: "Vegan Biscuits and Gravy", url: "https://plantkitchen.com/vegan-biscuits-and-gravy/" }],
+      },
+      "https://plantkitchen.com/vegan-biscuits-and-gravy/": "recipe-biscuits.html",
+    });
+
+    const result = await followCreatorLink(
+      { caption: "VEGAN Biscuits & Gravy", dishName: "Vegan Biscuits & Gravy", handle: "plantkitchen", knownWebsite: null },
+      budgetFor(fetch),
+      noChoice,
+    );
+
+    expect(result).toMatchObject({ state: "found", via: "guess", website: { url: "https://plantkitchen.com/" } });
+    expect(calls.some((url) => url.includes("courses.example"))).toBe(false);
+
+    // An unreachable guessed site costs one fetch and ends as noWebsite.
+    const unreachable = fakeFetch({ "https://www.instagram.com/plantkitchen/": profile });
+    const unreachableFetch: PageFetch = async (url, options) => {
+      if (url.startsWith("https://plantkitchen.com/")) {
+        unreachable.calls.push(url);
+        throw new Error("getaddrinfo ENOTFOUND plantkitchen.com");
+      }
+      return unreachable.fetch(url, options);
+    };
+    const none = await followCreatorLink(
+      { caption: "VEGAN Biscuits & Gravy", dishName: "Vegan Biscuits & Gravy", handle: "plantkitchen", knownWebsite: null },
+      budgetFor(unreachableFetch),
+      noChoice,
+    );
+    expect(none).toMatchObject({ state: "noWebsite", website: null });
+    expect(unreachable.calls).toHaveLength(2);
+  });
+
   it("reads a page the member picked without a name check", async () => {
     const { fetch } = fakeFetch({ "https://www.plantkitchen.example/vegan-burrito/": "recipe-burrito.html" });
 
@@ -338,5 +387,28 @@ describe("follow the link", () => {
     );
 
     expect(result).toMatchObject({ state: "found", via: "picked" });
+
+    // A picked round-up page without a Recipe offers the other candidates again.
+    const roundUp = fakeFetch({ "https://www.plantkitchen.example/cookie-round-up/": "archive.html" });
+    const again = await followCreatorLink(
+      {
+        caption: "link in bio",
+        dishName: "Holiday Cookies",
+        handle: "plantkitchen",
+        knownWebsite: null,
+        pickedUrl: "https://www.plantkitchen.example/cookie-round-up/",
+        otherCandidates: [
+          { url: "https://www.plantkitchen.example/cookie-round-up/", title: "22 Holiday Cookies" },
+          { url: "https://www.plantkitchen.example/best-holiday-cookies/", title: "Best Holiday Cookies" },
+        ],
+      },
+      budgetFor(roundUp.fetch),
+      noChoice,
+    );
+    expect(again).toMatchObject({
+      state: "candidates",
+      candidates: [{ url: "https://www.plantkitchen.example/best-holiday-cookies/", title: "Best Holiday Cookies" }],
+    });
+    expect(linkSearchMessage(again, { handle: null, dishName: null })).toMatch(/^The page you picked holds no recipe/);
   });
 });
