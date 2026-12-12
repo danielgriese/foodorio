@@ -11,7 +11,6 @@ import {
   requireActiveHouseholdMembership,
 } from "../access/household-access";
 import { linkOnlyRecipeTitle, normalizeSourceUrl } from "../sources/source-url";
-import { type SourceProcessing } from "../sources/source-processing";
 import { getTryQueueVisit } from "./try-queue-visits";
 import { withRecipeLifecycleTransaction } from "./transactions";
 
@@ -203,10 +202,14 @@ async function findRecipeBySource(
   return recipes.docs[0];
 }
 
+/**
+ * Creates a POC-style link-only Recipe stub (no parsed content). Kept for
+ * tests and fixtures; the product uses the Capture flow
+ * (src/capture/capture-drafts.ts), which can enrich such stubs in place.
+ */
 export async function saveSourceUrl(
   req: PayloadRequest,
   url: string,
-  processing?: SourceProcessing,
 ): Promise<Recipe> {
   const active = await requireActiveHouseholdMembership(req);
   const householdId = Number(active.householdId);
@@ -258,7 +261,7 @@ export async function saveSourceUrl(
         judgment: "neutral",
         source: source.id,
         title: linkOnlyRecipeTitle(normalizedUrl),
-        titleLookupStatus: "pending",
+        titleLookupStatus: "failed",
       },
       depth: 1,
       overrideAccess: false,
@@ -267,51 +270,6 @@ export async function saveSourceUrl(
 
     if (ownsTransaction) {
       await commitTransaction(req);
-    }
-
-    if (processing) {
-      void processing.process(req, recipe.id).catch((error: unknown) => {
-        req.payload.logger.error({
-          err: error,
-          msg: `Unexpected Source processing failure for Recipe ${recipe.id}.`,
-        });
-      });
-    } else {
-      try {
-        await req.payload.jobs.queue({
-          input: { recipeId: recipe.id },
-          overrideAccess: true,
-          queue: "source-processing",
-          req,
-          task: "process-source-title",
-        });
-      } catch (error) {
-        req.payload.logger.error({
-          err: error,
-          msg: `Could not queue Source processing for Recipe ${recipe.id}.`,
-        });
-
-        return req.payload
-          .update({
-            collection: "recipes",
-            id: recipe.id,
-            data: { titleLookupStatus: "failed" },
-            depth: 1,
-            overrideAccess: false,
-            req,
-          })
-          .catch(() => recipe);
-      }
-
-      if (process.env.NODE_ENV !== "test") {
-        setTimeout(() => {
-          void req.payload.jobs.run({
-            overrideAccess: true,
-            queue: "source-processing",
-            silent: true,
-          });
-        }, 0);
-      }
     }
 
     return recipe;

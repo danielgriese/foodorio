@@ -1,0 +1,53 @@
+import {
+  cacheDraftImage,
+  extractSource,
+  loadDraftSource,
+  markDraftFailed,
+  markDraftReady,
+} from "./capture-extraction-steps";
+
+/**
+ * Durable Capture extraction pipeline:
+ * load draft → fetch + extract (adapter, model fallback) → cache image →
+ * mark the draft ready, or failed with a member-readable message.
+ * Started by src/capture/capture-drafts.ts through `startCaptureExtraction`.
+ */
+export async function captureExtractionWorkflow(
+  draftId: number,
+  attempt: number,
+) {
+  "use workflow";
+
+  const source = await loadDraftSource(draftId, attempt);
+
+  if (!source) {
+    return { status: "skipped" as const };
+  }
+
+  let result;
+
+  try {
+    result = await extractSource(source);
+  } catch {
+    // Retries are exhausted (network or server errors at the Source).
+    result = {
+      ok: false as const,
+      errorMessage: "The Source could not be reached. Retry later.",
+    };
+  }
+
+  if (!result.ok) {
+    await markDraftFailed(draftId, attempt, result.errorMessage);
+    return { status: "failed" as const };
+  }
+
+  const { extraction } = result;
+
+  const imageId = await cacheDraftImage(
+    extraction.content.imageUrl,
+    extraction.content.title,
+  );
+  await markDraftReady(draftId, attempt, extraction, imageId);
+
+  return { status: "ready" as const };
+}

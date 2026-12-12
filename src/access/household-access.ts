@@ -1,4 +1,9 @@
-import type { Access, PayloadRequest, Where } from "payload";
+import type {
+  Access,
+  CollectionBeforeValidateHook,
+  PayloadRequest,
+  Where,
+} from "payload";
 
 export type ActiveHouseholdMembership = {
   householdId: number | string;
@@ -90,6 +95,44 @@ export const activeHouseholdMember: Access = async ({ req }) => {
   }
 
   return Boolean(await resolveActiveHouseholdMembership(req));
+};
+
+/**
+ * beforeValidate hook for simple Household-owned records: a member's record
+ * always belongs to their active Household; trusted (no-user) and operator
+ * writes must name one explicitly.
+ */
+export const assignActiveHousehold: CollectionBeforeValidateHook = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
+  if (!data) {
+    return data;
+  }
+
+  const requested = data.household
+    ? relationshipId(data.household)
+    : originalDoc?.household
+      ? relationshipId(originalDoc.household)
+      : undefined;
+
+  if (req.user && !isPayloadOperator(req)) {
+    const active = await requireActiveHouseholdMembership(req);
+
+    if (requested !== undefined && requested !== active.householdId) {
+      throw new Error("A record cannot belong to another Household.");
+    }
+
+    data.household = active.householdId;
+    return data;
+  }
+
+  if (requested === undefined) {
+    throw new Error("A Household-owned record requires a Household.");
+  }
+
+  return data;
 };
 
 export async function requireActiveHouseholdMembership(

@@ -74,10 +74,11 @@ export interface Config {
     'household-memberships': HouseholdMembership;
     'product-accesses': ProductAccess;
     sources: Source;
+    'source-snapshots': SourceSnapshot;
     recipes: Recipe;
+    'capture-drafts': CaptureDraft;
     cookings: Cooking;
     'payload-kv': PayloadKv;
-    'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -90,10 +91,11 @@ export interface Config {
     'household-memberships': HouseholdMembershipsSelect<false> | HouseholdMembershipsSelect<true>;
     'product-accesses': ProductAccessesSelect<false> | ProductAccessesSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
+    'source-snapshots': SourceSnapshotsSelect<false> | SourceSnapshotsSelect<true>;
     recipes: RecipesSelect<false> | RecipesSelect<true>;
+    'capture-drafts': CaptureDraftsSelect<false> | CaptureDraftsSelect<true>;
     cookings: CookingsSelect<false> | CookingsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
-    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -110,13 +112,7 @@ export interface Config {
   };
   user: User | ProductAccess;
   jobs: {
-    tasks: {
-      'process-source-title': TaskProcessSourceTitle;
-      inline: {
-        input: unknown;
-        output: unknown;
-      };
-    };
+    tasks: unknown;
     workflows: unknown;
   };
 }
@@ -185,7 +181,11 @@ export interface User {
  */
 export interface Media {
   id: number;
-  alt: string;
+  alt?: string | null;
+  /**
+   * Remote URL this image was cached from.
+   */
+  sourceUrl?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -197,6 +197,24 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+  sizes?: {
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -269,6 +287,29 @@ export interface Source {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "source-snapshots".
+ */
+export interface SourceSnapshot {
+  id: number;
+  household: number | Household;
+  source: number | Source;
+  title?: string | null;
+  extractionMethod?: string | null;
+  content:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  capturedAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recipes".
  */
 export interface Recipe {
@@ -276,6 +317,55 @@ export interface Recipe {
   household: number | Household;
   source: number | Source;
   title: string;
+  /**
+   * A POC link-only stub without parsed content. Parsing the Source enriches it in place.
+   */
+  linkOnly?: boolean | null;
+  description?: string | null;
+  /**
+   * Cached copy of the Source image.
+   */
+  image?: (number | null) | Media;
+  /**
+   * Original remote image URL.
+   */
+  imageUrl?: string | null;
+  servings?: number | null;
+  yieldText?: string | null;
+  prepTimeMinutes?: number | null;
+  cookTimeMinutes?: number | null;
+  totalTimeMinutes?: number | null;
+  ingredients?:
+    | {
+        heading?: string | null;
+        original: string;
+        quantity?: number | null;
+        quantityMax?: number | null;
+        unit?: string | null;
+        name?: string | null;
+        qualifiers?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  steps?:
+    | {
+        heading?: string | null;
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  tags?: string[] | null;
+  course?: string | null;
+  cuisine?: string | null;
+  diets?: ('vegetarian' | 'vegan' | 'glutenFree' | 'dairyFree' | 'lowCarb')[] | null;
+  difficulty?: ('easy' | 'medium' | 'hard') | null;
+  notes?: string | null;
+  publisher?: string | null;
+  creatorName?: string | null;
+  /**
+   * The cooking instructions stay at the Source (e.g. Cookidoo).
+   */
+  instructionsHandoff?: boolean | null;
   titleLookupStatus: 'pending' | 'succeeded' | 'failed';
   inTryQueue: boolean;
   judgment: 'favorite' | 'neutral' | 'discarded';
@@ -283,6 +373,93 @@ export interface Recipe {
   tryQueueDiscoverySequence?: number | null;
   pendingCookingUndoTokenHash?: string | null;
   unseen?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "capture-drafts".
+ */
+export interface CaptureDraft {
+  id: number;
+  household: number | Household;
+  recipe?: (number | null) | Recipe;
+  createdBy: number | HouseholdMembership;
+  status: 'processing' | 'ready' | 'failed';
+  /**
+   * Submitted Source URL; empty for photo Captures.
+   */
+  sourceUrl?: string | null;
+  normalizedUrl?: string | null;
+  /**
+   * Household + normalized URL; one draft per Source.
+   */
+  identityKey?: string | null;
+  /**
+   * Extraction attempt; stale jobs skip themselves.
+   */
+  attempt: number;
+  extractionMethod?: string | null;
+  warnings?: string[] | null;
+  errorMessage?: string | null;
+  /**
+   * Unedited extraction result; becomes the immutable Source snapshot.
+   */
+  extracted?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  title?: string | null;
+  description?: string | null;
+  /**
+   * Cached copy of the Source image.
+   */
+  image?: (number | null) | Media;
+  /**
+   * Original remote image URL.
+   */
+  imageUrl?: string | null;
+  servings?: number | null;
+  yieldText?: string | null;
+  prepTimeMinutes?: number | null;
+  cookTimeMinutes?: number | null;
+  totalTimeMinutes?: number | null;
+  ingredients?:
+    | {
+        heading?: string | null;
+        original: string;
+        quantity?: number | null;
+        quantityMax?: number | null;
+        unit?: string | null;
+        name?: string | null;
+        qualifiers?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  steps?:
+    | {
+        heading?: string | null;
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  tags?: string[] | null;
+  course?: string | null;
+  cuisine?: string | null;
+  diets?: ('vegetarian' | 'vegan' | 'glutenFree' | 'dairyFree' | 'lowCarb')[] | null;
+  difficulty?: ('easy' | 'medium' | 'hard') | null;
+  notes?: string | null;
+  publisher?: string | null;
+  creatorName?: string | null;
+  /**
+   * The cooking instructions stay at the Source (e.g. Cookidoo).
+   */
+  instructionsHandoff?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -317,98 +494,6 @@ export interface PayloadKv {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-jobs".
- */
-export interface PayloadJob {
-  id: number;
-  /**
-   * Input data provided to the job
-   */
-  input?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  taskStatus?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  completedAt?: string | null;
-  totalTried?: number | null;
-  /**
-   * If hasError is true this job will not be retried
-   */
-  hasError?: boolean | null;
-  /**
-   * If hasError is true, this is the error that caused it
-   */
-  error?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * Task execution log
-   */
-  log?:
-    | {
-        executedAt: string;
-        completedAt: string;
-        taskSlug: 'inline' | 'process-source-title';
-        taskID: string;
-        input?:
-          | {
-              [k: string]: unknown;
-            }
-          | unknown[]
-          | string
-          | number
-          | boolean
-          | null;
-        output?:
-          | {
-              [k: string]: unknown;
-            }
-          | unknown[]
-          | string
-          | number
-          | boolean
-          | null;
-        state: 'failed' | 'succeeded';
-        error?:
-          | {
-              [k: string]: unknown;
-            }
-          | unknown[]
-          | string
-          | number
-          | boolean
-          | null;
-        id?: string | null;
-      }[]
-    | null;
-  taskSlug?: ('inline' | 'process-source-title') | null;
-  queue?: string | null;
-  waitUntil?: string | null;
-  processing?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -439,8 +524,16 @@ export interface PayloadLockedDocument {
         value: number | Source;
       } | null)
     | ({
+        relationTo: 'source-snapshots';
+        value: number | SourceSnapshot;
+      } | null)
+    | ({
         relationTo: 'recipes';
         value: number | Recipe;
+      } | null)
+    | ({
+        relationTo: 'capture-drafts';
+        value: number | CaptureDraft;
       } | null)
     | ({
         relationTo: 'cookings';
@@ -526,6 +619,7 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  sourceUrl?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -537,6 +631,30 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+  sizes?:
+    | T
+    | {
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        hero?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -603,12 +721,63 @@ export interface SourcesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "source-snapshots_select".
+ */
+export interface SourceSnapshotsSelect<T extends boolean = true> {
+  household?: T;
+  source?: T;
+  title?: T;
+  extractionMethod?: T;
+  content?: T;
+  capturedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recipes_select".
  */
 export interface RecipesSelect<T extends boolean = true> {
   household?: T;
   source?: T;
   title?: T;
+  linkOnly?: T;
+  description?: T;
+  image?: T;
+  imageUrl?: T;
+  servings?: T;
+  yieldText?: T;
+  prepTimeMinutes?: T;
+  cookTimeMinutes?: T;
+  totalTimeMinutes?: T;
+  ingredients?:
+    | T
+    | {
+        heading?: T;
+        original?: T;
+        quantity?: T;
+        quantityMax?: T;
+        unit?: T;
+        name?: T;
+        qualifiers?: T;
+        id?: T;
+      };
+  steps?:
+    | T
+    | {
+        heading?: T;
+        text?: T;
+        id?: T;
+      };
+  tags?: T;
+  course?: T;
+  cuisine?: T;
+  diets?: T;
+  difficulty?: T;
+  notes?: T;
+  publisher?: T;
+  creatorName?: T;
+  instructionsHandoff?: T;
   titleLookupStatus?: T;
   inTryQueue?: T;
   judgment?: T;
@@ -616,6 +785,63 @@ export interface RecipesSelect<T extends boolean = true> {
   tryQueueDiscoverySequence?: T;
   pendingCookingUndoTokenHash?: T;
   unseen?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "capture-drafts_select".
+ */
+export interface CaptureDraftsSelect<T extends boolean = true> {
+  household?: T;
+  recipe?: T;
+  createdBy?: T;
+  status?: T;
+  sourceUrl?: T;
+  normalizedUrl?: T;
+  identityKey?: T;
+  attempt?: T;
+  extractionMethod?: T;
+  warnings?: T;
+  errorMessage?: T;
+  extracted?: T;
+  title?: T;
+  description?: T;
+  image?: T;
+  imageUrl?: T;
+  servings?: T;
+  yieldText?: T;
+  prepTimeMinutes?: T;
+  cookTimeMinutes?: T;
+  totalTimeMinutes?: T;
+  ingredients?:
+    | T
+    | {
+        heading?: T;
+        original?: T;
+        quantity?: T;
+        quantityMax?: T;
+        unit?: T;
+        name?: T;
+        qualifiers?: T;
+        id?: T;
+      };
+  steps?:
+    | T
+    | {
+        heading?: T;
+        text?: T;
+        id?: T;
+      };
+  tags?: T;
+  course?: T;
+  cuisine?: T;
+  diets?: T;
+  difficulty?: T;
+  notes?: T;
+  publisher?: T;
+  creatorName?: T;
+  instructionsHandoff?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -637,37 +863,6 @@ export interface CookingsSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-jobs_select".
- */
-export interface PayloadJobsSelect<T extends boolean = true> {
-  input?: T;
-  taskStatus?: T;
-  completedAt?: T;
-  totalTried?: T;
-  hasError?: T;
-  error?: T;
-  log?:
-    | T
-    | {
-        executedAt?: T;
-        completedAt?: T;
-        taskSlug?: T;
-        taskID?: T;
-        input?: T;
-        output?: T;
-        state?: T;
-        error?: T;
-        id?: T;
-      };
-  taskSlug?: T;
-  queue?: T;
-  waitUntil?: T;
-  processing?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -710,16 +905,6 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "TaskProcess-source-title".
- */
-export interface TaskProcessSourceTitle {
-  input: {
-    recipeId: number;
-  };
-  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

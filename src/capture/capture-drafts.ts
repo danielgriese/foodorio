@@ -1,0 +1,539 @@
+import {
+  commitTransaction,
+  initTransaction,
+  killTransaction,
+  type PayloadRequest,
+} from "payload";
+
+import {
+  relationshipId,
+  requireActiveHouseholdMembership,
+  type ActiveHouseholdMembership,
+} from "../access/household-access";
+import { recipeContentData } from "../collections/fields/recipe-content-fields";
+import { cacheRemoteImage } from "../media/media-storage";
+import type { CaptureDraft, Recipe } from "../payload-types";
+import {
+  normalizeRecipeContent,
+  RECIPE_CONTENT_PROBLEM_MESSAGES,
+  recipeContentProblems,
+  type PartialRecipeContent,
+} from "../recipes/recipe-content";
+import { normalizeSourceUrl } from "../sources/source-url";
+
+/**
+ * Capture drafts: submit a Source, let extraction run in the background,
+ * review, then confirm into a Recipe (or retry / delete). Every operation
+ * here acts for the requesting Household member with access control on.
+ * Background extraction runs as a durable Workflow SDK run
+ * (src/workflows/capture-extraction.ts).
+ */
+export type CaptureSubmission = {
+  draftId: number | null;
+  recipeId: number | null;
+};
+
+export type StartExtraction = (draftId: number, attempt: number) => Promise<void>;
+
+// Loaded lazily: the workflow module imports the Payload config, which
+// imports this module.
+let startExtraction: StartExtraction = async (draftId, attempt) => {
+  const { startCaptureExtraction } = await import(
+    "../workflows/start-capture-extraction"
+  );
+  await startCaptureExtraction(draftId, attempt);
+};
+
+/** Replaces the background extraction starter (for tests). */
+export function configureCaptureExtraction(starter: StartExtraction) {
+  startExtraction = starter;
+}
+
+function hostnameTitle(normalizedUrl: string): string {
+  return new URL(normalizedUrl).hostname.replace(/^www\./, "");
+}
+
+async function findDraftByUrl(req: PayloadRequest, normalizedUrl: string) {
+  const drafts = await req.payload.find({
+    collection: "capture-drafts",
+    where: { normalizedUrl: { equals: normalizedUrl } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+
+  return drafts.docs[0];
+}
+
+async function findSourceByUrl(req: PayloadRequest, normalizedUrl: string) {
+  const sources = await req.payload.find({
+    collection: "sources",
+    where: { normalizedUrl: { equals: normalizedUrl } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+
+  return sources.docs[0];
+}
+
+async function findRecipeBySource(req: PayloadRequest, sourceId: number) {
+  const recipes = await req.payload.find({
+    collection: "recipes",
+    where: { source: { equals: sourceId } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+
+  return recipes.docs[0];
+}
+
+async function queueExtraction(
+  req: PayloadRequest,
+  draft: CaptureDraft,
+): Promise<void> {
+  try {
+    await startExtraction(draft.id, draft.attempt);
+  } catch (error) {
+    req.payload.logger.error({
+      err: error,
+      msg: `Could not start extraction for Capture draft ${draft.id}.`,
+    });
+    await req.payload.update({
+      collection: "capture-drafts",
+      id: draft.id,
+      data: {
+        status: "failed",
+        errorMessage: "Extraction could not be started. Retry in a moment.",
+      },
+      overrideAccess: false,
+      req,
+    });
+  }
+}
+
+async function createUrlDraft(
+  req: PayloadRequest,
+  active: ActiveHouseholdMembership,
+  url: string,
+  normalizedUrl: string,
+  recipeId?: number,
+): Promise<CaptureDraft> {
+  try {
+    const draft = await req.payload.create({
+      collection: "capture-drafts",
+      data: {
+        household: Number(active.householdId),
+        createdBy: Number(active.membershipId),
+        status: "processing",
+        sourceUrl: url,
+        normalizedUrl,
+        identityKey: `${active.householdId}:${normalizedUrl}`,
+        attempt: 1,
+        title: hostnameTitle(normalizedUrl),
+        recipe: recipeId ?? null,
+      },
+      depth: 0,
+      overrideAccess: false,
+      req,
+    });
+
+    await queueExtraction(req, draft);
+    return draft;
+  } catch (error) {
+    // A concurrent submission of the same Source won the unique identity.
+    const existing = await findDraftByUrl(req, normalizedUrl);
+    if (existing) {
+      return existing;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Submits a Source URL. A known Source opens its existing Recipe or Capture
+ * draft; otherwise a draft is created immediately and extraction starts.
+ */
+export async function submitCapture(
+  req: PayloadRequest,
+  url: string,
+): Promise<CaptureSubmission> {
+  const active = await requireActiveHouseholdMembership(req);
+  const originalUrl = url.trim();
+  const normalizedUrl = normalizeSourceUrl(originalUrl);
+  const source = await findSourceByUrl(req, normalizedUrl);
+
+  if (source) {
+    const recipe = await findRecipeBySource(req, source.id);
+    if (recipe) {
+      return { draftId: null, recipeId: recipe.id };
+    }
+  }
+
+  const existingDraft = await findDraftByUrl(req, normalizedUrl);
+  if (existingDraft) {
+    return { draftId: existingDraft.id, recipeId: null };
+  }
+
+  const draft = await createUrlDraft(req, active, originalUrl, normalizedUrl);
+  return { draftId: draft.id, recipeId: null };
+}
+
+/** "Parse this recipe" for an existing (link-only) Recipe: same Capture flow. */
+export async function captureRecipeSource(
+  req: PayloadRequest,
+  recipeId: number,
+): Promise<CaptureSubmission> {
+  const active = await requireActiveHouseholdMembership(req);
+  const recipe = await req.payload.findByID({
+    collection: "recipes",
+    id: recipeId,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+  const source = await req.payload.findByID({
+    collection: "sources",
+    id: relationshipId(recipe.source),
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+  const existingDraft = await findDraftByUrl(req, source.normalizedUrl);
+
+  if (existingDraft) {
+    return { draftId: existingDraft.id, recipeId: null };
+  }
+
+  const draft = await createUrlDraft(
+    req,
+    active,
+    source.url,
+    source.normalizedUrl,
+    recipe.id,
+  );
+  return { draftId: draft.id, recipeId: null };
+}
+
+export async function retryCapture(
+  req: PayloadRequest,
+  draftId: number,
+): Promise<CaptureDraft> {
+  await requireActiveHouseholdMembership(req);
+  const draft = await req.payload.findByID({
+    collection: "capture-drafts",
+    id: draftId,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+
+  if (!draft.normalizedUrl) {
+    throw new Error("This Capture draft has no Source URL to retry.");
+  }
+
+  const updated = await req.payload.update({
+    collection: "capture-drafts",
+    id: draft.id,
+    data: {
+      status: "processing",
+      attempt: draft.attempt + 1,
+      errorMessage: null,
+    },
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+
+  await queueExtraction(req, updated);
+  return updated;
+}
+
+export async function deleteCapture(
+  req: PayloadRequest,
+  draftId: number,
+): Promise<boolean> {
+  await requireActiveHouseholdMembership(req);
+  await req.payload.delete({
+    collection: "capture-drafts",
+    id: draftId,
+    overrideAccess: false,
+    req,
+  });
+
+  return true;
+}
+
+/**
+ * Keeps the current cached image when the image URL did not change;
+ * otherwise caches the new URL (or clears the image).
+ */
+async function resolveImage(
+  req: PayloadRequest,
+  imageUrl: string | null,
+  current: { imageUrl?: string | null; image?: number | { id: number } | null },
+  alt: string,
+): Promise<number | null> {
+  if (!imageUrl) {
+    return null;
+  }
+
+  if (imageUrl === current.imageUrl && current.image) {
+    return typeof current.image === "object" ? current.image.id : current.image;
+  }
+
+  return cacheRemoteImage(req, imageUrl, alt);
+}
+
+function assertWorkable(content: ReturnType<typeof normalizeRecipeContent>) {
+  const problems = recipeContentProblems(content);
+
+  if (problems.length > 0) {
+    throw new Error(
+      problems.map((problem) => RECIPE_CONTENT_PROBLEM_MESSAGES[problem]).join(" "),
+    );
+  }
+}
+
+/**
+ * Confirms a reviewed draft: atomically creates the immutable Source
+ * snapshot (once per Source), creates the Recipe or enriches the existing
+ * one in place (keeping its queue state, Cookings, and judgment), and
+ * removes the draft.
+ */
+export async function confirmCapture(
+  req: PayloadRequest,
+  draftId: number,
+  input: PartialRecipeContent,
+  { addToTryQueue }: { addToTryQueue: boolean },
+): Promise<Recipe> {
+  const active = await requireActiveHouseholdMembership(req);
+  const draft = await req.payload.findByID({
+    collection: "capture-drafts",
+    id: draftId,
+    depth: 0,
+    overrideAccess: false,
+    showHiddenFields: true,
+    req,
+  });
+
+  if (draft.status === "processing") {
+    throw new Error("This Capture is still being read. Wait for it to finish.");
+  }
+
+  if (!draft.normalizedUrl || !draft.sourceUrl) {
+    throw new Error("This Capture draft has no Source URL.");
+  }
+
+  const content = normalizeRecipeContent(input);
+  assertWorkable(content);
+  const imageId = await resolveImage(req, content.imageUrl, draft, content.title);
+  const householdId = Number(active.householdId);
+  const membershipId = Number(active.membershipId);
+  const ownsTransaction = await initTransaction(req);
+
+  try {
+    const source =
+      (await findSourceByUrl(req, draft.normalizedUrl)) ??
+      (await req.payload.create({
+        collection: "sources",
+        data: {
+          household: householdId,
+          identityKey: `${householdId}:${draft.normalizedUrl}`,
+          normalizedUrl: draft.normalizedUrl,
+          url: draft.sourceUrl,
+        },
+        depth: 0,
+        overrideAccess: false,
+        req,
+      }));
+    const snapshots = await req.payload.count({
+      collection: "source-snapshots",
+      where: { source: { equals: source.id } },
+      overrideAccess: false,
+      req,
+    });
+
+    if (snapshots.totalDocs === 0) {
+      await req.payload.create({
+        collection: "source-snapshots",
+        data: {
+          household: householdId,
+          source: source.id,
+          title: content.title,
+          extractionMethod: draft.extractionMethod ?? "manual",
+          content: (draft.extracted ?? content) as Record<string, unknown>,
+          capturedAt: new Date().toISOString(),
+        },
+        depth: 0,
+        overrideAccess: false,
+        req,
+      });
+    }
+
+    const data = {
+      ...recipeContentData(content),
+      image: imageId,
+      linkOnly: false,
+      titleLookupStatus: "succeeded" as const,
+    };
+    const existing = await findRecipeBySource(req, source.id);
+    const recipe = existing
+      ? await req.payload.update({
+          collection: "recipes",
+          id: existing.id,
+          data,
+          depth: 1,
+          overrideAccess: false,
+          req,
+        })
+      : await req.payload.create({
+          collection: "recipes",
+          data: {
+            ...data,
+            addedBy: membershipId,
+            household: householdId,
+            source: source.id,
+            inTryQueue: addToTryQueue,
+            judgment: "neutral",
+          },
+          depth: 1,
+          overrideAccess: false,
+          req,
+        });
+
+    await req.payload.delete({
+      collection: "capture-drafts",
+      id: draft.id,
+      overrideAccess: false,
+      req,
+    });
+
+    if (ownsTransaction) {
+      await commitTransaction(req);
+    }
+
+    return recipe;
+  } catch (error) {
+    await killTransaction(req);
+    throw error;
+  }
+}
+
+/** Free editing of a Recipe's content; lifecycle state is untouched. */
+export async function updateRecipeContent(
+  req: PayloadRequest,
+  recipeId: number,
+  input: PartialRecipeContent,
+): Promise<Recipe> {
+  await requireActiveHouseholdMembership(req);
+  const recipe = await req.payload.findByID({
+    collection: "recipes",
+    id: recipeId,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+  const content = normalizeRecipeContent(input);
+
+  if (!content.title) {
+    throw new Error(RECIPE_CONTENT_PROBLEM_MESSAGES.missingTitle);
+  }
+
+  const imageId = await resolveImage(req, content.imageUrl, recipe, content.title);
+
+  return req.payload.update({
+    collection: "recipes",
+    id: recipe.id,
+    data: {
+      ...recipeContentData(content),
+      image: imageId,
+      // A link-only stub becomes a full Recipe once it is workable.
+      linkOnly: recipe.linkOnly && recipeContentProblems(content).length > 0,
+    },
+    depth: 1,
+    overrideAccess: false,
+    req,
+  });
+}
+
+/**
+ * Trusted extraction write-back used by the background workflow. Skips
+ * stale attempts (a retry or deletion happened meanwhile).
+ */
+export async function loadDraftForExtraction(
+  req: PayloadRequest,
+  draftId: number,
+  attempt: number,
+) {
+  const draft = await req.payload
+    .findByID({
+      collection: "capture-drafts",
+      id: draftId,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    .catch(() => null);
+
+  if (!draft || draft.attempt !== attempt || draft.status !== "processing") {
+    return null;
+  }
+
+  return draft;
+}
+
+export async function completeDraftExtraction(
+  req: PayloadRequest,
+  draftId: number,
+  attempt: number,
+  result:
+    | {
+        ok: true;
+        content: PartialRecipeContent;
+        imageId: number | null;
+        method: string;
+        warnings: string[];
+      }
+    | { ok: false; errorMessage: string },
+): Promise<void> {
+  const draft = await loadDraftForExtraction(req, draftId, attempt);
+
+  if (!draft) {
+    return;
+  }
+
+  if (!result.ok) {
+    await req.payload.update({
+      collection: "capture-drafts",
+      id: draftId,
+      data: { status: "failed", errorMessage: result.errorMessage },
+      overrideAccess: true,
+      req,
+    });
+    return;
+  }
+
+  const content = normalizeRecipeContent(result.content);
+
+  await req.payload.update({
+    collection: "capture-drafts",
+    id: draftId,
+    data: {
+      ...recipeContentData(content),
+      title: content.title || draft.title,
+      image: result.imageId,
+      status: "ready",
+      errorMessage: null,
+      extractionMethod: result.method,
+      warnings: result.warnings,
+      extracted: content,
+    },
+    overrideAccess: true,
+    req,
+  });
+}

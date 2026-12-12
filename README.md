@@ -34,6 +34,25 @@ the provisioned Household membership records. Product reads and writes go
 through the Household access module; Payload's `users` collection remains an
 operator-only administration identity.
 
+## Capture (recipes from links)
+
+Members paste a recipe link; Foodorio creates a Capture draft at once and reads
+the page in the background. The pipeline is a durable
+[Workflow SDK](https://workflow-sdk.dev) run
+(`src/workflows/capture-extraction.ts`): fetch → structured data (JSON-LD,
+microdata, page metadata) → model-assisted fallback → cache the main image →
+mark the draft ready or failed. Members review the draft, then save it to the
+Try queue or the library.
+
+- `OPENAI_API_KEY` enables model-assisted extraction for pages without
+  structured recipe data. `OPENAI_EXTRACTION_MODEL` overrides the model id.
+  Without a key, such pages produce a draft with a warning to complete it by hand.
+- Locally, Workflow runs store their state in `.workflow-data/`, and cached
+  images are written to `media/`. Both folders are gitignored. Inspect runs with
+  `npx workflow web`.
+- New extraction adapters go in `src/extraction/adapters/` (see the seam
+  comment in `src/extraction/types.ts`).
+
 ## Home POC trial
 
 Follow the [Home POC trial handoff](docs/specs/2026-08-13-home-poc-trial-handoff.md)

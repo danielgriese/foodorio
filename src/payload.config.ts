@@ -4,26 +4,27 @@ import { fileURLToPath } from "node:url";
 import { buildConfig, type PayloadRequest } from "payload";
 import sharp from "sharp";
 
+import { CaptureDrafts } from "./collections/CaptureDrafts";
 import { Media } from "./collections/Media";
 import { Cookings } from "./collections/Cookings";
 import { HouseholdMemberships } from "./collections/HouseholdMemberships";
 import { Households } from "./collections/Households";
 import { ProductAccesses } from "./collections/ProductAccesses";
 import { Recipes } from "./collections/Recipes";
+import { SourceSnapshots } from "./collections/SourceSnapshots";
 import { Sources } from "./collections/Sources";
 import { Users } from "./collections/Users";
+import { captureMutations } from "./graphql/capture-mutations";
 import { databaseAdapter } from "./payload/database";
 import { confirmCooking, undoCooking } from "./recipes/cookings";
 import {
   getRecipe,
   listRecipeLibrary,
-  saveSourceUrl,
   setRecipeJudgment,
   type RecipeJudgment,
   type RecipeLibraryView,
 } from "./recipes/recipe-library";
 import { startTryQueueVisit } from "./recipes/try-queue-visits";
-import { sourceProcessing } from "./sources/source-processing";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -42,7 +43,9 @@ export default buildConfig({
     HouseholdMemberships,
     ProductAccesses,
     Sources,
+    SourceSnapshots,
     Recipes,
+    CaptureDrafts,
     Cookings,
   ],
   db: databaseAdapter,
@@ -108,6 +111,10 @@ export default buildConfig({
       });
 
       return {
+        ...captureMutations(GraphQL, {
+          recipe: collections.recipes.graphQL!.type,
+          captureDraft: collections["capture-drafts"].graphQL!.type,
+        }),
         confirmCooking: {
           type: new GraphQL.GraphQLNonNull(cookingConfirmation),
           args: {
@@ -136,17 +143,6 @@ export default buildConfig({
             { visitId }: { visitId: string },
             { req }: { req: PayloadRequest },
           ) => startTryQueueVisit(req, visitId),
-        },
-        saveSourceUrl: {
-          type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
-          args: {
-            url: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLString) },
-          },
-          resolve: (
-            _source: unknown,
-            { url }: { url: string },
-            { req }: { req: PayloadRequest },
-          ) => saveSourceUrl(req, url),
         },
         setRecipeJudgment: {
           type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
@@ -195,76 +191,6 @@ export default buildConfig({
         },
       };
     },
-  },
-  jobs: {
-    autoRun:
-      process.env.NODE_ENV === "test"
-        ? undefined
-        : [
-            {
-              cron: "* * * * * *",
-              disableScheduling: true,
-              queue: "source-processing",
-            },
-          ],
-    tasks: [
-      {
-        slug: "process-source-title",
-        inputSchema: [
-          {
-            name: "recipeId",
-            type: "number",
-            required: true,
-          },
-        ],
-        outputSchema: [],
-        handler: async ({ input, req }) => {
-          const recipe = await req.payload.findByID({
-            collection: "recipes",
-            id: input.recipeId,
-            depth: 1,
-            showHiddenFields: true,
-          });
-          const productAccesses = await req.payload.find({
-            collection: "product-accesses",
-            where: {
-              membership: {
-                equals:
-                  typeof recipe.addedBy === "object"
-                    ? recipe.addedBy.id
-                    : recipe.addedBy,
-              },
-            },
-            limit: 1,
-            depth: 0,
-          });
-          const productAccess = productAccesses.docs[0];
-
-          if (!productAccess) {
-            throw new Error("Recipe has no active Source processing access.");
-          }
-
-          req.user = productAccess;
-          await sourceProcessing.process(req, recipe.id);
-
-          return { output: {} };
-        },
-        onFail: async ({ input, req }) => {
-          const recipeId =
-            input && "recipeId" in input ? Number(input.recipeId) : undefined;
-
-          if (recipeId) {
-            await req.payload
-              .update({
-                collection: "recipes",
-                id: recipeId,
-                data: { titleLookupStatus: "failed" },
-              })
-              .catch(() => undefined);
-          }
-        },
-      },
-    ],
   },
   secret: process.env.PAYLOAD_SECRET || "",
   sharp,
