@@ -132,6 +132,50 @@ export async function cacheRemoteImage(
   }
 }
 
+const MAX_SUPPLIED_IMAGE_BYTES = 6_000_000;
+
+/**
+ * Stores a Source image whose bytes the member's browser supplied (the
+ * bookmarklet reads it where the image host refuses Foodorio's server).
+ * Takes a `data:image/...;base64,` URL, re-encodes it, and records the
+ * remote URL so a later cache lookup by that URL reuses it. Returns null
+ * for anything that is not a readable image.
+ */
+export async function storeSuppliedImage(
+  req: PayloadRequest,
+  dataUrl: string,
+  imageUrl: string | null,
+  alt: string | null,
+): Promise<number | null> {
+  const match = dataUrl.match(/^data:image\/[\w.+-]+;base64,([A-Za-z0-9+/=]+)$/);
+
+  if (!match) {
+    return null;
+  }
+
+  const bytes = Buffer.from(match[1], "base64");
+
+  if (bytes.length === 0 || bytes.length > MAX_SUPPLIED_IMAGE_BYTES) {
+    return null;
+  }
+
+  try {
+    const data = await sharp(bytes)
+      .rotate()
+      .resize({ width: MAX_STORED_PHOTO_EDGE, height: MAX_STORED_PHOTO_EDGE, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 85 })
+      .toBuffer();
+    return await storeImage(
+      req,
+      { data, mimeType: "image/jpeg", name: `source-image-${Date.now()}.jpg` },
+      { alt, sourceUrl: imageUrl },
+    );
+  } catch (error) {
+    req.payload.logger.warn({ err: error, msg: "A browser-supplied Source image could not be read." });
+    return null;
+  }
+}
+
 /** A photo a Household member uploads (for example a cookbook page). */
 export type MemberPhotoUpload = { data: Buffer; mimeType: string; name: string };
 

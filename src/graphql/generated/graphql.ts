@@ -231,6 +231,8 @@ export type CreateRecipeMutation = { createRecipe: { id: number } };
 export type SubmitPageCaptureMutationVariables = Exact<{
   url: string;
   html: string;
+  image?: string | null | undefined;
+  imageUrl?: string | null | undefined;
 }>;
 
 
@@ -682,8 +684,8 @@ export const CreateRecipeDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<CreateRecipeMutation, CreateRecipeMutationVariables>;
 export const SubmitPageCaptureDocument = new TypedDocumentString(`
-    mutation SubmitPageCapture($url: String!, $html: String!) {
-  submitPageCapture(url: $url, html: $html) {
+    mutation SubmitPageCapture($url: String!, $html: String!, $image: String, $imageUrl: String) {
+  submitPageCapture(url: $url, html: $html, image: $image, imageUrl: $imageUrl) {
     draftId
     recipeId
   }

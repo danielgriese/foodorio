@@ -8,6 +8,7 @@
  * session, then opens the Capture draft.
  */
 const MAX_HTML_CHARS = 2_000_000;
+const MAX_IMAGE_CHARS = 3_000_000;
 
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -39,6 +40,10 @@ export async function POST(request: Request) {
   const url = String(form.get("url") ?? "");
   const title = String(form.get("title") ?? "").slice(0, 300);
   const html = String(form.get("html") ?? "").slice(0, MAX_HTML_CHARS);
+  const rawImage = String(form.get("image") ?? "");
+  const image =
+    rawImage.startsWith("data:image/") && rawImage.length <= MAX_IMAGE_CHARS ? rawImage : null;
+  const imageUrl = image ? String(form.get("imageUrl") ?? "").slice(0, 2000) || null : null;
 
   try {
     const parsed = new URL(url);
@@ -55,13 +60,14 @@ export async function POST(request: Request) {
 <p class="muted">${escapeHtml(url)}</p>
 <p><button id="capture" type="button">Capture recipe</button></p>
 <p id="status" role="status"></p>
-<script id="page-data" type="application/json">${scriptJson({ url, html })}</script>
+${image ? `<p><img src="${escapeHtml(image)}" alt="" style="width:100%;max-height:14rem;object-fit:cover;border-radius:1rem"></p>` : ""}
+<script id="page-data" type="application/json">${scriptJson({ url, html, image, imageUrl })}</script>
 <script>
 (function () {
   var button = document.getElementById("capture");
   var status = document.getElementById("status");
   var data = JSON.parse(document.getElementById("page-data").textContent);
-  var query = "mutation SubmitPageCapture($url: String!, $html: String!) { submitPageCapture(url: $url, html: $html) { draftId recipeId } }";
+  var query = "mutation SubmitPageCapture($url: String!, $html: String!, $image: String, $imageUrl: String) { submitPageCapture(url: $url, html: $html, image: $image, imageUrl: $imageUrl) { draftId recipeId } }";
   button.addEventListener("click", function () {
     button.disabled = true;
     status.className = "";

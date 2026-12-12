@@ -404,7 +404,10 @@ export function tidyRecipeTitle(title: string | null, creatorName: string | null
     text = text.replace(new RegExp(`\\s+(?:von|by)\\s+${escaped}$`, "i"), "");
   }
 
-  text = text.replace(/\s*[-–|:]?\s*(?:Rezept|Recipe)$/i, "").trim();
+  text = text
+    .replace(/\s+(?:Rezept|Recipe)(?=\s+[-–|:]\s)/i, "")
+    .replace(/\s*[-–|:]?\s*(?:Rezept|Recipe)$/i, "")
+    .trim();
   return text || title;
 }
 

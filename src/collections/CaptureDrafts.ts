@@ -104,6 +104,14 @@ export const CaptureDrafts: CollectionConfig = {
       hasMany: true,
     },
     {
+      // Recipe image bytes the member's browser supplied with a bookmarklet
+      // page (for image hosts that refuse Foodorio's server).
+      name: "suppliedImage",
+      type: "upload",
+      relationTo: "media",
+      admin: { readOnly: true },
+    },
+    {
       // Book or magazine page(s), entered at review for photo Captures.
       name: "sourcePage",
       type: "text",

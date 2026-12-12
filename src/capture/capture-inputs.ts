@@ -14,6 +14,7 @@ import { recipeContentData } from "../collections/fields/recipe-content-fields";
 import {
   cacheRemoteImage,
   storeMemberPhoto,
+  storeSuppliedImage,
   type MemberPhotoUpload,
 } from "../media/media-storage";
 import type { CaptureDraft, Recipe } from "../payload-types";
@@ -139,6 +140,8 @@ export async function submitPageCapture(
   req: PayloadRequest,
   url: string,
   html: string,
+  /** The page's recipe image as the member's browser loaded it. */
+  image?: { dataUrl: string; url: string | null } | null,
 ): Promise<CaptureSubmission> {
   await requireActiveHouseholdMembership(req);
   const pageHtml = html.slice(0, MAX_PAGE_HTML_CHARS);
@@ -160,12 +163,16 @@ export async function submitPageCapture(
     overrideAccess: false,
     req,
   });
+  const suppliedImage = image?.dataUrl
+    ? await storeSuppliedImage(req, image.dataUrl, image.url, null)
+    : null;
   const updated = await req.payload.update({
     collection: "capture-drafts",
     id: draft.id,
     data: {
       kind: "page",
       pageHtml,
+      suppliedImage,
       pastedText: null,
       status: "processing",
       attempt: draft.attempt + 1,

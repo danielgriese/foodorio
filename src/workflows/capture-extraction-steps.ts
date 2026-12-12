@@ -24,7 +24,14 @@ export type DraftSource =
   | { kind: "text"; text: string; url: string | null }
   | { kind: "photos"; mediaIds: number[] }
   /** Page HTML from the member's browser; loaded inside the extract step. */
-  | { kind: "page"; draftId: number; normalizedUrl: string; url: string };
+  | {
+      kind: "page";
+      draftId: number;
+      normalizedUrl: string;
+      url: string;
+      /** Image the member's browser supplied; used when caching the URL fails. */
+      suppliedImageId: number | null;
+    };
 
 export async function loadDraftSource(
   draftId: number,
@@ -51,6 +58,10 @@ export async function loadDraftSource(
       draftId: draft.id,
       normalizedUrl: draft.normalizedUrl,
       url: draft.sourceUrl ?? draft.normalizedUrl,
+      suppliedImageId:
+        typeof draft.suppliedImage === "object"
+          ? (draft.suppliedImage?.id ?? null)
+          : (draft.suppliedImage ?? null),
     };
   }
 

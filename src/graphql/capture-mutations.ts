@@ -221,12 +221,28 @@ export function captureMutations(
       args: {
         url: { type: nonNull(GraphQLString) },
         html: { type: nonNull(GraphQLString) },
+        image: {
+          type: GraphQLString,
+          description: "The recipe image as a data: URL, read by the member's browser.",
+        },
+        imageUrl: { type: GraphQLString, description: "Where `image` was read from." },
       },
       resolve: (
         _: unknown,
-        { html, url }: { html: string; url: string },
+        {
+          html,
+          image,
+          imageUrl,
+          url,
+        }: { html: string; image?: string | null; imageUrl?: string | null; url: string },
         { req }: Context,
-      ) => submitPageCapture(req, url, html),
+      ) =>
+        submitPageCapture(
+          req,
+          url,
+          html,
+          image ? { dataUrl: image, url: imageUrl ?? null } : null,
+        ),
     },
     providePastedText: {
       type: nonNull(types.captureDraft),

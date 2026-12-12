@@ -165,8 +165,8 @@ mutation CreateRecipe($content: RecipeContentInput!, $addToTryQueue: Boolean!) {
   }
 }
 
-mutation SubmitPageCapture($url: String!, $html: String!) {
-  submitPageCapture(url: $url, html: $html) {
+mutation SubmitPageCapture($url: String!, $html: String!, $image: String, $imageUrl: String) {
+  submitPageCapture(url: $url, html: $html, image: $image, imageUrl: $imageUrl) {
     draftId
     recipeId
   }

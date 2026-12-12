@@ -467,6 +467,7 @@ export interface CaptureDraft {
   pageHtml?: string | null;
   pastedText?: string | null;
   photos?: (number | Media)[] | null;
+  suppliedImage?: (number | null) | Media;
   sourcePage?: string | null;
   /**
    * Submitted Source URL; empty for photo Captures.
@@ -902,6 +903,7 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
   pageHtml?: T;
   pastedText?: T;
   photos?: T;
+  suppliedImage?: T;
   sourcePage?: T;
   sourceUrl?: T;
   normalizedUrl?: T;

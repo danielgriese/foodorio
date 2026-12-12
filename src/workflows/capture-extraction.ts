@@ -45,10 +45,13 @@ export async function captureExtractionWorkflow(
 
   // Photo Captures start without a Recipe image: a printed page looks poor
   // as a library card. The member may pick one of the page photos.
+  // Bookmarklet pages may carry the image bytes from the member's browser,
+  // for image hosts that refuse Foodorio's server.
   const imageId =
     source.kind === "photos"
       ? null
-      : await cacheDraftImage(extraction.content.imageUrl, extraction.content.title);
+      : ((await cacheDraftImage(extraction.content.imageUrl, extraction.content.title)) ??
+        (source.kind === "page" ? source.suppliedImageId : null));
   await markDraftReady(draftId, attempt, extraction, imageId);
 
   return { status: "ready" as const };
