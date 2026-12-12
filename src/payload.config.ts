@@ -9,12 +9,14 @@ import { Media } from "./collections/Media";
 import { Cookings } from "./collections/Cookings";
 import { HouseholdMemberships } from "./collections/HouseholdMemberships";
 import { Households } from "./collections/Households";
+import { Ingredients } from "./collections/Ingredients";
 import { ProductAccesses } from "./collections/ProductAccesses";
 import { Recipes } from "./collections/Recipes";
 import { SourceSnapshots } from "./collections/SourceSnapshots";
 import { Sources } from "./collections/Sources";
 import { Users } from "./collections/Users";
 import { captureMutations } from "./graphql/capture-mutations";
+import { ingredientQueries } from "./graphql/ingredient-queries";
 import { databaseAdapter } from "./payload/database";
 import { confirmCooking, undoCooking } from "./recipes/cookings";
 import {
@@ -48,6 +50,7 @@ export default buildConfig({
     Recipes,
     CaptureDrafts,
     Cookings,
+    Ingredients,
   ],
   db: databaseAdapter,
   editor: lexicalEditor(),
@@ -70,6 +73,7 @@ export default buildConfig({
           recipe: recipeType,
           view: recipeLibraryView,
         }),
+        ...ingredientQueries(GraphQL),
         recipeLibrary: {
           type: new GraphQL.GraphQLNonNull(
             new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),

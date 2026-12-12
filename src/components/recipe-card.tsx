@@ -44,9 +44,10 @@ export function cookedAgoLabel(lastCookedOn: unknown): string | null {
 
 export function recipeSourceLabel(recipe: {
   publisher?: string | null;
-  source?: { normalizedUrl: string } | null;
+  source?: { normalizedUrl?: string | null; kind?: string | null } | null;
 }): string {
-  return sourcePlatform(recipe.source?.normalizedUrl, recipe.publisher).label;
+  return sourcePlatform(recipe.source?.normalizedUrl, recipe.publisher, recipe.source?.kind)
+    .label;
 }
 
 function FavoriteButton({ recipe }: { recipe: RecipeCardFieldsFragment }) {

@@ -50,6 +50,8 @@ fragment RecipeCardFields on Recipe {
   publisher
   source {
     id
+    kind
+    page
     normalizedUrl
   }
 }
@@ -165,6 +167,11 @@ fragment RecipeContentFields on Recipe {
     unit
     name
     qualifiers
+    ingredient {
+      id
+      label
+    }
+    ingredientSource
   }
   steps {
     id
@@ -194,6 +201,8 @@ query RecipeDetail($id: Int!) {
     ...RecipeContentFields
     source {
       id
+      kind
+      page
       url
       normalizedUrl
     }

@@ -3,12 +3,21 @@ export type SourcePlatform = { value: string; label: string };
 
 /**
  * The Source platform of a Recipe: Instagram, Cookidoo, TikTok, a photo
- * or book Capture (no web URL), or the website domain.
+ * or book Capture, pasted text, written by hand, or the website domain.
  */
 export function sourcePlatform(
   normalizedUrl: string | null | undefined,
   publisher?: string | null,
+  kind?: string | null,
 ): SourcePlatform {
+  if (kind === "text") {
+    return { value: "text", label: "Pasted text" };
+  }
+
+  if (kind === "manual") {
+    return { value: "manual", label: "Written by hand" };
+  }
+
   let host: string | null = null;
 
   try {
@@ -21,7 +30,7 @@ export function sourcePlatform(
   }
 
   if (!host) {
-    return { value: "photo", label: "Photo or book" };
+    return { value: "photo", label: "Photo / book" };
   }
 
   if (host === "instagram.com" || host.endsWith(".instagram.com")) {

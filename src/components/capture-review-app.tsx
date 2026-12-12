@@ -19,6 +19,7 @@ import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { PasteTextInstead, usePhotoCaptureChoice } from "./capture-review-extras";
 import { PageBody } from "./page-layout";
 import { RecipeImage } from "./recipe-image";
 import { RecipeContentForm } from "./recipe-content-form";
@@ -44,11 +45,16 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
       queryClient.invalidateQueries({ queryKey: PENDING_CAPTURES_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: ["recipe-library"] }),
     ]);
+  const photoChoice = usePhotoCaptureChoice(data?.CaptureDraft);
   const confirm = useMutation({
     mutationFn: (variables: { content: RecipeContentInput; addToTryQueue: boolean }) =>
       graphqlClient.request({
         document: ConfirmCaptureDocument,
-        variables: { draftId, ...variables },
+        variables: {
+          draftId,
+          ...variables,
+          ...photoChoice.confirmVariables(variables.content),
+        },
       }),
     onSuccess: async ({ confirmCapture }) => {
       await refreshShared();
@@ -170,6 +176,9 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   </Alert>
                 ) : null}
 
+                <PasteTextInstead key={`paste-${draft.attempt}`} draft={draft} />
+                {photoChoice.panel}
+
                 <RecipeContentForm
                   key={`${draft.id}-${draft.attempt}-${draft.status}`}
                   source={draft}
@@ -226,7 +235,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                         </div>
                       )}
                       <div className="flex flex-wrap gap-1">
-                        {draft.sourceUrl ? (
+                        {draft.sourceUrl || draft.kind !== "url" ? (
                           <Button
                             type="button"
                             variant="ghost"

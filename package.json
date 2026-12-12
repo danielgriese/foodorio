@@ -13,6 +13,8 @@
     "migrate:create": "payload migrate:create",
     "migrate:status": "payload migrate:status",
     "payload": "payload",
+    "ingredients:sync": "payload run src/ingredients/sync-catalog.cli.ts",
+    "ingredients:backfill": "payload run src/ingredients/backfill-recipe-ingredients.cli.ts",
     "provision:trial": "payload run src/provisioning/provision-trial-household.cli.ts",
     "start": "next start",
     "lint": "eslint",

@@ -1,5 +1,6 @@
 import type { Field } from "payload";
 
+import { relationshipId } from "../../access/household-access";
 import {
   EMPTY_RECIPE_CONTENT,
   normalizeRecipeContent,
@@ -42,6 +43,21 @@ export const recipeContentFields: Field[] = [
       { name: "unit", type: "text" },
       { name: "name", type: "text" },
       { name: "qualifiers", type: "text" },
+      {
+        name: "ingredient",
+        type: "relationship",
+        relationTo: "ingredients",
+        admin: { description: "The mapped Ingredient, if any." },
+      },
+      {
+        name: "ingredientSource",
+        type: "select",
+        options: ["auto", "member"],
+        admin: {
+          description:
+            "auto: mapped from approved aliases. member: confirmed or cleared by a Household member.",
+        },
+      },
     ],
   },
   {
@@ -98,6 +114,8 @@ type StoredRecipeContent = {
         unit?: string | null;
         name?: string | null;
         qualifiers?: string | null;
+        ingredient?: number | { id: number } | null;
+        ingredientSource?: string | null;
       }[]
     | null;
   steps?: { heading?: string | null; text: string }[] | null;
@@ -125,6 +143,10 @@ export function recipeContentFromDoc(doc: StoredRecipeContent): RecipeContent {
       unit: ingredient.unit ?? null,
       name: ingredient.name ?? null,
       qualifiers: ingredient.qualifiers ?? null,
+      ingredient: ingredient.ingredient
+        ? Number(relationshipId(ingredient.ingredient))
+        : null,
+      ingredientSource: ingredient.ingredientSource === "member" ? "member" : null,
     })),
     steps: doc.steps ?? [],
     tags: doc.tags ?? [],

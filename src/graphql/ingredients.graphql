@@ -1,0 +1,22 @@
+query IngredientSearch($query: String!, $limit: Int) {
+  ingredientSearch(query: $query, limit: $limit) {
+    id
+    label
+    labelDe
+    labelEn
+    category
+  }
+}
+
+query HouseholdIngredients {
+  householdIngredients {
+    recipeCount
+    ingredient {
+      id
+      label
+      labelDe
+      labelEn
+      category
+    }
+  }
+}

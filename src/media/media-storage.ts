@@ -1,5 +1,7 @@
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { CollectionConfig, PayloadRequest } from "payload";
+import sharp from "sharp";
 
 import { fetchPublic } from "../sources/public-fetch";
 
@@ -109,4 +111,84 @@ export async function cacheRemoteImage(
     });
     return null;
   }
+}
+
+/** A photo a Household member uploads (for example a cookbook page). */
+export type MemberPhotoUpload = { data: Buffer; mimeType: string; name: string };
+
+const MAX_PHOTO_UPLOAD_BYTES = 25_000_000;
+const MAX_STORED_PHOTO_EDGE = 2400;
+const MAX_MODEL_PHOTO_EDGE = 2000;
+
+/**
+ * Stores a member photo as Media: honours the camera orientation, downscales
+ * it to a readable size, and re-encodes it as JPEG (also converting HEIC
+ * where the platform's sharp supports it). Returns the Media id.
+ */
+export async function storeMemberPhoto(
+  req: PayloadRequest,
+  photo: MemberPhotoUpload,
+  alt: string,
+): Promise<number> {
+  if (photo.data.length > MAX_PHOTO_UPLOAD_BYTES) {
+    throw new Error("A photo is too large (25 MB at most).");
+  }
+
+  let data: Buffer;
+  try {
+    data = await sharp(photo.data)
+      .rotate()
+      .resize({
+        width: MAX_STORED_PHOTO_EDGE,
+        height: MAX_STORED_PHOTO_EDGE,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 85 })
+      .toBuffer();
+  } catch {
+    throw new Error(`"${photo.name}" is not an image Foodorio can read.`);
+  }
+
+  const baseName = photo.name.replace(/\.[^.]+$/, "").replace(/[^\w-]+/g, "-") || "photo";
+  return storeImage(
+    req,
+    { data, mimeType: "image/jpeg", name: `${baseName}-${Date.now()}.jpg` },
+    { alt },
+  );
+}
+
+/**
+ * Reads stored Media as a JPEG sized for model input (trusted path, used by
+ * the background extraction).
+ */
+export async function readImageForModel(
+  req: PayloadRequest,
+  mediaId: number,
+): Promise<{ mediaType: "image/jpeg"; data: string }> {
+  const media = await req.payload.findByID({
+    collection: "media",
+    id: mediaId,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+
+  if (!media.filename) {
+    throw new Error(`Media ${mediaId} has no file.`);
+  }
+
+  const staticDir = path.resolve(process.cwd(), "media");
+  const bytes = await readFile(path.join(staticDir, path.basename(media.filename)));
+  const data = await sharp(bytes)
+    .resize({
+      width: MAX_MODEL_PHOTO_EDGE,
+      height: MAX_MODEL_PHOTO_EDGE,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .jpeg({ quality: 85 })
+    .toBuffer();
+
+  return { mediaType: "image/jpeg", data: data.toString("base64") };
 }

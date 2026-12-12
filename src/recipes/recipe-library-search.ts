@@ -198,7 +198,7 @@ function toCandidate(
 
   return {
     recipe,
-    platform: sourcePlatform(source?.normalizedUrl, recipe.publisher),
+    platform: sourcePlatform(source?.normalizedUrl, recipe.publisher, source?.kind),
     haystack: foldText(
       [
         recipe.title,

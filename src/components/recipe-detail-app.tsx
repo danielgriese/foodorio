@@ -49,6 +49,7 @@ import {
 import { IngredientList } from "./recipe-detail/ingredient-list";
 import { useWakeLock } from "./recipe-detail/use-wake-lock";
 import { RecipeImage } from "./recipe-image";
+import { openSourceLabel, sourceLabel, sourcePageLabel } from "./source-attribution";
 
 type DetailRecipe = RecipeDetailQuery["recipe"];
 
@@ -413,14 +414,23 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   }
 
   const { recipe } = data;
-  const platform = sourcePlatform(source.normalizedUrl, recipe.publisher);
+  const platform = sourcePlatform(source.normalizedUrl, recipe.publisher, source.kind);
+  const sourceUrl = source.url ?? null;
+  const attribution = [
+    source.kind === "photo" && recipe.publisher ? recipe.publisher : platform.label,
+    recipe.creatorName && !recipe.creatorName.includes(platform.label)
+      ? recipe.creatorName
+      : null,
+    sourcePageLabel(source),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const image = heroImageUrl(recipe);
   const status = statusLabel(recipe);
   const ingredients = recipe.ingredients ?? [];
   const steps = recipe.steps ?? [];
   const isFavorite = recipe.judgment === "favorite";
-  const openOriginalLabel =
-    platform.value === "cookidoo" ? "Open in Cookidoo" : "Open original";
+  const openOriginalLabel = openSourceLabel(source);
 
   return (
     <main className={cn("flex flex-1 flex-col pb-40 lg:pb-0", cookMode && "cook-mode")}>
@@ -472,18 +482,21 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-6 sm:px-6 lg:px-4 lg:pt-8">
           <header className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <a
-                href={source.url}
-                target="_blank"
-                rel="noreferrer"
-                className="flex min-h-8 items-center gap-1 font-medium text-primary hover:underline"
-              >
-                {platform.label}
-                {recipe.creatorName && !recipe.creatorName.includes(platform.label)
-                  ? ` · ${recipe.creatorName}`
-                  : ""}
-                <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
-              </a>
+              {sourceUrl ? (
+                <a
+                  href={sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-h-8 items-center gap-1 font-medium text-primary hover:underline"
+                >
+                  {attribution}
+                  <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+                </a>
+              ) : (
+                <span className="flex min-h-8 items-center font-medium text-primary">
+                  {attribution}
+                </span>
+              )}
               {status ? (
                 <span
                   className={cn(
@@ -548,7 +561,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                   Parse this recipe
                 </Button>
                 <a
-                  href={source.url}
+                  href={sourceUrl ?? undefined}
                   target="_blank"
                   rel="noreferrer"
                   className={cn(buttonVariants({ variant: "outline", size: "touch" }), "bg-card")}
@@ -611,7 +624,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                   </section>
                 ) : null}
 
-                {recipe.instructionsHandoff ? (
+                {recipe.instructionsHandoff && sourceUrl ? (
                   <section className="flex flex-col gap-3 rounded-2xl bg-secondary p-5">
                     <h2 className="font-heading text-xl font-semibold">
                       Cook from {platform.label}
@@ -620,7 +633,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                       The cooking instructions stay at the Source.
                     </p>
                     <a
-                      href={source.url}
+                      href={sourceUrl ?? undefined}
                       target="_blank"
                       rel="noreferrer"
                       className={cn(buttonVariants({ size: "xl" }), "self-start")}
@@ -644,9 +657,15 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
           <footer className="flex flex-col gap-3 border-t pt-6 pb-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <p>
               Source:{" "}
-              <a href={source.url} target="_blank" rel="noreferrer" className="font-medium text-foreground underline-offset-4 hover:underline">
-                {new URL(source.normalizedUrl).hostname.replace(/^www\./, "")}
-              </a>
+              {sourceUrl ? (
+                <a href={sourceUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline-offset-4 hover:underline">
+                  {sourceLabel(source)}
+                </a>
+              ) : (
+                <span className="font-medium text-foreground">
+                  {[sourceLabel(source), sourcePageLabel(source)].filter(Boolean).join(", ")}
+                </span>
+              )}
               {recipe.createdAt ? (
                 <>
                   {" · "}Captured{" "}
@@ -659,15 +678,17 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
               ) : null}
             </p>
             <div className="flex gap-2">
-              <a
-                href={source.url}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonVariants({ variant: "outline", size: "touch" })}
-              >
-                {openOriginalLabel}
-                <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
-              </a>
+              {sourceUrl ? (
+                <a
+                  href={sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonVariants({ variant: "outline", size: "touch" })}
+                >
+                  {openOriginalLabel}
+                  <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
+                </a>
+              ) : null}
               <Link
                 href={`/recipes/${recipe.id}/edit`}
                 className={buttonVariants({ variant: "outline", size: "touch" })}

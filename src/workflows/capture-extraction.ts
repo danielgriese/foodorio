@@ -43,10 +43,11 @@ export async function captureExtractionWorkflow(
 
   const { extraction } = result;
 
-  const imageId = await cacheDraftImage(
-    extraction.content.imageUrl,
-    extraction.content.title,
-  );
+  // Photo Captures keep their first photo as the suggested Recipe image.
+  const imageId =
+    source.kind === "photos"
+      ? (source.mediaIds[0] ?? null)
+      : await cacheDraftImage(extraction.content.imageUrl, extraction.content.title);
   await markDraftReady(draftId, attempt, extraction, imageId);
 
   return { status: "ready" as const };

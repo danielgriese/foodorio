@@ -58,6 +58,7 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
         ) : (
           <RecipeContentForm
             source={data.recipe}
+            showIngredientMapping
             actions={(getInput) => (
               <div className="flex flex-col gap-3 rounded-3xl bg-secondary p-4 sm:p-5">
                 {save.error ? (

@@ -72,6 +72,40 @@ export const CaptureDrafts: CollectionConfig = {
       ],
     },
     {
+      name: "kind",
+      type: "select",
+      defaultValue: "url",
+      options: [
+        { label: "Web link", value: "url" },
+        { label: "Pasted text", value: "text" },
+        { label: "Photographed pages", value: "photo" },
+        { label: "Page from the member's browser", value: "page" },
+      ],
+    },
+    {
+      // Page HTML sent by the member's browser (bookmarklet), size-capped.
+      name: "pageHtml",
+      type: "textarea",
+      hidden: true,
+    },
+    {
+      // Recipe text the member pasted; also the fallback for blocked links.
+      name: "pastedText",
+      type: "textarea",
+    },
+    {
+      // Member photos of printed pages, in page order.
+      name: "photos",
+      type: "upload",
+      relationTo: "media",
+      hasMany: true,
+    },
+    {
+      // Book or magazine page(s), entered at review for photo Captures.
+      name: "sourcePage",
+      type: "text",
+    },
+    {
       name: "sourceUrl",
       type: "text",
       admin: { description: "Submitted Source URL; empty for photo Captures." },

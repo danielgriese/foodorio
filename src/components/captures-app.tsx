@@ -8,7 +8,7 @@ import { sourcePlatform } from "@/recipes/source-platform";
 import { cn } from "@/lib/utils";
 
 import { usePendingCaptures } from "./app-header";
-import { CaptureForm } from "./capture-form";
+import { CaptureEntry } from "./capture-entry";
 import { PageBody, PageHeader } from "./page-layout";
 import { RecipeImage } from "./recipe-image";
 
@@ -27,7 +27,7 @@ export function CapturesApp() {
       <PageHeader title="Captures" />
       <PageBody className="max-w-3xl gap-8 pt-2 pb-10 lg:mx-0">
         <div className="rounded-3xl bg-secondary p-5">
-          <CaptureForm />
+          <CaptureEntry />
         </div>
 
         <section className="flex flex-col gap-3" aria-labelledby="drafts-title">
