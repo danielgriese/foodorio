@@ -63,6 +63,11 @@ export type ExtractionResult = {
    */
   classified?: boolean;
   /**
+   * Photo input only: the 0-based index of the photo that mainly shows the
+   * finished dish, or null. It becomes the suggested Recipe image.
+   */
+  dishPhotoIndex?: number | null;
+  /**
    * "paywalled": a server-fetched page marked as not free. The result keeps
    * only title, image, description, and site name; no ingredients or steps.
    */

@@ -287,6 +287,7 @@ export async function markDraftReady(
     linkedPage: extraction.linkedPage ?? null,
     sourceCreator: extraction.sourceCreator ?? null,
     linkSearch,
+    dishPhotoIndex: extraction.dishPhotoIndex ?? null,
   });
 }
 

@@ -18,7 +18,7 @@ export const photoPagesAdapter: ExtractionAdapter = {
       images: input.images,
       text: input.note,
       hint: [
-        `${input.images.length} photo(s) of printed cookbook or magazine pages, in page order; one recipe may continue across pages.`,
+        `${input.images.length} photo(s) of printed cookbook or magazine pages, in page order; one recipe may continue across pages. A photo may instead show only the finished dish.`,
         "Read printed text only (it may be German or English). Keep ingredient lines and steps word for word in the printed language.",
         "Ignore other recipes, ads, and captions on the same pages unless they belong to the main recipe.",
       ].join(" "),

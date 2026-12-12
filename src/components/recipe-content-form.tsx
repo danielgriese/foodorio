@@ -43,6 +43,7 @@ import {
 } from "./recipe-content-model";
 import { IngredientMappingPanel } from "./ingredient-mapping-panel";
 import { RecipeImage } from "./recipe-image";
+import { RecipePhotoActions } from "./recipe-photo-actions";
 
 /**
  * Editable Recipe content, shared by Capture review and Recipe editing.
@@ -52,10 +53,16 @@ export function RecipeContentForm({
   source,
   actions,
   showIngredientMapping = false,
+  recipePhoto,
 }: {
   source: ContentSource;
   /** Show the per-line Ingredient mapping (Recipe editing). */
   showIngredientMapping?: boolean;
+  /**
+   * Recipe editing: "Take or choose a photo" and "Remove image" change the
+   * Recipe image at once; `onChanged` reloads the Recipe.
+   */
+  recipePhoto?: { recipeId: number; onChanged: () => Promise<void> };
   actions: (getInput: () => RecipeContentInput) => React.ReactNode;
 }) {
   const [form, setForm] = useState<RecipeFormState>(() => toFormState(source));
@@ -86,7 +93,9 @@ export function RecipeContentForm({
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="recipe-image-url">Image URL</FieldLabel>
+          <FieldLabel htmlFor="recipe-image-url">
+            {recipePhoto ? "Recipe image or image URL" : "Image URL"}
+          </FieldLabel>
           {imagePreview ? (
             <RecipeImage
               src={imagePreview}
@@ -94,9 +103,27 @@ export function RecipeContentForm({
               className="aspect-video w-full max-w-md rounded-lg"
             />
           ) : null}
-          <Input id="recipe-image-url" type="url" {...text("imageUrl")} />
+          {recipePhoto ? (
+            <RecipePhotoActions
+              {...recipePhoto}
+              hasImage={Boolean(imagePreview)}
+              onChanged={async () => {
+                // The member photo replaces the URL image.
+                set("imageUrl", "");
+                await recipePhoto.onChanged();
+              }}
+            />
+          ) : null}
+          <Input
+            id="recipe-image-url"
+            type="url"
+            placeholder={recipePhoto ? "Or paste an image URL" : undefined}
+            {...text("imageUrl")}
+          />
           <FieldDescription>
-            Clear it to remove the image. A new URL is downloaded on save.
+            {recipePhoto
+              ? "A photo is saved to the Recipe at once. Or paste an image URL: it is downloaded on save."
+              : "Clear it to remove the image. A new URL is downloaded on save."}
           </FieldDescription>
         </Field>
 
