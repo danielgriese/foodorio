@@ -1,0 +1,643 @@
+import type { PayloadRequest } from "payload";
+
+import type { Recipe } from "../payload-types";
+import {
+  relationshipId,
+  requireActiveHouseholdMembership,
+} from "../access/household-access";
+import {
+  foldText,
+  recipeHasIngredient,
+  recipeIngredientOptions,
+} from "./ingredient-filter";
+import { sourcePlatform, type SourcePlatform } from "./source-platform";
+import { getTryQueueVisit } from "./try-queue-visits";
+
+/**
+ * Search and filtering for the Household's Recipe library.
+ *
+ * One call answers one library screen: the matching Recipes (sorted and
+ * optionally limited), the total count, and facet options with counts.
+ * Facet counts are disjunctive: each facet counts Recipes that match every
+ * other active filter, so a member sees how many results a choice gives.
+ *
+ * The Household is the boundary: only the active member's Household
+ * Recipes are read. The library of one private Household is small, so the
+ * module loads it once per call and filters in memory; this keeps search,
+ * every facet, and the counts consistent with each other.
+ */
+
+export const RECIPE_LIBRARY_VIEWS = [
+  "try",
+  "all",
+  "favorites",
+  "cookedRecently",
+  "discarded",
+] as const;
+export type RecipeLibraryView = (typeof RECIPE_LIBRARY_VIEWS)[number];
+
+export const TOTAL_TIME_RANGES = ["le15", "le30", "le45", "le60", "gt60"] as const;
+export type TotalTimeRange = (typeof TOTAL_TIME_RANGES)[number];
+
+export const RECIPE_LIBRARY_SORTS = [
+  "newest",
+  "recentlyCooked",
+  "shortestTime",
+  "title",
+] as const;
+export type RecipeLibrarySort = (typeof RECIPE_LIBRARY_SORTS)[number];
+
+export type RecipeLibraryQuery = {
+  view: RecipeLibraryView;
+  /** Free text over title, ingredient names, tags and the Source URL. */
+  text?: string | null;
+  courses?: string[] | null;
+  cuisines?: string[] | null;
+  /** A Recipe must carry every selected diet. */
+  diets?: string[] | null;
+  difficulties?: string[] | null;
+  totalTime?: TotalTimeRange | null;
+  /** Source platform values, see `sourcePlatform`. */
+  sources?: string[] | null;
+  /** A Recipe must carry every selected tag. */
+  tags?: string[] | null;
+  /** A Recipe must contain every included ingredient. */
+  includeIngredients?: string[] | null;
+  /** A Recipe must contain none of the excluded ingredients. */
+  excludeIngredients?: string[] | null;
+  hasImage?: boolean | null;
+  /** Defaults to recentlyCooked for the Cooked recently view, else newest. */
+  sort?: RecipeLibrarySort | null;
+};
+
+export type FacetOption = { value: string; label: string; count: number };
+
+export type RecipeLibraryFacets = {
+  views: FacetOption[];
+  courses: FacetOption[];
+  cuisines: FacetOption[];
+  diets: FacetOption[];
+  difficulties: FacetOption[];
+  totalTimes: FacetOption[];
+  sources: FacetOption[];
+  tags: FacetOption[];
+  ingredients: FacetOption[];
+  /** How many Recipes match with an image, under the other filters. */
+  withImage: number;
+};
+
+export type RecipeLibraryEntry = Omit<
+  Recipe,
+  "addedBy" | "tryQueueDiscoverySequence"
+> & {
+  unseen: boolean;
+  lastCookedOn: string | null;
+  cookingCount: number;
+};
+
+export type RecipeLibrarySearchResult = {
+  totalCount: number;
+  recipes: RecipeLibraryEntry[];
+  facets: RecipeLibraryFacets;
+};
+
+const DIET_LABELS: Record<string, string> = {
+  vegetarian: "Vegetarian",
+  vegan: "Vegan",
+  glutenFree: "Gluten-free",
+  dairyFree: "Dairy-free",
+  lowCarb: "Low-carb",
+};
+const DIFFICULTY_LABELS: Record<string, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
+const VIEW_LABELS: Record<RecipeLibraryView, string> = {
+  try: "Try queue",
+  all: "All Recipes",
+  favorites: "Favorites",
+  cookedRecently: "Cooked recently",
+  discarded: "Discarded",
+};
+const TOTAL_TIME_LABELS: Record<TotalTimeRange, string> = {
+  le15: "15 min or less",
+  le30: "30 min or less",
+  le45: "45 min or less",
+  le60: "1 h or less",
+  gt60: "Over 1 h",
+};
+const TAG_OPTION_LIMIT = 24;
+const INGREDIENT_OPTION_LIMIT = 60;
+
+function inTotalTimeRange(
+  minutes: number | null | undefined,
+  range: TotalTimeRange,
+): boolean {
+  if (!minutes) {
+    return false;
+  }
+
+  return range === "gt60" ? minutes > 60 : minutes <= Number(range.slice(2));
+}
+
+function inView(entry: Candidate, view: RecipeLibraryView): boolean {
+  const { recipe } = entry;
+
+  switch (view) {
+    case "try":
+      return recipe.inTryQueue && recipe.judgment !== "discarded";
+    case "favorites":
+      return recipe.judgment === "favorite";
+    case "cookedRecently":
+      return entry.cookingCount > 0 && recipe.judgment !== "discarded";
+    case "discarded":
+      return recipe.judgment === "discarded";
+    case "all":
+      return true;
+  }
+}
+
+/** A Recipe plus the derived values the search reads. */
+export type Candidate = {
+  recipe: Recipe;
+  platform: SourcePlatform;
+  haystack: string;
+  courseKey: string | null;
+  cuisineKey: string | null;
+  tagKeys: string[];
+  hasImage: boolean;
+  lastCookedOn: string | null;
+  cookingCount: number;
+};
+
+type FacetName =
+  | "view"
+  | "courses"
+  | "cuisines"
+  | "diets"
+  | "difficulties"
+  | "totalTime"
+  | "sources"
+  | "tags"
+  | "includeIngredients"
+  | "excludeIngredients"
+  | "hasImage";
+
+const keyOf = (value: string | null | undefined) =>
+  value && value.trim() ? foldText(value) : null;
+
+function toCandidate(
+  recipe: Recipe,
+  cookingStats: Map<string, { lastCookedOn: string; count: number }>,
+): Candidate {
+  const source =
+    typeof recipe.source === "object" ? recipe.source : undefined;
+  const stats = cookingStats.get(String(recipe.id));
+  const ingredients = recipe.ingredients ?? [];
+
+  return {
+    recipe,
+    platform: sourcePlatform(source?.normalizedUrl, recipe.publisher),
+    haystack: foldText(
+      [
+        recipe.title,
+        ...ingredients.flatMap(({ name, original }) => [name, original]),
+        ...(recipe.tags ?? []),
+        source?.normalizedUrl,
+      ]
+        .filter(Boolean)
+        .join(" \n "),
+    ),
+    courseKey: keyOf(recipe.course),
+    cuisineKey: keyOf(recipe.cuisine),
+    tagKeys: (recipe.tags ?? []).flatMap((tag) => keyOf(tag) ?? []),
+    hasImage: Boolean(recipe.image || recipe.imageUrl),
+    lastCookedOn: stats?.lastCookedOn ?? null,
+    cookingCount: stats?.count ?? 0,
+  };
+}
+
+function lowerAll(values: string[] | null | undefined): string[] {
+  return (values ?? []).flatMap((value) => keyOf(value) ?? []);
+}
+
+/** Whether a candidate passes every filter except the skipped facet. */
+function matches(
+  entry: Candidate,
+  query: RecipeLibraryQuery,
+  skip?: FacetName,
+): boolean {
+  const { recipe } = entry;
+
+  if (skip !== "view" && !inView(entry, query.view)) {
+    return false;
+  }
+
+  const textTokens = foldText(query.text ?? "").split(/\s+/).filter(Boolean);
+
+  if (!textTokens.every((token) => entry.haystack.includes(token))) {
+    return false;
+  }
+
+  const courses = lowerAll(query.courses);
+  if (
+    skip !== "courses" &&
+    courses.length > 0 &&
+    !(entry.courseKey && courses.includes(entry.courseKey))
+  ) {
+    return false;
+  }
+
+  const cuisines = lowerAll(query.cuisines);
+  if (
+    skip !== "cuisines" &&
+    cuisines.length > 0 &&
+    !(entry.cuisineKey && cuisines.includes(entry.cuisineKey))
+  ) {
+    return false;
+  }
+
+  if (
+    skip !== "diets" &&
+    !(query.diets ?? []).every((diet) => (recipe.diets ?? []).includes(diet as never))
+  ) {
+    return false;
+  }
+
+  const difficulties = query.difficulties ?? [];
+  if (
+    skip !== "difficulties" &&
+    difficulties.length > 0 &&
+    !(recipe.difficulty && difficulties.includes(recipe.difficulty))
+  ) {
+    return false;
+  }
+
+  if (
+    skip !== "totalTime" &&
+    query.totalTime &&
+    !inTotalTimeRange(recipe.totalTimeMinutes, query.totalTime)
+  ) {
+    return false;
+  }
+
+  const sources = query.sources ?? [];
+  if (
+    skip !== "sources" &&
+    sources.length > 0 &&
+    !sources.includes(entry.platform.value)
+  ) {
+    return false;
+  }
+
+  if (
+    skip !== "tags" &&
+    !lowerAll(query.tags).every((tag) => entry.tagKeys.includes(tag))
+  ) {
+    return false;
+  }
+
+  const ingredients = recipe.ingredients ?? [];
+
+  if (
+    skip !== "includeIngredients" &&
+    !(query.includeIngredients ?? []).every((term) =>
+      recipeHasIngredient(ingredients, term),
+    )
+  ) {
+    return false;
+  }
+
+  if (
+    skip !== "excludeIngredients" &&
+    (query.excludeIngredients ?? []).some((term) =>
+      recipeHasIngredient(ingredients, term),
+    )
+  ) {
+    return false;
+  }
+
+  if (skip !== "hasImage" && query.hasImage && !entry.hasImage) {
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Counts option values over the candidates that pass every filter except
+ * `skip`. Options come from the whole library so a selected value never
+ * disappears; zero counts mean "no result with the other filters".
+ */
+function facet(
+  library: Candidate[],
+  query: RecipeLibraryQuery,
+  skip: FacetName,
+  optionsOf: (entry: Candidate) => { value: string; label: string }[],
+  { limit, selected = [] }: { limit?: number; selected?: string[] } = {},
+): FacetOption[] {
+  const options = new Map<string, FacetOption>();
+
+  for (const entry of library) {
+    for (const { value, label } of optionsOf(entry)) {
+      if (!options.has(value)) {
+        options.set(value, { value, label, count: 0 });
+      }
+    }
+  }
+
+  for (const entry of library) {
+    if (!matches(entry, query, skip)) {
+      continue;
+    }
+
+    for (const { value } of new Map(
+      optionsOf(entry).map((option) => [option.value, option]),
+    ).values()) {
+      options.get(value)!.count += 1;
+    }
+  }
+
+  const sorted = [...options.values()].sort(
+    (a, b) => b.count - a.count || a.label.localeCompare(b.label),
+  );
+
+  if (!limit || sorted.length <= limit) {
+    return sorted;
+  }
+
+  const selectedKeys = new Set(selected.map((value) => keyOf(value)));
+  return sorted.filter(
+    (option, index) => index < limit || selectedKeys.has(option.value),
+  );
+}
+
+function labelled(
+  value: string | null | undefined,
+  key: string | null,
+): { value: string; label: string }[] {
+  return key && value ? [{ value: key, label: value.trim() }] : [];
+}
+
+function computeFacets(
+  library: Candidate[],
+  query: RecipeLibraryQuery,
+): RecipeLibraryFacets {
+  const views = RECIPE_LIBRARY_VIEWS.map((view) => ({
+    value: view,
+    label: VIEW_LABELS[view],
+    count: library.filter(
+      (entry) => inView(entry, view) && matches(entry, query, "view"),
+    ).length,
+  }));
+  const timeBase = library.filter((entry) => matches(entry, query, "totalTime"));
+  const totalTimes = TOTAL_TIME_RANGES.map((range) => ({
+    value: range,
+    label: TOTAL_TIME_LABELS[range],
+    count: timeBase.filter((entry) =>
+      inTotalTimeRange(entry.recipe.totalTimeMinutes, range),
+    ).length,
+  })).filter(
+    (option) =>
+      library.some((entry) =>
+        inTotalTimeRange(entry.recipe.totalTimeMinutes, option.value),
+      ) || option.value === query.totalTime,
+  );
+
+  return {
+    views,
+    courses: facet(library, query, "courses", (entry) =>
+      labelled(entry.recipe.course, entry.courseKey),
+    ),
+    cuisines: facet(library, query, "cuisines", (entry) =>
+      labelled(entry.recipe.cuisine, entry.cuisineKey),
+    ),
+    diets: facet(library, query, "diets", (entry) =>
+      (entry.recipe.diets ?? []).map((diet) => ({
+        value: diet,
+        label: DIET_LABELS[diet] ?? diet,
+      })),
+    ),
+    difficulties: facet(library, query, "difficulties", (entry) =>
+      entry.recipe.difficulty
+        ? [
+            {
+              value: entry.recipe.difficulty,
+              label: DIFFICULTY_LABELS[entry.recipe.difficulty] ?? entry.recipe.difficulty,
+            },
+          ]
+        : [],
+    ).sort(
+      (a, b) =>
+        Object.keys(DIFFICULTY_LABELS).indexOf(a.value) -
+        Object.keys(DIFFICULTY_LABELS).indexOf(b.value),
+    ),
+    totalTimes,
+    sources: facet(library, query, "sources", (entry) => [entry.platform]),
+    tags: facet(
+      library,
+      query,
+      "tags",
+      (entry) =>
+        (entry.recipe.tags ?? []).flatMap((tag) => labelled(tag, keyOf(tag))),
+      { limit: TAG_OPTION_LIMIT, selected: query.tags ?? [] },
+    ),
+    ingredients: facet(
+      library,
+      query,
+      "includeIngredients",
+      (entry) => recipeIngredientOptions(entry.recipe.ingredients ?? []),
+      {
+        limit: INGREDIENT_OPTION_LIMIT,
+        selected: [
+          ...(query.includeIngredients ?? []),
+          ...(query.excludeIngredients ?? []),
+        ],
+      },
+    ),
+    withImage: library.filter(
+      (entry) => entry.hasImage && matches(entry, query, "hasImage"),
+    ).length,
+  };
+}
+
+function compareNullsLast<T>(
+  a: T | null | undefined,
+  b: T | null | undefined,
+  compare: (a: T, b: T) => number,
+): number {
+  if (a === null || a === undefined) {
+    return b === null || b === undefined ? 0 : 1;
+  }
+
+  if (b === null || b === undefined) {
+    return -1;
+  }
+
+  return compare(a, b);
+}
+
+function sortCandidates(
+  entries: Candidate[],
+  sort: RecipeLibrarySort,
+): Candidate[] {
+  const newest = (a: Candidate, b: Candidate) =>
+    b.recipe.createdAt.localeCompare(a.recipe.createdAt);
+  const comparators: Record<
+    RecipeLibrarySort,
+    (a: Candidate, b: Candidate) => number
+  > = {
+    newest,
+    recentlyCooked: (a, b) =>
+      compareNullsLast(a.lastCookedOn, b.lastCookedOn, (x, y) =>
+        y.localeCompare(x),
+      ) || newest(a, b),
+    shortestTime: (a, b) =>
+      compareNullsLast(
+        a.recipe.totalTimeMinutes,
+        b.recipe.totalTimeMinutes,
+        (x, y) => x - y,
+      ) || newest(a, b),
+    title: (a, b) =>
+      a.recipe.title.localeCompare(b.recipe.title, undefined, {
+        sensitivity: "base",
+      }),
+  };
+
+  return [...entries].sort(comparators[sort]);
+}
+
+/**
+ * Pure search over already loaded candidates. Exposed for tests; product
+ * code calls `searchRecipeLibrary`.
+ */
+export function searchCandidates(
+  library: Candidate[],
+  query: RecipeLibraryQuery,
+  limit?: number | null,
+): { totalCount: number; matches: Candidate[]; facets: RecipeLibraryFacets } {
+  const matching = library.filter((entry) => matches(entry, query));
+  const sort =
+    query.sort ?? (query.view === "cookedRecently" ? "recentlyCooked" : "newest");
+  const sorted = sortCandidates(matching, sort);
+
+  return {
+    totalCount: matching.length,
+    matches:
+      limit === null || limit === undefined ? sorted : sorted.slice(0, limit),
+    facets: computeFacets(library, query),
+  };
+}
+
+async function loadCookingStats(
+  req: PayloadRequest,
+): Promise<Map<string, { lastCookedOn: string; count: number }>> {
+  const cookings = await req.payload.find({
+    collection: "cookings",
+    sort: "-cookedOn",
+    pagination: false,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+  const stats = new Map<string, { lastCookedOn: string; count: number }>();
+
+  for (const cooking of cookings.docs) {
+    const key = String(relationshipId(cooking.recipe));
+    const current = stats.get(key);
+
+    if (current) {
+      current.count += 1;
+    } else {
+      stats.set(key, { lastCookedOn: cooking.cookedOn, count: 1 });
+    }
+  }
+
+  return stats;
+}
+
+/** Cooking stats for one Recipe, for the Recipe detail. */
+export async function recipeCookingStats(
+  req: PayloadRequest,
+  recipeId: number | string,
+): Promise<{ lastCookedOn: string | null; cookingCount: number }> {
+  const cookings = await req.payload.find({
+    collection: "cookings",
+    where: { recipe: { equals: recipeId } },
+    sort: "-cookedOn",
+    pagination: false,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+
+  return {
+    lastCookedOn: cookings.docs[0]?.cookedOn ?? null,
+    cookingCount: cookings.docs.length,
+  };
+}
+
+/**
+ * Searches the active member's Household Recipe library.
+ *
+ * - `visitId`: the member's current Try queue visit. When it is given and
+ *   the view is the Try queue, Recipes another member added since the
+ *   member's previous visit are marked `unseen`. The visit must have been
+ *   started with `startTryQueueVisit`.
+ * - `limit`: return at most this many Recipes (0 returns only the count
+ *   and facets, for a live "Show N recipes" button).
+ */
+export async function searchRecipeLibrary(
+  req: PayloadRequest,
+  query: RecipeLibraryQuery,
+  { visitId, limit }: { visitId?: string | null; limit?: number | null } = {},
+): Promise<RecipeLibrarySearchResult> {
+  await requireActiveHouseholdMembership(req);
+
+  const [recipes, cookingStats, visit] = await Promise.all([
+    req.payload.find({
+      collection: "recipes",
+      pagination: false,
+      depth: 1,
+      overrideAccess: false,
+      showHiddenFields: true,
+      req,
+    }),
+    loadCookingStats(req),
+    query.view === "try" && visitId
+      ? getTryQueueVisit(req, visitId)
+      : Promise.resolve(undefined),
+  ]);
+  const library = recipes.docs.map((recipe) => toCandidate(recipe, cookingStats));
+  const result = searchCandidates(library, query, limit);
+
+  return {
+    totalCount: result.totalCount,
+    facets: result.facets,
+    recipes: result.matches.map((entry) => {
+      const { addedBy, tryQueueDiscoverySequence, ...loaded } = entry.recipe;
+      // GraphQL resolves relationships itself; hand it ids, as depth 0 would.
+      const recipe = {
+        ...loaded,
+        image: loaded.image ? relationshipId(loaded.image) : loaded.image,
+        source: relationshipId(loaded.source),
+      } as Omit<Recipe, "addedBy" | "tryQueueDiscoverySequence">;
+      const unseen = Boolean(
+        visit &&
+          relationshipId(addedBy) !== visit.membershipId &&
+          tryQueueDiscoverySequence !== null &&
+          tryQueueDiscoverySequence !== undefined &&
+          (!visit.unseenAfterSequence ||
+            tryQueueDiscoverySequence > visit.unseenAfterSequence),
+      );
+
+      return {
+        ...recipe,
+        unseen,
+        lastCookedOn: entry.lastCookedOn,
+        cookingCount: entry.cookingCount,
+      };
+    }),
+  };
+}

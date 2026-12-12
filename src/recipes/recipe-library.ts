@@ -7,129 +7,30 @@ import {
 
 import type { Recipe } from "../payload-types";
 import {
-  relationshipId,
   requireActiveHouseholdMembership,
 } from "../access/household-access";
 import { linkOnlyRecipeTitle, normalizeSourceUrl } from "../sources/source-url";
-import { getTryQueueVisit } from "./try-queue-visits";
+import {
+  recipeCookingStats,
+  searchRecipeLibrary,
+  type RecipeLibraryEntry,
+  type RecipeLibraryView,
+} from "./recipe-library-search";
 import { withRecipeLifecycleTransaction } from "./transactions";
 
 export type RecipeJudgment = "discarded" | "favorite" | "neutral";
-export type RecipeLibraryView =
-  | "all"
-  | "cookedRecently"
-  | "discarded"
-  | "favorites"
-  | "try";
-export type RecipeLibraryItem = Omit<
-  Recipe,
-  "addedBy" | "tryQueueDiscoverySequence"
-> & {
-  unseen: boolean;
-};
+export type { RecipeLibraryView };
+export type RecipeLibraryItem = RecipeLibraryEntry;
 
-function toRecipeLibraryItem(
-  recipe: Recipe,
-  unseen: boolean,
-): RecipeLibraryItem {
-  const { addedBy, tryQueueDiscoverySequence, ...item } = recipe;
-  void addedBy;
-  void tryQueueDiscoverySequence;
-
-  return { ...item, unseen };
-}
-
+/** One unfiltered lifecycle view; see `searchRecipeLibrary` for filters. */
 export async function listRecipeLibrary(
   req: PayloadRequest,
   view: RecipeLibraryView,
   visitId: string,
 ): Promise<RecipeLibraryItem[]> {
-  await requireActiveHouseholdMembership(req);
+  const { recipes } = await searchRecipeLibrary(req, { view }, { visitId });
 
-  if (view === "cookedRecently") {
-    const cookings = await req.payload.find({
-      collection: "cookings",
-      sort: ["-cookedOn", "-createdAt"],
-      pagination: false,
-      depth: 0,
-      overrideAccess: false,
-      req,
-    });
-    const recipeIds = [
-      ...new Set(cookings.docs.map(({ recipe }) => relationshipId(recipe))),
-    ];
-
-    if (recipeIds.length === 0) {
-      return [];
-    }
-
-    const recipes = await req.payload.find({
-      collection: "recipes",
-      where: {
-        and: [
-          { id: { in: recipeIds } },
-          { judgment: { not_equals: "discarded" } },
-        ],
-      },
-      pagination: false,
-      depth: 0,
-      overrideAccess: false,
-      showHiddenFields: true,
-      req,
-    });
-    const recipesById = new Map(
-      recipes.docs.map((recipe) => [String(recipe.id), recipe]),
-    );
-
-    return recipeIds.flatMap((recipeId) => {
-      const recipe = recipesById.get(String(recipeId));
-
-      if (!recipe) {
-        return [];
-      }
-
-      return [toRecipeLibraryItem(recipe, false)];
-    });
-  }
-
-  const recipes = await req.payload.find({
-    collection: "recipes",
-    where:
-      view === "try"
-        ? {
-            and: [
-              { inTryQueue: { equals: true } },
-              { judgment: { not_equals: "discarded" } },
-            ],
-          }
-        : view === "favorites"
-          ? { judgment: { equals: "favorite" } }
-          : view === "discarded"
-            ? { judgment: { equals: "discarded" } }
-            : undefined,
-    sort: "-createdAt",
-    pagination: false,
-    depth: 0,
-    overrideAccess: false,
-    showHiddenFields: true,
-    req,
-  });
-  const visit =
-    view === "try" ? await getTryQueueVisit(req, visitId) : undefined;
-
-  return recipes.docs.map((recipe) => {
-    const { addedBy, tryQueueDiscoverySequence } = recipe;
-    const unseen = Boolean(
-      visit &&
-      relationshipId(addedBy) !== visit.membershipId &&
-      tryQueueDiscoverySequence !== null &&
-      tryQueueDiscoverySequence !== undefined &&
-      (!visit.unseenAfterSequence ||
-        tryQueueDiscoverySequence > visit.unseenAfterSequence),
-    );
-
-    return toRecipeLibraryItem(recipe, unseen);
-  });
+  return recipes;
 }
 
 export async function setRecipeJudgment(
@@ -172,18 +73,21 @@ export async function setRecipeJudgment(
 export async function getRecipe(
   req: PayloadRequest,
   recipeId: number,
-): Promise<Recipe> {
+): Promise<Recipe & { lastCookedOn: string | null; cookingCount: number }> {
   await requireActiveHouseholdMembership(req);
 
-  const recipe = await req.payload.findByID({
-    collection: "recipes",
-    id: recipeId,
-    depth: 0,
-    overrideAccess: false,
-    req,
-  });
+  const [recipe, cookingStats] = await Promise.all([
+    req.payload.findByID({
+      collection: "recipes",
+      id: recipeId,
+      depth: 0,
+      overrideAccess: false,
+      req,
+    }),
+    recipeCookingStats(req, recipeId),
+  ]);
 
-  return recipe;
+  return { ...recipe, ...cookingStats };
 }
 
 async function findRecipeBySource(

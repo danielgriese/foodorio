@@ -56,6 +56,7 @@ type Query {
   countPayloadPreferences(draft: Boolean, trash: Boolean, where: PayloadPreference_where): countPayloadPreferences
   docAccessPayloadPreference(id: Int!): payload_preferencesDocAccess
   Access: Access
+  recipeLibrarySearch(query: RecipeLibraryQueryInput!, visitId: String, limit: Int): RecipeLibrarySearchResult!
   recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
   recipe(id: Int!): Recipe!
 }
@@ -3374,6 +3375,8 @@ type Recipe {
   tryQueueDiscoverySequence: Float
   pendingCookingUndoTokenHash: String
   unseen: Boolean
+  lastCookedOn: DateTime
+  cookingCount: Float
   updatedAt: DateTime
   createdAt: DateTime
 }
@@ -3472,6 +3475,8 @@ input Recipe_where {
   inTryQueue: Recipe_inTryQueue_operator
   judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
+  lastCookedOn: Recipe_lastCookedOn_operator
+  cookingCount: Recipe_cookingCount_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
   id: Recipe_id_operator
@@ -3844,6 +3849,27 @@ input Recipe_unseen_operator {
   exists: Boolean
 }
 
+input Recipe_lastCookedOn_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Recipe_cookingCount_operator {
+  equals: Float
+  not_equals: Float
+  greater_than_equal: Float
+  greater_than: Float
+  less_than_equal: Float
+  less_than: Float
+  exists: Boolean
+}
+
 input Recipe_updatedAt_operator {
   equals: DateTime
   not_equals: DateTime
@@ -3913,6 +3939,8 @@ input Recipe_where_and {
   inTryQueue: Recipe_inTryQueue_operator
   judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
+  lastCookedOn: Recipe_lastCookedOn_operator
+  cookingCount: Recipe_cookingCount_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
   id: Recipe_id_operator
@@ -3957,6 +3985,8 @@ input Recipe_where_or {
   inTryQueue: Recipe_inTryQueue_operator
   judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
+  lastCookedOn: Recipe_lastCookedOn_operator
+  cookingCount: Recipe_cookingCount_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
   id: Recipe_id_operator
@@ -4004,6 +4034,8 @@ type RecipesDocAccessFields {
   inTryQueue: RecipesDocAccessFields_inTryQueue
   judgment: RecipesDocAccessFields_judgment
   unseen: RecipesDocAccessFields_unseen
+  lastCookedOn: RecipesDocAccessFields_lastCookedOn
+  cookingCount: RecipesDocAccessFields_cookingCount
   updatedAt: RecipesDocAccessFields_updatedAt
   createdAt: RecipesDocAccessFields_createdAt
 }
@@ -4898,6 +4930,52 @@ type RecipesDocAccessFields_unseen_Update {
 }
 
 type RecipesDocAccessFields_unseen_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_lastCookedOn {
+  create: RecipesDocAccessFields_lastCookedOn_Create
+  read: RecipesDocAccessFields_lastCookedOn_Read
+  update: RecipesDocAccessFields_lastCookedOn_Update
+  delete: RecipesDocAccessFields_lastCookedOn_Delete
+}
+
+type RecipesDocAccessFields_lastCookedOn_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_lastCookedOn_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_lastCookedOn_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_lastCookedOn_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookingCount {
+  create: RecipesDocAccessFields_cookingCount_Create
+  read: RecipesDocAccessFields_cookingCount_Read
+  update: RecipesDocAccessFields_cookingCount_Update
+  delete: RecipesDocAccessFields_cookingCount_Delete
+}
+
+type RecipesDocAccessFields_cookingCount_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookingCount_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookingCount_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookingCount_Delete {
   permission: Boolean!
 }
 
@@ -9719,6 +9797,8 @@ type RecipesFields {
   inTryQueue: RecipesFields_inTryQueue
   judgment: RecipesFields_judgment
   unseen: RecipesFields_unseen
+  lastCookedOn: RecipesFields_lastCookedOn
+  cookingCount: RecipesFields_cookingCount
   updatedAt: RecipesFields_updatedAt
   createdAt: RecipesFields_createdAt
 }
@@ -10613,6 +10693,52 @@ type RecipesFields_unseen_Update {
 }
 
 type RecipesFields_unseen_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_lastCookedOn {
+  create: RecipesFields_lastCookedOn_Create
+  read: RecipesFields_lastCookedOn_Read
+  update: RecipesFields_lastCookedOn_Update
+  delete: RecipesFields_lastCookedOn_Delete
+}
+
+type RecipesFields_lastCookedOn_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_lastCookedOn_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_lastCookedOn_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_lastCookedOn_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_cookingCount {
+  create: RecipesFields_cookingCount_Create
+  read: RecipesFields_cookingCount_Read
+  update: RecipesFields_cookingCount_Update
+  delete: RecipesFields_cookingCount_Delete
+}
+
+type RecipesFields_cookingCount_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_cookingCount_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_cookingCount_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_cookingCount_Delete {
   permission: Boolean!
 }
 
@@ -12285,12 +12411,68 @@ type PayloadPreferencesDeleteAccess {
   where: JSONObject
 }
 
+type RecipeLibrarySearchResult {
+  totalCount: Int!
+  recipes: [Recipe!]!
+  facets: RecipeLibraryFacets!
+}
+
+type RecipeLibraryFacets {
+  views: [RecipeLibraryFacetOption!]!
+  courses: [RecipeLibraryFacetOption!]!
+  cuisines: [RecipeLibraryFacetOption!]!
+  diets: [RecipeLibraryFacetOption!]!
+  difficulties: [RecipeLibraryFacetOption!]!
+  totalTimes: [RecipeLibraryFacetOption!]!
+  sources: [RecipeLibraryFacetOption!]!
+  tags: [RecipeLibraryFacetOption!]!
+  ingredients: [RecipeLibraryFacetOption!]!
+  withImage: Int!
+}
+
+type RecipeLibraryFacetOption {
+  value: String!
+  label: String!
+  count: Int!
+}
+
+input RecipeLibraryQueryInput {
+  view: RecipeLibraryView!
+  text: String
+  courses: [String!]
+  cuisines: [String!]
+  diets: [String!]
+  difficulties: [String!]
+  totalTime: RecipeTotalTimeRange
+  sources: [String!]
+  tags: [String!]
+  includeIngredients: [String!]
+  excludeIngredients: [String!]
+  hasImage: Boolean
+  sort: RecipeLibrarySort
+}
+
 enum RecipeLibraryView {
   ALL
   COOKED_RECENTLY
   DISCARDED
   FAVORITES
   TRY
+}
+
+enum RecipeTotalTimeRange {
+  LE15
+  LE30
+  LE45
+  LE60
+  GT60
+}
+
+enum RecipeLibrarySort {
+  NEWEST
+  RECENTLY_COOKED
+  SHORTEST_TIME
+  TITLE
 }
 
 type Mutation {
