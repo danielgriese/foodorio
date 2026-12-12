@@ -174,7 +174,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   key={`${draft.id}-${draft.attempt}-${draft.status}`}
                   source={draft}
                   actions={(getInput) => (
-                    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-col gap-3 border-t bg-background/95 px-4 pt-4 pb-3 backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border lg:bottom-4">
+                    <div className="flex flex-col gap-3 rounded-3xl bg-secondary p-4 sm:p-5">
                       {confirm.error ? (
                         <p className="text-sm text-destructive" role="alert">
                           {graphqlErrorMessage(confirm.error)}
@@ -225,7 +225,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                           </Button>
                         </div>
                       )}
-                      <div className="flex flex-col gap-2 sm:flex-row">
+                      <div className="flex flex-wrap gap-1">
                         {draft.sourceUrl ? (
                           <Button
                             type="button"

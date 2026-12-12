@@ -166,7 +166,7 @@ function DraftsStrip() {
           <span className="truncate text-sm opacity-80">
             {processing > 0
               ? `${processing} still being read…`
-              : "Check and confirm them to add them to the library."}
+              : "Review and confirm them."}
           </span>
         </span>
         <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
@@ -294,7 +294,7 @@ export function HomeApp() {
           <>
             <RecipeRail
               view="TRY"
-              title="Up next from your Try queue"
+              title="Up next to try"
               variant="wide"
               empty={<EmptyTryQueue />}
             />

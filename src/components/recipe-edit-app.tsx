@@ -59,7 +59,7 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
           <RecipeContentForm
             source={data.recipe}
             actions={(getInput) => (
-              <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-col gap-3 border-t bg-background/95 px-4 pt-4 pb-3 backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border lg:bottom-4">
+              <div className="flex flex-col gap-3 rounded-3xl bg-secondary p-4 sm:p-5">
                 {save.error ? (
                   <p className="text-sm text-destructive" role="alert">
                     {graphqlErrorMessage(save.error)}

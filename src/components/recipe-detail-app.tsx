@@ -424,7 +424,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
 
   return (
     <main className={cn("flex flex-1 flex-col pb-40 lg:pb-0", cookMode && "cook-mode")}>
-      <div className="relative">
+      <div className="relative lg:px-10">
         <RecipeImage
           src={image}
           alt={recipe.image?.alt ?? recipe.title}
@@ -439,7 +439,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
           )}
         />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent lg:hidden" />
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:mx-auto lg:mt-6 lg:max-w-5xl lg:px-4">
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:inset-x-10 lg:mx-auto lg:mt-6 lg:max-w-5xl lg:px-4">
           <button type="button" onClick={goBack} aria-label="Back" className={GLASS_BUTTON}>
             <ArrowLeftIcon aria-hidden="true" className="size-5" />
           </button>
