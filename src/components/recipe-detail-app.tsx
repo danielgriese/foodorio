@@ -588,6 +588,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                     ingredients={ingredients}
                     servings={recipe.servings}
                     yieldText={recipe.yieldText}
+                    recipeId={recipe.id}
                     large={cookMode}
                   />
                 </div>

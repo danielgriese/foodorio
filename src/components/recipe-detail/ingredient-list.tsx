@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckIcon, MinusIcon, PlusIcon } from "lucide-react";
+import Link from "next/link";
 import { Fragment, useState } from "react";
 
 import { formatQuantity } from "@/recipes/ingredient-parser";
@@ -15,6 +16,7 @@ type Ingredient = {
   unit?: string | null;
   name?: string | null;
   qualifiers?: string | null;
+  ingredient?: { id: number; label?: string | null } | null;
 };
 
 /** Rounds a scaled amount to something a cook can measure. */
@@ -66,16 +68,22 @@ export function IngredientList({
   ingredients,
   servings,
   yieldText,
+  recipeId,
   large = false,
 }: {
   ingredients: Ingredient[];
   servings: number | null | undefined;
   yieldText: string | null | undefined;
+  /** Links the unmapped hint to Recipe editing. */
+  recipeId: number;
   large?: boolean;
 }) {
   const [target, setTarget] = useState(servings ?? null);
   const [ticked, setTicked] = useState<Set<number>>(() => new Set());
   const scale = servings && target ? target / servings : 1;
+  const isUnmapped = (ingredient: Ingredient) =>
+    !ingredient.ingredient && Boolean(ingredient.original || ingredient.name);
+  const unmappedCount = ingredients.filter(isUnmapped).length;
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="ingredients-title">
@@ -167,6 +175,15 @@ export function IngredientList({
                     ) : (
                       ingredient.original
                     )}
+                    {isUnmapped(ingredient) ? (
+                      <span
+                        role="img"
+                        aria-label="Not mapped to an Ingredient"
+                        title="Not mapped to an Ingredient"
+                        data-testid="ingredient-unmapped-marker"
+                        className="ml-2 inline-block size-2 rounded-full border border-muted-foreground/60 align-middle"
+                      />
+                    ) : null}
                   </span>
                   {amount ? (
                     <span className="shrink-0 text-right font-semibold tabular-nums">
@@ -179,6 +196,19 @@ export function IngredientList({
           );
         })}
       </ul>
+      {unmappedCount > 0 ? (
+        <p className="text-xs text-muted-foreground" data-testid="ingredient-unmapped-hint">
+          {unmappedCount === 1
+            ? "1 line is not mapped to an Ingredient yet. "
+            : `${unmappedCount} lines are not mapped to an Ingredient yet. `}
+          <Link
+            href={`/recipes/${recipeId}/edit#ingredient-mapping`}
+            className="font-medium text-primary underline underline-offset-2"
+          >
+            Map them
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }
