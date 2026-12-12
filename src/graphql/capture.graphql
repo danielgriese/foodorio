@@ -1,0 +1,126 @@
+fragment CaptureDraftContentFields on CaptureDraft {
+  title
+  description
+  image {
+    id
+    url
+    alt
+    sizes {
+      hero {
+        url
+      }
+    }
+  }
+  imageUrl
+  servings
+  yieldText
+  prepTimeMinutes
+  cookTimeMinutes
+  totalTimeMinutes
+  ingredients {
+    id
+    heading
+    original
+    quantity
+    quantityMax
+    unit
+    name
+    qualifiers
+  }
+  steps {
+    id
+    heading
+    text
+  }
+  tags
+  course
+  cuisine
+  diets
+  difficulty
+  notes
+  publisher
+  creatorName
+  instructionsHandoff
+}
+
+query PendingCaptures {
+  CaptureDrafts(limit: 100, sort: "-createdAt") {
+    totalDocs
+    docs {
+      id
+      status
+      title
+      sourceUrl
+      normalizedUrl
+      errorMessage
+      createdAt
+      image {
+        id
+        url
+        sizes {
+          card {
+            url
+          }
+        }
+      }
+      imageUrl
+    }
+  }
+}
+
+query CaptureDraftDetail($id: Int!) {
+  CaptureDraft(id: $id) {
+    id
+    status
+    recipe {
+      id
+      title
+    }
+    sourceUrl
+    normalizedUrl
+    attempt
+    extractionMethod
+    warnings
+    errorMessage
+    ...CaptureDraftContentFields
+  }
+}
+
+mutation SubmitCapture($url: String!) {
+  submitCapture(url: $url) {
+    draftId
+    recipeId
+  }
+}
+
+mutation CaptureRecipeSource($recipeId: Int!) {
+  captureRecipeSource(recipeId: $recipeId) {
+    draftId
+    recipeId
+  }
+}
+
+mutation RetryCapture($draftId: Int!) {
+  retryCapture(draftId: $draftId) {
+    id
+    status
+  }
+}
+
+mutation DeleteCapture($draftId: Int!) {
+  deleteCapture(draftId: $draftId)
+}
+
+mutation ConfirmCapture(
+  $draftId: Int!
+  $content: RecipeContentInput!
+  $addToTryQueue: Boolean!
+) {
+  confirmCapture(
+    draftId: $draftId
+    content: $content
+    addToTryQueue: $addToTryQueue
+  ) {
+    id
+  }
+}

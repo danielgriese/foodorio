@@ -1,0 +1,266 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangleIcon, ExternalLinkIcon, RotateCwIcon, TrashIcon } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  CaptureDraftDetailDocument,
+  ConfirmCaptureDocument,
+  DeleteCaptureDocument,
+  type RecipeContentInput,
+  RetryCaptureDocument,
+} from "@/graphql/generated/graphql";
+import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { cn } from "@/lib/utils";
+
+import { AppHeader, PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { RecipeContentForm } from "./recipe-content-form";
+
+const POLL_INTERVAL_MS = 1500;
+
+export function CaptureReviewApp({ draftId }: { draftId: number }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const queryKey = ["capture-draft", draftId];
+  const { data, error, isPending } = useQuery({
+    queryKey,
+    queryFn: () =>
+      graphqlClient.request({
+        document: CaptureDraftDetailDocument,
+        variables: { id: draftId },
+      }),
+    refetchInterval: ({ state }) =>
+      state.data?.CaptureDraft?.status === "processing" ? POLL_INTERVAL_MS : false,
+  });
+  const refreshShared = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: PENDING_CAPTURES_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ["recipe-library"] }),
+    ]);
+  const confirm = useMutation({
+    mutationFn: (variables: { content: RecipeContentInput; addToTryQueue: boolean }) =>
+      graphqlClient.request({
+        document: ConfirmCaptureDocument,
+        variables: { draftId, ...variables },
+      }),
+    onSuccess: async ({ confirmCapture }) => {
+      await refreshShared();
+      router.push(`/recipes/${confirmCapture.id}`);
+    },
+  });
+  const retry = useMutation({
+    mutationFn: () =>
+      graphqlClient.request({ document: RetryCaptureDocument, variables: { draftId } }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        refreshShared(),
+      ]);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: () =>
+      graphqlClient.request({ document: DeleteCaptureDocument, variables: { draftId } }),
+    onSuccess: async () => {
+      await refreshShared();
+      router.push("/captures");
+    },
+  });
+
+  const draft = data?.CaptureDraft;
+  const busy = confirm.isPending || retry.isPending || remove.isPending;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <AppHeader />
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-8 sm:px-8">
+        {isPending ? (
+          <p className="text-sm text-muted-foreground">Loading Capture…</p>
+        ) : error || !draft ? (
+          <div className="flex flex-col gap-3">
+            <h1 className="text-2xl font-semibold">Capture unavailable</h1>
+            <p className="text-sm text-muted-foreground">
+              {graphqlErrorMessage(error) ?? "This Capture was confirmed or deleted."}
+            </p>
+            <Link href="/captures" className="text-sm underline underline-offset-4">
+              All Captures
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-medium text-muted-foreground">Review Capture</p>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                {draft.title || "Untitled recipe"}
+              </h1>
+              {draft.sourceUrl ? (
+                <a
+                  href={draft.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4"
+                >
+                  {new URL(draft.sourceUrl).hostname}
+                  <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+                </a>
+              ) : null}
+            </div>
+
+            {draft.status === "processing" ? (
+              <div
+                className="flex items-center gap-3 rounded-lg border p-6"
+                role="status"
+                data-testid="capture-processing"
+              >
+                <Spinner />
+                <div className="flex flex-col">
+                  <span className="font-medium">Reading the recipe…</span>
+                  <span className="text-sm text-muted-foreground">
+                    You can leave this page. The Capture keeps going and waits
+                    for you under Captures.
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <>
+                {draft.status === "failed" ? (
+                  <Alert variant="destructive">
+                    <AlertTriangleIcon />
+                    <AlertTitle>The recipe could not be read</AlertTitle>
+                    <AlertDescription>
+                      {draft.errorMessage ?? "Unknown error."} Retry, or complete
+                      the recipe manually below.
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+                {(draft.warnings ?? []).length > 0 ? (
+                  <Alert data-testid="capture-warnings">
+                    <AlertTriangleIcon />
+                    <AlertTitle>Check before saving</AlertTitle>
+                    <AlertDescription>
+                      <ul className="list-disc pl-4">
+                        {(draft.warnings ?? []).map((warning) => (
+                          <li key={warning}>{warning}</li>
+                        ))}
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+
+                <RecipeContentForm
+                  key={`${draft.id}-${draft.attempt}-${draft.status}`}
+                  source={draft}
+                  actions={(getInput) => (
+                    <div className="flex flex-col gap-3 border-t pt-6">
+                      {confirm.error ? (
+                        <p className="text-sm text-destructive" role="alert">
+                          {graphqlErrorMessage(confirm.error)}
+                        </p>
+                      ) : null}
+                      {draft.recipe ? (
+                        <div className="flex flex-col gap-2">
+                          <p className="text-sm text-muted-foreground">
+                            Saving updates &quot;{draft.recipe.title}&quot; in place. Its
+                            Try queue state, Cookings, and judgment stay as they are.
+                          </p>
+                          <Button
+                            type="button"
+                            size="lg"
+                            className="min-h-11 sm:self-start"
+                            disabled={busy}
+                            onClick={() =>
+                              confirm.mutate({ content: getInput(), addToTryQueue: false })
+                            }
+                          >
+                            {confirm.isPending ? <Spinner data-icon="inline-start" /> : null}
+                            Update Recipe
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <Button
+                            type="button"
+                            size="lg"
+                            className="min-h-11"
+                            disabled={busy}
+                            onClick={() =>
+                              confirm.mutate({ content: getInput(), addToTryQueue: true })
+                            }
+                          >
+                            {confirm.isPending ? <Spinner data-icon="inline-start" /> : null}
+                            Save to Try queue
+                          </Button>
+                          <Button
+                            type="button"
+                            size="lg"
+                            variant="outline"
+                            className="min-h-11"
+                            disabled={busy}
+                            onClick={() =>
+                              confirm.mutate({ content: getInput(), addToTryQueue: false })
+                            }
+                          >
+                            Save without queueing
+                          </Button>
+                        </div>
+                      )}
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        {draft.sourceUrl ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="min-h-11"
+                            disabled={busy}
+                            onClick={() => retry.mutate()}
+                          >
+                            <RotateCwIcon data-icon="inline-start" aria-hidden="true" />
+                            Retry extraction
+                          </Button>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="min-h-11"
+                          disabled={busy}
+                          onClick={() => {
+                            if (window.confirm("Delete this Capture draft?")) {
+                              remove.mutate();
+                            }
+                          }}
+                        >
+                          <TrashIcon data-icon="inline-start" aria-hidden="true" />
+                          Delete draft
+                        </Button>
+                        {draft.sourceUrl ? (
+                          <a
+                            href={draft.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
+                          >
+                            Open original
+                            <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
+                          </a>
+                        ) : null}
+                      </div>
+                      {retry.error || remove.error ? (
+                        <p className="text-sm text-destructive" role="alert">
+                          {graphqlErrorMessage(retry.error ?? remove.error)}
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
+                />
+              </>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

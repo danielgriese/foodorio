@@ -1,15 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpenIcon, HouseIcon, LinkIcon, UtensilsIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { BookOpenIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -21,23 +18,18 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   RecipeLibraryDocument,
   type RecipeLibraryView,
-  SaveSourceUrlDocument,
   StartTryQueueVisitDocument,
 } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
-import { SOURCE_PROCESSING_POLL_INTERVAL_MS } from "@/sources/source-processing-status";
+
+import { AppHeader } from "./app-header";
+import { CaptureForm } from "./capture-form";
+import { formatMinutes } from "./recipe-content-model";
+import { RecipeImage } from "./recipe-image";
 
 const viewCopy: Record<
   RecipeLibraryView,
@@ -57,8 +49,6 @@ const viewCopy: Record<
 };
 
 export function RecipeLibraryApp() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const [view, setView] = useState<RecipeLibraryView>("TRY");
   const [tryQueueVisitId, setTryQueueVisitId] = useState(() =>
     crypto.randomUUID(),
@@ -77,23 +67,6 @@ export function RecipeLibraryApp() {
         document: RecipeLibraryDocument,
         variables: { view, visitId: tryQueueVisitId },
       });
-    },
-    refetchInterval: ({ state }) =>
-      state.data?.recipeLibrary.some(
-        ({ titleLookupStatus }) => titleLookupStatus === "pending",
-      )
-        ? SOURCE_PROCESSING_POLL_INTERVAL_MS
-        : false,
-  });
-  const saveRecipe = useMutation({
-    mutationFn: (url: string) =>
-      graphqlClient.request({
-        document: SaveSourceUrlDocument,
-        variables: { url },
-      }),
-    onSuccess: async ({ saveSourceUrl }) => {
-      await queryClient.invalidateQueries({ queryKey: ["recipe-library"] });
-      router.push(`/recipes/${saveSourceUrl.id}`);
     },
   });
 
@@ -134,85 +107,17 @@ export function RecipeLibraryApp() {
     .map(({ displayName }) => displayName)
     .join(" and ");
 
-  function handleSave(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const formData = new FormData(form);
-    const sourceUrl = String(formData.get("sourceUrl") ?? "");
-
-    saveRecipe.mutate(sourceUrl);
-  }
-
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <div className="flex items-center gap-2 font-semibold">
-            <UtensilsIcon aria-hidden="true" />
-            <span>Foodorio</span>
-          </div>
-          <div className="flex items-center gap-4 text-sm">
-            <span
-              className="hidden items-center gap-1.5 text-muted-foreground sm:flex"
-              data-household-id={membership.household.id}
-              data-testid="active-household"
-            >
-              <HouseIcon aria-hidden="true" />
-              Shared Household
-            </span>
-            <strong data-testid="active-membership">
-              {membership.displayName}
-            </strong>
-          </div>
-        </div>
-      </header>
+      <AppHeader memberName={membership.displayName} />
+      <span
+        hidden
+        data-household-id={membership.household.id}
+        data-testid="active-household"
+      />
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-5 py-8 sm:px-8 sm:py-10">
-        <Card>
-          <CardHeader>
-            <CardTitle>Add a Recipe</CardTitle>
-            <CardDescription>
-              Paste the original link to share it with your Household
-              immediately.
-            </CardDescription>
-          </CardHeader>
-          <form onSubmit={handleSave}>
-            <CardContent>
-              <FieldGroup>
-                <Field data-invalid={Boolean(saveRecipe.error)}>
-                  <FieldLabel htmlFor="source-url">Source URL</FieldLabel>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <Input
-                      id="source-url"
-                      name="sourceUrl"
-                      type="url"
-                      inputMode="url"
-                      autoComplete="url"
-                      placeholder="https://…"
-                      required
-                      aria-invalid={Boolean(saveRecipe.error)}
-                      className="h-11"
-                    />
-                    <Button
-                      type="submit"
-                      size="lg"
-                      className="min-h-11"
-                      disabled={saveRecipe.isPending}
-                    >
-                      {saveRecipe.isPending ? (
-                        <Spinner data-icon="inline-start" />
-                      ) : (
-                        <LinkIcon data-icon="inline-start" aria-hidden="true" />
-                      )}
-                      {saveRecipe.isPending ? "Saving…" : "Save Recipe"}
-                    </Button>
-                  </div>
-                  <FieldError>{saveRecipe.error?.message}</FieldError>
-                </Field>
-              </FieldGroup>
-            </CardContent>
-          </form>
-        </Card>
+        <CaptureForm />
 
         <section className="flex flex-col gap-5">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -272,7 +177,7 @@ export function RecipeLibraryApp() {
                 </EmptyMedia>
                 <EmptyTitle>{viewCopy[view].emptyTitle}</EmptyTitle>
                 <EmptyDescription>
-                  Paste a Source URL to add the first shared Recipe.
+                  Paste a recipe link above to capture the first shared Recipe.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -286,12 +191,25 @@ export function RecipeLibraryApp() {
                 >
                   <Card
                     size="sm"
-                    className="h-full py-0 transition-colors hover:bg-muted/50"
+                    className="h-full overflow-hidden py-0 transition-colors hover:bg-muted/50"
                   >
                     <Link
                       href={`/recipes/${recipe.id}`}
-                      className="flex h-full focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="flex h-full gap-3 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
+                      {recipe.image?.sizes?.card?.url ?? recipe.image?.url ?? recipe.imageUrl ? (
+                        <RecipeImage
+                          src={
+                            recipe.image?.sizes?.card?.url ??
+                            recipe.image?.url ??
+                            recipe.imageUrl ??
+                            ""
+                          }
+                          alt=""
+                          sizes="128px"
+                          className="w-28 shrink-0 self-stretch"
+                        />
+                      ) : null}
                       <CardHeader className="w-full py-(--card-spacing)">
                         <div className="flex items-start justify-between gap-3">
                           <CardTitle>{recipe.title}</CardTitle>
@@ -302,18 +220,19 @@ export function RecipeLibraryApp() {
                           ) : null}
                         </div>
                         <CardDescription>
-                          {recipe.source
-                            ? new URL(recipe.source.normalizedUrl).hostname
-                            : "Source unavailable"}
+                          {[
+                            recipe.publisher ??
+                              (recipe.source
+                                ? new URL(recipe.source.normalizedUrl).hostname
+                                : null),
+                            formatMinutes(recipe.totalTimeMinutes),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </CardDescription>
-                        {recipe.titleLookupStatus === "pending" ? (
+                        {recipe.linkOnly ? (
                           <p className="text-xs text-muted-foreground">
-                            Looking up title…
-                          </p>
-                        ) : null}
-                        {recipe.titleLookupStatus === "failed" ? (
-                          <p className="text-xs text-muted-foreground">
-                            Link-only Recipe
+                            Link only · open to parse
                           </p>
                         ) : null}
                       </CardHeader>

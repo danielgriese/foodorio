@@ -1,0 +1,232 @@
+import type { RecipeContentInput } from "@/graphql/generated/graphql";
+import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
+
+/**
+ * Client-side mapping between GraphQL content (Recipe or Capture draft),
+ * the editable form state, and RecipeContentInput.
+ */
+type Maybe<T> = T | null | undefined;
+
+export type ContentSource = {
+  title?: Maybe<string>;
+  description?: Maybe<string>;
+  imageUrl?: Maybe<string>;
+  image?: Maybe<{ url?: Maybe<string>; sizes?: Maybe<{ hero?: Maybe<{ url?: Maybe<string> }> }> }>;
+  servings?: Maybe<number>;
+  yieldText?: Maybe<string>;
+  prepTimeMinutes?: Maybe<number>;
+  cookTimeMinutes?: Maybe<number>;
+  totalTimeMinutes?: Maybe<number>;
+  ingredients?: Maybe<
+    {
+      heading?: Maybe<string>;
+      original?: Maybe<string>;
+      quantity?: Maybe<number>;
+      quantityMax?: Maybe<number>;
+      unit?: Maybe<string>;
+      name?: Maybe<string>;
+      qualifiers?: Maybe<string>;
+    }[]
+  >;
+  steps?: Maybe<{ heading?: Maybe<string>; text?: Maybe<string> }[]>;
+  tags?: Maybe<string[]>;
+  course?: Maybe<string>;
+  cuisine?: Maybe<string>;
+  diets?: Maybe<string[]>;
+  difficulty?: Maybe<string>;
+  notes?: Maybe<string>;
+  publisher?: Maybe<string>;
+  creatorName?: Maybe<string>;
+  instructionsHandoff?: Maybe<boolean>;
+};
+
+export type RecipeFormState = {
+  title: string;
+  description: string;
+  imageUrl: string;
+  servings: string;
+  yieldText: string;
+  prepTimeMinutes: string;
+  cookTimeMinutes: string;
+  totalTimeMinutes: string;
+  /** One ingredient per line; "# Heading" lines start a group. */
+  ingredientsText: string;
+  /** One step per line; "# Heading" lines start a section. */
+  stepsText: string;
+  tags: string;
+  course: string;
+  cuisine: string;
+  diets: RecipeDiet[];
+  difficulty: RecipeDifficulty | "";
+  notes: string;
+  publisher: string;
+  creatorName: string;
+  instructionsHandoff: boolean;
+};
+
+export const DIET_LABELS: Record<RecipeDiet, string> = {
+  vegetarian: "Vegetarian",
+  vegan: "Vegan",
+  glutenFree: "Gluten-free",
+  dairyFree: "Dairy-free",
+  lowCarb: "Low-carb",
+};
+
+export const DIFFICULTY_LABELS: Record<RecipeDifficulty, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
+
+function linesWithHeadings(
+  items: { heading?: Maybe<string>; text: string }[],
+): string {
+  return items
+    .flatMap(({ heading, text }) => (heading ? [`# ${heading}`, text] : [text]))
+    .join("\n");
+}
+
+function parseLinesWithHeadings(text: string): { heading: string | null; text: string }[] {
+  const items: { heading: string | null; text: string }[] = [];
+  let pendingHeading: string | null = null;
+
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+
+    if (!line) {
+      continue;
+    }
+
+    if (line.startsWith("#")) {
+      pendingHeading = line.replace(/^#+\s*/, "") || null;
+      continue;
+    }
+
+    items.push({ heading: pendingHeading, text: line });
+    pendingHeading = null;
+  }
+
+  return items;
+}
+
+const numberText = (value: Maybe<number>) =>
+  value === null || value === undefined ? "" : String(value);
+
+export function toFormState(source: ContentSource): RecipeFormState {
+  return {
+    title: source.title ?? "",
+    description: source.description ?? "",
+    imageUrl: source.imageUrl ?? "",
+    servings: numberText(source.servings),
+    yieldText: source.yieldText ?? "",
+    prepTimeMinutes: numberText(source.prepTimeMinutes),
+    cookTimeMinutes: numberText(source.cookTimeMinutes),
+    totalTimeMinutes: numberText(source.totalTimeMinutes),
+    ingredientsText: linesWithHeadings(
+      (source.ingredients ?? []).map((ingredient) => ({
+        heading: ingredient.heading,
+        text: ingredient.original ?? "",
+      })),
+    ),
+    stepsText: linesWithHeadings(
+      (source.steps ?? []).map((step) => ({
+        heading: step.heading,
+        text: (step.text ?? "").replace(/\s*\n\s*/g, " "),
+      })),
+    ),
+    tags: (source.tags ?? []).join(", "),
+    course: source.course ?? "",
+    cuisine: source.cuisine ?? "",
+    diets: (source.diets ?? []) as RecipeDiet[],
+    difficulty: (source.difficulty ?? "") as RecipeDifficulty | "",
+    notes: source.notes ?? "",
+    publisher: source.publisher ?? "",
+    creatorName: source.creatorName ?? "",
+    instructionsHandoff: source.instructionsHandoff === true,
+  };
+}
+
+function optionalText(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+function optionalInt(value: string): number | null {
+  const number = Number.parseInt(value, 10);
+  return Number.isFinite(number) && number > 0 ? number : null;
+}
+
+/**
+ * Builds the mutation input. Ingredient lines that are unchanged keep their
+ * existing parse; new or edited lines are sent as original wording only so
+ * the server parses them.
+ */
+export function toContentInput(
+  form: RecipeFormState,
+  previous: ContentSource,
+): RecipeContentInput {
+  const previousParse = new Map(
+    (previous.ingredients ?? []).map((ingredient) => [ingredient.original ?? "", ingredient]),
+  );
+
+  return {
+    title: form.title.trim(),
+    description: optionalText(form.description),
+    imageUrl: optionalText(form.imageUrl),
+    servings: optionalInt(form.servings),
+    yieldText: optionalText(form.yieldText),
+    prepTimeMinutes: optionalInt(form.prepTimeMinutes),
+    cookTimeMinutes: optionalInt(form.cookTimeMinutes),
+    totalTimeMinutes: optionalInt(form.totalTimeMinutes),
+    ingredients: parseLinesWithHeadings(form.ingredientsText).map(({ heading, text }) => {
+      const parsed = previousParse.get(text);
+
+      return parsed
+        ? {
+            heading,
+            original: text,
+            quantity: parsed.quantity ?? null,
+            quantityMax: parsed.quantityMax ?? null,
+            unit: parsed.unit ?? null,
+            name: parsed.name ?? null,
+            qualifiers: parsed.qualifiers ?? null,
+          }
+        : { heading, original: text };
+    }),
+    steps: parseLinesWithHeadings(form.stepsText).map(({ heading, text }) => ({
+      heading,
+      text,
+    })),
+    tags: form.tags
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean),
+    course: optionalText(form.course),
+    cuisine: optionalText(form.cuisine),
+    diets: form.diets,
+    difficulty: form.difficulty || null,
+    notes: optionalText(form.notes),
+    publisher: optionalText(form.publisher),
+    creatorName: optionalText(form.creatorName),
+    instructionsHandoff: form.instructionsHandoff,
+  };
+}
+
+export function formatMinutes(minutes: Maybe<number>): string | null {
+  if (!minutes) {
+    return null;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+
+  if (hours === 0) {
+    return `${rest} min`;
+  }
+
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+export function heroImageUrl(source: ContentSource): string | null {
+  return source.image?.sizes?.hero?.url ?? source.image?.url ?? source.imageUrl ?? null;
+}

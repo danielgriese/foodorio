@@ -1,0 +1,251 @@
+"use client";
+
+import { useState } from "react";
+
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import type { RecipeContentInput } from "@/graphql/generated/graphql";
+import {
+  RECIPE_DIETS,
+  RECIPE_DIFFICULTIES,
+  type RecipeDifficulty,
+} from "@/recipes/recipe-content";
+
+import {
+  type ContentSource,
+  DIET_LABELS,
+  DIFFICULTY_LABELS,
+  type RecipeFormState,
+  toContentInput,
+  toFormState,
+} from "./recipe-content-model";
+import { RecipeImage } from "./recipe-image";
+
+/**
+ * Editable Recipe content, shared by Capture review and Recipe editing.
+ * `actions` renders the submit buttons; they read the current input via `getInput()`.
+ */
+export function RecipeContentForm({
+  source,
+  actions,
+}: {
+  source: ContentSource;
+  actions: (getInput: () => RecipeContentInput) => React.ReactNode;
+}) {
+  const [form, setForm] = useState<RecipeFormState>(() => toFormState(source));
+  const set = <Key extends keyof RecipeFormState>(
+    key: Key,
+    value: RecipeFormState[Key],
+  ) => setForm((current) => ({ ...current, [key]: value }));
+  const text = (key: keyof RecipeFormState) => ({
+    value: form[key] as string,
+    onChange: (
+      event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    ) => set(key, event.target.value as never),
+  });
+  const imagePreview =
+    form.imageUrl === (source.imageUrl ?? "")
+      ? (source.image?.sizes?.hero?.url ?? source.image?.url ?? form.imageUrl)
+      : form.imageUrl;
+
+  return (
+    <form
+      className="flex flex-col gap-8"
+      onSubmit={(event) => event.preventDefault()}
+    >
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="recipe-title">Title</FieldLabel>
+          <Input id="recipe-title" required {...text("title")} />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="recipe-image-url">Image URL</FieldLabel>
+          {imagePreview ? (
+            <RecipeImage
+              src={imagePreview}
+              alt={form.title}
+              className="aspect-video w-full max-w-md rounded-lg"
+            />
+          ) : null}
+          <Input id="recipe-image-url" type="url" {...text("imageUrl")} />
+          <FieldDescription>
+            Clear it to remove the image. A new URL is downloaded on save.
+          </FieldDescription>
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="recipe-description">Description</FieldLabel>
+          <Textarea id="recipe-description" rows={3} {...text("description")} />
+        </Field>
+
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <Field>
+            <FieldLabel htmlFor="recipe-servings">Servings</FieldLabel>
+            <Input
+              id="recipe-servings"
+              inputMode="numeric"
+              {...text("servings")}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="recipe-prep">Prep (min)</FieldLabel>
+            <Input
+              id="recipe-prep"
+              inputMode="numeric"
+              {...text("prepTimeMinutes")}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="recipe-cook">Cook (min)</FieldLabel>
+            <Input
+              id="recipe-cook"
+              inputMode="numeric"
+              {...text("cookTimeMinutes")}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="recipe-total">Total (min)</FieldLabel>
+            <Input
+              id="recipe-total"
+              inputMode="numeric"
+              {...text("totalTimeMinutes")}
+            />
+          </Field>
+        </div>
+
+        <Field>
+          <FieldLabel htmlFor="recipe-yield">Yield note</FieldLabel>
+          <Input id="recipe-yield" placeholder="e.g. 1 loaf" {...text("yieldText")} />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="recipe-ingredients">Ingredients</FieldLabel>
+          <Textarea
+            id="recipe-ingredients"
+            rows={10}
+            className="font-mono text-sm"
+            {...text("ingredientsText")}
+          />
+          <FieldDescription>
+            One ingredient per line, as written. Start a line with # for a
+            group heading, e.g. &quot;# For the sauce&quot;.
+          </FieldDescription>
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="recipe-steps">Preparation steps</FieldLabel>
+          <Textarea
+            id="recipe-steps"
+            rows={10}
+            {...text("stepsText")}
+          />
+          <FieldDescription>
+            One step per line. Start a line with # for a section heading.
+          </FieldDescription>
+        </Field>
+
+        <Field orientation="horizontal">
+          <Checkbox
+            id="recipe-handoff"
+            checked={form.instructionsHandoff}
+            onCheckedChange={(checked) => set("instructionsHandoff", checked === true)}
+          />
+          <FieldLabel htmlFor="recipe-handoff">
+            Instructions stay at the Source (Open original to cook)
+          </FieldLabel>
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="recipe-tags">Tags</FieldLabel>
+          <Input id="recipe-tags" placeholder="pasta, quick" {...text("tags")} />
+          <FieldDescription>Separate tags with commas.</FieldDescription>
+        </Field>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field>
+            <FieldLabel htmlFor="recipe-course">Course</FieldLabel>
+            <Input id="recipe-course" {...text("course")} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="recipe-cuisine">Cuisine</FieldLabel>
+            <Input id="recipe-cuisine" {...text("cuisine")} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="recipe-difficulty">Difficulty</FieldLabel>
+            <NativeSelect
+              id="recipe-difficulty"
+              value={form.difficulty}
+              onChange={(event) =>
+                set("difficulty", event.target.value as RecipeDifficulty | "")
+              }
+            >
+              <NativeSelectOption value="">Not set</NativeSelectOption>
+              {RECIPE_DIFFICULTIES.map((difficulty) => (
+                <NativeSelectOption key={difficulty} value={difficulty}>
+                  {DIFFICULTY_LABELS[difficulty]}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        </div>
+
+        <FieldSet>
+          <FieldLegend variant="label">Diet</FieldLegend>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            {RECIPE_DIETS.map((diet) => (
+              <Field key={diet} orientation="horizontal" className="w-auto">
+                <Checkbox
+                  id={`recipe-diet-${diet}`}
+                  checked={form.diets.includes(diet)}
+                  onCheckedChange={(checked) =>
+                    set(
+                      "diets",
+                      checked === true
+                        ? [...form.diets, diet]
+                        : form.diets.filter((value) => value !== diet),
+                    )
+                  }
+                />
+                <FieldLabel htmlFor={`recipe-diet-${diet}`}>
+                  {DIET_LABELS[diet]}
+                </FieldLabel>
+              </Field>
+            ))}
+          </div>
+        </FieldSet>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="recipe-publisher">Publisher / platform</FieldLabel>
+            <Input id="recipe-publisher" {...text("publisher")} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="recipe-creator">Creator</FieldLabel>
+            <Input id="recipe-creator" {...text("creatorName")} />
+          </Field>
+        </div>
+
+        <Field>
+          <FieldLabel htmlFor="recipe-notes">Notes</FieldLabel>
+          <Textarea id="recipe-notes" rows={3} {...text("notes")} />
+        </Field>
+      </FieldGroup>
+
+      {actions(() => toContentInput(form, source))}
+    </form>
+  );
+}

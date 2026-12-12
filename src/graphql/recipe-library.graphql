@@ -19,21 +19,41 @@ query RecipeLibrary($view: RecipeLibraryView!, $visitId: String!) {
   recipeLibrary(view: $view, visitId: $visitId) {
     id
     title
-    titleLookupStatus
+    linkOnly
     judgment
+    inTryQueue
     createdAt
     unseen
+    image {
+      id
+      url
+      alt
+      sizes {
+        card {
+          url
+          width
+          height
+        }
+      }
+    }
+    imageUrl
+    servings
+    prepTimeMinutes
+    cookTimeMinutes
+    totalTimeMinutes
+    tags
+    course
+    cuisine
+    diets
+    difficulty
+    publisher
+    creatorName
+    instructionsHandoff
     source {
       id
       url
       normalizedUrl
     }
-  }
-}
-
-mutation SaveSourceUrl($url: String!) {
-  saveSourceUrl(url: $url) {
-    id
   }
 }
 
@@ -67,16 +87,68 @@ mutation SetRecipeJudgment(
   }
 }
 
+fragment RecipeContentFields on Recipe {
+  title
+  description
+  image {
+    id
+    url
+    alt
+    sizes {
+      hero {
+        url
+      }
+    }
+  }
+  imageUrl
+  servings
+  yieldText
+  prepTimeMinutes
+  cookTimeMinutes
+  totalTimeMinutes
+  ingredients {
+    id
+    heading
+    original
+    quantity
+    quantityMax
+    unit
+    name
+    qualifiers
+  }
+  steps {
+    id
+    heading
+    text
+  }
+  tags
+  course
+  cuisine
+  diets
+  difficulty
+  notes
+  publisher
+  creatorName
+  instructionsHandoff
+}
+
 query RecipeDetail($id: Int!) {
   recipe(id: $id) {
     id
-    title
-    titleLookupStatus
+    linkOnly
     judgment
+    inTryQueue
+    ...RecipeContentFields
     source {
       id
       url
       normalizedUrl
     }
+  }
+}
+
+mutation UpdateRecipe($recipeId: Int!, $content: RecipeContentInput!) {
+  updateRecipe(recipeId: $recipeId, content: $content) {
+    id
   }
 }

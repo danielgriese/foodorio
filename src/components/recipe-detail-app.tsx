@@ -1,9 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftIcon, ExternalLinkIcon, UtensilsIcon } from "lucide-react";
+import { ExternalLinkIcon, PencilIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Fragment, useState } from "react";
+
+import { Badge } from "@/components/ui/badge";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -14,17 +17,29 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  CaptureRecipeSourceDocument,
   ConfirmCookingDocument,
   type RecipeJudgmentInput,
   RecipeDetailDocument,
   SetRecipeJudgmentDocument,
   UndoCookingDocument,
 } from "@/graphql/generated/graphql";
-import { graphqlClient } from "@/lib/graphql-client";
+import { formatQuantity } from "@/recipes/ingredient-parser";
+import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
+import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
-import { SOURCE_PROCESSING_POLL_INTERVAL_MS } from "@/sources/source-processing-status";
+
+import { AppHeader, PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import {
+  DIET_LABELS,
+  DIFFICULTY_LABELS,
+  formatMinutes,
+  heroImageUrl,
+} from "./recipe-content-model";
+import { RecipeImage } from "./recipe-image";
 
 export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [showCookingJudgment, setShowCookingJudgment] = useState(false);
   const { data, error, isPending } = useQuery({
@@ -34,10 +49,17 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
         document: RecipeDetailDocument,
         variables: { id: recipeId },
       }),
-    refetchInterval: ({ state }) =>
-      state.data?.recipe.titleLookupStatus === "pending"
-        ? SOURCE_PROCESSING_POLL_INTERVAL_MS
-        : false,
+  });
+  const parseSource = useMutation({
+    mutationFn: () =>
+      graphqlClient.request({
+        document: CaptureRecipeSourceDocument,
+        variables: { recipeId },
+      }),
+    onSuccess: async ({ captureRecipeSource }) => {
+      await queryClient.invalidateQueries({ queryKey: PENDING_CAPTURES_QUERY_KEY });
+      router.push(`/captures/${captureRecipeSource.draftId}`);
+    },
   });
   const confirmCooking = useMutation({
     mutationFn: () =>
@@ -134,64 +156,179 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
     );
   }
 
+  const image = heroImageUrl(recipe);
+  const meta = [
+    recipe.servings ? `${recipe.servings} servings` : recipe.yieldText,
+    formatMinutes(recipe.prepTimeMinutes) && `Prep ${formatMinutes(recipe.prepTimeMinutes)}`,
+    formatMinutes(recipe.cookTimeMinutes) && `Cook ${formatMinutes(recipe.cookTimeMinutes)}`,
+    formatMinutes(recipe.totalTimeMinutes) && `Total ${formatMinutes(recipe.totalTimeMinutes)}`,
+    recipe.difficulty ? DIFFICULTY_LABELS[recipe.difficulty as RecipeDifficulty] : null,
+  ].filter(Boolean);
+  const attribution = [recipe.publisher ?? sourceHost, recipe.creatorName]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-5 py-4 sm:px-8">
-          <div className="flex items-center gap-2 font-semibold">
-            <UtensilsIcon aria-hidden="true" />
-            <span>Foodorio</span>
-          </div>
-          <Link
-            href="/"
-            className="flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeftIcon aria-hidden="true" />
-            Recipe library
-          </Link>
-        </div>
-      </header>
+      <AppHeader />
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-5 py-10 sm:px-8">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-5 py-8 sm:px-8">
+        {image ? (
+          <RecipeImage
+            src={image}
+            alt={recipe.image?.alt ?? recipe.title}
+            priority
+            className="aspect-[4/3] w-full rounded-xl sm:aspect-video"
+          />
+        ) : null}
+
         <div className="flex flex-col gap-3">
-          <p className="text-sm font-medium text-muted-foreground">
-            Source: {sourceHost}
-          </p>
+          <p className="text-sm font-medium text-muted-foreground">{attribution}</p>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             {recipe.title}
           </h1>
-          {recipe.titleLookupStatus === "pending" ? (
-            <p className="text-sm text-muted-foreground" role="status">
-              Looking up the Source title…
+          {meta.length > 0 ? (
+            <p className="text-sm text-muted-foreground" data-testid="recipe-meta">
+              {meta.join(" · ")}
             </p>
           ) : null}
-          {recipe.titleLookupStatus === "failed" ? (
-            <p className="text-sm text-muted-foreground" role="status">
-              The Source title could not be loaded.
-            </p>
+          {(recipe.diets ?? []).length + (recipe.tags ?? []).length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {(recipe.diets ?? []).map((diet) => (
+                <Badge key={diet}>{DIET_LABELS[diet as RecipeDiet]}</Badge>
+              ))}
+              {(recipe.tags ?? []).map((tag) => (
+                <Badge key={tag} variant="secondary">
+                  {tag}
+                </Badge>
+              ))}
+            </div>
           ) : null}
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Original Source</CardTitle>
-            <CardDescription>
-              This link-only Recipe keeps the original cooking instructions one
-              tap away.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          {recipe.description ? (
+            <p className="text-muted-foreground">{recipe.description}</p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
             <a
               href={source.url}
               target="_blank"
               rel="noreferrer"
-              className={cn(buttonVariants({ size: "lg" }), "min-h-11")}
+              className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
             >
               Open original
               <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
             </a>
-          </CardContent>
-        </Card>
+            <Link
+              href={`/recipes/${recipe.id}/edit`}
+              className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
+            >
+              <PencilIcon data-icon="inline-start" aria-hidden="true" />
+              Edit
+            </Link>
+          </div>
+        </div>
+
+        {recipe.linkOnly ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>This Recipe is only a link</CardTitle>
+              <CardDescription>
+                Parse the Source to add ingredients and steps. Its Try queue
+                state, Cookings, and judgment stay as they are.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col items-start gap-2">
+              <Button
+                type="button"
+                size="lg"
+                className="min-h-11"
+                disabled={parseSource.isPending}
+                onClick={() => parseSource.mutate()}
+              >
+                <SparklesIcon data-icon="inline-start" aria-hidden="true" />
+                Parse this recipe
+              </Button>
+              {parseSource.error ? (
+                <p className="text-sm text-destructive" role="alert">
+                  {graphqlErrorMessage(parseSource.error)}
+                </p>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {(recipe.ingredients ?? []).length > 0 ? (
+          <section className="flex flex-col gap-3" aria-labelledby="ingredients-title">
+            <h2 id="ingredients-title" className="text-xl font-semibold">
+              Ingredients
+            </h2>
+            <ul className="flex flex-col gap-2" data-testid="recipe-ingredients">
+              {(recipe.ingredients ?? []).map((ingredient, index) => (
+                <Fragment key={ingredient.id ?? index}>
+                  {ingredient.heading ? (
+                    <li className="pt-2 text-sm font-semibold">{ingredient.heading}</li>
+                  ) : null}
+                  <li className="flex gap-3 border-b pb-2 last:border-b-0">
+                    <span className="w-20 shrink-0 text-right font-medium tabular-nums">
+                      {ingredient.quantity !== null && ingredient.quantity !== undefined
+                        ? `${formatQuantity(ingredient.quantity)}${
+                            ingredient.quantityMax
+                              ? `–${formatQuantity(ingredient.quantityMax)}`
+                              : ""
+                          }${ingredient.unit ? ` ${ingredient.unit}` : ""}`
+                        : ""}
+                    </span>
+                    <span>
+                      {ingredient.name ?? ingredient.original}
+                      {ingredient.name && ingredient.qualifiers ? (
+                        <span className="text-muted-foreground">, {ingredient.qualifiers}</span>
+                      ) : null}
+                    </span>
+                  </li>
+                </Fragment>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {(recipe.steps ?? []).length > 0 ? (
+          <section className="flex flex-col gap-3" aria-labelledby="steps-title">
+            <h2 id="steps-title" className="text-xl font-semibold">
+              Preparation
+            </h2>
+            <ol className="flex flex-col gap-4" data-testid="recipe-steps">
+              {(recipe.steps ?? []).map((step, index) => (
+                <Fragment key={step.id ?? index}>
+                  {step.heading ? (
+                    <li className="pt-2 text-sm font-semibold">{step.heading}</li>
+                  ) : null}
+                  <li className="flex gap-3">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium">
+                      {index + 1}
+                    </span>
+                    <p className="whitespace-pre-line">{step.text}</p>
+                  </li>
+                </Fragment>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+
+        {recipe.instructionsHandoff ? (
+          <p className="rounded-lg border p-4 text-sm">
+            The cooking instructions stay at the Source.{" "}
+            <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+              Open original to cook
+            </a>
+            .
+          </p>
+        ) : null}
+
+        {recipe.notes ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="text-xl font-semibold">Notes</h2>
+            <p className="whitespace-pre-line text-muted-foreground">{recipe.notes}</p>
+          </section>
+        ) : null}
 
         <Card>
           <section aria-labelledby="recipe-judgment-title">

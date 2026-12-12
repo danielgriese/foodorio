@@ -9,6 +9,9 @@ const config: CodegenConfig = {
   generates: {
     "./src/graphql/generated/": {
       preset: "client",
+      presetConfig: {
+        fragmentMasking: false,
+      },
       config: {
         documentMode: "string",
       },
