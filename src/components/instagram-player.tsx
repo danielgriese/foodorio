@@ -1,0 +1,187 @@
+"use client";
+
+import { EyeIcon, ExternalLinkIcon, PlayIcon, XIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { cn } from "@/lib/utils";
+import type { InstagramEmbed } from "@/sources/instagram-embed";
+
+/**
+ * Tap-to-play for an Instagram post or reel through Instagram's official
+ * embed. Nothing from Instagram loads until the member taps the play
+ * button (privacy, speed, data use). The caller owns the open state: it
+ * shows `InstagramPlayButton` over its own poster image, and swaps in
+ * `InstagramPlayer` after the tap. Unmounting the player stops playback.
+ */
+
+/** "Play video" for reels; "View post" for /p/ posts, which may be photos. */
+export function instagramPlayLabel(embed: InstagramEmbed): string {
+  return embed.kind === "reel" ? "Play video" : "View post";
+}
+
+export function InstagramPlayButton({
+  embed,
+  onPlay,
+  size = "default",
+  className,
+}: {
+  embed: InstagramEmbed;
+  onPlay: () => void;
+  /** "default" shows the label; "icon" is a 44px round button. */
+  size?: "default" | "icon";
+  className?: string;
+}) {
+  const label = instagramPlayLabel(embed);
+  const Icon = embed.kind === "reel" ? PlayIcon : EyeIcon;
+
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        // Cards are links or carry their own actions; a play tap is only a play tap.
+        event.preventDefault();
+        event.stopPropagation();
+        onPlay();
+      }}
+      aria-label={size === "icon" ? `${label} from Instagram` : undefined}
+      data-testid="instagram-play"
+      className={cn(
+        "flex items-center justify-center gap-2 rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/60 focus-visible:ring-3 focus-visible:ring-white/70 focus-visible:outline-none",
+        size === "icon" ? "size-11" : "h-11 pr-4 pl-3 text-sm font-semibold",
+        className,
+      )}
+    >
+      <Icon
+        aria-hidden="true"
+        className={cn("size-5", embed.kind === "reel" && "fill-current")}
+      />
+      {size === "icon" ? null : label}
+    </button>
+  );
+}
+
+/** Before Instagram reports the embed's height: a reel at a 390px screen width. */
+const FALLBACK_HEIGHT = 640;
+const MIN_HEIGHT = 320;
+const MAX_HEIGHT = 1400;
+
+/**
+ * Instagram's embed page posts its content height to the parent window
+ * (`{"type":"MEASURE","details":{"height":…}}`), the message that
+ * Instagram's own embed.js uses to size the iframe.
+ */
+function useEmbedHeight(frame: React.RefObject<HTMLIFrameElement | null>) {
+  const [height, setHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== "https://www.instagram.com" ||
+        event.source !== frame.current?.contentWindow
+      ) {
+        return;
+      }
+
+      try {
+        const data: unknown =
+          typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+        const measured =
+          data && typeof data === "object" && (data as { type?: unknown }).type === "MEASURE"
+            ? Number((data as { details?: { height?: unknown } }).details?.height)
+            : NaN;
+
+        if (Number.isFinite(measured) && measured > 0) {
+          setHeight(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.round(measured))));
+        }
+      } catch {
+        // Not a message for us.
+      }
+    };
+
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [frame]);
+
+  return height;
+}
+
+export function InstagramPlayer({
+  embed,
+  title,
+  onClose,
+  fill = false,
+  className,
+}: {
+  embed: InstagramEmbed;
+  /** The Recipe or draft title, for the iframe's accessible name. */
+  title: string;
+  onClose: () => void;
+  /**
+   * Fill the parent's height and let the embed scroll inside it (cards).
+   * Otherwise the iframe takes the height Instagram reports.
+   */
+  fill?: boolean;
+  className?: string;
+}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const measured = useEmbedHeight(frame);
+
+  useEffect(() => {
+    closeButton.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <div
+      className={cn("flex flex-col gap-2", fill && "min-h-0", className)}
+      data-testid="instagram-player"
+    >
+      <div
+        className={cn(
+          "relative w-full overflow-hidden rounded-2xl bg-white ring-1 ring-black/5 dark:ring-white/10",
+          fill && "min-h-0 flex-1",
+        )}
+      >
+        <iframe
+          ref={frame}
+          src={embed.embedUrl}
+          title={`Instagram ${embed.kind === "reel" ? "video" : "post"}: ${title}`}
+          loading="lazy"
+          // The member's tap inside the frame starts the video with sound.
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+          // Scripts and Instagram's own cookies run the player; popups let
+          // "Watch on Instagram" open the app or a new tab. No top navigation.
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
+          referrerPolicy="no-referrer"
+          className={cn("block w-full border-0", fill && "h-full")}
+          style={fill ? undefined : { height: measured ?? FALLBACK_HEIGHT }}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <a
+          href={embed.postUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-medium text-primary hover:underline"
+        >
+          Open in Instagram
+          <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+        </a>
+        <button
+          ref={closeButton}
+          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onClose();
+          }}
+          className="flex h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <XIcon aria-hidden="true" className="size-4" />
+          {embed.kind === "reel" ? "Close video" : "Close post"}
+        </button>
+      </div>
+    </div>
+  );
+}

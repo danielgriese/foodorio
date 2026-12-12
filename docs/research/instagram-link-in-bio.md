@@ -202,7 +202,7 @@ Glossary: add a short term, for example **Discovery Source** — "a Source where
 
 ## 6. Future idea: Recipe from the video itself
 
-Feasibility only, no design.
+Feasibility only, no design. The tested behaviour of the official embed player, and the facts for keeping the video file or picking a cover frame, are in `docs/research/instagram-video.md`.
 
 - **Video access:** the embed HTML of some reels holds a signed Instagram CDN `.mp4` URL (3 of 8 embeds had one; `pinchofyum/DMkwu3hxGmq` did). **[confirmed]** Downloading it is the blocker. The earlier decision in `docs/research/instagram-capture.md` excludes background video downloads. Meta's Developer Policies forbid using the platform "simply to display, import, or back up user content" without permission. Inside the hard limits, the honest path is a video file that the member uploads.
 - **Transcription:** AI SDK `transcribe()` with OpenAI `gpt-4o-mini-transcribe` costs $0.003 per minute; `gpt-4o-transcribe` costs $0.006 per minute ([OpenAI pricing](https://developers.openai.com/api/docs/pricing)). A 90 s reel costs under $0.01 to transcribe. **[confirmed]** prices; quality on German voice-over **[not confirmed]**.

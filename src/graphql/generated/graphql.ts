@@ -475,7 +475,7 @@ export type QuickPicksQueryVariables = Exact<{
 }>;
 
 
-export type QuickPicksQuery = { quickPicks: Array<{ id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: Recipe_Course | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, estimatedFields: Array<Recipe_EstimatedFields> | null, publisher: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null, source: { id: number, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null }> };
+export type QuickPicksQuery = { quickPicks: Array<{ id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: Recipe_Course | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, estimatedFields: Array<Recipe_EstimatedFields> | null, publisher: string | null, source: { id: number, url: string | null, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null, alsoSeenOn: Array<{ id: number, url: string | null, normalizedUrl: string | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null }> };
 
 export type AddHouseholdMemberMutationVariables = Exact<{
   displayName: string;
@@ -1111,6 +1111,15 @@ export const QuickPicksDocument = new TypedDocumentString(`
     query QuickPicks($limit: Int, $exclude: [Int!]) {
   quickPicks(limit: $limit, exclude: $exclude) {
     ...RecipeCardFields
+    source {
+      id
+      url
+    }
+    alsoSeenOn {
+      id
+      url
+      normalizedUrl
+    }
   }
 }
     fragment RecipeCardFields on Recipe {
