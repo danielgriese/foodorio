@@ -1,38 +1,33 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { CollectionConfig, PayloadRequest } from "payload";
+import { cloudStoragePlugin } from "@payloadcms/plugin-cloud-storage";
+import type { CollectionConfig, PayloadRequest, Plugin } from "payload";
 import sharp from "sharp";
 
 import { fetchPublic } from "../sources/public-fetch";
+import { blobFileUrl, blobStoreFromEnv, vercelBlobAdapter } from "./vercel-blob-adapter";
 
 /**
  * Media storage seam. Images live in the Payload `media` upload collection.
- * With `BLOB_READ_WRITE_TOKEN` set, payload.config.ts registers the official
- * Vercel Blob storage plugin for `media` (the plugin turns off local
- * storage); without it, files stay on local disk under `media/`.
- * Callers only use the functions below and the Media document's
- * `url`/`sizes`, which are `/api/media/file/<name>` in both modes.
+ * With Vercel Blob credentials (`BLOB_STORE_ID` + Vercel OIDC, or a classic
+ * `BLOB_READ_WRITE_TOKEN`), `mediaStoragePlugin` stores `media` files in the
+ * Blob store and turns off local storage; without them, files stay on local
+ * disk under `media/`. Callers only use the functions below and the Media
+ * document's `url`/`sizes`, which are `/api/media/file/<name>` in both modes.
  */
-export const blobToken = process.env.BLOB_READ_WRITE_TOKEN || undefined;
+const blobStore = blobStoreFromEnv();
 
-/** Public base URL of the Blob store, derived like the Payload plugin does. */
-function blobBaseUrl(token: string): string {
-  const override = process.env.STORAGE_VERCEL_BLOB_BASE_URL;
-  if (override) {
-    return override.replace(/\/$/, "");
-  }
-
-  const storeId = token.match(/^vercel_blob_rw_([a-z\d]+)_[a-z\d]+$/i)?.[1];
-  if (!storeId) {
-    throw new Error("BLOB_READ_WRITE_TOKEN has an unexpected format.");
-  }
-
-  return `https://${storeId.toLowerCase()}.public.blob.vercel-storage.com`;
+/** Payload plugin that puts `media` files in Vercel Blob; a no-op without Blob env. */
+export function mediaStoragePlugin(): Plugin {
+  return cloudStoragePlugin({
+    enabled: Boolean(blobStore),
+    collections: { media: { adapter: blobStore ? vercelBlobAdapter(blobStore) : null } },
+  });
 }
 
 export const mediaUploadConfig: CollectionConfig["upload"] = {
-  // Local disk under the project root (gitignored). Ignored when the Vercel
-  // Blob plugin is active, because the plugin sets disableLocalStorage.
+  // Local disk under the project root (gitignored). Ignored when Vercel Blob
+  // is active, because mediaStoragePlugin sets disableLocalStorage.
   staticDir: path.resolve(process.cwd(), "media"),
   mimeTypes: ["image/*"],
   imageSizes: [
@@ -255,10 +250,10 @@ export async function readImageForModel(
   return { mediaType: "image/jpeg", data: data.toString("base64") };
 }
 
-/** Reads the stored original from Vercel Blob, or from local disk without a token. */
+/** Reads the stored original from Vercel Blob, or from local disk without Blob env. */
 async function readMediaBytes(filename: string): Promise<Buffer> {
-  if (blobToken) {
-    const url = `${blobBaseUrl(blobToken)}/${encodeURIComponent(path.basename(filename))}`;
+  if (blobStore) {
+    const url = blobFileUrl(blobStore, path.basename(filename));
     const response = await fetch(url);
 
     if (!response.ok) {

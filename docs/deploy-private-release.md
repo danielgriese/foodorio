@@ -25,8 +25,15 @@ Background: `docs/research/cloud-database-for-private-vercel-trial.md`.
 
 1. Open the project, Storage tab, Create Database, Blob.
 2. Choose a public store in the same region (Frankfurt). Connect it to the Foodorio project for Production (and Preview if wanted).
-3. Vercel sets `BLOB_READ_WRITE_TOKEN` on the project. Do not copy it into git.
-4. Without this variable the app writes Media to local disk. That is not durable on Vercel.
+3. Vercel sets `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY` on the project. The app authenticates with Vercel OIDC: `@vercel/blob` (2.5 or later) pairs `BLOB_STORE_ID` with the short-lived OIDC token that Vercel gives each function. No long-lived Blob secret exists. See https://vercel.com/docs/vercel-blob#oidc-access-by-default.
+4. Keep "Secure backend access with OIDC federation" on in the project settings (it is on by default).
+5. Without `BLOB_STORE_ID` (and without `BLOB_READ_WRITE_TOKEN`) the app writes Media to local disk. That is not durable on Vercel.
+
+The store connection decides which environments may use OIDC. The current connection covers Production and Preview. `vercel env pull` gives a **Development** OIDC token, so a local script against the real store fails with "OIDC is enabled for this project, but not for the "development" environment". To test against the real store from a laptop, add Development to the store connection (store, Projects tab), then run `vercel env pull` and export `BLOB_STORE_ID` and `VERCEL_OIDC_TOKEN`.
+
+A classic read-write token still works as a fallback: when you connect the store, select "Add a read-write token env var to this connection" to get `BLOB_READ_WRITE_TOKEN`. When both are set, `BLOB_STORE_ID` (OIDC) wins, like in `@vercel/blob`. Do not copy any token into git.
+
+`src/media/vercel-blob-adapter.ts` is a small Payload storage adapter on `@payloadcms/plugin-cloud-storage`. It replaces `@payloadcms/storage-vercel-blob`, because that plugin (3.86.0 up to 3.96.0 and the 4.0 canaries) only accepts a `vercel_blob_rw_...` token.
 
 The store is public-read. File names are not random, so treat uploaded photos as unlisted, not secret. Members see them through `/api/media/file/<name>`.
 
@@ -55,7 +62,9 @@ Set these under Settings, Environment Variables for Production. Mark secrets Sen
 | `TRIAL_MEMBER_SAM_ACCESS_KEY` | you | A different long random string. A credential. |
 | `OPENAI_API_KEY` | OpenAI | Model extraction and photo reading. |
 | `OPENAI_EXTRACTION_MODEL` | optional | Overrides the default model id. |
-| `BLOB_READ_WRITE_TOKEN` | Blob store | Set by Vercel in step 3. |
+| `BLOB_STORE_ID` | Blob store | Set by Vercel in step 3. Not a secret. Used with the Vercel OIDC token. |
+| `BLOB_WEBHOOK_PUBLIC_KEY` | Blob store | Set by Vercel in step 3. Not used by the app. |
+| `BLOB_READ_WRITE_TOKEN` | optional | Classic static token. Only needed where OIDC is not available. |
 
 Generate a random value: `openssl rand -base64 48`.
 
@@ -69,7 +78,7 @@ Warning: the app does not migrate on start. Production does not use Payload `pus
 4. `DATABASE_URL="$DATABASE_URL_UNPOOLED" NODE_ENV=production npm run migrate:status`
 5. Keep the same shell for section 7. Delete `.env.vercel.production` at the end (it holds secrets).
 
-The Blob plugin adds no database column in this setup, so no extra migration is needed for it.
+The Blob storage adapter adds no database column in this setup, so no extra migration is needed for it.
 
 The chain is `20260908_162748_baseline_postgres` → `20261212_093201_structured_recipes_capture` → `20261212_104146_private_release` (Ingredient catalog and Recipe ingredient mapping, Source kinds, Capture draft inputs including the bookmarklet's supplied image). It was verified against a fresh empty database with `NODE_ENV=production npm run migrate`.
 
