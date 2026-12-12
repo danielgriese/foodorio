@@ -9,6 +9,7 @@ import {
   PlusIcon,
   SearchIcon,
   SparklesIcon,
+  UtensilsIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -77,18 +78,27 @@ function Rail({ children }: { children: React.ReactNode }) {
 
 function RecipeRail({
   view,
+  cookSoon = false,
   title,
   variant,
   meta = "source",
   empty,
+  action,
 }: {
   view: RecipeLibraryView;
+  /** Only the Cook-soon list, Matches first. */
+  cookSoon?: boolean;
   title: string;
   variant: "rail" | "wide";
   meta?: "source" | "cooked";
   empty?: React.ReactNode;
+  /** Shown under the heading, for example a link into Quick picks. */
+  action?: React.ReactNode;
 }) {
-  const { data, isPending } = useRecipeLibrarySearch({ view }, { limit: RAIL_LIMIT });
+  const { data, isPending } = useRecipeLibrarySearch(
+    cookSoon ? { view, cookSoon } : { view },
+    { limit: RAIL_LIMIT },
+  );
   const result = data?.recipeLibrarySearch;
 
   if (!isPending && result?.totalCount === 0 && !empty) {
@@ -100,8 +110,9 @@ function RecipeRail({
       <SectionHeading
         title={title}
         count={result?.totalCount}
-        href={result?.totalCount ? libraryHref({ view }) : undefined}
+        href={result?.totalCount ? libraryHref({ view, cookSoon }) : undefined}
       />
+      {action ? <div className={PAGE_X}>{action}</div> : null}
       {isPending ? (
         <Rail>
           {Array.from({ length: 4 }, (_, index) => (
@@ -239,6 +250,23 @@ function EmptyTryQueue() {
   );
 }
 
+function EmptyCookSoon() {
+  return (
+    <div className="flex items-center gap-4 rounded-2xl bg-secondary p-5">
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+        <UtensilsIcon aria-hidden="true" className="size-6" />
+      </span>
+      <div className="flex flex-1 flex-col gap-0.5">
+        <p className="font-semibold">Nothing on the Cook-soon list yet</p>
+        <p className="text-sm text-muted-foreground">
+          Tap the fork and knife on a Recipe you want to cook soon. A Recipe
+          two of you want is a Match and comes first.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function Welcome() {
   return (
     <div className={PAGE_X}>
@@ -293,9 +321,16 @@ export function HomeApp() {
         ) : (
           <>
             <RecipeRail
-              view="TRY"
-              title="Up next to try"
+              view="ALL"
+              cookSoon
+              title="Cook soon"
               variant="wide"
+              empty={<EmptyCookSoon />}
+            />
+            <RecipeRail
+              view="TRY"
+              title="Try queue"
+              variant="rail"
               empty={<EmptyTryQueue />}
             />
             <RecipeRail

@@ -6,6 +6,7 @@ import sharp from "sharp";
 
 import { CaptureDrafts } from "./collections/CaptureDrafts";
 import { Media } from "./collections/Media";
+import { CookSoonVotes } from "./collections/CookSoonVotes";
 import { Cookings } from "./collections/Cookings";
 import { HouseholdMemberships } from "./collections/HouseholdMemberships";
 import { Households } from "./collections/Households";
@@ -25,6 +26,7 @@ import {
   getRecipe,
   listRecipeLibrary,
   setRecipeJudgment,
+  voteCookSoon,
   type RecipeJudgment,
   type RecipeLibraryView,
 } from "./recipes/recipe-library";
@@ -52,6 +54,7 @@ export default buildConfig({
     Recipes,
     CaptureDrafts,
     Cookings,
+    CookSoonVotes,
     Ingredients,
   ],
   db: databaseAdapter,
@@ -185,6 +188,20 @@ export default buildConfig({
             }: { judgment: RecipeJudgment; recipeId: number },
             { req }: { req: PayloadRequest },
           ) => setRecipeJudgment(req, recipeId, judgment),
+        },
+        setCookSoonVote: {
+          type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
+          args: {
+            recipeId: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt) },
+            wanted: {
+              type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLBoolean),
+            },
+          },
+          resolve: (
+            _source: unknown,
+            { recipeId, wanted }: { recipeId: number; wanted: boolean },
+            { req }: { req: PayloadRequest },
+          ) => voteCookSoon(req, recipeId, wanted),
         },
         undoCooking: {
           type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),

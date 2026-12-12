@@ -84,7 +84,7 @@ export async function cleanupIntegrationTestDatabases() {
   const admin = new pg.Client({ connectionString: adminDatabaseUrl() });
   await admin.connect();
   const databases = await admin.query<{ datname: string }>(
-    "SELECT datname FROM pg_database WHERE datname ~ '^foodorio_(cookings|security|provisioning|home_provisioning|members|judgments|recipe_library|capture)_test_[a-f0-9_]+$'",
+    "SELECT datname FROM pg_database WHERE datname ~ '^foodorio_(cookings|security|provisioning|home_provisioning|members|judgments|recipe_library|capture|curation)_test_[a-f0-9_]+$'",
   );
   for (const { datname } of databases.rows) {
     await admin.query(

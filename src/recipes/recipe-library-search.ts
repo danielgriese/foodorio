@@ -13,6 +13,13 @@ import {
   recipeIngredientOptions,
 } from "./ingredient-filter";
 import { sourcePlatform, type SourcePlatform } from "./source-platform";
+import {
+  cookSoonFields,
+  isMatch,
+  loadCookSoonVotes,
+  NO_COOK_SOON_VOTES,
+  type RecipeCookSoonVotes,
+} from "./cook-soon-votes";
 import { getTryQueueVisit } from "./try-queue-visits";
 
 /**
@@ -42,6 +49,7 @@ export const TOTAL_TIME_RANGES = ["le15", "le30", "le45", "le60", "gt60"] as con
 export type TotalTimeRange = (typeof TOTAL_TIME_RANGES)[number];
 
 export const RECIPE_LIBRARY_SORTS = [
+  "mostWanted",
   "newest",
   "recentlyCooked",
   "shortestTime",
@@ -68,7 +76,12 @@ export type RecipeLibraryQuery = {
   /** A Recipe must contain none of the excluded ingredients. */
   excludeIngredients?: string[] | null;
   hasImage?: boolean | null;
-  /** Defaults to recentlyCooked for the Cooked recently view, else newest. */
+  /** Only Recipes with at least one Cook-soon vote: the Cook-soon list. */
+  cookSoon?: boolean | null;
+  /**
+   * Defaults to mostWanted for the Try queue and the Cook-soon list,
+   * recentlyCooked for the Cooked recently view, else newest.
+   */
   sort?: RecipeLibrarySort | null;
 };
 
@@ -86,6 +99,8 @@ export type RecipeLibraryFacets = {
   ingredients: FacetOption[];
   /** How many Recipes match with an image, under the other filters. */
   withImage: number;
+  /** How many Recipes match with a Cook-soon vote, under the other filters. */
+  cookSoon: number;
 };
 
 export type RecipeLibraryEntry = Omit<
@@ -95,6 +110,8 @@ export type RecipeLibraryEntry = Omit<
   unseen: boolean;
   lastCookedOn: string | null;
   cookingCount: number;
+  cookSoonVoters: string[];
+  cookSoonVotedByMe: boolean;
 };
 
 export type RecipeLibrarySearchResult = {
@@ -175,6 +192,8 @@ export type Candidate = {
   /** When the latest Cooking was recorded; orders Cookings on the same day. */
   lastCookingAt?: string | null;
   cookingCount: number;
+  /** The Recipe's current Cook-soon votes; absent means none. */
+  cookSoon?: RecipeCookSoonVotes;
 };
 
 type FacetName =
@@ -188,7 +207,8 @@ type FacetName =
   | "tags"
   | "includeIngredients"
   | "excludeIngredients"
-  | "hasImage";
+  | "hasImage"
+  | "cookSoon";
 
 const keyOf = (value: string | null | undefined) =>
   value && value.trim() ? foldText(value) : null;
@@ -217,6 +237,7 @@ function toCandidate(
   recipe: Recipe,
   cookingStats: Map<string, CookingStats>,
   catalog: Pick<IngredientCatalog, "resolve" | "byId"> | null = null,
+  cookSoonVotes: Map<string, RecipeCookSoonVotes> = new Map(),
 ): Candidate {
   const source =
     typeof recipe.source === "object" ? recipe.source : undefined;
@@ -244,8 +265,11 @@ function toCandidate(
     lastCookedOn: stats?.lastCookedOn ?? null,
     lastCookingAt: stats?.lastCookingAt ?? null,
     cookingCount: stats?.count ?? 0,
+    cookSoon: cookSoonVotes.get(String(recipe.id)),
   };
 }
+
+const votesOf = (entry: Candidate) => entry.cookSoon ?? NO_COOK_SOON_VOTES;
 
 function lowerAll(values: string[] | null | undefined): string[] {
   return (values ?? []).flatMap((value) => keyOf(value) ?? []);
@@ -348,6 +372,14 @@ function matches(
   }
 
   if (skip !== "hasImage" && query.hasImage && !entry.hasImage) {
+    return false;
+  }
+
+  if (
+    skip !== "cookSoon" &&
+    query.cookSoon &&
+    votesOf(entry).voters.length === 0
+  ) {
     return false;
   }
 
@@ -488,6 +520,10 @@ function computeFacets(
     withImage: library.filter(
       (entry) => entry.hasImage && matches(entry, query, "hasImage"),
     ).length,
+    cookSoon: library.filter(
+      (entry) =>
+        votesOf(entry).voters.length > 0 && matches(entry, query, "cookSoon"),
+    ).length,
   };
 }
 
@@ -517,6 +553,20 @@ function sortCandidates(
     RecipeLibrarySort,
     (a: Candidate, b: Candidate) => number
   > = {
+    // Matches, then Recipes with one vote, then the rest. More votes and
+    // newer votes come first inside a group.
+    mostWanted: (a, b) => {
+      const [x, y] = [votesOf(a), votesOf(b)];
+
+      return (
+        Number(isMatch(y)) - Number(isMatch(x)) ||
+        y.voters.length - x.voters.length ||
+        compareNullsLast(x.latestVoteAt, y.latestVoteAt, (p, q) =>
+          q.localeCompare(p),
+        ) ||
+        newest(a, b)
+      );
+    },
     newest,
     recentlyCooked: (a, b) =>
       compareNullsLast(a.lastCookedOn, b.lastCookedOn, (x, y) =>
@@ -552,7 +602,12 @@ export function searchCandidates(
 ): { totalCount: number; matches: Candidate[]; facets: RecipeLibraryFacets } {
   const matching = library.filter((entry) => matches(entry, query));
   const sort =
-    query.sort ?? (query.view === "cookedRecently" ? "recentlyCooked" : "newest");
+    query.sort ??
+    (query.cookSoon || query.view === "try"
+      ? "mostWanted"
+      : query.view === "cookedRecently"
+        ? "recentlyCooked"
+        : "newest");
   const sorted = sortCandidates(matching, sort);
 
   return {
@@ -632,7 +687,7 @@ export async function searchRecipeLibrary(
 ): Promise<RecipeLibrarySearchResult> {
   await requireActiveHouseholdMembership(req);
 
-  const [recipes, cookingStats, visit, catalog] = await Promise.all([
+  const [recipes, cookingStats, visit, catalog, cookSoonVotes] = await Promise.all([
     req.payload.find({
       collection: "recipes",
       pagination: false,
@@ -646,9 +701,10 @@ export async function searchRecipeLibrary(
       ? getTryQueueVisit(req, visitId)
       : Promise.resolve(undefined),
     loadIngredientCatalog(req.payload, req),
+    loadCookSoonVotes(req),
   ]);
   const library = recipes.docs.map((recipe) =>
-    toCandidate(recipe, cookingStats, catalog),
+    toCandidate(recipe, cookingStats, catalog, cookSoonVotes),
   );
   const result = searchCandidates(library, query, limit);
 
@@ -677,6 +733,7 @@ export async function searchRecipeLibrary(
         unseen,
         lastCookedOn: entry.lastCookedOn,
         cookingCount: entry.cookingCount,
+        ...cookSoonFields(entry.cookSoon),
       };
     }),
   };

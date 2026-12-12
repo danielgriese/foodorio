@@ -22,6 +22,8 @@ export type LibraryState = {
   includeIngredients: string[];
   excludeIngredients: string[];
   hasImage: boolean;
+  /** Only the Cook-soon list: Recipes with at least one Cook-soon vote. */
+  cookSoon: boolean;
   sort: RecipeLibrarySort | null;
 };
 
@@ -45,6 +47,7 @@ const VIEW_PARAMS: Record<RecipeLibraryView, string> = {
   DISCARDED: "discarded",
 };
 const SORT_PARAMS: Record<RecipeLibrarySort, string> = {
+  MOST_WANTED: "wanted",
   NEWEST: "newest",
   RECENTLY_COOKED: "cooked",
   SHORTEST_TIME: "time",
@@ -83,6 +86,7 @@ export const VIEW_ORDER: RecipeLibraryView[] = [
   "DISCARDED",
 ];
 export const SORT_LABELS: Record<RecipeLibrarySort, string> = {
+  MOST_WANTED: "Most wanted",
   NEWEST: "Newest added",
   RECENTLY_COOKED: "Recently cooked",
   SHORTEST_TIME: "Shortest time",
@@ -97,7 +101,11 @@ export const TIME_LABELS: Record<RecipeTotalTimeRange, string> = {
 };
 
 /** The view's own default sort, used when the member picks none. */
-export function defaultSort(view: RecipeLibraryView): RecipeLibrarySort {
+export function defaultSort(
+  view: RecipeLibraryView,
+  cookSoon = false,
+): RecipeLibrarySort {
+  if (cookSoon || view === "TRY") return "MOST_WANTED";
   return view === "COOKED_RECENTLY" ? "RECENTLY_COOKED" : "NEWEST";
 }
 
@@ -122,6 +130,7 @@ export function parseLibraryState(params: URLSearchParams): LibraryState {
     includeIngredients: list("includeIngredients"),
     excludeIngredients: list("excludeIngredients"),
     hasImage: params.get("img") === "1",
+    cookSoon: params.get("soon") === "1",
     sort: reverse(SORT_PARAMS, params.get("sort")),
   };
 }
@@ -137,7 +146,8 @@ export function libraryHref(state: Partial<LibraryState>): string {
   }
   if (full.totalTime) params.set("time", TIME_PARAMS[full.totalTime]);
   if (full.hasImage) params.set("img", "1");
-  if (full.sort && full.sort !== defaultSort(full.view)) {
+  if (full.cookSoon) params.set("soon", "1");
+  if (full.sort && full.sort !== defaultSort(full.view, full.cookSoon)) {
     params.set("sort", SORT_PARAMS[full.sort]);
   }
 
@@ -156,6 +166,7 @@ export const EMPTY_FILTERS: Omit<LibraryState, "view" | "text" | "sort"> = {
   includeIngredients: [],
   excludeIngredients: [],
   hasImage: false,
+  cookSoon: false,
 };
 
 /** Filters only: not the view, search text, or sort. */
@@ -184,6 +195,7 @@ export function toQueryInput(state: LibraryState): RecipeLibraryQueryInput {
     includeIngredients: state.includeIngredients,
     excludeIngredients: state.excludeIngredients,
     hasImage: state.hasImage || null,
+    cookSoon: state.cookSoon || null,
     sort: state.sort,
   };
 }

@@ -3558,6 +3558,8 @@ type Recipe {
   pendingCookingUndoTokenHash: String
   unseen: Boolean
   lastCookedOn: DateTime
+  cookSoonVoters: [String!]
+  cookSoonVotedByMe: Boolean
   cookingCount: Float
   updatedAt: DateTime
   createdAt: DateTime
@@ -3722,6 +3724,8 @@ input Recipe_where {
   judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
   lastCookedOn: Recipe_lastCookedOn_operator
+  cookSoonVoters: Recipe_cookSoonVoters_operator
+  cookSoonVotedByMe: Recipe_cookSoonVotedByMe_operator
   cookingCount: Recipe_cookingCount_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
@@ -4129,6 +4133,23 @@ input Recipe_lastCookedOn_operator {
   exists: Boolean
 }
 
+input Recipe_cookSoonVoters_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Recipe_cookSoonVotedByMe_operator {
+  equals: Boolean
+  not_equals: Boolean
+  exists: Boolean
+}
+
 input Recipe_cookingCount_operator {
   equals: Float
   not_equals: Float
@@ -4211,6 +4232,8 @@ input Recipe_where_and {
   judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
   lastCookedOn: Recipe_lastCookedOn_operator
+  cookSoonVoters: Recipe_cookSoonVoters_operator
+  cookSoonVotedByMe: Recipe_cookSoonVotedByMe_operator
   cookingCount: Recipe_cookingCount_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
@@ -4259,6 +4282,8 @@ input Recipe_where_or {
   judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
   lastCookedOn: Recipe_lastCookedOn_operator
+  cookSoonVoters: Recipe_cookSoonVoters_operator
+  cookSoonVotedByMe: Recipe_cookSoonVotedByMe_operator
   cookingCount: Recipe_cookingCount_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
@@ -4308,6 +4333,8 @@ type RecipesDocAccessFields {
   judgment: RecipesDocAccessFields_judgment
   unseen: RecipesDocAccessFields_unseen
   lastCookedOn: RecipesDocAccessFields_lastCookedOn
+  cookSoonVoters: RecipesDocAccessFields_cookSoonVoters
+  cookSoonVotedByMe: RecipesDocAccessFields_cookSoonVotedByMe
   cookingCount: RecipesDocAccessFields_cookingCount
   updatedAt: RecipesDocAccessFields_updatedAt
   createdAt: RecipesDocAccessFields_createdAt
@@ -5274,6 +5301,52 @@ type RecipesDocAccessFields_lastCookedOn_Update {
 }
 
 type RecipesDocAccessFields_lastCookedOn_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVoters {
+  create: RecipesDocAccessFields_cookSoonVoters_Create
+  read: RecipesDocAccessFields_cookSoonVoters_Read
+  update: RecipesDocAccessFields_cookSoonVoters_Update
+  delete: RecipesDocAccessFields_cookSoonVoters_Delete
+}
+
+type RecipesDocAccessFields_cookSoonVoters_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVoters_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVoters_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVoters_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVotedByMe {
+  create: RecipesDocAccessFields_cookSoonVotedByMe_Create
+  read: RecipesDocAccessFields_cookSoonVotedByMe_Read
+  update: RecipesDocAccessFields_cookSoonVotedByMe_Update
+  delete: RecipesDocAccessFields_cookSoonVotedByMe_Delete
+}
+
+type RecipesDocAccessFields_cookSoonVotedByMe_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVotedByMe_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVotedByMe_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVotedByMe_Delete {
   permission: Boolean!
 }
 
@@ -8732,6 +8805,7 @@ enum PayloadLockedDocument_document_Relation_RelationTo {
   recipes
   capture_drafts
   cookings
+  cook_soon_votes
   ingredients
 }
 
@@ -11331,6 +11405,8 @@ type RecipesFields {
   judgment: RecipesFields_judgment
   unseen: RecipesFields_unseen
   lastCookedOn: RecipesFields_lastCookedOn
+  cookSoonVoters: RecipesFields_cookSoonVoters
+  cookSoonVotedByMe: RecipesFields_cookSoonVotedByMe
   cookingCount: RecipesFields_cookingCount
   updatedAt: RecipesFields_updatedAt
   createdAt: RecipesFields_createdAt
@@ -12297,6 +12373,52 @@ type RecipesFields_lastCookedOn_Update {
 }
 
 type RecipesFields_lastCookedOn_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVoters {
+  create: RecipesFields_cookSoonVoters_Create
+  read: RecipesFields_cookSoonVoters_Read
+  update: RecipesFields_cookSoonVoters_Update
+  delete: RecipesFields_cookSoonVoters_Delete
+}
+
+type RecipesFields_cookSoonVoters_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVoters_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVoters_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVoters_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVotedByMe {
+  create: RecipesFields_cookSoonVotedByMe_Create
+  read: RecipesFields_cookSoonVotedByMe_Read
+  update: RecipesFields_cookSoonVotedByMe_Update
+  delete: RecipesFields_cookSoonVotedByMe_Delete
+}
+
+type RecipesFields_cookSoonVotedByMe_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVotedByMe_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVotedByMe_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVotedByMe_Delete {
   permission: Boolean!
 }
 
@@ -14696,6 +14818,7 @@ type RecipeLibraryFacets {
   tags: [RecipeLibraryFacetOption!]!
   ingredients: [RecipeLibraryFacetOption!]!
   withImage: Int!
+  cookSoon: Int!
 }
 
 type RecipeLibraryFacetOption {
@@ -14717,6 +14840,7 @@ input RecipeLibraryQueryInput {
   includeIngredients: [String!]
   excludeIngredients: [String!]
   hasImage: Boolean
+  cookSoon: Boolean
   sort: RecipeLibrarySort
 }
 
@@ -14737,6 +14861,7 @@ enum RecipeTotalTimeRange {
 }
 
 enum RecipeLibrarySort {
+  MOST_WANTED
   NEWEST
   RECENTLY_COOKED
   SHORTEST_TIME
@@ -14856,6 +14981,7 @@ type Mutation {
   confirmCooking(recipeId: Int!, timeZone: String!): CookingConfirmation!
   startTryQueueVisit(visitId: String!): Boolean!
   setRecipeJudgment(judgment: RecipeJudgmentInput!, recipeId: Int!): Recipe!
+  setCookSoonVote(recipeId: Int!, wanted: Boolean!): Recipe!
   undoCooking(recipeId: Int!, undoToken: String!): Recipe!
 }
 
@@ -15156,6 +15282,7 @@ enum PayloadLockedDocument_DocumentRelationshipInputRelationTo {
   recipes
   capture_drafts
   cookings
+  cook_soon_votes
   ingredients
 }
 
@@ -15193,6 +15320,7 @@ enum PayloadLockedDocumentUpdate_DocumentRelationshipInputRelationTo {
   recipes
   capture_drafts
   cookings
+  cook_soon_votes
   ingredients
 }
 

@@ -1,0 +1,7 @@
+mutation SetCookSoonVote($recipeId: Int!, $wanted: Boolean!) {
+  setCookSoonVote(recipeId: $recipeId, wanted: $wanted) {
+    id
+    cookSoonVoters
+    cookSoonVotedByMe
+  }
+}

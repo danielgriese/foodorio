@@ -8,7 +8,8 @@ import type { RecipeCardFieldsFragment } from "@/graphql/generated/graphql";
 import { cn } from "@/lib/utils";
 import { sourcePlatform } from "@/recipes/source-platform";
 
-import { useSetRecipeJudgment } from "./app-data";
+import { useMe, useSetRecipeJudgment } from "./app-data";
+import { CookSoonCardButton } from "./cook-soon";
 import { formatMinutes } from "./recipe-content-model";
 import { RecipeImage } from "./recipe-image";
 
@@ -111,6 +112,7 @@ export function RecipeCard({
   /** The secondary line: the Source, or when it was last cooked. */
   meta?: "source" | "cooked";
 }) {
+  const { data: me } = useMe();
   const time = formatMinutes(recipe.totalTimeMinutes);
   const discarded = recipe.judgment === "discarded";
   const secondary =
@@ -120,7 +122,7 @@ export function RecipeCard({
   return (
     <div
       className={cn(
-        "group/card relative flex flex-col gap-2.5",
+        "group/card @container relative flex flex-col gap-2.5",
         variant === "rail" && "w-40 shrink-0 snap-start sm:w-48",
         variant === "wide" && "w-[78vw] max-w-80 shrink-0 snap-start sm:w-72",
       )}
@@ -182,6 +184,20 @@ export function RecipeCard({
         </div>
       </Link>
       <FavoriteButton recipe={recipe} />
+      {discarded ? null : (
+        // Sits on the image's bottom right corner: the image is as tall as
+        // 125% (4:5) or 75% (4:3) of the card's width.
+        <CookSoonCardButton
+          recipe={recipe}
+          memberName={me?.meProductAccess?.user?.membership?.displayName ?? undefined}
+          className={cn(
+            "right-0",
+            variant === "wide"
+              ? "top-[calc(75cqw-2.75rem)]"
+              : "top-[calc(125cqw-2.75rem)]",
+          )}
+        />
+      )}
     </div>
   );
 }

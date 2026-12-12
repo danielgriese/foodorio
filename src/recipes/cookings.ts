@@ -10,6 +10,7 @@ import {
   requireActiveHouseholdMembership,
 } from "../access/household-access";
 import type { Cooking, Recipe } from "../payload-types";
+import { endCookSoonVotes, restoreCookSoonVotes } from "./cook-soon-votes";
 import { withRecipeLifecycleTransaction } from "./transactions";
 
 const COOKING_UNDO_WINDOW_MS = 5 * 60 * 1000;
@@ -123,6 +124,8 @@ export async function confirmCooking(
       overrideAccess: false,
       req,
     });
+    await endCookSoonVotes(req, recipe.id, cooking.id);
+
     const undoToken = createCookingUndoToken(
       cooking.id,
       Boolean(recipe.inTryQueue),
@@ -189,6 +192,7 @@ export async function undoCooking(
       throw new Error(UNDO_UNAVAILABLE_MESSAGE);
     }
 
+    await restoreCookSoonVotes(req, cooking.id);
     await req.payload.delete({
       collection: "cookings",
       id: cooking.id,

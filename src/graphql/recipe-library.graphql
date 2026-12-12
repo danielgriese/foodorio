@@ -30,6 +30,8 @@ fragment RecipeCardFields on Recipe {
   unseen
   lastCookedOn
   cookingCount
+  cookSoonVoters
+  cookSoonVotedByMe
   image {
     id
     url
@@ -91,6 +93,7 @@ fragment RecipeLibraryFacetsFields on RecipeLibraryFacets {
     ...FacetOptionFields
   }
   withImage
+  cookSoon
 }
 
 query RecipeLibrarySearch(
@@ -198,6 +201,8 @@ query RecipeDetail($id: Int!) {
     createdAt
     lastCookedOn
     cookingCount
+    cookSoonVoters
+    cookSoonVotedByMe
     ...RecipeContentFields
     source {
       id

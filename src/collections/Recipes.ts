@@ -266,6 +266,25 @@ export const Recipes: CollectionConfig = {
       },
     },
     {
+      // Filled by the Recipe-library operations from the Cook-soon votes:
+      // the display names of the members who voted, earliest vote first.
+      name: "cookSoonVoters",
+      type: "text",
+      hasMany: true,
+      virtual: true,
+      admin: {
+        hidden: true,
+      },
+    },
+    {
+      name: "cookSoonVotedByMe",
+      type: "checkbox",
+      virtual: true,
+      admin: {
+        hidden: true,
+      },
+    },
+    {
       name: "cookingCount",
       type: "number",
       virtual: true,
