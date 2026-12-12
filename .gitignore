@@ -47,3 +47,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Payload local media uploads
+/media
+
+# Workflow SDK local world data
+/.workflow-data
+/.swc

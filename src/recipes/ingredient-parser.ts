@@ -1,0 +1,289 @@
+/**
+ * Parses one German or English ingredient line into quantity, unit, name,
+ * and qualifiers. The caller always keeps the original wording; a line that
+ * cannot be parsed returns nulls rather than a guess.
+ */
+export type ParsedIngredient = {
+  quantity: number | null;
+  quantityMax: number | null;
+  unit: string | null;
+  name: string | null;
+  qualifiers: string | null;
+};
+
+const UNICODE_FRACTIONS: Record<string, number> = {
+  "½": 1 / 2,
+  "⅓": 1 / 3,
+  "⅔": 2 / 3,
+  "¼": 1 / 4,
+  "¾": 3 / 4,
+  "⅕": 1 / 5,
+  "⅖": 2 / 5,
+  "⅗": 3 / 5,
+  "⅘": 4 / 5,
+  "⅙": 1 / 6,
+  "⅚": 5 / 6,
+  "⅛": 1 / 8,
+  "⅜": 3 / 8,
+  "⅝": 5 / 8,
+  "⅞": 7 / 8,
+};
+
+/** Canonical unit label keyed by every accepted spelling (lowercase). */
+const UNIT_ALIASES: Record<string, string> = {};
+
+function addUnit(canonical: string, ...aliases: string[]) {
+  for (const alias of [canonical, ...aliases]) {
+    UNIT_ALIASES[alias.toLowerCase()] = canonical;
+  }
+}
+
+// Metric and German kitchen units.
+addUnit("g", "gr", "gr.", "gramm", "gram", "grams", "gramme");
+addUnit("kg", "kilo", "kilogramm", "kilogram", "kilograms");
+addUnit("mg", "milligramm", "milligram", "milligrams");
+addUnit("ml", "milliliter", "millilitre", "milliliters", "millilitres");
+addUnit("cl", "zentiliter", "centiliter", "centilitre");
+addUnit("dl", "deziliter", "deciliter", "decilitre");
+addUnit("l", "liter", "litre", "liters", "litres", "ltr");
+addUnit("EL", "el.", "essl.", "esslöffel", "eßlöffel");
+addUnit("TL", "tl.", "teel.", "teelöffel");
+addUnit("Prise", "prisen", "prise(n)");
+addUnit("Msp.", "msp", "messerspitze", "messerspitzen");
+addUnit("Bund", "bd.", "bünde");
+addUnit("Stück", "stk", "stk.", "st.", "stück(e)", "stücke");
+addUnit("Zehe", "zehen", "zehe(n)");
+addUnit("Dose", "dosen", "dose(n)");
+addUnit("Pck.", "pck", "päckchen", "packung", "packungen", "pkt.", "pkg.");
+addUnit("Becher");
+addUnit("Tasse", "tassen");
+addUnit("Scheibe", "scheiben", "scheibe(n)");
+addUnit("Zweig", "zweige", "zweig(e)");
+addUnit("Handvoll", "hand voll");
+addUnit("Glas", "gläser");
+addUnit("Blatt", "blätter", "blatt(er)");
+addUnit("Würfel");
+addUnit("Stange", "stangen", "stange(n)");
+addUnit("Spritzer");
+addUnit("Schuss");
+addUnit("Tropfen");
+addUnit("Kopf", "köpfe");
+addUnit("Knolle", "knollen");
+addUnit("Flasche", "flaschen");
+addUnit("Tafel", "tafeln");
+// English units.
+addUnit("cup", "cups", "c.");
+addUnit("tbsp", "tbsp.", "tbs", "tbs.", "tablespoon", "tablespoons", "tblsp");
+addUnit("tsp", "tsp.", "teaspoon", "teaspoons");
+addUnit("oz", "oz.", "ounce", "ounces");
+addUnit("fl oz", "fl. oz.", "fl oz.", "fluid ounce", "fluid ounces");
+addUnit("lb", "lb.", "lbs", "lbs.", "pound", "pounds");
+addUnit("pinch", "pinches");
+addUnit("dash", "dashes");
+addUnit("clove", "cloves");
+addUnit("can", "cans", "tin", "tins");
+addUnit("package", "packages", "pkg", "packet", "packets");
+addUnit("bunch", "bunches");
+addUnit("sprig", "sprigs");
+addUnit("slice", "slices");
+addUnit("stick", "sticks");
+addUnit("handful", "handfuls");
+addUnit("pint", "pints", "pt");
+addUnit("quart", "quarts", "qt");
+addUnit("gallon", "gallons");
+addUnit("piece", "pieces");
+addUnit("head", "heads");
+addUnit("stalk", "stalks");
+addUnit("jar", "jars");
+addUnit("bottle", "bottles");
+
+const UNIT_PATTERN = Object.keys(UNIT_ALIASES)
+  .sort((a, b) => b.length - a.length)
+  .map((alias) => alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  .join("|");
+
+const NUMBER = String.raw`\d+(?:[.,]\d+)?`;
+const FRACTION_CHARS = Object.keys(UNICODE_FRACTIONS).join("");
+/** "1 1/2", "1½", "1/2", "½", "1,5", "1.5", "2" */
+const AMOUNT = String.raw`(?:\d+\s+\d+\s*\/\s*\d+|\d+\s*[${FRACTION_CHARS}]|\d+\s*\/\s*\d+|[${FRACTION_CHARS}]|${NUMBER})`;
+const RANGE_SEPARATOR = String.raw`\s*(?:-|–|—|bis|to|or|oder)\s*`;
+
+const LEADING_QUANTITY = new RegExp(
+  String.raw`^(?<amount>${AMOUNT})(?:${RANGE_SEPARATOR}(?<amountMax>${AMOUNT}))?\s*`,
+  "iu",
+);
+const LEADING_UNIT = new RegExp(
+  String.raw`^(?<unit>${UNIT_PATTERN})(?=$|[\s,.;:)(]|\d)\.?\s*`,
+  "iu",
+);
+
+const QUANTITYLESS_UNITS = new Set([
+  "Prise",
+  "Msp.",
+  "Schuss",
+  "Spritzer",
+  "Handvoll",
+  "pinch",
+  "dash",
+  "handful",
+]);
+
+function parseAmount(value: string): number | null {
+  const text = value.replace(/\s+/g, " ").trim();
+  const mixedFraction = text.match(/^(\d+) (\d+)\s*\/\s*(\d+)$/);
+
+  if (mixedFraction) {
+    const [, whole, numerator, denominator] = mixedFraction;
+    return Number(denominator) === 0
+      ? null
+      : Number(whole) + Number(numerator) / Number(denominator);
+  }
+
+  const unicodeMixed = text.match(
+    new RegExp(`^(\\d+)\\s*([${FRACTION_CHARS}])$`, "u"),
+  );
+
+  if (unicodeMixed) {
+    return Number(unicodeMixed[1]) + UNICODE_FRACTIONS[unicodeMixed[2]];
+  }
+
+  const fraction = text.match(/^(\d+)\s*\/\s*(\d+)$/);
+
+  if (fraction) {
+    return Number(fraction[2]) === 0
+      ? null
+      : Number(fraction[1]) / Number(fraction[2]);
+  }
+
+  if (UNICODE_FRACTIONS[text] !== undefined) {
+    return UNICODE_FRACTIONS[text];
+  }
+
+  const number = Number(text.replace(",", "."));
+  return Number.isFinite(number) ? number : null;
+}
+
+function roundQuantity(value: number | null): number | null {
+  return value === null ? null : Math.round(value * 1000) / 1000;
+}
+
+function splitQualifiers(text: string): { name: string; qualifiers: string[] } {
+  const qualifiers: string[] = [];
+  let name = text.replace(/\(([^)]*)\)/g, (_match, inner: string) => {
+    const trimmed = inner.trim();
+    if (trimmed) {
+      qualifiers.push(trimmed);
+    }
+    return " ";
+  });
+  const commaIndex = name.indexOf(",");
+
+  if (commaIndex > 0) {
+    const rest = name.slice(commaIndex + 1).trim();
+    if (rest) {
+      qualifiers.push(rest);
+    }
+    name = name.slice(0, commaIndex);
+  }
+
+  return {
+    name: name.replace(/\s+/g, " ").trim(),
+    qualifiers,
+  };
+}
+
+export function parseIngredientLine(line: string): ParsedIngredient {
+  const original = line.replace(/\s+/g, " ").trim();
+  const empty: ParsedIngredient = {
+    quantity: null,
+    quantityMax: null,
+    unit: null,
+    name: null,
+    qualifiers: null,
+  };
+
+  if (!original) {
+    return empty;
+  }
+
+  let rest = original.replace(/^[-•*·–]\s*/, "");
+  let quantity: number | null = null;
+  let quantityMax: number | null = null;
+  let unit: string | null = null;
+  const qualifiers: string[] = [];
+  const quantityMatch = rest.match(LEADING_QUANTITY);
+
+  if (quantityMatch?.groups) {
+    quantity = parseAmount(quantityMatch.groups.amount);
+    quantityMax = quantityMatch.groups.amountMax
+      ? parseAmount(quantityMatch.groups.amountMax)
+      : null;
+    rest = rest.slice(quantityMatch[0].length);
+
+    // "1 (14 oz) can tomatoes": a size note between quantity and unit.
+    const sizeNote = rest.match(/^\(([^)]*)\)\s*/);
+    if (sizeNote) {
+      qualifiers.push(sizeNote[1].trim());
+      rest = rest.slice(sizeNote[0].length);
+    }
+  }
+
+  const unitMatch = rest.match(LEADING_UNIT);
+
+  if (unitMatch?.groups) {
+    const canonical = UNIT_ALIASES[unitMatch.groups.unit.toLowerCase()];
+    const remaining = rest.slice(unitMatch[0].length);
+    // Without a quantity, only unmistakable measure words count as a unit,
+    // and only when a name follows ("Prise Salz", "pinch of salt").
+    const acceptsUnit =
+      quantity !== null
+        ? remaining.length > 0
+        : QUANTITYLESS_UNITS.has(canonical) && remaining.length > 0;
+
+    if (canonical && acceptsUnit) {
+      unit = canonical;
+      rest = remaining;
+    }
+  }
+
+  rest = rest.replace(/^of\s+/i, "");
+  const split = splitQualifiers(rest);
+  qualifiers.push(...split.qualifiers);
+
+  const name = split.name.replace(/[.;:]$/, "").trim();
+
+  if (!name && quantity === null) {
+    return empty;
+  }
+
+  return {
+    quantity: roundQuantity(quantity),
+    quantityMax: roundQuantity(quantityMax),
+    unit,
+    name: name || null,
+    qualifiers: qualifiers.length > 0 ? qualifiers.join(", ") : null,
+  };
+}
+
+/** Formats a parsed quantity for display, e.g. 1.5 → "1½", 0.333 → "⅓". */
+export function formatQuantity(value: number): string {
+  const whole = Math.floor(value);
+  const fraction = value - whole;
+
+  for (const [symbol, amount] of Object.entries(UNICODE_FRACTIONS)) {
+    if (Math.abs(fraction - amount) < 0.01) {
+      return whole > 0 ? `${whole}${symbol}` : symbol;
+    }
+  }
+
+  return String(Math.round(value * 100) / 100);
+}
+
+/** Maps a unit spelling ("tablespoons", "Esslöffel") to its canonical label. */
+export function canonicalUnit(unit: string | null): string | null {
+  if (!unit) {
+    return null;
+  }
+
+  return UNIT_ALIASES[unit.trim().toLowerCase()] ?? unit.trim();
+}

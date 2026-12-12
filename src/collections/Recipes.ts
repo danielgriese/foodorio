@@ -10,6 +10,7 @@ import {
   requireActiveHouseholdMembership,
 } from "../access/household-access";
 import { allocateTryQueueDiscoverySequence } from "../recipes/try-queue-visits";
+import { recipeContentFields } from "./fields/recipe-content-fields";
 
 const prepareRecipe: CollectionBeforeValidateHook = async ({
   data,
@@ -187,6 +188,17 @@ export const Recipes: CollectionConfig = {
       type: "text",
       required: true,
     },
+    {
+      name: "linkOnly",
+      type: "checkbox",
+      defaultValue: true,
+      index: true,
+      admin: {
+        description:
+          "A POC link-only stub without parsed content. Parsing the Source enriches it in place.",
+      },
+    },
+    ...recipeContentFields,
     {
       name: "titleLookupStatus",
       type: "select",

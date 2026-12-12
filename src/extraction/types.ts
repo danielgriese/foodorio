@@ -1,0 +1,55 @@
+import type { PartialRecipeContent } from "../recipes/recipe-content";
+
+/**
+ * Source-processing seam
+ * ======================
+ *
+ * Every Capture runs `extractRecipe(input)` (see ./index.ts). It picks the
+ * first adapter in ./adapters/index.ts whose `matches(input)` returns true
+ * and returns that adapter's draft content plus warnings.
+ *
+ * To support a new kind of Source (Instagram, Cookidoo, photos):
+ *   1. Add one file in ./adapters/ that exports an `ExtractionAdapter`.
+ *   2. Register it in the `extractionAdapters` list in ./adapters/index.ts,
+ *      before the generic `recipeWebsiteAdapter` (which matches any URL).
+ *
+ * Adapter contract:
+ *   - Return whatever content you found; `extractRecipe` normalizes it and
+ *     parses ingredient lines that only carry their original wording.
+ *   - Report partial results as `warnings` (shown to the member as advice).
+ *   - Throw an Error only when nothing usable came back; its message is
+ *     shown on the failed Capture draft.
+ *   - Never bypass logins, paywalls, or crawler restrictions.
+ *   - Reuse `fetchPublic` (src/sources/public-fetch.ts) for network access
+ *     and `extractWithModel` (./llm) for model-assisted interpretation.
+ */
+export type ExtractionImage = {
+  mediaType: "image/jpeg" | "image/png" | "image/gif" | "image/webp";
+  /** Base64-encoded image bytes. */
+  data: string;
+};
+
+export type SourceInput =
+  | { kind: "url"; url: string; normalizedUrl: string }
+  /** Member photos of a book or magazine page (adapter not built yet). */
+  | { kind: "images"; images: ExtractionImage[]; note?: string };
+
+export type ExtractionMethod =
+  | "json-ld"
+  | "microdata"
+  | "page-metadata"
+  | "model-assisted"
+  | (string & {});
+
+export type ExtractionResult = {
+  content: PartialRecipeContent;
+  warnings: string[];
+  method: ExtractionMethod;
+};
+
+export interface ExtractionAdapter {
+  /** Stable identifier stored on the Capture draft for diagnostics. */
+  name: string;
+  matches(input: SourceInput): boolean;
+  extract(input: SourceInput): Promise<ExtractionResult>;
+}
