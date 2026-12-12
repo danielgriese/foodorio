@@ -1,0 +1,77 @@
+mutation SetCookSoonVote($recipeId: Int!, $wanted: Boolean!) {
+  setCookSoonVote(recipeId: $recipeId, wanted: $wanted) {
+    id
+    cookSoonVoters
+    cookSoonVotedByMe
+  }
+}
+
+fragment PlannedRecipeFields on PlannedRecipe {
+  id
+  plannedOn
+  cooking {
+    id
+  }
+  recipe {
+    id
+    title
+    judgment
+    course
+    totalTimeMinutes
+    image {
+      id
+      url
+      alt
+      sizes {
+        card {
+          url
+        }
+      }
+    }
+    imageUrl
+  }
+}
+
+query MealPlan($from: DateTime!, $to: DateTime!) {
+  PlannedRecipes(
+    where: { plannedOn: { greater_than_equal: $from, less_than_equal: $to } }
+    limit: 300
+    sort: "plannedOn"
+  ) {
+    docs {
+      ...PlannedRecipeFields
+    }
+  }
+}
+
+mutation PlanRecipe($recipeId: Int!, $date: String!) {
+  planRecipe(recipeId: $recipeId, date: $date) {
+    id
+    plannedOn
+  }
+}
+
+mutation MovePlannedRecipe($plannedRecipeId: Int!, $date: String!) {
+  movePlannedRecipe(plannedRecipeId: $plannedRecipeId, date: $date) {
+    id
+    plannedOn
+  }
+}
+
+mutation RemovePlannedRecipe($plannedRecipeId: Int!) {
+  removePlannedRecipe(plannedRecipeId: $plannedRecipeId)
+}
+
+mutation ConfirmPlannedCooking($plannedRecipeId: Int!, $timeZone: String!) {
+  confirmPlannedCooking(plannedRecipeId: $plannedRecipeId, timeZone: $timeZone) {
+    id
+    cookedOn
+    undoToken
+  }
+}
+
+query QuickPicks($limit: Int, $exclude: [Int!]) {
+  quickPicks(limit: $limit, exclude: $exclude) {
+    ...RecipeCardFields
+  }
+}

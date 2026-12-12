@@ -79,6 +79,8 @@ export interface Config {
     'capture-drafts': CaptureDraft;
     'creator-websites': CreatorWebsite;
     cookings: Cooking;
+    'cook-soon-votes': CookSoonVote;
+    'planned-recipes': PlannedRecipe;
     ingredients: Ingredient;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -98,6 +100,8 @@ export interface Config {
     'capture-drafts': CaptureDraftsSelect<false> | CaptureDraftsSelect<true>;
     'creator-websites': CreatorWebsitesSelect<false> | CreatorWebsitesSelect<true>;
     cookings: CookingsSelect<false> | CookingsSelect<true>;
+    'cook-soon-votes': CookSoonVotesSelect<false> | CookSoonVotesSelect<true>;
+    'planned-recipes': PlannedRecipesSelect<false> | PlannedRecipesSelect<true>;
     ingredients: IngredientsSelect<false> | IngredientsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -432,6 +436,9 @@ export interface Recipe {
   pendingCookingUndoTokenHash?: string | null;
   unseen?: boolean | null;
   lastCookedOn?: string | null;
+  cookSoonVoters?: string[] | null;
+  plannedOn?: string | null;
+  cookSoonVotedByMe?: boolean | null;
   cookingCount?: number | null;
   updatedAt: string;
   createdAt: string;
@@ -694,6 +701,32 @@ export interface Cooking {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cook-soon-votes".
+ */
+export interface CookSoonVote {
+  id: number;
+  household: number | Household;
+  recipe: number | Recipe;
+  membership: number | HouseholdMembership;
+  endedByCooking?: (number | null) | Cooking;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "planned-recipes".
+ */
+export interface PlannedRecipe {
+  id: number;
+  household: number | Household;
+  recipe: number | Recipe;
+  plannedOn: string;
+  cooking?: (number | null) | Cooking;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -759,6 +792,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'cookings';
         value: number | Cooking;
+      } | null)
+    | ({
+        relationTo: 'cook-soon-votes';
+        value: number | CookSoonVote;
+      } | null)
+    | ({
+        relationTo: 'planned-recipes';
+        value: number | PlannedRecipe;
       } | null)
     | ({
         relationTo: 'ingredients';
@@ -1019,6 +1060,9 @@ export interface RecipesSelect<T extends boolean = true> {
   pendingCookingUndoTokenHash?: T;
   unseen?: T;
   lastCookedOn?: T;
+  cookSoonVoters?: T;
+  plannedOn?: T;
+  cookSoonVotedByMe?: T;
   cookingCount?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1135,6 +1179,30 @@ export interface CookingsSelect<T extends boolean = true> {
   household?: T;
   recipe?: T;
   cookedOn?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cook-soon-votes_select".
+ */
+export interface CookSoonVotesSelect<T extends boolean = true> {
+  household?: T;
+  recipe?: T;
+  membership?: T;
+  endedByCooking?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "planned-recipes_select".
+ */
+export interface PlannedRecipesSelect<T extends boolean = true> {
+  household?: T;
+  recipe?: T;
+  plannedOn?: T;
+  cooking?: T;
   updatedAt?: T;
   createdAt?: T;
 }

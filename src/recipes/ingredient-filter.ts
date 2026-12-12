@@ -17,6 +17,9 @@ export type FilterIngredient = {
   ingredientId?: string | null;
   /** The catalog label of that Ingredient. */
   ingredientLabel?: string | null;
+  /** The catalog key and category of that Ingredient. */
+  ingredientKey?: string | null;
+  ingredientCategory?: string | null;
 };
 
 /** Lowercases and strips diacritics so "Jalapeño" matches "jalapeno". */

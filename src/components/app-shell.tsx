@@ -2,6 +2,7 @@
 
 import {
   BookOpenIcon,
+  CalendarDaysIcon,
   HomeIcon,
   InboxIcon,
   KeyRoundIcon,
@@ -15,6 +16,7 @@ import { usePathname } from "next/navigation";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
+import { AccessLinkForm } from "./access-link-form";
 import { usePendingCaptures } from "./app-header";
 import { useMe } from "./app-data";
 import { CaptureSheetProvider, useCaptureSheet } from "./capture-sheet";
@@ -28,13 +30,19 @@ type NavItem = {
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Home", icon: HomeIcon, match: (path) => path === "/" },
+  { href: "/", label: "Home", icon: HomeIcon, match: (path) => path === "/" || path.startsWith("/picks") },
   {
     href: "/library",
     label: "Recipe library",
     icon: BookOpenIcon,
     match: (path) =>
       path.startsWith("/library") || (path.startsWith("/recipes") && path !== "/recipes/new"),
+  },
+  {
+    href: "/plan",
+    label: "Meal plan",
+    icon: CalendarDaysIcon,
+    match: (path) => path.startsWith("/plan"),
   },
   {
     href: "/captures",
@@ -55,6 +63,7 @@ const NAV_ITEMS: NavItem[] = [
 const TAB_LABELS: Record<string, string> = {
   "/": "Home",
   "/library": "Library",
+  "/plan": "Plan",
   "/captures": "Captures",
   "/household": "Household",
 };
@@ -166,7 +175,8 @@ export function MemberAvatar({
 function BottomTabBar({ pathname }: { pathname: string }) {
   const pending = usePendingCount();
   const { open } = useCaptureSheet();
-  const [home, library, captures, household] = NAV_ITEMS;
+  // Household is not a tab on phones: Home links to it from the avatar.
+  const [home, library, plan, captures] = NAV_ITEMS;
 
   const tab = (item: NavItem) => {
     const active = item.match(pathname);
@@ -218,8 +228,8 @@ function BottomTabBar({ pathname }: { pathname: string }) {
             <PlusIcon aria-hidden="true" className="size-7" strokeWidth={2.25} />
           </button>
         </div>
+        {tab(plan)}
         {tab(captures)}
-        {tab(household)}
       </div>
     </nav>
   );
@@ -239,6 +249,7 @@ function AccessNeeded({ message }: { message?: string }) {
           <KeyRoundIcon aria-hidden="true" className="size-4" />
           Private Household access
         </span>
+        <AccessLinkForm />
       </div>
     </main>
   );
@@ -263,7 +274,8 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
   }
 
   if (error || !membership?.household) {
-    return <AccessNeeded message={error ? error.message : undefined} />;
+    // Signed out is the normal reason for an error here: no raw GraphQL dump.
+    return <AccessNeeded />;
   }
 
   return (

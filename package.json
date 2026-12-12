@@ -69,6 +69,7 @@
     "eslint-config-next": "16.2.12",
     "tailwindcss": "^4",
     "typescript": "^5",
+    "vercel": "^69.1.0",
     "vitest": "^4.1.10"
   },
   "overrides": {

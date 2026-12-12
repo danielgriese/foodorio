@@ -16,6 +16,13 @@ import {
   type RecipeLibraryEntry,
   type RecipeLibraryView,
 } from "./recipe-library-search";
+import {
+  cookSoonFields,
+  loadCookSoonVotes,
+  removeCookSoonVotes,
+  setCookSoonVote,
+} from "./cook-soon-votes";
+import { loadNextPlannedDates, removeUncookedPlans } from "./meal-plan";
 import { withRecipeLifecycleTransaction } from "./transactions";
 
 export type RecipeJudgment = "discarded" | "favorite" | "neutral";
@@ -53,6 +60,11 @@ export async function setRecipeJudgment(
       overrideAccess: false,
       req,
     });
+    if (judgment === "discarded") {
+      await removeCookSoonVotes(req, recipe.id);
+      await removeUncookedPlans(req, recipe.id);
+    }
+
     const updated = await req.payload.update({
       collection: "recipes",
       id: recipe.id,
@@ -70,13 +82,21 @@ export async function setRecipeJudgment(
   });
 }
 
+export type RecipeDetail = Recipe & {
+  lastCookedOn: string | null;
+  cookingCount: number;
+  cookSoonVoters: string[];
+  cookSoonVotedByMe: boolean;
+  plannedOn: string | null;
+};
+
 export async function getRecipe(
   req: PayloadRequest,
   recipeId: number,
-): Promise<Recipe & { lastCookedOn: string | null; cookingCount: number }> {
+): Promise<RecipeDetail> {
   await requireActiveHouseholdMembership(req);
 
-  const [recipe, cookingStats] = await Promise.all([
+  const [recipe, cookingStats, votes, planned] = await Promise.all([
     req.payload.findByID({
       collection: "recipes",
       id: recipeId,
@@ -85,9 +105,27 @@ export async function getRecipe(
       req,
     }),
     recipeCookingStats(req, recipeId),
+    loadCookSoonVotes(req, recipeId),
+    loadNextPlannedDates(req, recipeId),
   ]);
 
-  return { ...recipe, ...cookingStats };
+  return {
+    ...recipe,
+    ...cookingStats,
+    ...cookSoonFields(votes.get(String(recipe.id))),
+    plannedOn: planned.get(String(recipe.id)) ?? null,
+  };
+}
+
+/** Gives or removes the caller's Cook-soon vote; returns the Recipe. */
+export async function voteCookSoon(
+  req: PayloadRequest,
+  recipeId: number,
+  wanted: boolean,
+): Promise<RecipeDetail> {
+  await setCookSoonVote(req, recipeId, wanted);
+
+  return getRecipe(req, recipeId);
 }
 
 async function findRecipeBySource(

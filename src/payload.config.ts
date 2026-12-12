@@ -7,10 +7,12 @@ import sharp from "sharp";
 import { CaptureDrafts } from "./collections/CaptureDrafts";
 import { CreatorWebsites } from "./collections/CreatorWebsites";
 import { Media } from "./collections/Media";
+import { CookSoonVotes } from "./collections/CookSoonVotes";
 import { Cookings } from "./collections/Cookings";
 import { HouseholdMemberships } from "./collections/HouseholdMemberships";
 import { Households } from "./collections/Households";
 import { Ingredients } from "./collections/Ingredients";
+import { PlannedRecipes } from "./collections/PlannedRecipes";
 import { ProductAccesses } from "./collections/ProductAccesses";
 import { mediaStoragePlugin } from "./media/media-storage";
 import { Recipes } from "./collections/Recipes";
@@ -26,10 +28,13 @@ import {
   getRecipe,
   listRecipeLibrary,
   setRecipeJudgment,
+  voteCookSoon,
   type RecipeJudgment,
   type RecipeLibraryView,
 } from "./recipes/recipe-library";
+import { mealPlanMutations } from "./graphql/meal-plan-mutations";
 import { recipeLibrarySearchQuery } from "./graphql/recipe-library-search-query";
+import { quickPicks } from "./recipes/quick-picks";
 import { startTryQueueVisit } from "./recipes/try-queue-visits";
 
 const filename = fileURLToPath(import.meta.url);
@@ -54,6 +59,8 @@ export default buildConfig({
     CaptureDrafts,
     CreatorWebsites,
     Cookings,
+    CookSoonVotes,
+    PlannedRecipes,
     Ingredients,
   ],
   db: databaseAdapter,
@@ -80,6 +87,24 @@ export default buildConfig({
           view: recipeLibraryView,
         }),
         ...ingredientQueries(GraphQL),
+        quickPicks: {
+          type: new GraphQL.GraphQLNonNull(
+            new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),
+          ),
+          args: {
+            limit: { type: GraphQL.GraphQLInt },
+            exclude: {
+              type: new GraphQL.GraphQLList(
+                new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt),
+              ),
+            },
+          },
+          resolve: (
+            _source: unknown,
+            { limit, exclude }: { limit?: number; exclude?: number[] },
+            { req }: { req: PayloadRequest },
+          ) => quickPicks(req, { limit, exclude }),
+        },
         recipeLibrary: {
           type: new GraphQL.GraphQLNonNull(
             new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),
@@ -131,6 +156,10 @@ export default buildConfig({
           captureDraft: collections["capture-drafts"].graphQL!.type,
         }),
         ...householdMemberMutations(GraphQL),
+        ...mealPlanMutations(GraphQL, {
+          plannedRecipe: collections["planned-recipes"].graphQL!.type,
+          cookingConfirmation,
+        }),
         confirmCooking: {
           type: new GraphQL.GraphQLNonNull(cookingConfirmation),
           args: {
@@ -187,6 +216,20 @@ export default buildConfig({
             }: { judgment: RecipeJudgment; recipeId: number },
             { req }: { req: PayloadRequest },
           ) => setRecipeJudgment(req, recipeId, judgment),
+        },
+        setCookSoonVote: {
+          type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),
+          args: {
+            recipeId: { type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLInt) },
+            wanted: {
+              type: new GraphQL.GraphQLNonNull(GraphQL.GraphQLBoolean),
+            },
+          },
+          resolve: (
+            _source: unknown,
+            { recipeId, wanted }: { recipeId: number; wanted: boolean },
+            { req }: { req: PayloadRequest },
+          ) => voteCookSoon(req, recipeId, wanted),
         },
         undoCooking: {
           type: new GraphQL.GraphQLNonNull(collections.recipes.graphQL!.type),

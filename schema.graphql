@@ -43,6 +43,10 @@ type Query {
   Cookings(draft: Boolean, where: Cooking_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Cookings
   countCookings(draft: Boolean, trash: Boolean, where: Cooking_where): countCookings
   docAccessCooking(id: Int!): cookingsDocAccess
+  PlannedRecipe(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PlannedRecipe
+  PlannedRecipes(draft: Boolean, where: PlannedRecipe_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): PlannedRecipes
+  countPlannedRecipes(draft: Boolean, trash: Boolean, where: PlannedRecipe_where): countPlannedRecipes
+  docAccessPlannedRecipe(id: Int!): planned_recipesDocAccess
   Ingredient(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Ingredient
   Ingredients(draft: Boolean, where: Ingredient_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Ingredients
   countIngredients(draft: Boolean, trash: Boolean, where: Ingredient_where): countIngredients
@@ -63,6 +67,7 @@ type Query {
   recipeLibrarySearch(query: RecipeLibraryQueryInput!, visitId: String, limit: Int): RecipeLibrarySearchResult!
   ingredientSearch(query: String!, limit: Int): [IngredientSummary!]!
   householdIngredients: [HouseholdIngredient!]!
+  quickPicks(limit: Int, exclude: [Int!]): [Recipe!]!
   recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
   recipe(id: Int!): Recipe!
 }
@@ -3598,6 +3603,9 @@ type Recipe {
   pendingCookingUndoTokenHash: String
   unseen: Boolean
   lastCookedOn: DateTime
+  cookSoonVoters: [String!]
+  plannedOn: DateTime
+  cookSoonVotedByMe: Boolean
   cookingCount: Float
   updatedAt: DateTime
   createdAt: DateTime
@@ -3803,6 +3811,9 @@ input Recipe_where {
   judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
   lastCookedOn: Recipe_lastCookedOn_operator
+  cookSoonVoters: Recipe_cookSoonVoters_operator
+  plannedOn: Recipe_plannedOn_operator
+  cookSoonVotedByMe: Recipe_cookSoonVotedByMe_operator
   cookingCount: Recipe_cookingCount_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
@@ -4255,6 +4266,34 @@ input Recipe_lastCookedOn_operator {
   exists: Boolean
 }
 
+input Recipe_cookSoonVoters_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Recipe_plannedOn_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Recipe_cookSoonVotedByMe_operator {
+  equals: Boolean
+  not_equals: Boolean
+  exists: Boolean
+}
+
 input Recipe_cookingCount_operator {
   equals: Float
   not_equals: Float
@@ -4338,6 +4377,9 @@ input Recipe_where_and {
   judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
   lastCookedOn: Recipe_lastCookedOn_operator
+  cookSoonVoters: Recipe_cookSoonVoters_operator
+  plannedOn: Recipe_plannedOn_operator
+  cookSoonVotedByMe: Recipe_cookSoonVotedByMe_operator
   cookingCount: Recipe_cookingCount_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
@@ -4387,6 +4429,9 @@ input Recipe_where_or {
   judgment: Recipe_judgment_operator
   unseen: Recipe_unseen_operator
   lastCookedOn: Recipe_lastCookedOn_operator
+  cookSoonVoters: Recipe_cookSoonVoters_operator
+  plannedOn: Recipe_plannedOn_operator
+  cookSoonVotedByMe: Recipe_cookSoonVotedByMe_operator
   cookingCount: Recipe_cookingCount_operator
   updatedAt: Recipe_updatedAt_operator
   createdAt: Recipe_createdAt_operator
@@ -4437,6 +4482,9 @@ type RecipesDocAccessFields {
   judgment: RecipesDocAccessFields_judgment
   unseen: RecipesDocAccessFields_unseen
   lastCookedOn: RecipesDocAccessFields_lastCookedOn
+  cookSoonVoters: RecipesDocAccessFields_cookSoonVoters
+  plannedOn: RecipesDocAccessFields_plannedOn
+  cookSoonVotedByMe: RecipesDocAccessFields_cookSoonVotedByMe
   cookingCount: RecipesDocAccessFields_cookingCount
   updatedAt: RecipesDocAccessFields_updatedAt
   createdAt: RecipesDocAccessFields_createdAt
@@ -5426,6 +5474,75 @@ type RecipesDocAccessFields_lastCookedOn_Update {
 }
 
 type RecipesDocAccessFields_lastCookedOn_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVoters {
+  create: RecipesDocAccessFields_cookSoonVoters_Create
+  read: RecipesDocAccessFields_cookSoonVoters_Read
+  update: RecipesDocAccessFields_cookSoonVoters_Update
+  delete: RecipesDocAccessFields_cookSoonVoters_Delete
+}
+
+type RecipesDocAccessFields_cookSoonVoters_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVoters_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVoters_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVoters_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_plannedOn {
+  create: RecipesDocAccessFields_plannedOn_Create
+  read: RecipesDocAccessFields_plannedOn_Read
+  update: RecipesDocAccessFields_plannedOn_Update
+  delete: RecipesDocAccessFields_plannedOn_Delete
+}
+
+type RecipesDocAccessFields_plannedOn_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_plannedOn_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_plannedOn_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_plannedOn_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVotedByMe {
+  create: RecipesDocAccessFields_cookSoonVotedByMe_Create
+  read: RecipesDocAccessFields_cookSoonVotedByMe_Read
+  update: RecipesDocAccessFields_cookSoonVotedByMe_Update
+  delete: RecipesDocAccessFields_cookSoonVotedByMe_Delete
+}
+
+type RecipesDocAccessFields_cookSoonVotedByMe_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVotedByMe_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVotedByMe_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_cookSoonVotedByMe_Delete {
   permission: Boolean!
 }
 
@@ -8637,6 +8754,312 @@ type CookingsDeleteDocAccess {
   where: JSONObject
 }
 
+type PlannedRecipe {
+  id: Int!
+  household: Household
+  recipe: Recipe
+  plannedOn: DateTime!
+  cooking: Cooking
+  updatedAt: DateTime
+  createdAt: DateTime
+}
+
+type PlannedRecipes {
+  docs: [PlannedRecipe!]!
+  hasNextPage: Boolean!
+  hasPrevPage: Boolean!
+  limit: Int!
+  nextPage: Int
+  offset: Int
+  page: Int!
+  pagingCounter: Int!
+  prevPage: Int
+  totalDocs: Int!
+  totalPages: Int!
+}
+
+input PlannedRecipe_where {
+  household: PlannedRecipe_household_operator
+  recipe: PlannedRecipe_recipe_operator
+  plannedOn: PlannedRecipe_plannedOn_operator
+  cooking: PlannedRecipe_cooking_operator
+  updatedAt: PlannedRecipe_updatedAt_operator
+  createdAt: PlannedRecipe_createdAt_operator
+  id: PlannedRecipe_id_operator
+  AND: [PlannedRecipe_where_and]
+  OR: [PlannedRecipe_where_or]
+}
+
+input PlannedRecipe_household_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+}
+
+input PlannedRecipe_recipe_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+}
+
+input PlannedRecipe_plannedOn_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+}
+
+input PlannedRecipe_cooking_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+  exists: Boolean
+}
+
+input PlannedRecipe_updatedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input PlannedRecipe_createdAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input PlannedRecipe_id_operator {
+  equals: Int
+  not_equals: Int
+  greater_than_equal: Int
+  greater_than: Int
+  less_than_equal: Int
+  less_than: Int
+  exists: Boolean
+}
+
+input PlannedRecipe_where_and {
+  household: PlannedRecipe_household_operator
+  recipe: PlannedRecipe_recipe_operator
+  plannedOn: PlannedRecipe_plannedOn_operator
+  cooking: PlannedRecipe_cooking_operator
+  updatedAt: PlannedRecipe_updatedAt_operator
+  createdAt: PlannedRecipe_createdAt_operator
+  id: PlannedRecipe_id_operator
+  AND: [PlannedRecipe_where_and]
+  OR: [PlannedRecipe_where_or]
+}
+
+input PlannedRecipe_where_or {
+  household: PlannedRecipe_household_operator
+  recipe: PlannedRecipe_recipe_operator
+  plannedOn: PlannedRecipe_plannedOn_operator
+  cooking: PlannedRecipe_cooking_operator
+  updatedAt: PlannedRecipe_updatedAt_operator
+  createdAt: PlannedRecipe_createdAt_operator
+  id: PlannedRecipe_id_operator
+  AND: [PlannedRecipe_where_and]
+  OR: [PlannedRecipe_where_or]
+}
+
+type countPlannedRecipes {
+  totalDocs: Int
+}
+
+type planned_recipesDocAccess {
+  fields: PlannedRecipesDocAccessFields
+  create: PlannedRecipesCreateDocAccess
+  read: PlannedRecipesReadDocAccess
+  update: PlannedRecipesUpdateDocAccess
+  delete: PlannedRecipesDeleteDocAccess
+}
+
+type PlannedRecipesDocAccessFields {
+  household: PlannedRecipesDocAccessFields_household
+  recipe: PlannedRecipesDocAccessFields_recipe
+  plannedOn: PlannedRecipesDocAccessFields_plannedOn
+  cooking: PlannedRecipesDocAccessFields_cooking
+  updatedAt: PlannedRecipesDocAccessFields_updatedAt
+  createdAt: PlannedRecipesDocAccessFields_createdAt
+}
+
+type PlannedRecipesDocAccessFields_household {
+  create: PlannedRecipesDocAccessFields_household_Create
+  read: PlannedRecipesDocAccessFields_household_Read
+  update: PlannedRecipesDocAccessFields_household_Update
+  delete: PlannedRecipesDocAccessFields_household_Delete
+}
+
+type PlannedRecipesDocAccessFields_household_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_household_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_household_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_household_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_recipe {
+  create: PlannedRecipesDocAccessFields_recipe_Create
+  read: PlannedRecipesDocAccessFields_recipe_Read
+  update: PlannedRecipesDocAccessFields_recipe_Update
+  delete: PlannedRecipesDocAccessFields_recipe_Delete
+}
+
+type PlannedRecipesDocAccessFields_recipe_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_recipe_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_recipe_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_recipe_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_plannedOn {
+  create: PlannedRecipesDocAccessFields_plannedOn_Create
+  read: PlannedRecipesDocAccessFields_plannedOn_Read
+  update: PlannedRecipesDocAccessFields_plannedOn_Update
+  delete: PlannedRecipesDocAccessFields_plannedOn_Delete
+}
+
+type PlannedRecipesDocAccessFields_plannedOn_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_plannedOn_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_plannedOn_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_plannedOn_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_cooking {
+  create: PlannedRecipesDocAccessFields_cooking_Create
+  read: PlannedRecipesDocAccessFields_cooking_Read
+  update: PlannedRecipesDocAccessFields_cooking_Update
+  delete: PlannedRecipesDocAccessFields_cooking_Delete
+}
+
+type PlannedRecipesDocAccessFields_cooking_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_cooking_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_cooking_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_cooking_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_updatedAt {
+  create: PlannedRecipesDocAccessFields_updatedAt_Create
+  read: PlannedRecipesDocAccessFields_updatedAt_Read
+  update: PlannedRecipesDocAccessFields_updatedAt_Update
+  delete: PlannedRecipesDocAccessFields_updatedAt_Delete
+}
+
+type PlannedRecipesDocAccessFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_createdAt {
+  create: PlannedRecipesDocAccessFields_createdAt_Create
+  read: PlannedRecipesDocAccessFields_createdAt_Read
+  update: PlannedRecipesDocAccessFields_createdAt_Update
+  delete: PlannedRecipesDocAccessFields_createdAt_Delete
+}
+
+type PlannedRecipesDocAccessFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesDocAccessFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesCreateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PlannedRecipesReadDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PlannedRecipesUpdateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PlannedRecipesDeleteDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
 type Ingredients {
   docs: [Ingredient!]!
   hasNextPage: Boolean!
@@ -9646,10 +10069,11 @@ enum PayloadLockedDocument_Document_RelationTo {
   recipes
   capture_drafts
   cookings
+  planned_recipes
   ingredients
 }
 
-union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | SourceSnapshot | Recipe | CaptureDraft | Cooking | Ingredient
+union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | SourceSnapshot | Recipe | CaptureDraft | Cooking | PlannedRecipe | Ingredient
 
 type PayloadLockedDocument_User_Relationship {
   relationTo: PayloadLockedDocument_User_RelationTo
@@ -9705,6 +10129,8 @@ enum PayloadLockedDocument_document_Relation_RelationTo {
   capture_drafts
   creator_websites
   cookings
+  cook_soon_votes
+  planned_recipes
   ingredients
 }
 
@@ -10236,6 +10662,7 @@ type Access {
   recipes: recipesAccess
   capture_drafts: capture_draftsAccess
   cookings: cookingsAccess
+  planned_recipes: planned_recipesAccess
   ingredients: ingredientsAccess
   payload_kv: payload_kvAccess
   payload_locked_documents: payload_locked_documentsAccess
@@ -12329,6 +12756,9 @@ type RecipesFields {
   judgment: RecipesFields_judgment
   unseen: RecipesFields_unseen
   lastCookedOn: RecipesFields_lastCookedOn
+  cookSoonVoters: RecipesFields_cookSoonVoters
+  plannedOn: RecipesFields_plannedOn
+  cookSoonVotedByMe: RecipesFields_cookSoonVotedByMe
   cookingCount: RecipesFields_cookingCount
   updatedAt: RecipesFields_updatedAt
   createdAt: RecipesFields_createdAt
@@ -13318,6 +13748,75 @@ type RecipesFields_lastCookedOn_Update {
 }
 
 type RecipesFields_lastCookedOn_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVoters {
+  create: RecipesFields_cookSoonVoters_Create
+  read: RecipesFields_cookSoonVoters_Read
+  update: RecipesFields_cookSoonVoters_Update
+  delete: RecipesFields_cookSoonVoters_Delete
+}
+
+type RecipesFields_cookSoonVoters_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVoters_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVoters_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVoters_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_plannedOn {
+  create: RecipesFields_plannedOn_Create
+  read: RecipesFields_plannedOn_Read
+  update: RecipesFields_plannedOn_Update
+  delete: RecipesFields_plannedOn_Delete
+}
+
+type RecipesFields_plannedOn_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_plannedOn_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_plannedOn_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_plannedOn_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVotedByMe {
+  create: RecipesFields_cookSoonVotedByMe_Create
+  read: RecipesFields_cookSoonVotedByMe_Read
+  update: RecipesFields_cookSoonVotedByMe_Update
+  delete: RecipesFields_cookSoonVotedByMe_Delete
+}
+
+type RecipesFields_cookSoonVotedByMe_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVotedByMe_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVotedByMe_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_cookSoonVotedByMe_Delete {
   permission: Boolean!
 }
 
@@ -15264,6 +15763,181 @@ type CookingsDeleteAccess {
   where: JSONObject
 }
 
+type planned_recipesAccess {
+  fields: PlannedRecipesFields
+  create: PlannedRecipesCreateAccess
+  read: PlannedRecipesReadAccess
+  update: PlannedRecipesUpdateAccess
+  delete: PlannedRecipesDeleteAccess
+}
+
+type PlannedRecipesFields {
+  household: PlannedRecipesFields_household
+  recipe: PlannedRecipesFields_recipe
+  plannedOn: PlannedRecipesFields_plannedOn
+  cooking: PlannedRecipesFields_cooking
+  updatedAt: PlannedRecipesFields_updatedAt
+  createdAt: PlannedRecipesFields_createdAt
+}
+
+type PlannedRecipesFields_household {
+  create: PlannedRecipesFields_household_Create
+  read: PlannedRecipesFields_household_Read
+  update: PlannedRecipesFields_household_Update
+  delete: PlannedRecipesFields_household_Delete
+}
+
+type PlannedRecipesFields_household_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_household_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_household_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_household_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_recipe {
+  create: PlannedRecipesFields_recipe_Create
+  read: PlannedRecipesFields_recipe_Read
+  update: PlannedRecipesFields_recipe_Update
+  delete: PlannedRecipesFields_recipe_Delete
+}
+
+type PlannedRecipesFields_recipe_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_recipe_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_recipe_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_recipe_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_plannedOn {
+  create: PlannedRecipesFields_plannedOn_Create
+  read: PlannedRecipesFields_plannedOn_Read
+  update: PlannedRecipesFields_plannedOn_Update
+  delete: PlannedRecipesFields_plannedOn_Delete
+}
+
+type PlannedRecipesFields_plannedOn_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_plannedOn_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_plannedOn_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_plannedOn_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_cooking {
+  create: PlannedRecipesFields_cooking_Create
+  read: PlannedRecipesFields_cooking_Read
+  update: PlannedRecipesFields_cooking_Update
+  delete: PlannedRecipesFields_cooking_Delete
+}
+
+type PlannedRecipesFields_cooking_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_cooking_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_cooking_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_cooking_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_updatedAt {
+  create: PlannedRecipesFields_updatedAt_Create
+  read: PlannedRecipesFields_updatedAt_Read
+  update: PlannedRecipesFields_updatedAt_Update
+  delete: PlannedRecipesFields_updatedAt_Delete
+}
+
+type PlannedRecipesFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_createdAt {
+  create: PlannedRecipesFields_createdAt_Create
+  read: PlannedRecipesFields_createdAt_Read
+  update: PlannedRecipesFields_createdAt_Update
+  delete: PlannedRecipesFields_createdAt_Delete
+}
+
+type PlannedRecipesFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type PlannedRecipesFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type PlannedRecipesCreateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PlannedRecipesReadAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PlannedRecipesUpdateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type PlannedRecipesDeleteAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
 type ingredientsAccess {
   fields: IngredientsFields
   create: IngredientsCreateAccess
@@ -16174,6 +16848,8 @@ type RecipeLibraryFacets {
   views: [RecipeLibraryFacetOption!]!
   courses: [RecipeLibraryFacetOption!]!
   cuisines: [RecipeLibraryFacetOption!]!
+  dishTypes: [RecipeLibraryFacetOption!]!
+  mainIngredients: [RecipeLibraryFacetOption!]!
   diets: [RecipeLibraryFacetOption!]!
   difficulties: [RecipeLibraryFacetOption!]!
   totalTimes: [RecipeLibraryFacetOption!]!
@@ -16181,6 +16857,7 @@ type RecipeLibraryFacets {
   tags: [RecipeLibraryFacetOption!]!
   ingredients: [RecipeLibraryFacetOption!]!
   withImage: Int!
+  cookSoon: Int!
 }
 
 type RecipeLibraryFacetOption {
@@ -16194,6 +16871,7 @@ input RecipeLibraryQueryInput {
   text: String
   courses: [String!]
   cuisines: [String!]
+  dishTypes: [String!]
   diets: [String!]
   difficulties: [String!]
   totalTime: RecipeTotalTimeRange
@@ -16202,6 +16880,7 @@ input RecipeLibraryQueryInput {
   includeIngredients: [String!]
   excludeIngredients: [String!]
   hasImage: Boolean
+  cookSoon: Boolean
   sort: RecipeLibrarySort
 }
 
@@ -16222,6 +16901,7 @@ enum RecipeTotalTimeRange {
 }
 
 enum RecipeLibrarySort {
+  MOST_WANTED
   NEWEST
   RECENTLY_COOKED
   SHORTEST_TIME
@@ -16348,9 +17028,14 @@ type Mutation {
   Ends another member's Household membership. Their Recipes and Cookings stay.
   """
   removeHouseholdMember(membershipId: Int!): Boolean!
+  planRecipe(recipeId: Int!, date: String!): PlannedRecipe!
+  movePlannedRecipe(plannedRecipeId: Int!, date: String!): PlannedRecipe!
+  removePlannedRecipe(plannedRecipeId: Int!): Boolean!
+  confirmPlannedCooking(plannedRecipeId: Int!, timeZone: String!): CookingConfirmation!
   confirmCooking(recipeId: Int!, timeZone: String!): CookingConfirmation!
   startTryQueueVisit(visitId: String!): Boolean!
   setRecipeJudgment(judgment: RecipeJudgmentInput!, recipeId: Int!): Recipe!
+  setCookSoonVote(recipeId: Int!, wanted: Boolean!): Recipe!
   undoCooking(recipeId: Int!, undoToken: String!): Recipe!
 }
 
@@ -16652,6 +17337,8 @@ enum PayloadLockedDocument_DocumentRelationshipInputRelationTo {
   capture_drafts
   creator_websites
   cookings
+  cook_soon_votes
+  planned_recipes
   ingredients
 }
 
@@ -16690,6 +17377,8 @@ enum PayloadLockedDocumentUpdate_DocumentRelationshipInputRelationTo {
   capture_drafts
   creator_websites
   cookings
+  cook_soon_votes
+  planned_recipes
   ingredients
 }
 

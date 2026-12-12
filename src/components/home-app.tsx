@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarDaysIcon,
   ChevronRightIcon,
   ClockIcon,
   FlameIcon,
@@ -9,15 +10,21 @@ import {
   PlusIcon,
   SearchIcon,
   SparklesIcon,
+  UtensilsIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { RecipeLibraryView } from "@/graphql/generated/graphql";
 import { cn } from "@/lib/utils";
 
+import { addDays, weekStart } from "@/recipes/plan-dates";
+
 import { usePendingCaptures } from "./app-header";
+import { MemberAvatar } from "./app-shell";
+import { localToday, PlannedRecipeRow, useMealPlan } from "./meal-plan";
 import { useMe, useRecipeLibrarySearch } from "./app-data";
 import { CaptureForm } from "./capture-form";
 import { useCaptureSheet } from "./capture-sheet";
@@ -77,18 +84,27 @@ function Rail({ children }: { children: React.ReactNode }) {
 
 function RecipeRail({
   view,
+  cookSoon = false,
   title,
   variant,
   meta = "source",
   empty,
+  action,
 }: {
   view: RecipeLibraryView;
+  /** Only the Cook-soon list, Matches first. */
+  cookSoon?: boolean;
   title: string;
   variant: "rail" | "wide";
   meta?: "source" | "cooked";
   empty?: React.ReactNode;
+  /** Shown under the heading, for example a link into Quick picks. */
+  action?: React.ReactNode;
 }) {
-  const { data, isPending } = useRecipeLibrarySearch({ view }, { limit: RAIL_LIMIT });
+  const { data, isPending } = useRecipeLibrarySearch(
+    cookSoon ? { view, cookSoon } : { view },
+    { limit: RAIL_LIMIT },
+  );
   const result = data?.recipeLibrarySearch;
 
   if (!isPending && result?.totalCount === 0 && !empty) {
@@ -100,8 +116,9 @@ function RecipeRail({
       <SectionHeading
         title={title}
         count={result?.totalCount}
-        href={result?.totalCount ? libraryHref({ view }) : undefined}
+        href={result?.totalCount ? libraryHref({ view, cookSoon }) : undefined}
       />
+      {action ? <div className={PAGE_X}>{action}</div> : null}
       {isPending ? (
         <Rail>
           {Array.from({ length: 4 }, (_, index) => (
@@ -124,6 +141,59 @@ function RecipeRail({
           ))}
         </Rail>
       )}
+    </section>
+  );
+}
+
+/**
+ * Today's Planned Recipes with "Cooked it", and a quiet line for Planned
+ * Recipes of the last four weeks that nobody cooked.
+ */
+function TodayBlock() {
+  const today = localToday();
+  const { data, isPending } = useMealPlan(addDays(today, -28), today);
+  const todays = (data ?? []).filter((entry) => entry.date === today);
+  const missed = (data ?? []).filter((entry) => entry.date < today && !entry.cooking);
+
+  return (
+    <section className="flex flex-col gap-3" aria-label="Today">
+      <SectionHeading title="Today" />
+      <div className={PAGE_X}>
+        <div className="flex flex-col gap-3 rounded-2xl bg-secondary p-3">
+          {isPending ? (
+            <Skeleton className="h-16 w-full rounded-xl" />
+          ) : todays.length > 0 ? (
+            <ul className="flex flex-col gap-3">
+              {todays.map((entry) => (
+                <PlannedRecipeRow key={entry.id} planned={entry} today={today} />
+              ))}
+            </ul>
+          ) : (
+            <p className="px-1 pt-1 text-[15px] text-muted-foreground">
+              Nothing planned for today.
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link
+              href="/plan"
+              className="flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-primary hover:underline"
+            >
+              <CalendarDaysIcon aria-hidden="true" className="size-4" />
+              Open the Meal plan
+            </Link>
+            {missed.length > 0 ? (
+              <Link
+                href={`/plan?week=${weekStart(missed[0].date)}`}
+                className="flex min-h-11 items-center rounded-lg px-1 text-sm text-muted-foreground hover:underline"
+              >
+                {missed.length === 1
+                  ? "1 Planned Recipe was not cooked"
+                  : `${missed.length} Planned Recipes were not cooked`}
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -239,6 +309,44 @@ function EmptyTryQueue() {
   );
 }
 
+/** The way into Quick picks, shown with the Cook-soon list. */
+function QuickPicksLink() {
+  return (
+    <Link
+      href="/picks"
+      className="flex items-center gap-3 rounded-2xl bg-primary p-3 pr-4 text-primary-foreground shadow-card transition-colors hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+    >
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-foreground/15">
+        <SparklesIcon aria-hidden="true" className="size-6" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-semibold">Quick picks</span>
+        <span className="truncate text-sm opacity-85">
+          10 Recipes, one tap each. Find your Matches.
+        </span>
+      </span>
+      <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
+    </Link>
+  );
+}
+
+function EmptyCookSoon() {
+  return (
+    <div className="flex items-center gap-4 rounded-2xl bg-secondary p-5">
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+        <UtensilsIcon aria-hidden="true" className="size-6" />
+      </span>
+      <div className="flex flex-1 flex-col gap-0.5">
+        <p className="font-semibold">Nothing on the Cook-soon list yet</p>
+        <p className="text-sm text-muted-foreground">
+          Tap the fork and knife on a Recipe you want to cook soon. A Recipe
+          two of you want is a Match and comes first.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function Welcome() {
   return (
     <div className={PAGE_X}>
@@ -270,6 +378,18 @@ export function HomeApp() {
         eyebrow={name ? `Hi ${name}` : undefined}
         title="What shall we cook?"
         leading={<Logo className="size-9 lg:hidden" />}
+        actions={
+          name ? (
+            // Phones have no Household tab; the sidebar covers desktop.
+            <Link
+              href="/household"
+              aria-label="Household"
+              className="flex size-11 items-center justify-center rounded-full lg:hidden"
+            >
+              <MemberAvatar name={name} />
+            </Link>
+          ) : null
+        }
       />
       <main className={cn(PAGE_WIDTH, "flex flex-1 flex-col gap-8 pt-2 pb-10 lg:gap-10")}>
         <div className="flex flex-col gap-4">
@@ -292,10 +412,19 @@ export function HomeApp() {
           <Welcome />
         ) : (
           <>
+            <TodayBlock />
+            <RecipeRail
+              view="ALL"
+              cookSoon
+              title="Cook soon"
+              variant="wide"
+              empty={<EmptyCookSoon />}
+              action={<QuickPicksLink />}
+            />
             <RecipeRail
               view="TRY"
-              title="Up next to try"
-              variant="wide"
+              title="Try queue"
+              variant="rail"
               empty={<EmptyTryQueue />}
             />
             <RecipeRail

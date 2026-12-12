@@ -37,10 +37,11 @@ export function recipeLibrarySearchQuery(
   const sort = new EnumType({
     name: "RecipeLibrarySort",
     values: {
-      NEWEST: { value: RECIPE_LIBRARY_SORTS[0] },
-      RECENTLY_COOKED: { value: RECIPE_LIBRARY_SORTS[1] },
-      SHORTEST_TIME: { value: RECIPE_LIBRARY_SORTS[2] },
-      TITLE: { value: RECIPE_LIBRARY_SORTS[3] },
+      MOST_WANTED: { value: RECIPE_LIBRARY_SORTS[0] },
+      NEWEST: { value: RECIPE_LIBRARY_SORTS[1] },
+      RECENTLY_COOKED: { value: RECIPE_LIBRARY_SORTS[2] },
+      SHORTEST_TIME: { value: RECIPE_LIBRARY_SORTS[3] },
+      TITLE: { value: RECIPE_LIBRARY_SORTS[4] },
     },
   });
   const queryInput = new GraphQLInputObjectType({
@@ -50,6 +51,7 @@ export function recipeLibrarySearchQuery(
       text: { type: GraphQLString },
       courses: { type: stringList },
       cuisines: { type: stringList },
+      dishTypes: { type: stringList },
       diets: { type: stringList },
       difficulties: { type: stringList },
       totalTime: { type: totalTimeRange },
@@ -58,6 +60,7 @@ export function recipeLibrarySearchQuery(
       includeIngredients: { type: stringList },
       excludeIngredients: { type: stringList },
       hasImage: { type: GraphQLBoolean },
+      cookSoon: { type: GraphQLBoolean },
       sort: { type: sort },
     },
   });
@@ -76,6 +79,8 @@ export function recipeLibrarySearchQuery(
       views: options,
       courses: options,
       cuisines: options,
+      dishTypes: options,
+      mainIngredients: options,
       diets: options,
       difficulties: options,
       totalTimes: options,
@@ -83,6 +88,7 @@ export function recipeLibrarySearchQuery(
       tags: options,
       ingredients: options,
       withImage: { type: nonNull(GraphQLInt) },
+      cookSoon: { type: nonNull(GraphQLInt) },
     },
   });
   const result = new ObjectType({

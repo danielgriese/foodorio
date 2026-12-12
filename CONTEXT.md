@@ -94,7 +94,7 @@ A temporary Household-visible, non-library record of an active Capture that any 
 _Avoid_: Incomplete Recipe, draft Recipe
 
 **Try queue**:
-The unordered shared subset of the recipe library containing Recipes the household finds interesting but has not cooked yet. Household members browse or filter it when choosing something new to cook or add to a meal plan.
+The shared subset of the recipe library containing Recipes the household finds interesting but has not cooked yet. It has no fixed order; by default it shows Matches and Recipes with Cook-soon votes first. Household members browse or filter it when choosing something new to cook or add to the Meal plan.
 _Avoid_: Watchlist, backlog, want-to-cook list
 
 **Recipe folder**:
@@ -132,6 +132,22 @@ A Recipe the household has prepared at least once. It remains in the recipe libr
 A Recipe the household currently wants to repeat regularly, whether or not its earlier Cookings were recorded in Foodorio. This judgment can change without altering its Cooking history.
 _Avoid_: Liked Recipe
 
+**Cook-soon vote**:
+One Household member's removable statement that they want the Household to cook a Recipe soon. A member has at most one per Recipe that is not discarded, and every member sees who voted. It is independent of the Favorite judgment, which says the Household wants to repeat a Recipe. A Cooking of the Recipe ends all its Cook-soon votes; time and planning do not.
+_Avoid_: Like, plus-one, upvote, Favorite
+
+**Match**:
+A Recipe with Cook-soon votes from two or more Household members. Matches come first wherever Recipes are ordered by how much the Household wants them.
+_Avoid_: Highlight, both-want
+
+**Cook-soon list**:
+The Recipes that currently carry at least one Cook-soon vote, Matches first, whether or not they were cooked before. It is the Household's loose "soon, no day yet" shortlist and the usual starting point for the Meal plan.
+_Avoid_: Shortlist, this-week bucket, Try queue
+
+**Quick picks**:
+A short deck of Recipes one Household member answers alone, one card at a time, with "Cook soon" or "Not now". It shows the other members' Cook-soon votes first so Matches form quickly. "Not now" is not a judgment and is not kept by the Household.
+_Avoid_: Round, swipe, voting session
+
 **Discarded Recipe**:
 A Recipe the household currently does not want to cook, excluded from active discovery but searchable in the separate Discarded view. It may be discarded before or after cooking and retains all its information; restoration returns a never-cooked Recipe to the Try queue and a previously cooked Recipe to the neutral recipe library.
 _Avoid_: Deleted Recipe
@@ -145,8 +161,12 @@ A dated occurrence of the household preparing a Recipe, without member ownership
 _Avoid_: Recipe, cooking note
 
 **Planned Recipe**:
-A Recipe placed on a specific calendar date for the Household to consider or cook. Multiple Planned Recipes may share a date, so placement expresses an option or intention rather than a commitment. Moving or removing it changes only the plan, not the Recipe or its Cooking history.
+A Recipe placed on a specific calendar date for the Household to consider or cook. Multiple Planned Recipes may share a date, so placement expresses an option or intention rather than a commitment. Any Household member may place, move, or remove it; that changes only the plan, not the Recipe, its Cook-soon votes, or its Cooking history. When the Household confirms it was cooked, a Cooking is recorded on the planned date and the Planned Recipe stays in the plan as cooked. A Planned Recipe whose date passed without a Cooking stays until a member moves or removes it.
 _Avoid_: Scheduled Cooking, Cooking
+
+**Meal plan**:
+The Household's Planned Recipes arranged by calendar date and read one week at a time. It has no meal slots and no undated entries; Recipes wanted soon without a date are the Cook-soon list.
+_Avoid_: Cooking schedule, calendar, week bucket
 
 **Recipe note**:
 A Household-member-attributed observation attached to a Recipe rather than to an individual Cooking. It retains a Former member placeholder when its author's membership ends, preserves differing household opinions, and supplements editable recipe fields when the observation does not belong directly in the cooking instructions.

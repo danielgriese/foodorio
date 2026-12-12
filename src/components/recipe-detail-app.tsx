@@ -39,7 +39,9 @@ import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
-import { RECIPE_LIBRARY_QUERY_KEY, useSetRecipeJudgment } from "./app-data";
+import { RECIPE_LIBRARY_QUERY_KEY, useMe, useSetRecipeJudgment } from "./app-data";
+import { CookSoonPanel } from "./cook-soon";
+import { PlanRecipeButton } from "./meal-plan";
 import { cookedAgoLabel } from "./recipe-card";
 import {
   DIET_LABELS,
@@ -369,6 +371,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const [cookMode, setCookMode] = useState(false);
   const { supported: wakeLockSupported } = useWakeLock(cookMode);
   const setJudgment = useSetRecipeJudgment();
+  const { data: me } = useMe();
   const { data, error, isPending } = useQuery({
     queryKey: ["recipe", recipeId],
     queryFn: () =>
@@ -439,6 +442,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   ]
     .filter(Boolean)
     .join(" · ");
+  const memberName = me?.meProductAccess?.user?.membership?.displayName ?? undefined;
   const image = heroImageUrl(recipe);
   const status = statusLabel(recipe);
   const ingredients = recipe.ingredients ?? [];
@@ -578,6 +582,11 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
           </header>
 
           <MetaRow recipe={recipe} />
+          {recipe.judgment !== "discarded" ? (
+            <CookSoonPanel recipe={recipe} memberName={memberName}>
+              <PlanRecipeButton recipe={recipe} />
+            </CookSoonPanel>
+          ) : null}
           <JudgmentControls recipe={recipe} />
 
           {recipe.linkOnly ? (

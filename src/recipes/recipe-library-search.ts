@@ -12,8 +12,22 @@ import {
   recipeHasIngredient,
   recipeIngredientOptions,
 } from "./ingredient-filter";
-import { courseLabel, cuisineLabel } from "./recipe-classification";
+import {
+  courseLabel,
+  cuisineLabel,
+  DISH_TYPE_LABELS,
+  dishTypesFromIngredientKeys,
+  MAIN_INGREDIENT_CATEGORIES,
+} from "./recipe-classification";
 import { sourcePlatform, type SourcePlatform } from "./source-platform";
+import {
+  cookSoonFields,
+  isMatch,
+  loadCookSoonVotes,
+  NO_COOK_SOON_VOTES,
+  type RecipeCookSoonVotes,
+} from "./cook-soon-votes";
+import { loadNextPlannedDates } from "./meal-plan";
 import { getTryQueueVisit } from "./try-queue-visits";
 
 /**
@@ -43,6 +57,7 @@ export const TOTAL_TIME_RANGES = ["le15", "le30", "le45", "le60", "gt60"] as con
 export type TotalTimeRange = (typeof TOTAL_TIME_RANGES)[number];
 
 export const RECIPE_LIBRARY_SORTS = [
+  "mostWanted",
   "newest",
   "recentlyCooked",
   "shortestTime",
@@ -56,6 +71,8 @@ export type RecipeLibraryQuery = {
   text?: string | null;
   courses?: string[] | null;
   cuisines?: string[] | null;
+  /** Derived dish types such as pasta, see `dishTypesFromIngredientKeys`. */
+  dishTypes?: string[] | null;
   /** A Recipe must carry every selected diet. */
   diets?: string[] | null;
   difficulties?: string[] | null;
@@ -69,7 +86,12 @@ export type RecipeLibraryQuery = {
   /** A Recipe must contain none of the excluded ingredients. */
   excludeIngredients?: string[] | null;
   hasImage?: boolean | null;
-  /** Defaults to recentlyCooked for the Cooked recently view, else newest. */
+  /** Only Recipes with at least one Cook-soon vote: the Cook-soon list. */
+  cookSoon?: boolean | null;
+  /**
+   * Defaults to mostWanted for the Try queue and the Cook-soon list,
+   * recentlyCooked for the Cooked recently view, else newest.
+   */
   sort?: RecipeLibrarySort | null;
 };
 
@@ -79,6 +101,13 @@ export type RecipeLibraryFacets = {
   views: FacetOption[];
   courses: FacetOption[];
   cuisines: FacetOption[];
+  /** Derived from mapped Ingredients: pasta, noodles, rice. */
+  dishTypes: FacetOption[];
+  /**
+   * Mapped meat, fish, and legume Ingredients. Counts are exact for adding
+   * the Ingredient to the current filters.
+   */
+  mainIngredients: FacetOption[];
   diets: FacetOption[];
   difficulties: FacetOption[];
   totalTimes: FacetOption[];
@@ -87,6 +116,8 @@ export type RecipeLibraryFacets = {
   ingredients: FacetOption[];
   /** How many Recipes match with an image, under the other filters. */
   withImage: number;
+  /** How many Recipes match with a Cook-soon vote, under the other filters. */
+  cookSoon: number;
 };
 
 export type RecipeLibraryEntry = Omit<
@@ -96,6 +127,10 @@ export type RecipeLibraryEntry = Omit<
   unseen: boolean;
   lastCookedOn: string | null;
   cookingCount: number;
+  cookSoonVoters: string[];
+  cookSoonVotedByMe: boolean;
+  /** The next date the Recipe is planned for and not cooked yet. */
+  plannedOn: string | null;
 };
 
 export type RecipeLibrarySearchResult = {
@@ -132,6 +167,7 @@ const TOTAL_TIME_LABELS: Record<TotalTimeRange, string> = {
 };
 const TAG_OPTION_LIMIT = 24;
 const INGREDIENT_OPTION_LIMIT = 60;
+const MAIN_INGREDIENT_OPTION_LIMIT = 12;
 
 function inTotalTimeRange(
   minutes: number | null | undefined,
@@ -170,18 +206,22 @@ export type Candidate = {
   ingredients: FilterIngredient[];
   courseKey: string | null;
   cuisineKey: string | null;
+  dishTypeKeys: string[];
   tagKeys: string[];
   hasImage: boolean;
   lastCookedOn: string | null;
   /** When the latest Cooking was recorded; orders Cookings on the same day. */
   lastCookingAt?: string | null;
   cookingCount: number;
+  /** The Recipe's current Cook-soon votes; absent means none. */
+  cookSoon?: RecipeCookSoonVotes;
 };
 
 type FacetName =
   | "view"
   | "courses"
   | "cuisines"
+  | "dishTypes"
   | "diets"
   | "difficulties"
   | "totalTime"
@@ -189,7 +229,8 @@ type FacetName =
   | "tags"
   | "includeIngredients"
   | "excludeIngredients"
-  | "hasImage";
+  | "hasImage"
+  | "cookSoon";
 
 const keyOf = (value: string | null | undefined) =>
   value && value.trim() ? foldText(value) : null;
@@ -208,6 +249,8 @@ function filterIngredients(
       original,
       ingredientId: entry ? String(entry.id) : null,
       ingredientLabel: entry?.labelEn ?? null,
+      ingredientKey: entry?.key ?? null,
+      ingredientCategory: entry?.category ?? null,
     };
   });
 }
@@ -218,20 +261,25 @@ function toCandidate(
   recipe: Recipe,
   cookingStats: Map<string, CookingStats>,
   catalog: Pick<IngredientCatalog, "resolve" | "byId"> | null = null,
+  cookSoonVotes: Map<string, RecipeCookSoonVotes> = new Map(),
 ): Candidate {
   const source =
     typeof recipe.source === "object" ? recipe.source : undefined;
   const stats = cookingStats.get(String(recipe.id));
-  const ingredients = recipe.ingredients ?? [];
+  const rows = recipe.ingredients ?? [];
+  const ingredients = filterIngredients(recipe, catalog);
 
   return {
     recipe,
     platform: sourcePlatform(source?.normalizedUrl, recipe.publisher, source?.kind),
-    ingredients: filterIngredients(recipe, catalog),
+    ingredients,
+    dishTypeKeys: dishTypesFromIngredientKeys(
+      ingredients.flatMap(({ ingredientKey }) => ingredientKey ?? []),
+    ),
     haystack: foldText(
       [
         recipe.title,
-        ...ingredients.flatMap(({ name, original }) => [name, original]),
+        ...rows.flatMap(({ name, original }) => [name, original]),
         ...(recipe.tags ?? []),
         source?.normalizedUrl,
       ]
@@ -245,8 +293,11 @@ function toCandidate(
     lastCookedOn: stats?.lastCookedOn ?? null,
     lastCookingAt: stats?.lastCookingAt ?? null,
     cookingCount: stats?.count ?? 0,
+    cookSoon: cookSoonVotes.get(String(recipe.id)),
   };
 }
+
+const votesOf = (entry: Candidate) => entry.cookSoon ?? NO_COOK_SOON_VOTES;
 
 function lowerAll(values: string[] | null | undefined): string[] {
   return (values ?? []).flatMap((value) => keyOf(value) ?? []);
@@ -284,6 +335,15 @@ function matches(
     skip !== "cuisines" &&
     cuisines.length > 0 &&
     !(entry.cuisineKey && cuisines.includes(entry.cuisineKey))
+  ) {
+    return false;
+  }
+
+  const dishTypes = lowerAll(query.dishTypes);
+  if (
+    skip !== "dishTypes" &&
+    dishTypes.length > 0 &&
+    !entry.dishTypeKeys.some((type) => dishTypes.includes(type))
   ) {
     return false;
   }
@@ -352,6 +412,14 @@ function matches(
     return false;
   }
 
+  if (
+    skip !== "cookSoon" &&
+    query.cookSoon &&
+    votesOf(entry).voters.length === 0
+  ) {
+    return false;
+  }
+
   return true;
 }
 
@@ -363,7 +431,7 @@ function matches(
 function facet(
   library: Candidate[],
   query: RecipeLibraryQuery,
-  skip: FacetName,
+  skip: FacetName | undefined,
   optionsOf: (entry: Candidate) => { value: string; label: string }[],
   { limit, selected = [] }: { limit?: number; selected?: string[] } = {},
 ): FacetOption[] {
@@ -443,6 +511,28 @@ function computeFacets(
     cuisines: facet(library, query, "cuisines", (entry) =>
       labelled(cuisineLabel(entry.recipe.cuisine), entry.cuisineKey),
     ),
+    dishTypes: facet(library, query, "dishTypes", (entry) =>
+      entry.dishTypeKeys.map((value) => ({
+        value,
+        label: DISH_TYPE_LABELS[value as keyof typeof DISH_TYPE_LABELS],
+      })),
+    ),
+    mainIngredients: facet(
+      library,
+      query,
+      undefined,
+      (entry) =>
+        recipeIngredientOptions(
+          entry.ingredients.filter(
+            ({ ingredientCategory }) =>
+              ingredientCategory && MAIN_INGREDIENT_CATEGORIES.includes(ingredientCategory),
+          ),
+        ),
+      {
+        limit: MAIN_INGREDIENT_OPTION_LIMIT,
+        selected: query.includeIngredients ?? [],
+      },
+    ),
     diets: facet(library, query, "diets", (entry) =>
       (entry.recipe.diets ?? []).map((diet) => ({
         value: diet,
@@ -489,6 +579,10 @@ function computeFacets(
     withImage: library.filter(
       (entry) => entry.hasImage && matches(entry, query, "hasImage"),
     ).length,
+    cookSoon: library.filter(
+      (entry) =>
+        votesOf(entry).voters.length > 0 && matches(entry, query, "cookSoon"),
+    ).length,
   };
 }
 
@@ -518,6 +612,20 @@ function sortCandidates(
     RecipeLibrarySort,
     (a: Candidate, b: Candidate) => number
   > = {
+    // Matches, then Recipes with one vote, then the rest. More votes and
+    // newer votes come first inside a group.
+    mostWanted: (a, b) => {
+      const [x, y] = [votesOf(a), votesOf(b)];
+
+      return (
+        Number(isMatch(y)) - Number(isMatch(x)) ||
+        y.voters.length - x.voters.length ||
+        compareNullsLast(x.latestVoteAt, y.latestVoteAt, (p, q) =>
+          q.localeCompare(p),
+        ) ||
+        newest(a, b)
+      );
+    },
     newest,
     recentlyCooked: (a, b) =>
       compareNullsLast(a.lastCookedOn, b.lastCookedOn, (x, y) =>
@@ -553,7 +661,12 @@ export function searchCandidates(
 ): { totalCount: number; matches: Candidate[]; facets: RecipeLibraryFacets } {
   const matching = library.filter((entry) => matches(entry, query));
   const sort =
-    query.sort ?? (query.view === "cookedRecently" ? "recentlyCooked" : "newest");
+    query.sort ??
+    (query.cookSoon || query.view === "try"
+      ? "mostWanted"
+      : query.view === "cookedRecently"
+        ? "recentlyCooked"
+        : "newest");
   const sorted = sortCandidates(matching, sort);
 
   return {
@@ -633,7 +746,8 @@ export async function searchRecipeLibrary(
 ): Promise<RecipeLibrarySearchResult> {
   await requireActiveHouseholdMembership(req);
 
-  const [recipes, cookingStats, visit, catalog] = await Promise.all([
+  const [recipes, cookingStats, visit, catalog, cookSoonVotes, plannedDates] =
+    await Promise.all([
     req.payload.find({
       collection: "recipes",
       pagination: false,
@@ -647,9 +761,11 @@ export async function searchRecipeLibrary(
       ? getTryQueueVisit(req, visitId)
       : Promise.resolve(undefined),
     loadIngredientCatalog(req.payload, req),
+    loadCookSoonVotes(req),
+    loadNextPlannedDates(req),
   ]);
   const library = recipes.docs.map((recipe) =>
-    toCandidate(recipe, cookingStats, catalog),
+    toCandidate(recipe, cookingStats, catalog, cookSoonVotes),
   );
   const result = searchCandidates(library, query, limit);
 
@@ -678,6 +794,8 @@ export async function searchRecipeLibrary(
         unseen,
         lastCookedOn: entry.lastCookedOn,
         cookingCount: entry.cookingCount,
+        ...cookSoonFields(entry.cookSoon),
+        plannedOn: plannedDates.get(String(entry.recipe.id)) ?? null,
       };
     }),
   };

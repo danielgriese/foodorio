@@ -3,8 +3,8 @@ import * as migration_20261212_093201_structured_recipes_capture from './2026121
 import * as migration_20261212_104146_private_release from './20261212_104146_private_release';
 import * as migration_20261212_194156_member_access_key_source from './20261212_194156_member_access_key_source';
 import * as migration_20261212_200347_course_cuisine_presets from './20261212_200347_course_cuisine_presets';
-import * as migration_20261212_202346_discovery_sources from './20261212_202346_discovery_sources';
-import * as migration_20261212_203640_creator_websites_link_search from './20261212_203640_creator_websites_link_search';
+import * as migration_20261212_204501_cook_soon_votes_and_meal_plan from './20261212_204501_cook_soon_votes_and_meal_plan';
+import * as migration_20261212_205044_discovery_sources_creator_websites from './20261212_205044_discovery_sources_creator_websites';
 
 export const migrations = [
   {
@@ -33,13 +33,13 @@ export const migrations = [
     name: '20261212_200347_course_cuisine_presets',
   },
   {
-    up: migration_20261212_202346_discovery_sources.up,
-    down: migration_20261212_202346_discovery_sources.down,
-    name: '20261212_202346_discovery_sources',
+    up: migration_20261212_204501_cook_soon_votes_and_meal_plan.up,
+    down: migration_20261212_204501_cook_soon_votes_and_meal_plan.down,
+    name: '20261212_204501_cook_soon_votes_and_meal_plan',
   },
   {
-    up: migration_20261212_203640_creator_websites_link_search.up,
-    down: migration_20261212_203640_creator_websites_link_search.down,
-    name: '20261212_203640_creator_websites_link_search'
+    up: migration_20261212_205044_discovery_sources_creator_websites.up,
+    down: migration_20261212_205044_discovery_sources_creator_websites.down,
+    name: '20261212_205044_discovery_sources_creator_websites'
   },
 ];

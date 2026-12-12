@@ -322,3 +322,50 @@ export function cuisineLabel(value: string | null | undefined): string | null {
 
 /** Free tags: short, lower-case, unique; the model suggests at most this many. */
 export const MAX_SUGGESTED_TAGS = 5;
+
+/**
+ * Dish types: a small grouping derived from the catalog Ingredients a Recipe
+ * maps to, for one-tap filters such as "Pasta". Nothing is stored; the
+ * Recipe library reads the mapped Ingredient keys.
+ */
+export const DISH_TYPES = ["pasta", "noodles", "rice"] as const;
+export type DishType = (typeof DISH_TYPES)[number];
+
+export const DISH_TYPE_LABELS: Record<DishType, string> = {
+  pasta: "Pasta",
+  noodles: "Noodles",
+  rice: "Rice",
+};
+
+/** Catalog Ingredient keys that make a Recipe a dish of that type. */
+const DISH_TYPE_INGREDIENT_KEYS: Record<DishType, readonly string[]> = {
+  pasta: ["pasta", "spaghetti", "penne", "tagliatelle", "lasagne-sheets"],
+  noodles: ["rice-noodles", "noodles", "glass-noodles", "udon", "soba"],
+  rice: ["rice", "basmati-rice"],
+};
+
+/** The dish types a Recipe has, given its mapped catalog Ingredient keys. */
+export function dishTypesFromIngredientKeys(keys: readonly string[]): DishType[] {
+  return DISH_TYPES.filter((type) =>
+    DISH_TYPE_INGREDIENT_KEYS[type].some((key) => keys.includes(key)),
+  );
+}
+
+/** Ingredient categories that count as a Recipe's "main" Ingredient. */
+export const MAIN_INGREDIENT_CATEGORIES: readonly string[] = ["meat", "fish", "legume"];
+
+/**
+ * Cuisine groups for quick filters. A group selects all its member
+ * cuisines in the same filter state the filter sheet uses.
+ */
+export const CUISINE_GROUPS: readonly {
+  value: string;
+  label: string;
+  members: readonly RecipeCuisine[];
+}[] = [
+  {
+    value: "asian",
+    label: "Asian",
+    members: ["chinese", "japanese", "korean", "thai", "vietnamese", "indian"],
+  },
+];
