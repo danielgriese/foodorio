@@ -1,6 +1,6 @@
 # Deploy the private release (Vercel + Neon + Blob)
 
-Audience: the owner. Goal: a private Foodorio for the two trial members.
+Audience: the owner. Goal: a private Foodorio for your own Household and its members.
 Items marked **(unverified)** were not tested against a real Vercel project.
 
 ## 1. Prerequisites
@@ -58,8 +58,10 @@ Set these under Settings, Environment Variables for Production. Mark secrets Sen
 | `PAYLOAD_SECRET` | you | Long random string. Never change it later without a plan. |
 | `APP_ORIGIN` | you | Public origin, for example `https://<your-domain>`. No trailing slash. |
 | `NEXT_PUBLIC_APP_URL` | you | Same value as `APP_ORIGIN`. Public by design. |
-| `TRIAL_MEMBER_ALEX_ACCESS_KEY` | you | Long random string. A credential. |
-| `TRIAL_MEMBER_SAM_ACCESS_KEY` | you | A different long random string. A credential. |
+| `HOUSEHOLD_MEMBERS` | you | Member display names, comma-separated, 1 to 6, for example `Daniel,Anna`. |
+| `HOUSEHOLD_ACCESS_SECRET` | you | Long random string. Derives every member's access key. A credential. |
+| `TRIAL_MEMBER_ALEX_ACCESS_KEY` | optional | Only used when `HOUSEHOLD_MEMBERS` is unset: the build then provisions the trial Household. |
+| `TRIAL_MEMBER_SAM_ACCESS_KEY` | optional | Same as above. |
 | `OPENAI_API_KEY` | OpenAI | Model extraction and photo reading. |
 | `OPENAI_EXTRACTION_MODEL` | optional | Overrides the default model id. |
 | `BLOB_STORE_ID` | Blob store | Set by Vercel in step 3. Not a secret. Used with the Vercel OIDC token. |
@@ -67,6 +69,8 @@ Set these under Settings, Environment Variables for Production. Mark secrets Sen
 | `BLOB_READ_WRITE_TOKEN` | optional | Classic static token. Only needed where OIDC is not available. |
 
 Generate a random value: `openssl rand -base64 48`.
+
+`./scripts/set-vercel-env.sh "Daniel,Anna"` sets `PAYLOAD_SECRET`, `HOUSEHOLD_MEMBERS`, `HOUSEHOLD_ACCESS_SECRET`, `APP_ORIGIN`, `NEXT_PUBLIC_APP_URL`, and `OPENAI_API_KEY` for you. It generates the secrets once, keeps them on re-runs, stores them in `.env.vercel.production.secrets` (gitignored), and never prints a value. Without names it asks for them. It updates a variable that exists and adds one that does not. It does not touch existing `TRIAL_*` variables.
 
 ## 6. Run migrations (before the first real use, and after every deploy that adds one)
 
@@ -82,15 +86,25 @@ The Blob storage adapter adds no database column in this setup, so no extra migr
 
 The chain is `20260908_162748_baseline_postgres` → `20261212_093201_structured_recipes_capture` → `20261212_104146_private_release` (Ingredient catalog and Recipe ingredient mapping, Source kinds, Capture draft inputs including the bookmarklet's supplied image). It was verified against a fresh empty database with `NODE_ENV=production npm run migrate`.
 
-## 7. Deploy, then seed
+## 7. Deploy, then get the member links
+
+The build (`scripts/vercel-build.sh`) migrates, provisions, syncs the Ingredient catalog, backfills Recipe ingredients, and builds. When `HOUSEHOLD_MEMBERS` is set, it runs `provision:household`. Otherwise, when both `TRIAL_*` keys are set, it runs `provision:trial`. Provisioning is non-fatal and its output (the links) goes to `/dev/null`.
 
 1. Deploy: push to the production branch, or run `vercel --prod`.
-2. Open `https://<your-domain>/admin` and create the first operator user.
-3. Run these from the shell of section 6, with `DATABASE_URL` set to the **unpooled** URL (they are one-off scripts):
-   1. `DATABASE_URL="$DATABASE_URL_UNPOOLED" npm run provision:trial` prints one access URL for Alex and one for Sam. Send each only to its owner.
-   2. `DATABASE_URL="$DATABASE_URL_UNPOOLED" npm run ingredients:sync` loads the Ingredient catalog.
-   3. `DATABASE_URL="$DATABASE_URL_UNPOOLED" npm run ingredients:backfill` maps existing Recipe lines to Ingredients. Run it after sync. It is safe to rerun.
-4. Open each member URL. Check the name in the top-right corner. Bookmark the product, not `/admin`.
+2. Open `https://<your-domain>/admin` and create the first operator user. Provisioning waits for this user.
+3. Redeploy once, so the build provisions the Household.
+4. Run `npm run access:links` locally. It reads `.env.vercel.production.secrets` and prints `Name: https://<your-domain>/enter/<key>` per member. Send each link only to its member.
+5. Open each link. Check the name in the top-right corner. Bookmark the product, not `/admin`.
+
+To change the members, run `./scripts/set-vercel-env.sh "Daniel,Anna,Kim"` and redeploy:
+
+- A new name adds a member with a new link.
+- A removed name ends that membership (the Household screen no longer lists it) and revokes its link and sessions. Its Recipes and Cookings stay with the Household. Adding the name again creates a new membership with the same link.
+- A changed `HOUSEHOLD_ACCESS_SECRET` rotates every member's link and signs out every member. To rotate, delete the line from `.env.vercel.production.secrets`, re-run the script, redeploy, and send the new links.
+
+A trial Household from an earlier deploy (Alex, Sam) stays in the database, and its links keep working. To close it, open `/admin`, Household memberships, and set "Ended At" on both trial members.
+
+To provision without a deploy, run from the shell of section 6: `DATABASE_URL="$DATABASE_URL_UNPOOLED" npm run provision:household`. The same works for `ingredients:sync` and `ingredients:backfill`.
 
 Later runbook: `docs/specs/2026-08-13-home-poc-trial-handoff.md`.
 
@@ -104,7 +118,7 @@ Later runbook: `docs/specs/2026-08-13-home-poc-trial-handoff.md`.
 
 ## 9. Verify
 
-1. Sign in as Alex. Capture a recipe from a link. Wait for the draft to become ready.
+1. Sign in as a member. Capture a recipe from a link. Wait for the draft to become ready.
 2. Capture a recipe from one photo. Confirm the page photo shows in the draft's "Photographed pages" panel. (The Recipe starts without an image unless you tap the photo.)
 3. In the Vercel dashboard, Storage, Blob, confirm the photo and its `card`/`hero` sizes exist.
 4. If a Capture stays "extracting", check Workflow runs and the function logs. The most common cause is the system-environment-variable checkbox in section 4.

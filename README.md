@@ -25,12 +25,28 @@ Domain terms are defined in [CONTEXT.md](CONTEXT.md).
 6. In a second terminal, seed the Household and the Ingredient catalog:
 
    ```bash
-   npm run provision:trial      # prints one access URL per member
+   npm run provision:trial      # trial Household (Alex, Sam) used by the tests
    npm run ingredients:sync     # loads the Ingredient catalog
    npm run ingredients:backfill # maps existing Recipe lines; safe to rerun
    ```
 
 7. Open a printed access URL. It signs that member in for 30 days.
+
+### Your own Household
+
+`npm run provision:household` creates one Household (`home-household`) from
+`HOUSEHOLD_MEMBERS` (1 to 6 comma-separated names) and `HOUSEHOLD_ACCESS_SECRET`.
+Each member's access key is `HMAC-SHA256(secret, "foodorio-member:" + slug(name))`
+(`src/provisioning/member-access-key.ts`), so links are stable and can be
+recomputed with `npm run access:links -- .env`. It is safe to rerun:
+
+- A new name adds a member.
+- A removed name ends that membership and revokes its link. Recipes and
+  Cookings stay with the Household. Adding the name again creates a new
+  membership.
+- A new secret rotates every member's link and signs out existing sessions.
+
+It never creates the trial or isolation Households.
 
 ## Environment variables
 
@@ -40,8 +56,10 @@ Domain terms are defined in [CONTEXT.md](CONTEXT.md).
 | `PAYLOAD_SECRET` | yes | Long random string. Signs sessions. |
 | `APP_ORIGIN` | yes | Public origin, used in the printed access URLs. |
 | `NEXT_PUBLIC_APP_URL` | yes | Same value as `APP_ORIGIN`. |
-| `TRIAL_MEMBER_ALEX_ACCESS_KEY` | yes | Access key of the first member. A credential. |
-| `TRIAL_MEMBER_SAM_ACCESS_KEY` | yes | Access key of the second member. A credential. |
+| `HOUSEHOLD_MEMBERS` | for `provision:household` | Comma-separated member display names, for example `Daniel,Anna`. |
+| `HOUSEHOLD_ACCESS_SECRET` | for `provision:household` | Long random string (`openssl rand -hex 32`). Derives every member's access key. A credential. |
+| `TRIAL_MEMBER_ALEX_ACCESS_KEY` | for `provision:trial` | Access key of the trial member Alex. A credential. |
+| `TRIAL_MEMBER_SAM_ACCESS_KEY` | for `provision:trial` | Access key of the trial member Sam. A credential. |
 | `OPENAI_API_KEY` | for full Capture | Model-assisted reading of Instagram captions, photos, pasted text, and pages without recipe data. Without it these Captures fall back to basic page data. |
 | `OPENAI_EXTRACTION_MODEL` | no | Overrides the extraction model id (see `src/extraction/llm/index.ts`). |
 | `BLOB_READ_WRITE_TOKEN` | production | Vercel Blob store for Media. Unset locally: Media is written to `media/`. |
