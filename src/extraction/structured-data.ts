@@ -288,6 +288,29 @@ function parseInstructions(value: JsonValue | undefined): RecipeStepContent[] {
   return steps;
 }
 
+/**
+ * Recipe plugins (WP Recipe Maker and others) wrap notes that already carry
+ * parentheses or a leading comma in another pair: "garlic (, minced)",
+ * "garam masala ((Note 2))". This undoes only that wrapping; the words
+ * themselves stay as the Source wrote them.
+ */
+export function tidyIngredientLine(line: string): string {
+  let text = line.replace(/\s+/g, " ").trim();
+  let previous = "";
+
+  while (previous !== text) {
+    previous = text;
+    text = text
+      .replace(/\(\(([^()]*)\)\)/g, "($1)")
+      .replace(/\(\s*,\s*/g, "(")
+      .replace(/\s+\)/g, ")")
+      .replace(/\(\s*\)/g, "")
+      .replace(/\s+,/g, ",");
+  }
+
+  return text.replace(/\s{2,}/g, " ").trim();
+}
+
 function parseIngredients(value: JsonValue | undefined): RecipeIngredientContent[] {
   return asArray(value).flatMap((item) => {
     const text = isObject(item)
@@ -297,7 +320,7 @@ function parseIngredients(value: JsonValue | undefined): RecipeIngredientContent
     return text
       ? text
           .split("\n")
-          .map((line) => line.trim())
+          .map(tidyIngredientLine)
           .filter(Boolean)
           .map((original) => ({ original }))
       : [];

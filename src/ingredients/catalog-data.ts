@@ -12,7 +12,7 @@
  * Bump CATALOG_VERSION when this data changes. `npm run ingredients:sync`
  * upserts by key and only ever adds; it never deletes.
  */
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;
 
 export const INGREDIENT_CATEGORIES = [
   "vegetable",
@@ -62,7 +62,7 @@ cucumber | vegetable | Gurke; Gurken; Salatgurke; Salatgurken; Schlangengurke | 
 gherkin | vegetable | Gewürzgurke; Gewürzgurken; Essiggurke; Essiggurken; Cornichons; Salzgurken; saure Gurken; Dillgurken; Senfgurken; eingelegte Gurken | gherkin; gherkins; pickles; cornichons; pickled gherkins; dill pickles; pickled cucumbers
 zucchini | vegetable | Zucchini; Zucchinis; Zucchino | zucchini; zucchinis; courgette; courgettes
 eggplant | vegetable | Aubergine; Auberginen | eggplant; eggplants; aubergine; aubergines
-bell-pepper | vegetable | Paprika; rote Paprika; gelbe Paprika; grüne Paprika; rote Paprikaschote; gelbe Paprikaschote; grüne Paprikaschote; Paprikaschote; Paprikaschoten; Spitzpaprika; rote Spitzpaprika; Paprikas | bell pepper; bell peppers; red bell pepper; red bell peppers; yellow bell pepper; green bell pepper; red pepper; yellow pepper; green pepper; red peppers; capsicum; red capsicum
+bell-pepper | vegetable | Paprika; rote Paprika; gelbe Paprika; grüne Paprika; rote Paprikaschote; gelbe Paprikaschote; grüne Paprikaschote; Paprikaschote; Paprikaschoten; Spitzpaprika; rote Spitzpaprika; Paprikas; rote Paprikaschoten; gelbe Paprikaschoten; grüne Paprikaschoten | bell pepper; bell peppers; red bell pepper; red bell peppers; yellow bell pepper; green bell pepper; red pepper; yellow pepper; green pepper; red peppers; capsicum; red capsicum
 chili | vegetable | Chili; Chilis; Chilischote; Chilischoten; rote Chilischote; grüne Chilischote; Peperoni; Peperoncino; Peperoncini | chili; chilli; chile; chillies; chilies; red chilli; red chili; green chilli; green chili; chili pepper; chilli pepper; red chillies; green chillies; bird's eye chilli; jalapeño; jalapeno
 broccoli | vegetable | Brokkoli; Broccoli; Brokkoliröschen | broccoli; broccoli florets; tenderstem broccoli
 cauliflower | vegetable | Blumenkohl; Karfiol | cauliflower; cauliflower florets
@@ -120,7 +120,7 @@ fig | fruit | Feige; Feigen | fig; figs
 raisins | fruit | Rosinen; Sultaninen | raisins; sultanas
 dates | fruit | Datteln; Dattel; Medjool-Datteln | dates; medjool dates; pitted dates
 dried-apricots | fruit | getrocknete Aprikosen; Trockenaprikosen | dried apricots
-cranberries | fruit | Cranberries; Preiselbeeren; getrocknete Cranberries | cranberries; dried cranberries
+cranberries | fruit | Cranberries; Preiselbeeren; getrocknete Cranberries; Wild-Preiselbeeren; Preiselbeeren aus dem Glas | cranberries; dried cranberries; lingonberries
 coconut-milk | beverage | Kokosmilch; Kokosnussmilch | coconut milk; full-fat coconut milk
 desiccated-coconut | fruit | Kokosraspel; Kokosraspeln; Kokosflocken | desiccated coconut; shredded coconut; coconut flakes; grated coconut
 parsley | herb | Petersilie; glatte Petersilie; krause Petersilie; Bund Petersilie; Petersilienblätter | parsley; flat-leaf parsley; flat leaf parsley; curly parsley; parsley leaves
@@ -152,7 +152,7 @@ caraway | spice | Kümmel; Kümmelsamen; Kümmelkörner | caraway; caraway seeds
 cinnamon | spice | Zimt; Zimtpulver; Zimtstange; Zimtstangen; gemahlener Zimt | cinnamon; ground cinnamon; cinnamon stick; cinnamon sticks; cinnamon powder
 nutmeg | spice | Muskat; Muskatnuss; Muskatnusspulver; gemahlene Muskatnuss | nutmeg; ground nutmeg; grated nutmeg
 cloves | spice | Gewürznelken; Gewürznelke; Nelken; Nelkenpulver | cloves; whole cloves; ground cloves; clove
-cardamom | spice | Kardamom; Kardamomkapseln; Kardamomsamen | cardamom; cardamom pods; ground cardamom; cardamom seeds
+cardamom | spice | Kardamom; Kardamomkapseln; Kardamomsamen; Kardamompulver; gemahlener Kardamom | cardamom; cardamom pods; ground cardamom; cardamom seeds; cardamom powder
 turmeric | spice | Kurkuma; Gelbwurz; Kurkumapulver | turmeric; ground turmeric; turmeric powder
 chili-flakes | spice | Chiliflocken; Chili-Flocken; Pul Biber | chilli flakes; chili flakes; red pepper flakes; crushed chilli; crushed chillies; dried chilli flakes
 cayenne | spice | Cayennepfeffer; Cayenne | cayenne pepper; cayenne; ground cayenne
@@ -160,7 +160,7 @@ chili-powder | spice | Chilipulver; Chili gemahlen; Chilipulver mild; Chili-Pulv
 curry-powder | spice | Currypulver; Curry; Curry-Pulver | curry powder; mild curry powder; madras curry powder
 curry-paste | condiment | Currypaste; rote Currypaste; grüne Currypaste; gelbe Currypaste | curry paste; red curry paste; green curry paste; thai red curry paste; thai green curry paste; yellow curry paste
 garam-masala | spice | Garam Masala; Garam-Masala | garam masala
-coriander-seed | spice | Koriandersamen; Korianderpulver; gemahlener Koriander; Koriandersaat | coriander seeds; ground coriander; coriander powder; coriander seed
+coriander-seed | spice | Koriandersamen; Korianderpulver; gemahlener Koriander; Koriandersaat; Korianderkörner | coriander seeds; ground coriander; coriander powder; coriander seed
 fennel-seed | spice | Fenchelsamen; Fenchelsaat | fennel seeds; fennel seed
 mustard-seed | spice | Senfkörner; Senfsaat; Senfsamen | mustard seeds; yellow mustard seeds; black mustard seeds; mustard seed
 star-anise | spice | Sternanis | star anise
@@ -174,7 +174,7 @@ za-atar | spice | Za'atar; Zaatar; Za atar | za'atar; zaatar
 ras-el-hanout | spice | Ras el Hanout; Ras-el-Hanout | ras el hanout
 chinese-five-spice | spice | Fünf-Gewürze-Pulver; Five Spice | chinese five spice; five spice powder; five-spice
 vanilla | spice | Vanille; Vanilleschote; Vanilleschoten | vanilla; vanilla pod; vanilla pods; vanilla bean; vanilla beans; vanilla seeds
-vanilla-sugar | sweetener | Vanillezucker; Vanillinzucker; Päckchen Vanillezucker; Bourbon-Vanillezucker | vanilla sugar
+vanilla-sugar | sweetener | Vanillezucker; Vanillinzucker; Päckchen Vanillezucker; Bourbon-Vanillezucker; Vanillin-Zucker; Päckchen Vanillinzucker | vanilla sugar
 sugar | sweetener | Zucker; Haushaltszucker; Kristallzucker; Feinkristallzucker; Streuzucker; Raffinadezucker | sugar; granulated sugar; caster sugar; white sugar; superfine sugar; white caster sugar
 brown-sugar | sweetener | brauner Zucker; Rohrzucker; Rohzucker; Muscovado; Vollrohrzucker | brown sugar; light brown sugar; dark brown sugar; soft brown sugar; muscovado sugar; light muscovado sugar; cane sugar; demerara sugar
 icing-sugar | sweetener | Puderzucker; Staubzucker; Zuckerglasur | icing sugar; powdered sugar; confectioners sugar; confectioners' sugar
@@ -185,7 +185,7 @@ golden-syrup | sweetener | Zuckerrübensirup; Zuckersirup; Rübensirup | golden 
 butter | dairy | Butter; Butter weich; Süßrahmbutter; Kräuterbutter | butter; unsalted butter; salted butter; softened butter; melted butter; cold butter
 margarine | oil-fat | Margarine; Halbfettmargarine | margarine; vegan butter
 olive-oil | oil-fat | Olivenöl; natives Olivenöl; natives Olivenöl extra; Olivenöl extra vergine; Olivenöl nativ extra; Olivenöl zum Braten | olive oil; extra virgin olive oil; extra-virgin olive oil; extra virgin; evoo; light olive oil
-vegetable-oil | oil-fat | Pflanzenöl; Speiseöl; Bratöl; neutrales Öl; Öl zum Braten; Öl; Salatöl | vegetable oil; cooking oil; oil; neutral oil; neutral-flavoured oil; flavourless oil; oil for frying; frying oil
+vegetable-oil | oil-fat | Pflanzenöl; Speiseöl; Bratöl; neutrales Öl; Öl zum Braten; Öl; Salatöl; pflanzliches Öl | vegetable oil; cooking oil; oil; neutral oil; neutral-flavoured oil; flavourless oil; oil for frying; frying oil
 rapeseed-oil | oil-fat | Rapsöl; Raps-Öl | rapeseed oil; canola oil
 sunflower-oil | oil-fat | Sonnenblumenöl | sunflower oil
 sesame-oil | oil-fat | Sesamöl; geröstetes Sesamöl; dunkles Sesamöl | sesame oil; toasted sesame oil
@@ -221,13 +221,13 @@ gorgonzola | dairy | Gorgonzola | gorgonzola; gorgonzola dolce
 evaporated-milk | dairy | Kondensmilch; Dosenmilch | evaporated milk
 condensed-milk | dairy | gezuckerte Kondensmilch; Milchmädchen; Kondensmilch gezuckert | sweetened condensed milk; condensed milk
 chicken-breast | meat | Hähnchenbrust; Hühnerbrust; Hähnchenbrustfilet; Hähnchenbrustfilets; Hühnerbrustfilet; Hühnchenbrust; Hähnchenfilet; Hähnchenfilets | chicken breast; chicken breasts; chicken breast fillet; chicken breast fillets; chicken fillet; chicken fillets; skinless chicken breast; skinless chicken breasts; boneless chicken breast; boneless skinless chicken breasts
-chicken-thigh | meat | Hähnchenschenkel; Hähnchenkeule; Hähnchenkeulen; Hähnchenoberschenkel; Hühnerschenkel; Hähnchenunterkeule; Hähnchenunterschenkel | chicken thigh; chicken thighs; chicken drumstick; chicken drumsticks; chicken legs; chicken leg; boneless chicken thighs; skinless chicken thighs; chicken thigh fillets
+chicken-thigh | meat | Hähnchenschenkel; Hähnchenkeule; Hähnchenkeulen; Hähnchenoberschenkel; Hühnerschenkel; Hähnchenunterkeule; Hähnchenunterschenkel | chicken thigh; chicken thighs; chicken drumstick; chicken drumsticks; chicken legs; chicken leg; boneless chicken thighs; skinless chicken thighs; chicken thigh fillets; boneless chicken thighs; chicken thigh fillets
 chicken | meat | Hähnchen; Hühnchen; Huhn; ganzes Hähnchen; Brathähnchen; Suppenhuhn; Poularde; Hähnchenfleisch; Hühnerfleisch | chicken; whole chicken; roast chicken; chicken pieces; cooked chicken; chicken meat
 beef | meat | Rindfleisch; Rinderbraten; Rindergulasch; Gulasch; Rinderschmorbraten; Suppenfleisch | beef; stewing beef; braising beef; beef chuck; diced beef; beef brisket; brisket; beef joint
 ground-beef | meat | Rinderhackfleisch; Rinderhack; Hackfleisch vom Rind | ground beef; minced beef; beef mince; lean minced beef; lean beef mince; lean ground beef
 ground-pork | meat | Schweinehack; Schweinehackfleisch; Hackfleisch vom Schwein | pork mince; minced pork; ground pork
 pork | meat | Schweinefleisch; Schweinebraten; Schweinenacken; Schweinefilet; Schweineschnitzel; Schweineschulter; Nackenbraten; Kassler; Schweinebauch | pork; pork shoulder; pork belly; pork loin; pork tenderloin; pork chops; pork fillet; pork steaks; pulled pork; pork chop
-lamb | meat | Lammfleisch; Lamm; Lammkeule; Lammhack; Lammfilet; Lammkoteletts | lamb; lamb shoulder; lamb leg; leg of lamb; lamb chops; lamb mince; minced lamb; diced lamb
+lamb | meat | Lammfleisch; Lamm; Lammkeule; Lammhack; Lammfilet; Lammkoteletts; Lammhackfleisch; Hackfleisch vom Lamm | lamb; lamb shoulder; lamb leg; leg of lamb; lamb chops; lamb mince; minced lamb; diced lamb; ground lamb
 turkey | meat | Pute; Putenfleisch; Putenschnitzel; Putenhack; Truthahn; Putenbrust | turkey; turkey mince; minced turkey; turkey steaks; turkey meat; turkey breast
 duck | meat | Ente; Entenbrust; Entenkeule | duck; duck breast; duck legs
 bacon | meat | Speck; Bacon; Frühstücksspeck; Speckwürfel; Bauchspeck; Räucherspeck; Schinkenspeck; Speckscheiben | bacon; streaky bacon; back bacon; bacon rashers; bacon lardons; smoked bacon; lardons; bacon bits; rashers
@@ -236,7 +236,7 @@ ham | meat | Schinken; Kochschinken; gekochter Schinken; Schinkenwürfel; Hinter
 prosciutto | meat | Parmaschinken; Rohschinken; Prosciutto; Serranoschinken; Serrano-Schinken | prosciutto; parma ham; serrano ham; cured ham; prosciutto crudo
 sausage | meat | Wurst; Würstchen; Bratwurst; Bratwürste; Wiener Würstchen; Würstel; Rostbratwurst; Mettwurst; Wiener; Knacker | sausage; sausages; pork sausages; bratwurst; hot dog sausages; cumberland sausages; italian sausage; italian sausages; breakfast sausages; frankfurters
 chorizo | meat | Chorizo; Chorizowurst; Chorizo-Wurst | chorizo; chorizo sausage; cooking chorizo
-salami | meat | Salami; Peperoniwurst; Cabanossi | salami; pepperoni; sliced salami
+salami | meat | Salami; Peperoniwurst; Cabanossi; Cabanossi-Wurst; Cabanossiwurst | salami; pepperoni; sliced salami
 salmon | fish | Lachs; Lachsfilet; Lachsfilets; Lachsforelle; Lachsfilet mit Haut | salmon; salmon fillet; salmon fillets; fresh salmon; skinless salmon fillets; salmon steaks
 smoked-salmon | fish | Räucherlachs; geräucherter Lachs; Graved Lachs; Gravlax | smoked salmon; gravlax; lox
 tuna | fish | Thunfisch; Thunfisch aus der Dose; Thunfisch in Öl; Thunfischsteak | tuna; canned tuna; tinned tuna; tuna in oil; tuna in spring water; tuna steak; tuna steaks; tuna chunks
@@ -274,7 +274,7 @@ chocolate-spread | sweetener | Nutella; Nuss-Nougat-Creme; Schokoladenaufstrich 
 water | beverage | Wasser; Leitungswasser; kaltes Wasser; heißes Wasser; warmes Wasser; lauwarmes Wasser; Mineralwasser; kochendes Wasser | water; cold water; hot water; warm water; boiling water; lukewarm water; tap water; ice-cold water; ice water; iced water; sparkling water
 white-wine | beverage | Weißwein; Weisswein; trockener Weißwein; Weißwein trocken; Weißwein halbtrocken | white wine; dry white wine; white wine dry
 red-wine | beverage | Rotwein; trockener Rotwein; Rotwein trocken | red wine; dry red wine; full-bodied red wine
-beer | beverage | Bier; Weizenbier; Pils; Malzbier | beer; lager; ale; stout; dark beer; wheat beer
+beer | beverage | Bier; Weizenbier; Pils; Malzbier; Stout | beer; lager; ale; stout; dark beer; wheat beer; oatmeal stout; Guinness
 coffee | beverage | Kaffee; Espresso; Instantkaffee; starker Kaffee; Kaffeepulver | coffee; espresso; strong coffee; instant coffee; strong black coffee; brewed coffee; coffee granules
 tea | beverage | Tee; Schwarztee; Grüntee; Teebeutel | tea; black tea; green tea; tea bags; tea bag
 vegetable-stock | beverage | Gemüsebrühe; Gemüsefond; Gemüsebrühe Pulver; Gemüsebrühwürfel | vegetable stock; vegetable broth; vegetable stock cube; veg stock; vegetable bouillon
@@ -399,7 +399,7 @@ potato-starch | baking | Kartoffelstärke; Kartoffelmehl | potato starch
 agar-agar | baking | Agar Agar; Agar-Agar | agar agar; agar
 chocolate | baking | Schokolade; Schokotropfen; Schokostückchen; Schokoladenraspel; Schokoraspel; Blockschokolade | chocolate; chocolate chips; chocolate chunks; chocolate drops; grated chocolate
 vanilla-extract | spice | Vanilleextrakt; Vanillearoma; Vanillepaste; Bourbon-Vanille-Extrakt; Backaroma Vanille | vanilla extract; vanilla essence; vanilla paste; pure vanilla extract; vanilla flavouring
-treacle | sweetener | Melasse; Zuckerrübenmelasse | treacle; black treacle; molasses; blackstrap molasses
+treacle | sweetener | Melasse; Zuckerrübenmelasse | treacle; black treacle; molasses; blackstrap molasses; dark molasses; light molasses
 shiitake | vegetable | Shiitake; Shiitakepilze; Shiitake-Pilze | shiitake; shiitake mushrooms
 porcini | vegetable | Steinpilze; Steinpilz; Herrenpilze; getrocknete Steinpilze | porcini; porcini mushrooms; dried porcini; dried porcini mushrooms; ceps
 chanterelle | vegetable | Pfifferlinge; Pfifferling; Eierschwammerl | chanterelles; chanterelle mushrooms; girolles

@@ -60,8 +60,9 @@ const ExtractedRecipeSchema = z.object({
 const SYSTEM_PROMPT = `You extract cooking recipes for a household recipe library.
 Copy ingredient lines and preparation steps faithfully in the source language; do not translate, invent, or "improve" quantities, temperatures, times, or steps.
 Keep each ingredient's original wording in "original" (without list bullets such as "-" or "•") and also split it into quantity, unit, name, and qualifiers when that is unambiguous; otherwise leave those null.
-Use null for anything the input does not state. Times are whole minutes. Add a short warning for anything missing or uncertain.
-If the input does not contain a recipe, set isRecipe to false and leave the lists empty.`;
+Use null for anything the input does not state. Times are whole minutes. Add a short warning for anything missing or uncertain, written in English (the app's language), even when the recipe is in another language.
+The title is the short dish name in the source language, without emojis, hashtags, or marketing phrases.
+If the input does not contain a recipe, set isRecipe to false and leave the lists empty, but still give the dish name as title when one is recognizable.`;
 
 export type ModelExtractionInput = {
   /** Page text, a caption, or a member note. */
@@ -132,7 +133,7 @@ export async function extractWithModel(
 
   if (!parsed.isRecipe) {
     return {
-      content: {},
+      content: { title: parsed.title },
       warnings: ["No recipe was recognized in this Source.", ...parsed.warnings],
       method: "model-assisted",
     };

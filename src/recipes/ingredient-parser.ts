@@ -59,6 +59,7 @@ addUnit("Becher");
 addUnit("Tasse", "tassen");
 addUnit("Scheibe", "scheiben", "scheibe(n)");
 addUnit("Zweig", "zweige", "zweig(e)");
+addUnit("Stiel", "stiele", "stiel(e)", "stängel", "stängel(n)");
 addUnit("Handvoll", "hand voll");
 addUnit("Glas", "gläser");
 addUnit("Blatt", "blätter", "blatt(er)");
@@ -113,9 +114,22 @@ const LEADING_QUANTITY = new RegExp(
   "iu",
 );
 const LEADING_UNIT = new RegExp(
-  String.raw`^(?<unit>${UNIT_PATTERN})(?=$|[\s,.;:)(]|\d)\.?\s*`,
+  String.raw`^(?<unit>${UNIT_PATTERN})(?=$|[\s,.;:)(/]|\d)\.?\s*`,
   "iu",
 );
+/** "600g / 1.2 lb chicken": a second measure after a slash. */
+const ALTERNATIVE_MEASURE = new RegExp(
+  String.raw`^\/\s*(?<measure>${AMOUNT}\s*(?:(?:${UNIT_PATTERN})(?=$|[\s,.;:)(])\.?)?)\s*`,
+  "iu",
+);
+/** Vague amounts in front of the name: "etwas Butter", "a little oil". */
+const LEADING_VAGUE_AMOUNT =
+  /^(?<vague>etwas|ein wenig|wenig|ein paar|einige|reichlich|evtl\.|ggf\.|some|a little|a bit of|a few|a couple of|a splash of|a drizzle of)\s+/iu;
+/** What an ingredient is for: "Mehl für die Arbeitsfläche", "lemon wedges to serve". */
+const TRAILING_PURPOSE =
+  /\s+(?<purpose>(?:für|zum|zur|nach)\s+(?:die|den|das|dem|Belieben|Geschmack|\p{L}+en\b|\p{L}+n\b).*|to (?:serve|taste|garnish|decorate)\b.*|for (?:dusting|frying|greasing|serving|garnish(?:ing)?|decorating|brushing|drizzling|sprinkling|topping|the \p{L}+)\b.*|plus (?:extra|more|a little)\b.*)$/iu;
+/** Price notes some blogs add: "($0.18*)", "$2.57**". */
+const PRICE_NOTE = /^\$\d+(?:\.\d+)?\**$/;
 
 /**
  * Words that describe the measure ("geh. TL", "heaped tsp", "large clove").
@@ -218,24 +232,65 @@ function roundQuantity(value: number | null): number | null {
   return value === null ? null : Math.round(value * 1000) / 1000;
 }
 
+/**
+ * Moves top-level parentheses (nested ones stay inside their note) and
+ * everything after the first top-level comma into qualifiers, in reading
+ * order. An unbalanced bracket is dropped from the name.
+ */
 function splitQualifiers(text: string): { name: string; qualifiers: string[] } {
-  const qualifiers: string[] = [];
-  let name = text.replace(/\(([^)]*)\)/g, (_match, inner: string) => {
-    const trimmed = inner.trim();
-    if (trimmed) {
-      qualifiers.push(trimmed);
+  const notes: { at: number; text: string }[] = [];
+  let outside = "";
+  let depth = 0;
+  let noteStart = 0;
+  let note = "";
+
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+
+    if (char === "(") {
+      if (depth === 0) {
+        noteStart = outside.length;
+        note = "";
+        outside += " ";
+      } else {
+        note += char;
+      }
+      depth += 1;
+    } else if (char === ")") {
+      if (depth === 0) {
+        continue;
+      }
+      depth -= 1;
+      if (depth === 0) {
+        notes.push({ at: noteStart, text: note });
+      } else {
+        note += char;
+      }
+    } else if (depth > 0) {
+      note += char;
+    } else {
+      outside += char;
     }
-    return " ";
-  });
+  }
+
+  if (depth > 0 && note.trim()) {
+    notes.push({ at: noteStart, text: note });
+  }
+
+  let name = outside;
   const commaIndex = name.indexOf(",");
 
   if (commaIndex > 0) {
-    const rest = name.slice(commaIndex + 1).trim();
-    if (rest) {
-      qualifiers.push(rest);
-    }
+    notes.push({ at: commaIndex, text: name.slice(commaIndex + 1) });
     name = name.slice(0, commaIndex);
   }
+
+  const qualifiers = notes
+    .sort((a, b) => a.at - b.at)
+    .map((entry) => entry.text.replace(/\s+/g, " ").replace(/^[\s,;]+|[\s,;]+$/g, ""))
+    .filter((entry) => entry && !PRICE_NOTE.test(entry))
+    .map((entry) => entry.replace(/,?\s*\$\d+(?:\.\d+)?\**$/, "").trim())
+    .filter(Boolean);
 
   return {
     name: name.replace(/\s+/g, " ").trim(),
@@ -316,11 +371,31 @@ export function parseIngredientLine(line: string): ParsedIngredient {
 
   qualifiers.unshift(...leadingModifiers);
 
+  if (quantity !== null) {
+    const alternative = rest.match(ALTERNATIVE_MEASURE);
+    if (alternative?.groups) {
+      qualifiers.push(alternative.groups.measure.trim());
+      rest = rest.slice(alternative[0].length);
+    }
+  }
+
+  const vague = rest.match(LEADING_VAGUE_AMOUNT);
+  if (vague?.groups && rest.length > vague[0].length) {
+    qualifiers.push(vague.groups.vague.toLowerCase());
+    rest = rest.slice(vague[0].length);
+  }
+
   rest = rest.replace(/^of\s+/i, "");
   const split = splitQualifiers(rest);
-  qualifiers.push(...split.qualifiers);
+  let name = split.name.replace(/[.;:]$/, "").trim();
+  const purpose = name.match(TRAILING_PURPOSE);
 
-  const name = split.name.replace(/[.;:]$/, "").trim();
+  if (purpose?.groups && purpose.index && purpose.index > 0) {
+    name = name.slice(0, purpose.index).trim();
+    qualifiers.push(purpose.groups.purpose.trim());
+  }
+
+  qualifiers.push(...split.qualifiers);
 
   if (!name && quantity === null) {
     return empty;

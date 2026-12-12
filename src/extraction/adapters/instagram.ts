@@ -3,6 +3,8 @@ import { load } from "cheerio";
 import { fetchPublic } from "../../sources/public-fetch";
 import { extractWithModel } from "../llm";
 import { isWebSource } from "../source-page";
+import { normalizeSourceUrl } from "../../sources/source-url";
+import { recipeWebsiteAdapter } from "./recipe-website";
 import type { ExtractionAdapter, ExtractionResult, SourceInput } from "../types";
 
 /**
@@ -117,6 +119,51 @@ function captionTitle(caption: string | null): string | null {
   return firstLine ? firstLine.slice(0, 90) : null;
 }
 
+/** Recipe page links a creator put in the caption ("full recipe: https://…"). */
+function captionLinks(caption: string): string[] {
+  const links = caption.match(/https?:\/\/[^\s"'<>)]+/gi) ?? [];
+  return [
+    ...new Set(
+      links
+        .map((link) => link.replace(/[.,;:!?…]+$/, ""))
+        .filter((link) => {
+          try {
+            return !/(^|\.)(instagram\.com|instagr\.am|linktr\.ee|tapbio\.\w+)$/i.test(new URL(link).hostname);
+          } catch {
+            return false;
+          }
+        }),
+    ),
+  ].slice(0, 2);
+}
+
+/** Reads the first linked page that has a recipe; null when none does. */
+async function readLinkedRecipe(caption: string): Promise<ExtractionResult | null> {
+  for (const link of captionLinks(caption)) {
+    try {
+      const result = await recipeWebsiteAdapter.extract({
+        kind: "url",
+        url: link,
+        normalizedUrl: normalizeSourceUrl(link),
+      });
+
+      if ((result.content.ingredients?.length ?? 0) > 0) {
+        return {
+          ...result,
+          warnings: [
+            `Read from the recipe page linked in the caption (${new URL(link).hostname}).`,
+            ...result.warnings,
+          ],
+        };
+      }
+    } catch {
+      // A dead or blocked link leaves the caption-only draft.
+    }
+  }
+
+  return null;
+}
+
 export const instagramAdapter: ExtractionAdapter = {
   name: "instagram",
   matches: (input) => parsePermalink(input) !== null,
@@ -179,6 +226,19 @@ export const instagramAdapter: ExtractionAdapter = {
       hint: `Caption of an Instagram ${permalink.kind} by @${post.author ?? "unknown"}. Hashtags and calls to action are not recipe content. If the caption only points elsewhere (link in bio, video), it holds no recipe. Give a short dish name as title.`,
     });
     const hasRecipe = (assisted.content.ingredients?.length ?? 0) > 0;
+    const linked = hasRecipe ? null : await readLinkedRecipe(post.caption);
+
+    if (linked) {
+      return {
+        content: {
+          ...linked.content,
+          imageUrl: linked.content.imageUrl ?? attribution.imageUrl,
+          creatorName: attribution.creatorName ?? linked.content.creatorName ?? null,
+        },
+        warnings: linked.warnings,
+        method: linked.method,
+      };
+    }
 
     if (!hasRecipe) {
       warnings.push(
@@ -195,7 +255,7 @@ export const instagramAdapter: ExtractionAdapter = {
         ...attribution,
         creatorName: attribution.creatorName ?? assisted.content.creatorName ?? null,
       },
-      warnings: [...warnings, ...assisted.warnings],
+      warnings: hasRecipe ? [...warnings, ...assisted.warnings] : warnings,
       method: hasRecipe ? "model-assisted" : "page-metadata",
     };
   },

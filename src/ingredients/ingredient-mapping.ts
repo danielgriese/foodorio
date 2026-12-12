@@ -18,6 +18,8 @@ export type MappableIngredient = {
 export type IngredientIndex = {
   exact: Map<string, Set<IngredientId>>;
   loose: Map<string, Set<IngredientId>>;
+  /** Loose key without spaces: "Vanillin-Zucker" = "Vanillinzucker". */
+  compact: Map<string, Set<IngredientId>>;
 };
 
 /** Lowercases and folds umlauts (ä -> ae), ß and diacritics; keeps words. */
@@ -49,7 +51,7 @@ const QUALIFIER_WORDS = [
   "optional", "nach", "belieben", "zum", "zur", "bestreuen", "garnieren",
   "servieren", "gewaschen", "entkernt", "halbiert", "geviertelt", "zerdrueckt",
   "gepresst", "gepellt", "geputzt", "abgetropft", "geschmolzen", "gesiebt",
-  "frische",
+  "frische", "getrocknet", "klassisch", "ungesalzen", "gesalzen", "edelsuess",
   // English
   "fresh", "freshly", "chopped", "finely", "roughly", "coarsely", "diced",
   "sliced", "minced", "grated", "ground", "large", "small", "medium", "big",
@@ -58,7 +60,8 @@ const QUALIFIER_WORDS = [
   "about", "optional", "boneless", "skinless", "peeled", "pitted", "trimmed",
   "halved", "quartered", "softened", "melted", "beaten", "drained", "rinsed",
   "crushed", "sifted", "organic", "washed", "cold", "warm", "hot", "thinly",
-  "thickly", "lightly", "plus", "extra", "more", "good", "quality",
+  "thickly", "lightly", "plus", "extra", "more", "good", "quality", "dried",
+  "unsalted", "salted", "whole", "store", "bought", "homemade", "full", "fat",
 ];
 
 const QUALIFIER_PATTERN = new RegExp(
@@ -78,13 +81,14 @@ function addTo(map: Map<string, Set<IngredientId>>, key: string, id: IngredientI
 export function buildIngredientIndex(
   ingredients: MappableIngredient[],
 ): IngredientIndex {
-  const index: IngredientIndex = { exact: new Map(), loose: new Map() };
+  const index: IngredientIndex = { exact: new Map(), loose: new Map(), compact: new Map() };
 
   for (const ingredient of ingredients) {
     for (const name of ingredient.names) {
       const normalized = normalizeIngredientText(name);
       addTo(index.exact, normalized, ingredient.id);
       addTo(index.loose, looseKey(normalized), ingredient.id);
+      addTo(index.compact, looseKey(normalized).replace(/ /g, ""), ingredient.id);
     }
   }
 
@@ -95,6 +99,7 @@ function lookup(index: IngredientIndex, normalized: string): IngredientId | null
   for (const [map, key] of [
     [index.exact, normalized],
     [index.loose, looseKey(normalized)],
+    [index.compact, looseKey(normalized).replace(/ /g, "")],
   ] as const) {
     const ids = map.get(key);
 

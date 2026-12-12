@@ -102,9 +102,15 @@ const PERMANENT_FAILURE =
   /HTTP 4\d\d|non-public|not a web page|No recipe|cannot read|Paste|signed-in|not an? (Instagram|Cookidoo)|at least one photo/i;
 
 function memberMessage(message: string): string {
-  return /HTTP (401|403|429|451)/.test(message)
-    ? `This site blocks automated reading (${message.match(/HTTP \d+/)?.[0]}). Open the page and use the "Save to Foodorio" bookmarklet, paste the recipe text, or add a photo.`
-    : message;
+  if (/HTTP (401|402|403|429|451)/.test(message)) {
+    return `This site blocks automated reading (${message.match(/HTTP \d+/)?.[0]}). Open the page and use the "Save to Foodorio" bookmarklet, paste the recipe text, or add a photo.`;
+  }
+
+  if (/HTTP (404|410)/.test(message)) {
+    return `The page was not found (${message.match(/HTTP \d+/)?.[0]}). Check the link, or retry if the page opens in your browser.`;
+  }
+
+  return message;
 }
 
 export type SourceExtraction =

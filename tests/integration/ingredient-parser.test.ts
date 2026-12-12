@@ -32,6 +32,14 @@ describe("parseIngredientLine", () => {
     ["1 kleine Prise Salz", { quantity: 1, unit: "Prise", name: "Salz", qualifiers: "klein" }],
     ["1 große Zwiebel", { quantity: 1, unit: null, name: "große Zwiebel", qualifiers: null }],
     ["2 large eggs", { quantity: 2, unit: null, name: "large eggs", qualifiers: null }],
+    ["6 cloves garlic (minced (~1.5 tbsp))", { quantity: 6, unit: "clove", name: "garlic", qualifiers: "minced (~1.5 tbsp)" }],
+    ["30g / 2 tbsp unsalted butter", { quantity: 30, unit: "g", name: "unsalted butter", qualifiers: "2 tbsp" }],
+    ["600g/ 1.2lb chicken thigh", { quantity: 600, unit: "g", name: "chicken thigh", qualifiers: "1.2lb" }],
+    ["1 Tbsp olive oil ($0.18*)", { quantity: 1, unit: "tbsp", name: "olive oil", qualifiers: null }],
+    ["Etwas Butter für die Form", { quantity: null, name: "Butter", qualifiers: "etwas, für die Form" }],
+    ["lemon wedges to serve (optional)", { name: "lemon wedges", qualifiers: "to serve, optional" }],
+    ["3 Stiele Thymian", { quantity: 3, unit: "Stiel", name: "Thymian" }],
+    ["380 g Toastbrot, in Würfeln (3 cm)", { name: "Toastbrot", qualifiers: "in Würfeln, 3 cm" }],
   ])("parses %s", (line, expected) => {
     expect(parseIngredientLine(line)).toMatchObject(expected);
   });
