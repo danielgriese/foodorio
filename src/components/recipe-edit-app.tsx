@@ -14,7 +14,7 @@ import {
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
-import { AppHeader } from "./app-header";
+import { PageBody } from "./page-layout";
 import { RecipeContentForm } from "./recipe-content-form";
 
 export function RecipeEditApp({ recipeId }: { recipeId: number }) {
@@ -41,10 +41,16 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
   });
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <AppHeader />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-8 sm:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Edit Recipe</h1>
+    <PageBody className="max-w-3xl gap-6 pt-[max(1rem,env(safe-area-inset-top))] pb-10 lg:mx-0 lg:pt-8">
+        <div className="flex flex-col gap-1">
+          <Link
+            href={`/recipes/${recipeId}`}
+            className="flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary"
+          >
+            ← Recipe
+          </Link>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">Edit Recipe</h1>
+        </div>
         {isPending ? (
           <p className="text-sm text-muted-foreground">Loading Recipe…</p>
         ) : error || !data ? (
@@ -53,7 +59,7 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
           <RecipeContentForm
             source={data.recipe}
             actions={(getInput) => (
-              <div className="flex flex-col gap-3 border-t pt-6">
+              <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-col gap-3 border-t bg-background/95 px-4 pt-4 pb-3 backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border lg:bottom-4">
                 {save.error ? (
                   <p className="text-sm text-destructive" role="alert">
                     {graphqlErrorMessage(save.error)}
@@ -62,8 +68,7 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Button
                     type="button"
-                    size="lg"
-                    className="min-h-11"
+                    size="xl"
                     disabled={save.isPending}
                     onClick={() => save.mutate(getInput())}
                   >
@@ -72,7 +77,7 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
                   </Button>
                   <Link
                     href={`/recipes/${recipeId}`}
-                    className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "min-h-11")}
+                    className={cn(buttonVariants({ variant: "ghost", size: "xl" }))}
                   >
                     Cancel
                   </Link>
@@ -81,7 +86,6 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
             )}
           />
         )}
-      </main>
-    </div>
+    </PageBody>
   );
 }

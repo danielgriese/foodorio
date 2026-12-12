@@ -1,4 +1,4 @@
-query RecipeLibrary($view: RecipeLibraryView!, $visitId: String!) {
+query Me {
   meProductAccess {
     user {
       membership {
@@ -14,45 +14,95 @@ query RecipeLibrary($view: RecipeLibraryView!, $visitId: String!) {
     docs {
       id
       displayName
+      createdAt
+      endedAt
     }
   }
-  recipeLibrary(view: $view, visitId: $visitId) {
+}
+
+fragment RecipeCardFields on Recipe {
+  id
+  title
+  linkOnly
+  judgment
+  inTryQueue
+  createdAt
+  unseen
+  lastCookedOn
+  cookingCount
+  image {
     id
-    title
-    linkOnly
-    judgment
-    inTryQueue
-    createdAt
-    unseen
-    image {
-      id
-      url
-      alt
-      sizes {
-        card {
-          url
-          width
-          height
-        }
+    url
+    alt
+    sizes {
+      card {
+        url
+        width
+        height
       }
     }
-    imageUrl
-    servings
-    prepTimeMinutes
-    cookTimeMinutes
-    totalTimeMinutes
-    tags
-    course
-    cuisine
-    diets
-    difficulty
-    publisher
-    creatorName
-    instructionsHandoff
-    source {
-      id
-      url
-      normalizedUrl
+  }
+  imageUrl
+  servings
+  totalTimeMinutes
+  course
+  diets
+  publisher
+  source {
+    id
+    normalizedUrl
+  }
+}
+
+fragment FacetOptionFields on RecipeLibraryFacetOption {
+  value
+  label
+  count
+}
+
+fragment RecipeLibraryFacetsFields on RecipeLibraryFacets {
+  views {
+    ...FacetOptionFields
+  }
+  courses {
+    ...FacetOptionFields
+  }
+  cuisines {
+    ...FacetOptionFields
+  }
+  diets {
+    ...FacetOptionFields
+  }
+  difficulties {
+    ...FacetOptionFields
+  }
+  totalTimes {
+    ...FacetOptionFields
+  }
+  sources {
+    ...FacetOptionFields
+  }
+  tags {
+    ...FacetOptionFields
+  }
+  ingredients {
+    ...FacetOptionFields
+  }
+  withImage
+}
+
+query RecipeLibrarySearch(
+  $query: RecipeLibraryQueryInput!
+  $visitId: String
+  $limit: Int
+) {
+  recipeLibrarySearch(query: $query, visitId: $visitId, limit: $limit) {
+    totalCount
+    recipes {
+      ...RecipeCardFields
+    }
+    facets {
+      ...RecipeLibraryFacetsFields
     }
   }
 }
@@ -138,6 +188,9 @@ query RecipeDetail($id: Int!) {
     linkOnly
     judgment
     inTryQueue
+    createdAt
+    lastCookedOn
+    cookingCount
     ...RecipeContentFields
     source {
       id

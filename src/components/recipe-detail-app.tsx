@@ -1,47 +1,364 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLinkIcon, PencilIcon, SparklesIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  BookmarkIcon,
+  ChefHatIcon,
+  CheckIcon,
+  ClockIcon,
+  ExternalLinkIcon,
+  FlameIcon,
+  GaugeIcon,
+  HeartIcon,
+  PencilIcon,
+  SparklesIcon,
+  ThumbsDownIcon,
+  TimerIcon,
+  Undo2Icon,
+  UsersIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
-
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import {
   CaptureRecipeSourceDocument,
   ConfirmCookingDocument,
+  type RecipeDetailQuery,
   type RecipeJudgmentInput,
   RecipeDetailDocument,
-  SetRecipeJudgmentDocument,
   UndoCookingDocument,
 } from "@/graphql/generated/graphql";
-import { formatQuantity } from "@/recipes/ingredient-parser";
 import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
+import { sourcePlatform } from "@/recipes/source-platform";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
-import { AppHeader, PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { RECIPE_LIBRARY_QUERY_KEY, useSetRecipeJudgment } from "./app-data";
+import { cookedAgoLabel } from "./recipe-card";
 import {
   DIET_LABELS,
   DIFFICULTY_LABELS,
   formatMinutes,
   heroImageUrl,
 } from "./recipe-content-model";
+import { IngredientList } from "./recipe-detail/ingredient-list";
+import { useWakeLock } from "./recipe-detail/use-wake-lock";
 import { RecipeImage } from "./recipe-image";
+
+type DetailRecipe = RecipeDetailQuery["recipe"];
+
+const GLASS_BUTTON =
+  "flex size-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/55 focus-visible:ring-3 focus-visible:ring-white/70 focus-visible:outline-none";
+
+function statusLabel(recipe: DetailRecipe): string | null {
+  if (recipe.judgment === "discarded") return "Discarded";
+  if (recipe.judgment === "favorite") return "Favorite";
+  if (recipe.inTryQueue) return "In the Try queue";
+  if (recipe.cookingCount) return `Cooked ${recipe.cookingCount}×`;
+  return null;
+}
+
+function Description({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const long = text.length > 180;
+
+  return (
+    <div className="flex max-w-prose flex-col items-start gap-1">
+      <p
+        className={cn(
+          "text-[15px] leading-6 text-muted-foreground",
+          long && !expanded && "line-clamp-3",
+        )}
+      >
+        {text}
+      </p>
+      {long ? (
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          className="min-h-9 text-sm font-semibold text-primary"
+        >
+          {expanded ? "Show less" : "Read more"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function MetaRow({ recipe }: { recipe: DetailRecipe }) {
+  const cells = [
+    { icon: ClockIcon, label: "Total", value: formatMinutes(recipe.totalTimeMinutes) },
+    { icon: TimerIcon, label: "Prep", value: formatMinutes(recipe.prepTimeMinutes) },
+    { icon: FlameIcon, label: "Cook", value: formatMinutes(recipe.cookTimeMinutes) },
+    {
+      icon: UsersIcon,
+      label: "Serves",
+      value: recipe.servings ? String(recipe.servings) : recipe.yieldText,
+    },
+    {
+      icon: GaugeIcon,
+      label: "Difficulty",
+      value: recipe.difficulty
+        ? DIFFICULTY_LABELS[recipe.difficulty as RecipeDifficulty]
+        : null,
+    },
+  ].filter((cell) => cell.value);
+
+  if (cells.length === 0) {
+    return null;
+  }
+
+  return (
+    <dl
+      className="grid divide-x divide-border rounded-2xl bg-card py-3 shadow-card"
+      style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}
+      data-testid="recipe-meta"
+    >
+      {cells.map(({ icon: Icon, label, value }) => (
+        <div key={label} className="flex min-w-0 flex-col items-center gap-1 px-1 text-center">
+          <Icon aria-hidden="true" className="size-[18px] text-primary" />
+          <dd className="truncate text-sm font-semibold sm:text-base">{value}</dd>
+          <dt className="text-[11px] text-muted-foreground uppercase tracking-wide">{label}</dt>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function JudgmentControls({
+  recipe,
+  onJudged,
+}: {
+  recipe: DetailRecipe;
+  onJudged?: () => void;
+}) {
+  const setJudgment = useSetRecipeJudgment();
+  const options: {
+    value: RecipeJudgmentInput;
+    current: DetailRecipe["judgment"];
+    label: string;
+    icon: typeof HeartIcon;
+  }[] = [
+    { value: "FAVORITE", current: "favorite", label: "Favorite", icon: HeartIcon },
+    { value: "NEUTRAL", current: "neutral", label: "Keep", icon: BookmarkIcon },
+    { value: "DISCARDED", current: "discarded", label: "Discard", icon: ThumbsDownIcon },
+  ];
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div role="group" aria-label="Recipe judgment" className="grid grid-cols-3 gap-1 rounded-2xl bg-secondary p-1">
+        {options.map(({ value, current, label, icon: Icon }) => {
+          const selected = recipe.judgment === current;
+
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={selected}
+              disabled={setJudgment.isPending}
+              onClick={() =>
+                setJudgment.mutate(
+                  { recipeId: recipe.id, judgment: value },
+                  { onSuccess: () => onJudged?.() },
+                )
+              }
+              className={cn(
+                "flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-secondary-foreground transition-colors hover:bg-card/70 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60",
+                selected &&
+                  (current === "discarded"
+                    ? "bg-card text-destructive shadow-card"
+                    : current === "favorite"
+                      ? "bg-card text-primary shadow-card"
+                      : "bg-card text-foreground shadow-card"),
+              )}
+            >
+              <Icon
+                aria-hidden="true"
+                className={cn("size-[18px]", selected && current === "favorite" && "fill-current")}
+              />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      {setJudgment.error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {graphqlErrorMessage(setJudgment.error)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function StepList({
+  steps,
+  large,
+}: {
+  steps: NonNullable<DetailRecipe["steps"]>;
+  large: boolean;
+}) {
+  return (
+    <ol className={cn("flex flex-col", large ? "gap-8" : "gap-6")} data-testid="recipe-steps">
+      {steps.map((step, index) => {
+        const number = index + 1;
+
+        return (
+          <Fragment key={step.id ?? index}>
+            {step.heading ? (
+              <li className="-mb-2 pt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                {step.heading}
+              </li>
+            ) : null}
+            <li className="flex gap-4">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex shrink-0 items-center justify-center rounded-full bg-primary font-heading font-semibold text-primary-foreground",
+                  large ? "size-10 text-lg" : "size-8 text-[15px]",
+                )}
+              >
+                {number}
+              </span>
+              <p
+                className={cn(
+                  "pt-0.5 whitespace-pre-line",
+                  large ? "text-xl leading-9" : "text-[17px] leading-7",
+                )}
+              >
+                <span className="sr-only">Step {number}: </span>
+                {step.text}
+              </p>
+            </li>
+          </Fragment>
+        );
+      })}
+    </ol>
+  );
+}
+
+function CookBar({ recipe }: { recipe: DetailRecipe }) {
+  const queryClient = useQueryClient();
+  const [askJudgment, setAskJudgment] = useState(false);
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["recipe", recipe.id] }),
+      queryClient.invalidateQueries({ queryKey: RECIPE_LIBRARY_QUERY_KEY }),
+    ]);
+  const undoCooking = useMutation({
+    mutationFn: (undoToken: string) =>
+      graphqlClient.request({
+        document: UndoCookingDocument,
+        variables: { recipeId: recipe.id, undoToken },
+      }),
+    onSuccess: async () => {
+      setAskJudgment(false);
+      confirmCooking.reset();
+      await refresh();
+    },
+  });
+  const confirmCooking = useMutation({
+    mutationFn: () =>
+      graphqlClient.request({
+        document: ConfirmCookingDocument,
+        variables: {
+          recipeId: recipe.id,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      }),
+    onMutate: () => undoCooking.reset(),
+    onSuccess: async () => {
+      setAskJudgment(true);
+      await refresh();
+    },
+  });
+  const confirmed = confirmCooking.data?.confirmCooking;
+  const error = confirmCooking.error ?? undoCooking.error;
+
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/92 pb-safe shadow-bar backdrop-blur-xl lg:sticky lg:bottom-0 lg:mt-8 lg:rounded-t-2xl lg:border-x">
+      <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3">
+        {askJudgment ? (
+          <div className="flex flex-col gap-2" aria-labelledby="cooking-judgment-title">
+            <div className="flex items-center justify-between gap-2">
+              <p id="cooking-judgment-title" className="font-semibold">
+                How was it? Your Household&apos;s judgment:
+              </p>
+              <Button variant="ghost" size="touch" onClick={() => setAskJudgment(false)}>
+                Not now
+              </Button>
+            </div>
+            <JudgmentControls recipe={recipe} onJudged={() => setAskJudgment(false)} />
+          </div>
+        ) : null}
+        {error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {graphqlErrorMessage(error)}
+          </p>
+        ) : null}
+        {confirmed ? (
+          <div className="flex items-center gap-3">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground">
+              <CheckIcon aria-hidden="true" className="size-6" />
+            </span>
+            <p className="flex-1 text-[15px] font-semibold" role="status">
+              Cooking recorded for today
+            </p>
+            <Button
+              variant="outline"
+              size="xl"
+              disabled={undoCooking.isPending}
+              onClick={() => undoCooking.mutate(confirmed.undoToken)}
+            >
+              {undoCooking.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Undo2Icon data-icon="inline-start" aria-hidden="true" />
+              )}
+              Undo
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-3">
+            {undoCooking.isSuccess ? (
+              <p className="flex-1 text-sm text-muted-foreground" role="status">
+                Cooking undone.
+              </p>
+            ) : recipe.lastCookedOn ? (
+              <p className="hidden flex-1 text-sm text-muted-foreground sm:block">
+                {cookedAgoLabel(recipe.lastCookedOn)}
+              </p>
+            ) : null}
+            <Button
+              size="xl"
+              className="h-14 flex-1 rounded-2xl text-base sm:flex-none sm:px-8"
+              disabled={confirmCooking.isPending || undoCooking.isPending}
+              onClick={() => confirmCooking.mutate()}
+            >
+              {confirmCooking.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <ChefHatIcon data-icon="inline-start" aria-hidden="true" />
+              )}
+              Confirm cooked
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [showCookingJudgment, setShowCookingJudgment] = useState(false);
+  const [cookMode, setCookMode] = useState(false);
+  const { supported: wakeLockSupported } = useWakeLock(cookMode);
+  const setJudgment = useSetRecipeJudgment();
   const { data, error, isPending } = useQuery({
     queryKey: ["recipe", recipeId],
     queryFn: () =>
@@ -61,388 +378,308 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
       router.push(`/captures/${captureRecipeSource.draftId}`);
     },
   });
-  const confirmCooking = useMutation({
-    mutationFn: () =>
-      graphqlClient.request({
-        document: ConfirmCookingDocument,
-        variables: {
-          recipeId,
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        },
-      }),
-    onMutate: () => undoCooking.reset(),
-    onSuccess: async () => {
-      setShowCookingJudgment(true);
-      await queryClient.invalidateQueries({ queryKey: ["recipe-library"] });
-    },
-  });
-  const undoCooking = useMutation({
-    mutationFn: (undoToken: string) =>
-      graphqlClient.request({
-        document: UndoCookingDocument,
-        variables: { recipeId, undoToken },
-      }),
-    onSuccess: async () => {
-      setShowCookingJudgment(false);
-      confirmCooking.reset();
-      await queryClient.invalidateQueries({ queryKey: ["recipe-library"] });
-    },
-  });
-  const setJudgment = useMutation({
-    mutationFn: (judgment: RecipeJudgmentInput) =>
-      graphqlClient.request({
-        document: SetRecipeJudgmentDocument,
-        variables: { judgment, recipeId },
-      }),
-    onSuccess: async () => {
-      setShowCookingJudgment(false);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["recipe", recipeId] }),
-        queryClient.invalidateQueries({ queryKey: ["recipe-library"] }),
-      ]);
-    },
-  });
+
+  const goBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.push("/library");
+  };
 
   if (isPending) {
     return (
-      <main
-        className="flex min-h-screen items-center justify-center"
-        aria-busy="true"
-      >
-        <p className="text-sm text-muted-foreground">Loading Recipe…</p>
+      <main aria-busy="true" className="flex flex-1 flex-col">
+        <div className="aspect-[4/3] w-full animate-pulse bg-muted lg:aspect-[21/9]" />
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-6">
+          <div className="h-8 w-3/4 animate-pulse rounded-lg bg-muted" />
+          <div className="h-4 w-1/3 animate-pulse rounded-lg bg-muted" />
+        </div>
       </main>
     );
   }
 
   const source = data?.recipe.source;
 
-  if (error || !source) {
+  if (error || !data || !source) {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-5 py-10 sm:px-8">
-        <Link className="text-sm underline underline-offset-4" href="/">
-          Recipe library
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-10">
+        <Link className="text-sm font-medium text-primary" href="/library">
+          ← Recipe library
         </Link>
-        <h1 className="text-2xl font-semibold">Recipe unavailable</h1>
-        <p className="text-sm text-muted-foreground">
-          {error?.message ?? "The Source is no longer available."}
+        <h1 className="font-heading text-3xl font-semibold">Recipe unavailable</h1>
+        <p className="text-muted-foreground">
+          {graphqlErrorMessage(error) ?? "The Source is no longer available."}
         </p>
       </main>
     );
   }
 
   const { recipe } = data;
-  const sourceHost = new URL(source.normalizedUrl).hostname;
-  const judgmentLabel = {
-    discarded: "Discarded",
-    favorite: "Favorite",
-    neutral: "Keep",
-  }[recipe.judgment];
-
-  function judgmentButton(
-    label: string,
-    judgment: RecipeJudgmentInput,
-    destructive = false,
-  ) {
-    return (
-      <Button
-        type="button"
-        variant={destructive ? "destructive" : "outline"}
-        className="min-h-11"
-        disabled={setJudgment.isPending}
-        onClick={() => setJudgment.mutate(judgment)}
-      >
-        {label}
-      </Button>
-    );
-  }
-
+  const platform = sourcePlatform(source.normalizedUrl, recipe.publisher);
   const image = heroImageUrl(recipe);
-  const meta = [
-    recipe.servings ? `${recipe.servings} servings` : recipe.yieldText,
-    formatMinutes(recipe.prepTimeMinutes) && `Prep ${formatMinutes(recipe.prepTimeMinutes)}`,
-    formatMinutes(recipe.cookTimeMinutes) && `Cook ${formatMinutes(recipe.cookTimeMinutes)}`,
-    formatMinutes(recipe.totalTimeMinutes) && `Total ${formatMinutes(recipe.totalTimeMinutes)}`,
-    recipe.difficulty ? DIFFICULTY_LABELS[recipe.difficulty as RecipeDifficulty] : null,
-  ].filter(Boolean);
-  const attribution = [recipe.publisher ?? sourceHost, recipe.creatorName]
-    .filter(Boolean)
-    .join(" · ");
+  const status = statusLabel(recipe);
+  const ingredients = recipe.ingredients ?? [];
+  const steps = recipe.steps ?? [];
+  const isFavorite = recipe.judgment === "favorite";
+  const openOriginalLabel =
+    platform.value === "cookidoo" ? "Open in Cookidoo" : "Open original";
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <AppHeader />
-
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-5 py-8 sm:px-8">
-        {image ? (
-          <RecipeImage
-            src={image}
-            alt={recipe.image?.alt ?? recipe.title}
-            priority
-            className="aspect-[4/3] w-full rounded-xl sm:aspect-video"
-          />
-        ) : null}
-
-        <div className="flex flex-col gap-3">
-          <p className="text-sm font-medium text-muted-foreground">{attribution}</p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {recipe.title}
-          </h1>
-          {meta.length > 0 ? (
-            <p className="text-sm text-muted-foreground" data-testid="recipe-meta">
-              {meta.join(" · ")}
-            </p>
-          ) : null}
-          {(recipe.diets ?? []).length + (recipe.tags ?? []).length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {(recipe.diets ?? []).map((diet) => (
-                <Badge key={diet}>{DIET_LABELS[diet as RecipeDiet]}</Badge>
-              ))}
-              {(recipe.tags ?? []).map((tag) => (
-                <Badge key={tag} variant="secondary">
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          ) : null}
-          {recipe.description ? (
-            <p className="text-muted-foreground">{recipe.description}</p>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            <a
-              href={source.url}
-              target="_blank"
-              rel="noreferrer"
-              className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
-            >
-              Open original
-              <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
-            </a>
-            <Link
-              href={`/recipes/${recipe.id}/edit`}
-              className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
-            >
-              <PencilIcon data-icon="inline-start" aria-hidden="true" />
-              Edit
+    <main className={cn("flex flex-1 flex-col pb-40 lg:pb-0", cookMode && "cook-mode")}>
+      <div className="relative">
+        <RecipeImage
+          src={image}
+          alt={recipe.image?.alt ?? recipe.title}
+          seed={recipe.id}
+          title={recipe.title}
+          hint={recipe.course}
+          priority
+          sizes="100vw"
+          className={cn(
+            "w-full lg:mx-auto lg:mt-6 lg:max-w-5xl lg:rounded-3xl",
+            image ? "aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]" : "aspect-[5/2] lg:aspect-[21/6]",
+          )}
+        />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent lg:hidden" />
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:mx-auto lg:mt-6 lg:max-w-5xl lg:px-4">
+          <button type="button" onClick={goBack} aria-label="Back" className={GLASS_BUTTON}>
+            <ArrowLeftIcon aria-hidden="true" className="size-5" />
+          </button>
+          <div className="flex items-center gap-2">
+            {recipe.judgment !== "discarded" ? (
+              <button
+                type="button"
+                aria-pressed={isFavorite}
+                aria-label={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
+                disabled={setJudgment.isPending}
+                onClick={() =>
+                  setJudgment.mutate({
+                    recipeId: recipe.id,
+                    judgment: isFavorite ? "NEUTRAL" : "FAVORITE",
+                  })
+                }
+                className={cn(GLASS_BUTTON, isFavorite && "bg-white text-primary hover:bg-white")}
+              >
+                <HeartIcon aria-hidden="true" className={cn("size-5", isFavorite && "fill-current")} />
+              </button>
+            ) : null}
+            <Link href={`/recipes/${recipe.id}/edit`} aria-label="Edit Recipe" className={GLASS_BUTTON}>
+              <PencilIcon aria-hidden="true" className="size-5" />
             </Link>
           </div>
         </div>
+      </div>
 
-        {recipe.linkOnly ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>This Recipe is only a link</CardTitle>
-              <CardDescription>
-                Parse the Source to add ingredients and steps. Its Try queue
-                state, Cookings, and judgment stay as they are.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col items-start gap-2">
-              <Button
-                type="button"
-                size="lg"
-                className="min-h-11"
-                disabled={parseSource.isPending}
-                onClick={() => parseSource.mutate()}
+      <div className="relative -mt-6 rounded-t-3xl bg-background lg:mt-0 lg:rounded-none">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-6 sm:px-6 lg:px-4 lg:pt-8">
+          <header className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <a
+                href={source.url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-8 items-center gap-1 font-medium text-primary hover:underline"
               >
-                <SparklesIcon data-icon="inline-start" aria-hidden="true" />
-                Parse this recipe
-              </Button>
+                {platform.label}
+                {recipe.creatorName && !recipe.creatorName.includes(platform.label)
+                  ? ` · ${recipe.creatorName}`
+                  : ""}
+                <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+              </a>
+              {status ? (
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                    recipe.judgment === "discarded"
+                      ? "bg-muted text-muted-foreground"
+                      : recipe.judgment === "favorite"
+                        ? "bg-primary/12 text-primary"
+                        : "bg-accent text-accent-foreground",
+                  )}
+                >
+                  {status}
+                </span>
+              ) : null}
+            </div>
+            <h1 className="font-heading text-[30px] leading-9 font-semibold tracking-tight sm:text-4xl lg:text-5xl lg:leading-tight">
+              {recipe.title}
+            </h1>
+            {recipe.description ? <Description text={recipe.description} /> : null}
+            {(recipe.diets ?? []).length + (recipe.tags ?? []).length > 0 ? (
+              <div className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+                {(recipe.diets ?? []).map((diet) => (
+                  <span
+                    key={diet}
+                    className="flex h-7 shrink-0 items-center rounded-full bg-success/12 px-2.5 text-xs font-semibold text-success"
+                  >
+                    {DIET_LABELS[diet as RecipeDiet]}
+                  </span>
+                ))}
+                {(recipe.tags ?? []).slice(0, 12).map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/library?tag=${encodeURIComponent(tag.toLowerCase())}`}
+                    className="flex h-7 shrink-0 items-center rounded-full bg-secondary px-2.5 text-xs font-medium text-secondary-foreground hover:bg-accent"
+                  >
+                    {tag}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </header>
+
+          <MetaRow recipe={recipe} />
+          <JudgmentControls recipe={recipe} />
+
+          {recipe.linkOnly ? (
+            <section className="flex flex-col gap-3 rounded-2xl bg-accent p-5 text-accent-foreground">
+              <div className="flex flex-col gap-1">
+                <h2 className="font-heading text-xl font-semibold">This Recipe is only a link</h2>
+                <p className="text-sm opacity-85">
+                  Read the Source to add ingredients and steps. Its Try queue
+                  state, Cookings, and judgment stay as they are.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="touch" disabled={parseSource.isPending} onClick={() => parseSource.mutate()}>
+                  {parseSource.isPending ? (
+                    <Spinner data-icon="inline-start" />
+                  ) : (
+                    <SparklesIcon data-icon="inline-start" aria-hidden="true" />
+                  )}
+                  Parse this recipe
+                </Button>
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={cn(buttonVariants({ variant: "outline", size: "touch" }), "bg-card")}
+                >
+                  {openOriginalLabel}
+                  <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
+                </a>
+              </div>
               {parseSource.error ? (
                 <p className="text-sm text-destructive" role="alert">
                   {graphqlErrorMessage(parseSource.error)}
                 </p>
               ) : null}
-            </CardContent>
-          </Card>
-        ) : null}
+            </section>
+          ) : null}
 
-        {(recipe.ingredients ?? []).length > 0 ? (
-          <section className="flex flex-col gap-3" aria-labelledby="ingredients-title">
-            <h2 id="ingredients-title" className="text-xl font-semibold">
-              Ingredients
-            </h2>
-            <ul className="flex flex-col gap-2" data-testid="recipe-ingredients">
-              {(recipe.ingredients ?? []).map((ingredient, index) => (
-                <Fragment key={ingredient.id ?? index}>
-                  {ingredient.heading ? (
-                    <li className="pt-2 text-sm font-semibold">{ingredient.heading}</li>
-                  ) : null}
-                  <li className="flex gap-3 border-b pb-2 last:border-b-0">
-                    <span className="w-20 shrink-0 text-right font-medium tabular-nums">
-                      {ingredient.quantity !== null && ingredient.quantity !== undefined
-                        ? `${formatQuantity(ingredient.quantity)}${
-                            ingredient.quantityMax
-                              ? `–${formatQuantity(ingredient.quantityMax)}`
-                              : ""
-                          }${ingredient.unit ? ` ${ingredient.unit}` : ""}`
-                        : ""}
-                    </span>
-                    <span>
-                      {ingredient.name ?? ingredient.original}
-                      {ingredient.name && ingredient.qualifiers ? (
-                        <span className="text-muted-foreground">, {ingredient.qualifiers}</span>
-                      ) : null}
-                    </span>
-                  </li>
-                </Fragment>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+          {ingredients.length > 0 || steps.length > 0 ? (
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-14">
+              {ingredients.length > 0 ? (
+                <div className="lg:sticky lg:top-6 lg:self-start">
+                  <IngredientList
+                    ingredients={ingredients}
+                    servings={recipe.servings}
+                    yieldText={recipe.yieldText}
+                    large={cookMode}
+                  />
+                </div>
+              ) : null}
+              <div className="flex flex-col gap-6">
+                {steps.length > 0 ? (
+                  <section className="flex flex-col gap-5" aria-labelledby="steps-title">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 id="steps-title" className="font-heading text-2xl font-semibold tracking-tight">
+                        Preparation
+                      </h2>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={cookMode}
+                        onClick={() => setCookMode((value) => !value)}
+                        className={cn(
+                          "flex h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors",
+                          cookMode
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "bg-card hover:bg-accent",
+                        )}
+                      >
+                        <ChefHatIcon aria-hidden="true" className="size-4" />
+                        Cook mode {cookMode ? "on" : "off"}
+                      </button>
+                    </div>
+                    {cookMode ? (
+                      <p className="-mt-2 text-xs text-muted-foreground">
+                        {wakeLockSupported
+                          ? "Larger text, and the screen stays awake while you cook."
+                          : "Larger text. This browser cannot keep the screen awake."}
+                      </p>
+                    ) : null}
+                    <StepList steps={steps} large={cookMode} />
+                  </section>
+                ) : null}
 
-        {(recipe.steps ?? []).length > 0 ? (
-          <section className="flex flex-col gap-3" aria-labelledby="steps-title">
-            <h2 id="steps-title" className="text-xl font-semibold">
-              Preparation
-            </h2>
-            <ol className="flex flex-col gap-4" data-testid="recipe-steps">
-              {(recipe.steps ?? []).map((step, index) => (
-                <Fragment key={step.id ?? index}>
-                  {step.heading ? (
-                    <li className="pt-2 text-sm font-semibold">{step.heading}</li>
-                  ) : null}
-                  <li className="flex gap-3">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium">
-                      {index + 1}
-                    </span>
-                    <p className="whitespace-pre-line">{step.text}</p>
-                  </li>
-                </Fragment>
-              ))}
-            </ol>
-          </section>
-        ) : null}
+                {recipe.instructionsHandoff ? (
+                  <section className="flex flex-col gap-3 rounded-2xl bg-secondary p-5">
+                    <h2 className="font-heading text-xl font-semibold">
+                      Cook from {platform.label}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      The cooking instructions stay at the Source.
+                    </p>
+                    <a
+                      href={source.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={cn(buttonVariants({ size: "xl" }), "self-start")}
+                    >
+                      {openOriginalLabel}
+                      <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
+                    </a>
+                  </section>
+                ) : null}
 
-        {recipe.instructionsHandoff ? (
-          <p className="rounded-lg border p-4 text-sm">
-            The cooking instructions stay at the Source.{" "}
-            <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-              Open original to cook
-            </a>
-            .
-          </p>
-        ) : null}
-
-        {recipe.notes ? (
-          <section className="flex flex-col gap-2">
-            <h2 className="text-xl font-semibold">Notes</h2>
-            <p className="whitespace-pre-line text-muted-foreground">{recipe.notes}</p>
-          </section>
-        ) : null}
-
-        <Card>
-          <section aria-labelledby="recipe-judgment-title">
-            <CardHeader>
-              <CardTitle id="recipe-judgment-title">Recipe judgment</CardTitle>
-              <CardDescription>
-                <span className="font-medium text-foreground">
-                  Current judgment: {judgmentLabel}
-                </span>
-                <span className="mt-1 block">
-                  Change what your Household currently thinks without changing
-                  Cooking history.
-                </span>
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              {judgmentButton("Favorite", "FAVORITE")}
-              {judgmentButton("Keep", "NEUTRAL")}
-              {judgmentButton("Discard", "DISCARDED", true)}
-            </CardContent>
-          </section>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Cooked this Recipe?</CardTitle>
-            <CardDescription>
-              Record one Household Cooking for today. Browsing this page or its
-              Source never records anything.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-start gap-3">
-            <Button
-              type="button"
-              size="lg"
-              className="min-h-11"
-              disabled={confirmCooking.isPending || undoCooking.isPending}
-              onClick={() => confirmCooking.mutate()}
-            >
-              {confirmCooking.isPending ? "Recording…" : "Confirm cooked"}
-            </Button>
-            {confirmCooking.data ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm text-muted-foreground" role="status">
-                  Cooking recorded for today.
-                </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="min-h-11"
-                  disabled={undoCooking.isPending}
-                  onClick={() =>
-                    undoCooking.mutate(
-                      confirmCooking.data.confirmCooking.undoToken,
-                    )
-                  }
-                >
-                  {undoCooking.isPending ? "Undoing…" : "Undo Cooking"}
-                </Button>
+                {recipe.notes ? (
+                  <section className="flex flex-col gap-2 rounded-2xl bg-highlight/25 p-5">
+                    <h2 className="font-heading text-xl font-semibold">Notes</h2>
+                    <p className="whitespace-pre-line text-[15px] leading-6">{recipe.notes}</p>
+                  </section>
+                ) : null}
               </div>
-            ) : null}
-            {undoCooking.isSuccess ? (
-              <p className="text-sm text-muted-foreground" role="status">
-                Cooking undone.
-              </p>
-            ) : null}
-            {showCookingJudgment ? (
-              <section
-                className="flex w-full flex-col gap-3 rounded-lg border bg-muted/30 p-4"
-                aria-labelledby="cooking-judgment-title"
+            </div>
+          ) : null}
+
+          <footer className="flex flex-col gap-3 border-t pt-6 pb-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              Source:{" "}
+              <a href={source.url} target="_blank" rel="noreferrer" className="font-medium text-foreground underline-offset-4 hover:underline">
+                {new URL(source.normalizedUrl).hostname.replace(/^www\./, "")}
+              </a>
+              {recipe.createdAt ? (
+                <>
+                  {" · "}Captured{" "}
+                  {new Date(String(recipe.createdAt)).toLocaleDateString(undefined, {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </>
+              ) : null}
+            </p>
+            <div className="flex gap-2">
+              <a
+                href={source.url}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonVariants({ variant: "outline", size: "touch" })}
               >
-                <div>
-                  <h3 id="cooking-judgment-title" className="font-medium">
-                    Cooking judgment
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    What does your Household think of this Recipe now?
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {judgmentButton("Favorite", "FAVORITE")}
-                  {judgmentButton("Keep", "NEUTRAL")}
-                  {judgmentButton("Discard", "DISCARDED", true)}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="min-h-11"
-                    disabled={setJudgment.isPending}
-                    onClick={() => setShowCookingJudgment(false)}
-                  >
-                    Not now
-                  </Button>
-                </div>
-              </section>
-            ) : null}
-            {confirmCooking.error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {confirmCooking.error.message}
-              </p>
-            ) : null}
-            {setJudgment.error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {setJudgment.error.message}
-              </p>
-            ) : null}
-            {undoCooking.error ? (
-              <p className="text-sm text-destructive" role="alert">
-                {undoCooking.error.message}
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
-      </main>
-    </div>
+                {openOriginalLabel}
+                <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
+              </a>
+              <Link
+                href={`/recipes/${recipe.id}/edit`}
+                className={buttonVariants({ variant: "outline", size: "touch" })}
+              >
+                <PencilIcon data-icon="inline-start" aria-hidden="true" />
+                Edit
+              </Link>
+            </div>
+          </footer>
+        </div>
+        <CookBar recipe={recipe} />
+      </div>
+    </main>
   );
 }

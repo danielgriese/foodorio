@@ -1,5 +1,5 @@
-import { RecipeLibraryApp } from "@/components/recipe-library-app";
+import { HomeApp } from "@/components/home-app";
 
 export default function Home() {
-  return <RecipeLibraryApp />;
+  return <HomeApp />;
 }

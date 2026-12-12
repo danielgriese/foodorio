@@ -1,0 +1,301 @@
+"use client";
+
+import {
+  BookOpenIcon,
+  HomeIcon,
+  InboxIcon,
+  KeyRoundIcon,
+  PlusIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
+
+import { usePendingCaptures } from "./app-header";
+import { useMe } from "./app-data";
+import { CaptureSheetProvider, useCaptureSheet } from "./capture-sheet";
+import { Logo } from "./logo";
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  match: (pathname: string) => boolean;
+};
+
+const NAV_ITEMS: NavItem[] = [
+  { href: "/", label: "Home", icon: HomeIcon, match: (path) => path === "/" },
+  {
+    href: "/library",
+    label: "Recipe library",
+    icon: BookOpenIcon,
+    match: (path) => path.startsWith("/library") || path.startsWith("/recipes"),
+  },
+  {
+    href: "/captures",
+    label: "Captures",
+    icon: InboxIcon,
+    match: (path) => path.startsWith("/captures"),
+  },
+  {
+    href: "/household",
+    label: "Household",
+    icon: UsersIcon,
+    match: (path) => path.startsWith("/household"),
+  },
+];
+
+/** Short labels for the mobile tab bar. */
+const TAB_LABELS: Record<string, string> = {
+  "/": "Home",
+  "/library": "Library",
+  "/captures": "Captures",
+  "/household": "Household",
+};
+
+function usePendingCount(): number {
+  const { data } = usePendingCaptures();
+  return data?.CaptureDrafts?.docs.length ?? 0;
+}
+
+function CountBadge({ count, className }: { count: number; className?: string }) {
+  if (count === 0) {
+    return null;
+  }
+
+  return (
+    <span
+      className={cn(
+        "flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums",
+        className,
+      )}
+    >
+      {count}
+      <span className="sr-only"> Capture drafts</span>
+    </span>
+  );
+}
+
+function SideNav({ pathname }: { pathname: string }) {
+  const pending = usePendingCount();
+  const { open } = useCaptureSheet();
+  const { data } = useMe();
+  const member = data?.meProductAccess?.user?.membership;
+
+  return (
+    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r bg-sidebar px-4 py-6 lg:flex">
+      <Link href="/" className="flex items-center gap-2.5 px-2" aria-label="Foodorio home">
+        <Logo className="size-9" />
+        <span className="font-heading text-2xl font-semibold tracking-tight">Foodorio</span>
+      </Link>
+      <button
+        type="button"
+        onClick={open}
+        className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground shadow-raised transition-colors hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        <PlusIcon aria-hidden="true" className="size-5" />
+        Capture a recipe
+      </button>
+      <nav aria-label="Main" className="flex flex-col gap-1">
+        {NAV_ITEMS.map((item) => {
+          const active = item.match(pathname);
+          const Icon = item.icon;
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground",
+                active && "bg-sidebar-accent text-sidebar-accent-foreground",
+              )}
+              data-testid={item.href === "/captures" ? "pending-captures" : undefined}
+            >
+              <Icon aria-hidden="true" className="size-5" />
+              <span className="flex-1">{item.label}</span>
+              {item.href === "/captures" ? <CountBadge count={pending} /> : null}
+            </Link>
+          );
+        })}
+      </nav>
+      {member ? (
+        <Link
+          href="/household"
+          className="mt-auto flex items-center gap-3 rounded-xl px-2 py-2 text-sm hover:bg-sidebar-accent/60"
+        >
+          <MemberAvatar name={member.displayName} />
+          <span className="flex flex-col">
+            <span className="font-medium" data-testid="active-membership">
+              {member.displayName}
+            </span>
+            <span className="text-xs text-muted-foreground">Household member</span>
+          </span>
+        </Link>
+      ) : null}
+    </aside>
+  );
+}
+
+export function MemberAvatar({
+  name,
+  className,
+}: {
+  name: string;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-heading text-base font-semibold text-accent-foreground",
+        className,
+      )}
+    >
+      {name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+function BottomTabBar({ pathname }: { pathname: string }) {
+  const pending = usePendingCount();
+  const { open } = useCaptureSheet();
+  const [home, library, captures, household] = NAV_ITEMS;
+
+  const tab = (item: NavItem) => {
+    const active = item.match(pathname);
+    const Icon = item.icon;
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        aria-label={item.label}
+        className={cn(
+          "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors",
+          active && "text-foreground",
+        )}
+        data-testid={item.href === "/captures" ? "pending-captures" : undefined}
+      >
+        <span
+          className={cn(
+            "relative flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+            active && "bg-accent text-accent-foreground",
+          )}
+        >
+          <Icon aria-hidden="true" className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} />
+          {item.href === "/captures" ? (
+            <CountBadge count={pending} className="absolute -top-1.5 right-0.5 h-4 min-w-4 px-1 text-[10px]" />
+          ) : null}
+        </span>
+        {TAB_LABELS[item.href]}
+      </Link>
+    );
+  };
+
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/92 pb-safe shadow-bar backdrop-blur-xl lg:hidden"
+    >
+      <div className="mx-auto flex max-w-xl items-stretch px-1">
+        {tab(home)}
+        {tab(library)}
+        <div className="flex flex-1 items-start justify-center">
+          <button
+            type="button"
+            onClick={open}
+            aria-label="Capture a recipe"
+            className="-mt-5 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-raised ring-4 ring-background transition-transform active:scale-95 focus-visible:ring-ring/60 focus-visible:outline-none"
+          >
+            <PlusIcon aria-hidden="true" className="size-7" strokeWidth={2.25} />
+          </button>
+        </div>
+        {tab(captures)}
+        {tab(household)}
+      </div>
+    </nav>
+  );
+}
+
+function AccessNeeded({ message }: { message?: string }) {
+  return (
+    <main className="flex min-h-dvh flex-1 items-center justify-center p-6">
+      <div className="flex max-w-sm flex-col items-center gap-4 text-center">
+        <Logo className="size-16" />
+        <h1 className="font-heading text-3xl font-semibold">Welcome to Foodorio</h1>
+        <p className="text-muted-foreground">
+          {message ??
+            "Open your personal access link to enter your Household's Recipe library."}
+        </p>
+        <span className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-sm text-muted-foreground">
+          <KeyRoundIcon aria-hidden="true" className="size-4" />
+          Private Household access
+        </span>
+      </div>
+    </main>
+  );
+}
+
+/** Screens where a sticky action bar replaces the mobile tab bar. */
+function hidesTabBar(pathname: string): boolean {
+  return /^\/recipes\/\d+\/?$/.test(pathname);
+}
+
+function ShellFrame({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { data, error, isPending } = useMe();
+  const membership = data?.meProductAccess?.user?.membership;
+
+  if (isPending) {
+    return (
+      <main className="flex min-h-dvh flex-1 items-center justify-center" aria-busy="true">
+        <Spinner className="size-6 text-muted-foreground" />
+      </main>
+    );
+  }
+
+  if (error || !membership?.household) {
+    return <AccessNeeded message={error ? error.message : undefined} />;
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-1 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <span
+        hidden
+        data-household-id={membership.household.id}
+        data-testid="active-household"
+      />
+      <SideNav pathname={pathname} />
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col",
+          hidesTabBar(pathname)
+            ? "pb-0"
+            : "pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0",
+        )}
+      >
+        {children}
+      </div>
+      {hidesTabBar(pathname) ? null : <BottomTabBar pathname={pathname} />}
+    </div>
+  );
+}
+
+/**
+ * App chrome for every member screen: a left sidebar on desktop, a bottom
+ * tab bar with a centre Capture button on mobile, and the Capture sheet.
+ * Without a valid access link it shows the access screen instead.
+ */
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <CaptureSheetProvider>
+      <ShellFrame>{children}</ShellFrame>
+    </CaptureSheetProvider>
+  );
+}

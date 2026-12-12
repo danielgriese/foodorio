@@ -1,0 +1,60 @@
+import { cn } from "@/lib/utils";
+
+/** Page gutters and width shared by every screen. */
+export const PAGE_X = "px-4 sm:px-6 lg:px-10";
+export const PAGE_WIDTH = "mx-auto w-full max-w-7xl";
+
+/**
+ * Sticky page header: compact on mobile, roomier on desktop. `leading`
+ * sits before the title (logo or back button); `actions` sit after it.
+ */
+export function PageHeader({
+  title,
+  eyebrow,
+  leading,
+  actions,
+  className,
+  children,
+}: {
+  title: React.ReactNode;
+  eyebrow?: React.ReactNode;
+  leading?: React.ReactNode;
+  actions?: React.ReactNode;
+  className?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <header
+      className={cn(
+        "sticky top-0 z-30 border-b border-transparent bg-background/90 pt-safe backdrop-blur-xl",
+        className,
+      )}
+    >
+      <div className={cn(PAGE_WIDTH, PAGE_X, "flex min-h-14 items-center gap-3 py-2 lg:min-h-20 lg:py-4")}>
+        {leading}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {eyebrow ? (
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {eyebrow}
+            </p>
+          ) : null}
+          <h1 className="truncate font-heading text-[26px] leading-8 font-semibold tracking-tight lg:text-4xl lg:leading-tight">
+            {title}
+          </h1>
+        </div>
+        {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
+      </div>
+      {children}
+    </header>
+  );
+}
+
+export function PageBody({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return <main className={cn(PAGE_WIDTH, PAGE_X, "flex flex-1 flex-col", className)}>{children}</main>;
+}

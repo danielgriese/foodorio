@@ -1,26 +1,21 @@
 "use client";
 
-import { InboxIcon } from "lucide-react";
+import { AlertTriangleIcon, ChevronRightIcon, InboxIcon } from "lucide-react";
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
+import { sourcePlatform } from "@/recipes/source-platform";
+import { cn } from "@/lib/utils";
 
-import { AppHeader, usePendingCaptures } from "./app-header";
+import { usePendingCaptures } from "./app-header";
 import { CaptureForm } from "./capture-form";
+import { PageBody, PageHeader } from "./page-layout";
 import { RecipeImage } from "./recipe-image";
 
-const STATUS_LABELS = {
-  processing: "Reading…",
-  ready: "Ready for review",
-  failed: "Needs attention",
+const STATUS = {
+  processing: { label: "Reading…", className: "bg-secondary text-secondary-foreground" },
+  ready: { label: "Ready for review", className: "bg-success/15 text-success" },
+  failed: { label: "Needs attention", className: "bg-destructive/10 text-destructive" },
 } as const;
 
 export function CapturesApp() {
@@ -28,79 +23,82 @@ export function CapturesApp() {
   const drafts = data?.CaptureDrafts?.docs ?? [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <AppHeader />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-8 sm:px-8">
-        <h1 className="text-3xl font-semibold tracking-tight">Captures</h1>
-        <CaptureForm />
-        {error ? <p className="text-sm text-destructive">{error.message}</p> : null}
-        {isPending ? (
-          <p className="text-sm text-muted-foreground">Loading Captures…</p>
-        ) : drafts.length === 0 ? (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <InboxIcon />
-              </EmptyMedia>
-              <EmptyTitle>Nothing waiting for review</EmptyTitle>
-              <EmptyDescription>
-                Paste a recipe link above. It appears here while Foodorio reads it.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {drafts.map((draft) => {
-              const image =
-                draft.image?.sizes?.card?.url ?? draft.image?.url ?? draft.imageUrl;
+    <>
+      <PageHeader title="Captures" />
+      <PageBody className="max-w-3xl gap-8 pt-2 pb-10 lg:mx-0">
+        <div className="rounded-3xl bg-secondary p-5">
+          <CaptureForm />
+        </div>
 
-              return (
-                <li key={draft.id} data-testid="capture-draft">
-                  <Link
-                    href={`/captures/${draft.id}`}
-                    className="flex items-center gap-4 rounded-lg border p-3 hover:bg-muted/50"
-                  >
-                    {image ? (
+        <section className="flex flex-col gap-3" aria-labelledby="drafts-title">
+          <h2 id="drafts-title" className="font-heading text-xl font-semibold">
+            Capture drafts
+          </h2>
+          {error ? <p className="text-sm text-destructive">{error.message}</p> : null}
+          {isPending ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Spinner /> Loading Captures…
+            </div>
+          ) : drafts.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed px-6 py-10 text-center">
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+                <InboxIcon aria-hidden="true" className="size-6" />
+              </span>
+              <p className="font-semibold">Nothing waiting for review</p>
+              <p className="max-w-xs text-sm text-muted-foreground">
+                Paste a recipe link above. It appears here while Foodorio reads it.
+              </p>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {drafts.map((draft) => {
+                const image =
+                  draft.image?.sizes?.card?.url ?? draft.image?.url ?? draft.imageUrl;
+                const status = STATUS[draft.status];
+
+                return (
+                  <li key={draft.id} data-testid="capture-draft">
+                    <Link
+                      href={`/captures/${draft.id}`}
+                      className="flex items-center gap-4 rounded-2xl bg-card p-2.5 pr-3 shadow-card transition-colors hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    >
                       <RecipeImage
                         src={image}
                         alt=""
-                        sizes="96px"
-                        className="size-20 shrink-0 rounded-md"
+                        seed={draft.id}
+                        title={draft.title}
+                        sizes="80px"
+                        className="size-20 shrink-0 rounded-xl"
                       />
-                    ) : (
-                      <div className="size-20 shrink-0 rounded-md bg-muted" />
-                    )}
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <span className="truncate font-medium">
-                        {draft.title || draft.sourceUrl}
-                      </span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {draft.normalizedUrl
-                          ? new URL(draft.normalizedUrl).hostname
-                          : "Photo Capture"}
-                      </span>
-                      <span className="flex items-center gap-2">
-                        {draft.status === "processing" ? <Spinner /> : null}
-                        <Badge
-                          variant={
-                            draft.status === "failed"
-                              ? "destructive"
-                              : draft.status === "ready"
-                                ? "default"
-                                : "secondary"
-                          }
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="line-clamp-2 font-semibold leading-5">
+                          {draft.title || draft.sourceUrl}
+                        </span>
+                        <span className="truncate text-[13px] text-muted-foreground">
+                          {sourcePlatform(draft.normalizedUrl).label}
+                        </span>
+                        <span
+                          className={cn(
+                            "flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold",
+                            status.className,
+                          )}
                         >
-                          {STATUS_LABELS[draft.status]}
-                        </Badge>
-                      </span>
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </main>
-    </div>
+                          {draft.status === "processing" ? <Spinner className="size-3" /> : null}
+                          {draft.status === "failed" ? (
+                            <AlertTriangleIcon aria-hidden="true" className="size-3" />
+                          ) : null}
+                          {status.label}
+                        </span>
+                      </div>
+                      <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </PageBody>
+    </>
   );
 }

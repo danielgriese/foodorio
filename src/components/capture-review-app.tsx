@@ -18,7 +18,9 @@ import {
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
-import { AppHeader, PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { PageBody } from "./page-layout";
+import { RecipeImage } from "./recipe-image";
 import { RecipeContentForm } from "./recipe-content-form";
 
 const POLL_INTERVAL_MS = 1500;
@@ -76,14 +78,12 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
   const busy = confirm.isPending || retry.isPending || remove.isPending;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <AppHeader />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-8 sm:px-8">
+    <PageBody className="max-w-3xl gap-6 pt-[max(1rem,env(safe-area-inset-top))] pb-10 lg:mx-0 lg:pt-8">
         {isPending ? (
           <p className="text-sm text-muted-foreground">Loading Capture…</p>
         ) : error || !draft ? (
           <div className="flex flex-col gap-3">
-            <h1 className="text-2xl font-semibold">Capture unavailable</h1>
+            <h1 className="font-heading text-3xl font-semibold">Capture unavailable</h1>
             <p className="text-sm text-muted-foreground">
               {graphqlErrorMessage(error) ?? "This Capture was confirmed or deleted."}
             </p>
@@ -93,9 +93,26 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
           </div>
         ) : (
           <>
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-medium text-muted-foreground">Review Capture</p>
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            <Link
+              href="/captures"
+              className="-mb-2 flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary"
+            >
+              ← Captures
+            </Link>
+            <div className="flex items-center gap-4">
+              <RecipeImage
+                src={draft.image?.sizes?.hero?.url ?? draft.image?.url ?? draft.imageUrl}
+                alt=""
+                seed={draft.id}
+                title={draft.title}
+                sizes="96px"
+                className="size-20 shrink-0 rounded-2xl shadow-card sm:size-24"
+              />
+              <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                Review Capture
+              </p>
+              <h1 className="font-heading text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
                 {draft.title || "Untitled recipe"}
               </h1>
               {draft.sourceUrl ? (
@@ -109,11 +126,12 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
                 </a>
               ) : null}
+              </div>
             </div>
 
             {draft.status === "processing" ? (
               <div
-                className="flex items-center gap-3 rounded-lg border p-6"
+                className="flex items-center gap-3 rounded-2xl bg-secondary p-6"
                 role="status"
                 data-testid="capture-processing"
               >
@@ -156,7 +174,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   key={`${draft.id}-${draft.attempt}-${draft.status}`}
                   source={draft}
                   actions={(getInput) => (
-                    <div className="flex flex-col gap-3 border-t pt-6">
+                    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-col gap-3 border-t bg-background/95 px-4 pt-4 pb-3 backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border lg:bottom-4">
                       {confirm.error ? (
                         <p className="text-sm text-destructive" role="alert">
                           {graphqlErrorMessage(confirm.error)}
@@ -170,8 +188,8 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                           </p>
                           <Button
                             type="button"
-                            size="lg"
-                            className="min-h-11 sm:self-start"
+                            size="xl"
+                            className="sm:self-start"
                             disabled={busy}
                             onClick={() =>
                               confirm.mutate({ content: getInput(), addToTryQueue: false })
@@ -185,8 +203,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                         <div className="flex flex-col gap-2 sm:flex-row">
                           <Button
                             type="button"
-                            size="lg"
-                            className="min-h-11"
+                            size="xl"
                             disabled={busy}
                             onClick={() =>
                               confirm.mutate({ content: getInput(), addToTryQueue: true })
@@ -197,9 +214,8 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                           </Button>
                           <Button
                             type="button"
-                            size="lg"
+                            size="xl"
                             variant="outline"
-                            className="min-h-11"
                             disabled={busy}
                             onClick={() =>
                               confirm.mutate({ content: getInput(), addToTryQueue: false })
@@ -260,7 +276,6 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
             )}
           </>
         )}
-      </main>
-    </div>
+    </PageBody>
   );
 }
