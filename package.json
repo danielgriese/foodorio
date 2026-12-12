@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:vercel": "export DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\" NODE_ENV=production && payload migrate && payload run src/provisioning/provision-trial-household.cli.ts > /dev/null && payload run src/ingredients/sync-catalog.cli.ts && payload run src/ingredients/backfill-recipe-ingredients.cli.ts && next build",
+    "build:vercel": "export DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\" NODE_ENV=production && payload migrate && (payload run src/provisioning/provision-trial-household.cli.ts > /dev/null || echo 'Provisioning skipped: create the operator at /admin, then redeploy') && payload run src/ingredients/sync-catalog.cli.ts && payload run src/ingredients/backfill-recipe-ingredients.cli.ts && next build",
     "generate:graphql": "payload-graphql generate:schema && graphql-codegen --config codegen.ts",
     "generate:importmap": "payload generate:importmap",
     "generate:types": "payload generate:types",
