@@ -28,10 +28,12 @@ import {
   type ContentSource,
   DIET_LABELS,
   DIFFICULTY_LABELS,
+  ingredientLines,
   type RecipeFormState,
   toContentInput,
   toFormState,
 } from "./recipe-content-model";
+import { IngredientMappingPanel } from "./ingredient-mapping-panel";
 import { RecipeImage } from "./recipe-image";
 
 /**
@@ -41,8 +43,11 @@ import { RecipeImage } from "./recipe-image";
 export function RecipeContentForm({
   source,
   actions,
+  showIngredientMapping = false,
 }: {
   source: ContentSource;
+  /** Show the per-line Ingredient mapping (Recipe editing). */
+  showIngredientMapping?: boolean;
   actions: (getInput: () => RecipeContentInput) => React.ReactNode;
 }) {
   const [form, setForm] = useState<RecipeFormState>(() => toFormState(source));
@@ -144,6 +149,35 @@ export function RecipeContentForm({
             One ingredient per line, as written. Start a line with # for a
             group heading, e.g. &quot;# For the sauce&quot;.
           </FieldDescription>
+          {showIngredientMapping ? (
+            <IngredientMappingPanel
+              lines={ingredientLines(form)}
+              stored={
+                new Map(
+                  (source.ingredients ?? []).map((ingredient) => [
+                    ingredient.original ?? "",
+                    ingredient.ingredient
+                      ? {
+                          id: ingredient.ingredient.id,
+                          label: ingredient.ingredient.label ?? "",
+                        }
+                      : null,
+                  ]),
+                )
+              }
+              choices={form.ingredientChoices}
+              onChoose={(line, choice) =>
+                setForm((current) => {
+                  const { [line]: _removed, ...rest } = current.ingredientChoices;
+                  void _removed;
+                  return {
+                    ...current,
+                    ingredientChoices: choice ? { ...rest, [line]: choice } : rest,
+                  };
+                })
+              }
+            />
+          ) : null}
         </Field>
 
         <Field>

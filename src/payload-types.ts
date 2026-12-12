@@ -78,6 +78,7 @@ export interface Config {
     recipes: Recipe;
     'capture-drafts': CaptureDraft;
     cookings: Cooking;
+    ingredients: Ingredient;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -95,6 +96,7 @@ export interface Config {
     recipes: RecipesSelect<false> | RecipesSelect<true>;
     'capture-drafts': CaptureDraftsSelect<false> | CaptureDraftsSelect<true>;
     cookings: CookingsSelect<false> | CookingsSelect<true>;
+    ingredients: IngredientsSelect<false> | IngredientsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -344,6 +346,14 @@ export interface Recipe {
         unit?: string | null;
         name?: string | null;
         qualifiers?: string | null;
+        /**
+         * The mapped Ingredient, if any.
+         */
+        ingredient?: (number | null) | Ingredient;
+        /**
+         * auto: mapped from approved aliases. member: confirmed or cleared by a Household member.
+         */
+        ingredientSource?: ('auto' | 'member') | null;
         id?: string | null;
       }[]
     | null;
@@ -373,6 +383,68 @@ export interface Recipe {
   tryQueueDiscoverySequence?: number | null;
   pendingCookingUndoTokenHash?: string | null;
   unseen?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ingredients".
+ */
+export interface Ingredient {
+  id: number;
+  /**
+   * Stable catalog key used by the sync command. Never change it after creation.
+   */
+  key: string;
+  labelDe: string;
+  labelEn: string;
+  label?: string | null;
+  category:
+    | 'vegetable'
+    | 'fruit'
+    | 'herb'
+    | 'spice'
+    | 'dairy'
+    | 'egg'
+    | 'meat'
+    | 'fish'
+    | 'grain'
+    | 'legume'
+    | 'nut-seed'
+    | 'oil-fat'
+    | 'condiment'
+    | 'sweetener'
+    | 'baking'
+    | 'beverage'
+    | 'other';
+  /**
+   * Approved Ingredient aliases (singular, plural and common spellings). Only these map Recipe ingredients automatically.
+   */
+  aliases?:
+    | {
+        language: 'de' | 'en';
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Optional cross-references to external catalogs, kept as provenance only. They never define identity.
+   */
+  externalReferences?:
+    | {
+        system: string;
+        identifier: string;
+        url?: string | null;
+        license?: string | null;
+        retrievedAt?: string | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Set when this Ingredient was merged into another one. Recipe ingredients then resolve to the target.
+   */
+  mergedInto?: (number | null) | Ingredient;
   updatedAt: string;
   createdAt: string;
 }
@@ -438,6 +510,14 @@ export interface CaptureDraft {
         unit?: string | null;
         name?: string | null;
         qualifiers?: string | null;
+        /**
+         * The mapped Ingredient, if any.
+         */
+        ingredient?: (number | null) | Ingredient;
+        /**
+         * auto: mapped from approved aliases. member: confirmed or cleared by a Household member.
+         */
+        ingredientSource?: ('auto' | 'member') | null;
         id?: string | null;
       }[]
     | null;
@@ -538,6 +618,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'cookings';
         value: number | Cooking;
+      } | null)
+    | ({
+        relationTo: 'ingredients';
+        value: number | Ingredient;
       } | null);
   globalSlug?: string | null;
   user:
@@ -760,6 +844,8 @@ export interface RecipesSelect<T extends boolean = true> {
         unit?: T;
         name?: T;
         qualifiers?: T;
+        ingredient?: T;
+        ingredientSource?: T;
         id?: T;
       };
   steps?:
@@ -824,6 +910,8 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
         unit?: T;
         name?: T;
         qualifiers?: T;
+        ingredient?: T;
+        ingredientSource?: T;
         id?: T;
       };
   steps?:
@@ -853,6 +941,38 @@ export interface CookingsSelect<T extends boolean = true> {
   household?: T;
   recipe?: T;
   cookedOn?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ingredients_select".
+ */
+export interface IngredientsSelect<T extends boolean = true> {
+  key?: T;
+  labelDe?: T;
+  labelEn?: T;
+  label?: T;
+  category?: T;
+  aliases?:
+    | T
+    | {
+        language?: T;
+        text?: T;
+        id?: T;
+      };
+  externalReferences?:
+    | T
+    | {
+        system?: T;
+        identifier?: T;
+        url?: T;
+        license?: T;
+        retrievedAt?: T;
+        note?: T;
+        id?: T;
+      };
+  mergedInto?: T;
   updatedAt?: T;
   createdAt?: T;
 }

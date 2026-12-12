@@ -43,6 +43,10 @@ type Query {
   Cookings(draft: Boolean, where: Cooking_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Cookings
   countCookings(draft: Boolean, trash: Boolean, where: Cooking_where): countCookings
   docAccessCooking(id: Int!): cookingsDocAccess
+  Ingredient(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): Ingredient
+  Ingredients(draft: Boolean, where: Ingredient_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): Ingredients
+  countIngredients(draft: Boolean, trash: Boolean, where: Ingredient_where): countIngredients
+  docAccessIngredient(id: Int!): ingredientsDocAccess
   PayloadKv(id: Int!, draft: Boolean, select: Boolean, trash: Boolean): PayloadKv
   PayloadKvs(draft: Boolean, where: PayloadKv_where, limit: Int, page: Int, pagination: Boolean, select: Boolean, sort: String, trash: Boolean): PayloadKvs
   countPayloadKvs(draft: Boolean, trash: Boolean, where: PayloadKv_where): countPayloadKvs
@@ -56,6 +60,8 @@ type Query {
   countPayloadPreferences(draft: Boolean, trash: Boolean, where: PayloadPreference_where): countPayloadPreferences
   docAccessPayloadPreference(id: Int!): payload_preferencesDocAccess
   Access: Access
+  ingredientSearch(query: String!, limit: Int): [IngredientSummary!]!
+  householdIngredients: [HouseholdIngredient!]!
   recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
   recipe(id: Int!): Recipe!
 }
@@ -3386,7 +3392,69 @@ type Recipe_Ingredients {
   unit: String
   name: String
   qualifiers: String
+  ingredient: Ingredient
+  ingredientSource: Recipe_Ingredients_ingredientSource
   id: String
+}
+
+type Ingredient {
+  id: Int!
+  key: String!
+  labelDe: String!
+  labelEn: String!
+  label: String
+  category: Ingredient_category!
+  aliases: [Ingredient_Aliases!]
+  externalReferences: [Ingredient_ExternalReferences!]
+  mergedInto: Ingredient
+  updatedAt: DateTime
+  createdAt: DateTime
+}
+
+enum Ingredient_category {
+  vegetable
+  fruit
+  herb
+  spice
+  dairy
+  egg
+  meat
+  fish
+  grain
+  legume
+  nut_seed
+  oil_fat
+  condiment
+  sweetener
+  baking
+  beverage
+  other
+}
+
+type Ingredient_Aliases {
+  language: Ingredient_Aliases_language
+  text: String
+  id: String
+}
+
+enum Ingredient_Aliases_language {
+  de
+  en
+}
+
+type Ingredient_ExternalReferences {
+  system: String
+  identifier: String
+  url: String
+  license: String
+  retrievedAt: DateTime
+  note: String
+  id: String
+}
+
+enum Recipe_Ingredients_ingredientSource {
+  auto
+  member
 }
 
 type Recipe_Steps {
@@ -3455,6 +3523,8 @@ input Recipe_where {
   ingredients__unit: Recipe_ingredients__unit_operator
   ingredients__name: Recipe_ingredients__name_operator
   ingredients__qualifiers: Recipe_ingredients__qualifiers_operator
+  ingredients__ingredient: Recipe_ingredients__ingredient_operator
+  ingredients__ingredientSource: Recipe_ingredients__ingredientSource_operator
   ingredients__id: Recipe_ingredients__id_operator
   steps__heading: Recipe_steps__heading_operator
   steps__text: Recipe_steps__text_operator
@@ -3662,6 +3732,29 @@ input Recipe_ingredients__qualifiers_operator {
   not_in: [String]
   all: [String]
   exists: Boolean
+}
+
+input Recipe_ingredients__ingredient_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+  exists: Boolean
+}
+
+input Recipe_ingredients__ingredientSource_operator {
+  equals: Recipe_ingredients__ingredientSource_Input
+  not_equals: Recipe_ingredients__ingredientSource_Input
+  in: [Recipe_ingredients__ingredientSource_Input]
+  not_in: [Recipe_ingredients__ingredientSource_Input]
+  all: [Recipe_ingredients__ingredientSource_Input]
+  exists: Boolean
+}
+
+enum Recipe_ingredients__ingredientSource_Input {
+  auto
+  member
 }
 
 input Recipe_ingredients__id_operator {
@@ -3896,6 +3989,8 @@ input Recipe_where_and {
   ingredients__unit: Recipe_ingredients__unit_operator
   ingredients__name: Recipe_ingredients__name_operator
   ingredients__qualifiers: Recipe_ingredients__qualifiers_operator
+  ingredients__ingredient: Recipe_ingredients__ingredient_operator
+  ingredients__ingredientSource: Recipe_ingredients__ingredientSource_operator
   ingredients__id: Recipe_ingredients__id_operator
   steps__heading: Recipe_steps__heading_operator
   steps__text: Recipe_steps__text_operator
@@ -3940,6 +4035,8 @@ input Recipe_where_or {
   ingredients__unit: Recipe_ingredients__unit_operator
   ingredients__name: Recipe_ingredients__name_operator
   ingredients__qualifiers: Recipe_ingredients__qualifiers_operator
+  ingredients__ingredient: Recipe_ingredients__ingredient_operator
+  ingredients__ingredientSource: Recipe_ingredients__ingredientSource_operator
   ingredients__id: Recipe_ingredients__id_operator
   steps__heading: Recipe_steps__heading_operator
   steps__text: Recipe_steps__text_operator
@@ -4316,6 +4413,8 @@ type RecipesDocAccessFields_ingredients_Fields {
   unit: RecipesDocAccessFields_ingredients_unit
   name: RecipesDocAccessFields_ingredients_name
   qualifiers: RecipesDocAccessFields_ingredients_qualifiers
+  ingredient: RecipesDocAccessFields_ingredients_ingredient
+  ingredientSource: RecipesDocAccessFields_ingredients_ingredientSource
   id: RecipesDocAccessFields_ingredients_id
 }
 
@@ -4477,6 +4576,52 @@ type RecipesDocAccessFields_ingredients_qualifiers_Update {
 }
 
 type RecipesDocAccessFields_ingredients_qualifiers_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_ingredients_ingredient {
+  create: RecipesDocAccessFields_ingredients_ingredient_Create
+  read: RecipesDocAccessFields_ingredients_ingredient_Read
+  update: RecipesDocAccessFields_ingredients_ingredient_Update
+  delete: RecipesDocAccessFields_ingredients_ingredient_Delete
+}
+
+type RecipesDocAccessFields_ingredients_ingredient_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_ingredients_ingredient_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_ingredients_ingredient_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_ingredients_ingredient_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_ingredients_ingredientSource {
+  create: RecipesDocAccessFields_ingredients_ingredientSource_Create
+  read: RecipesDocAccessFields_ingredients_ingredientSource_Read
+  update: RecipesDocAccessFields_ingredients_ingredientSource_Update
+  delete: RecipesDocAccessFields_ingredients_ingredientSource_Delete
+}
+
+type RecipesDocAccessFields_ingredients_ingredientSource_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_ingredients_ingredientSource_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_ingredients_ingredientSource_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_ingredients_ingredientSource_Delete {
   permission: Boolean!
 }
 
@@ -5019,7 +5164,14 @@ type CaptureDraft_Ingredients {
   unit: String
   name: String
   qualifiers: String
+  ingredient: Ingredient
+  ingredientSource: CaptureDraft_Ingredients_ingredientSource
   id: String
+}
+
+enum CaptureDraft_Ingredients_ingredientSource {
+  auto
+  member
 }
 
 type CaptureDraft_Steps {
@@ -5083,6 +5235,8 @@ input CaptureDraft_where {
   ingredients__unit: CaptureDraft_ingredients__unit_operator
   ingredients__name: CaptureDraft_ingredients__name_operator
   ingredients__qualifiers: CaptureDraft_ingredients__qualifiers_operator
+  ingredients__ingredient: CaptureDraft_ingredients__ingredient_operator
+  ingredients__ingredientSource: CaptureDraft_ingredients__ingredientSource_operator
   ingredients__id: CaptureDraft_ingredients__id_operator
   steps__heading: CaptureDraft_steps__heading_operator
   steps__text: CaptureDraft_steps__text_operator
@@ -5370,6 +5524,29 @@ input CaptureDraft_ingredients__qualifiers_operator {
   exists: Boolean
 }
 
+input CaptureDraft_ingredients__ingredient_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+  exists: Boolean
+}
+
+input CaptureDraft_ingredients__ingredientSource_operator {
+  equals: CaptureDraft_ingredients__ingredientSource_Input
+  not_equals: CaptureDraft_ingredients__ingredientSource_Input
+  in: [CaptureDraft_ingredients__ingredientSource_Input]
+  not_in: [CaptureDraft_ingredients__ingredientSource_Input]
+  all: [CaptureDraft_ingredients__ingredientSource_Input]
+  exists: Boolean
+}
+
+enum CaptureDraft_ingredients__ingredientSource_Input {
+  auto
+  member
+}
+
 input CaptureDraft_ingredients__id_operator {
   equals: String
   not_equals: String
@@ -5570,6 +5747,8 @@ input CaptureDraft_where_and {
   ingredients__unit: CaptureDraft_ingredients__unit_operator
   ingredients__name: CaptureDraft_ingredients__name_operator
   ingredients__qualifiers: CaptureDraft_ingredients__qualifiers_operator
+  ingredients__ingredient: CaptureDraft_ingredients__ingredient_operator
+  ingredients__ingredientSource: CaptureDraft_ingredients__ingredientSource_operator
   ingredients__id: CaptureDraft_ingredients__id_operator
   steps__heading: CaptureDraft_steps__heading_operator
   steps__text: CaptureDraft_steps__text_operator
@@ -5617,6 +5796,8 @@ input CaptureDraft_where_or {
   ingredients__unit: CaptureDraft_ingredients__unit_operator
   ingredients__name: CaptureDraft_ingredients__name_operator
   ingredients__qualifiers: CaptureDraft_ingredients__qualifiers_operator
+  ingredients__ingredient: CaptureDraft_ingredients__ingredient_operator
+  ingredients__ingredientSource: CaptureDraft_ingredients__ingredientSource_operator
   ingredients__id: CaptureDraft_ingredients__id_operator
   steps__heading: CaptureDraft_steps__heading_operator
   steps__text: CaptureDraft_steps__text_operator
@@ -6153,6 +6334,8 @@ type CaptureDraftsDocAccessFields_ingredients_Fields {
   unit: CaptureDraftsDocAccessFields_ingredients_unit
   name: CaptureDraftsDocAccessFields_ingredients_name
   qualifiers: CaptureDraftsDocAccessFields_ingredients_qualifiers
+  ingredient: CaptureDraftsDocAccessFields_ingredients_ingredient
+  ingredientSource: CaptureDraftsDocAccessFields_ingredients_ingredientSource
   id: CaptureDraftsDocAccessFields_ingredients_id
 }
 
@@ -6314,6 +6497,52 @@ type CaptureDraftsDocAccessFields_ingredients_qualifiers_Update {
 }
 
 type CaptureDraftsDocAccessFields_ingredients_qualifiers_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_ingredients_ingredient {
+  create: CaptureDraftsDocAccessFields_ingredients_ingredient_Create
+  read: CaptureDraftsDocAccessFields_ingredients_ingredient_Read
+  update: CaptureDraftsDocAccessFields_ingredients_ingredient_Update
+  delete: CaptureDraftsDocAccessFields_ingredients_ingredient_Delete
+}
+
+type CaptureDraftsDocAccessFields_ingredients_ingredient_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_ingredients_ingredient_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_ingredients_ingredient_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_ingredients_ingredient_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_ingredients_ingredientSource {
+  create: CaptureDraftsDocAccessFields_ingredients_ingredientSource_Create
+  read: CaptureDraftsDocAccessFields_ingredients_ingredientSource_Read
+  update: CaptureDraftsDocAccessFields_ingredients_ingredientSource_Update
+  delete: CaptureDraftsDocAccessFields_ingredients_ingredientSource_Delete
+}
+
+type CaptureDraftsDocAccessFields_ingredients_ingredientSource_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_ingredients_ingredientSource_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_ingredients_ingredientSource_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_ingredients_ingredientSource_Delete {
   permission: Boolean!
 }
 
@@ -6981,6 +7210,834 @@ type CookingsDeleteDocAccess {
   where: JSONObject
 }
 
+type Ingredients {
+  docs: [Ingredient!]!
+  hasNextPage: Boolean!
+  hasPrevPage: Boolean!
+  limit: Int!
+  nextPage: Int
+  offset: Int
+  page: Int!
+  pagingCounter: Int!
+  prevPage: Int
+  totalDocs: Int!
+  totalPages: Int!
+}
+
+input Ingredient_where {
+  key: Ingredient_key_operator
+  labelDe: Ingredient_labelDe_operator
+  labelEn: Ingredient_labelEn_operator
+  label: Ingredient_label_operator
+  category: Ingredient_category_operator
+  aliases__language: Ingredient_aliases__language_operator
+  aliases__text: Ingredient_aliases__text_operator
+  aliases__id: Ingredient_aliases__id_operator
+  externalReferences__system: Ingredient_externalReferences__system_operator
+  externalReferences__identifier: Ingredient_externalReferences__identifier_operator
+  externalReferences__url: Ingredient_externalReferences__url_operator
+  externalReferences__license: Ingredient_externalReferences__license_operator
+  externalReferences__retrievedAt: Ingredient_externalReferences__retrievedAt_operator
+  externalReferences__note: Ingredient_externalReferences__note_operator
+  externalReferences__id: Ingredient_externalReferences__id_operator
+  mergedInto: Ingredient_mergedInto_operator
+  updatedAt: Ingredient_updatedAt_operator
+  createdAt: Ingredient_createdAt_operator
+  id: Ingredient_id_operator
+  AND: [Ingredient_where_and]
+  OR: [Ingredient_where_or]
+}
+
+input Ingredient_key_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input Ingredient_labelDe_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input Ingredient_labelEn_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input Ingredient_label_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Ingredient_category_operator {
+  equals: Ingredient_category_Input
+  not_equals: Ingredient_category_Input
+  in: [Ingredient_category_Input]
+  not_in: [Ingredient_category_Input]
+  all: [Ingredient_category_Input]
+}
+
+enum Ingredient_category_Input {
+  vegetable
+  fruit
+  herb
+  spice
+  dairy
+  egg
+  meat
+  fish
+  grain
+  legume
+  nut_seed
+  oil_fat
+  condiment
+  sweetener
+  baking
+  beverage
+  other
+}
+
+input Ingredient_aliases__language_operator {
+  equals: Ingredient_aliases__language_Input
+  not_equals: Ingredient_aliases__language_Input
+  in: [Ingredient_aliases__language_Input]
+  not_in: [Ingredient_aliases__language_Input]
+  all: [Ingredient_aliases__language_Input]
+}
+
+enum Ingredient_aliases__language_Input {
+  de
+  en
+}
+
+input Ingredient_aliases__text_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input Ingredient_aliases__id_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Ingredient_externalReferences__system_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input Ingredient_externalReferences__identifier_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input Ingredient_externalReferences__url_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Ingredient_externalReferences__license_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Ingredient_externalReferences__retrievedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Ingredient_externalReferences__note_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Ingredient_externalReferences__id_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Ingredient_mergedInto_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+  exists: Boolean
+}
+
+input Ingredient_updatedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Ingredient_createdAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
+input Ingredient_id_operator {
+  equals: Int
+  not_equals: Int
+  greater_than_equal: Int
+  greater_than: Int
+  less_than_equal: Int
+  less_than: Int
+  exists: Boolean
+}
+
+input Ingredient_where_and {
+  key: Ingredient_key_operator
+  labelDe: Ingredient_labelDe_operator
+  labelEn: Ingredient_labelEn_operator
+  label: Ingredient_label_operator
+  category: Ingredient_category_operator
+  aliases__language: Ingredient_aliases__language_operator
+  aliases__text: Ingredient_aliases__text_operator
+  aliases__id: Ingredient_aliases__id_operator
+  externalReferences__system: Ingredient_externalReferences__system_operator
+  externalReferences__identifier: Ingredient_externalReferences__identifier_operator
+  externalReferences__url: Ingredient_externalReferences__url_operator
+  externalReferences__license: Ingredient_externalReferences__license_operator
+  externalReferences__retrievedAt: Ingredient_externalReferences__retrievedAt_operator
+  externalReferences__note: Ingredient_externalReferences__note_operator
+  externalReferences__id: Ingredient_externalReferences__id_operator
+  mergedInto: Ingredient_mergedInto_operator
+  updatedAt: Ingredient_updatedAt_operator
+  createdAt: Ingredient_createdAt_operator
+  id: Ingredient_id_operator
+  AND: [Ingredient_where_and]
+  OR: [Ingredient_where_or]
+}
+
+input Ingredient_where_or {
+  key: Ingredient_key_operator
+  labelDe: Ingredient_labelDe_operator
+  labelEn: Ingredient_labelEn_operator
+  label: Ingredient_label_operator
+  category: Ingredient_category_operator
+  aliases__language: Ingredient_aliases__language_operator
+  aliases__text: Ingredient_aliases__text_operator
+  aliases__id: Ingredient_aliases__id_operator
+  externalReferences__system: Ingredient_externalReferences__system_operator
+  externalReferences__identifier: Ingredient_externalReferences__identifier_operator
+  externalReferences__url: Ingredient_externalReferences__url_operator
+  externalReferences__license: Ingredient_externalReferences__license_operator
+  externalReferences__retrievedAt: Ingredient_externalReferences__retrievedAt_operator
+  externalReferences__note: Ingredient_externalReferences__note_operator
+  externalReferences__id: Ingredient_externalReferences__id_operator
+  mergedInto: Ingredient_mergedInto_operator
+  updatedAt: Ingredient_updatedAt_operator
+  createdAt: Ingredient_createdAt_operator
+  id: Ingredient_id_operator
+  AND: [Ingredient_where_and]
+  OR: [Ingredient_where_or]
+}
+
+type countIngredients {
+  totalDocs: Int
+}
+
+type ingredientsDocAccess {
+  fields: IngredientsDocAccessFields
+  create: IngredientsCreateDocAccess
+  read: IngredientsReadDocAccess
+  update: IngredientsUpdateDocAccess
+  delete: IngredientsDeleteDocAccess
+}
+
+type IngredientsDocAccessFields {
+  key: IngredientsDocAccessFields_key
+  labelDe: IngredientsDocAccessFields_labelDe
+  labelEn: IngredientsDocAccessFields_labelEn
+  label: IngredientsDocAccessFields_label
+  category: IngredientsDocAccessFields_category
+  aliases: IngredientsDocAccessFields_aliases
+  externalReferences: IngredientsDocAccessFields_externalReferences
+  mergedInto: IngredientsDocAccessFields_mergedInto
+  updatedAt: IngredientsDocAccessFields_updatedAt
+  createdAt: IngredientsDocAccessFields_createdAt
+}
+
+type IngredientsDocAccessFields_key {
+  create: IngredientsDocAccessFields_key_Create
+  read: IngredientsDocAccessFields_key_Read
+  update: IngredientsDocAccessFields_key_Update
+  delete: IngredientsDocAccessFields_key_Delete
+}
+
+type IngredientsDocAccessFields_key_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_key_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_key_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_key_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_labelDe {
+  create: IngredientsDocAccessFields_labelDe_Create
+  read: IngredientsDocAccessFields_labelDe_Read
+  update: IngredientsDocAccessFields_labelDe_Update
+  delete: IngredientsDocAccessFields_labelDe_Delete
+}
+
+type IngredientsDocAccessFields_labelDe_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_labelDe_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_labelDe_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_labelDe_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_labelEn {
+  create: IngredientsDocAccessFields_labelEn_Create
+  read: IngredientsDocAccessFields_labelEn_Read
+  update: IngredientsDocAccessFields_labelEn_Update
+  delete: IngredientsDocAccessFields_labelEn_Delete
+}
+
+type IngredientsDocAccessFields_labelEn_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_labelEn_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_labelEn_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_labelEn_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_label {
+  create: IngredientsDocAccessFields_label_Create
+  read: IngredientsDocAccessFields_label_Read
+  update: IngredientsDocAccessFields_label_Update
+  delete: IngredientsDocAccessFields_label_Delete
+}
+
+type IngredientsDocAccessFields_label_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_label_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_label_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_label_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_category {
+  create: IngredientsDocAccessFields_category_Create
+  read: IngredientsDocAccessFields_category_Read
+  update: IngredientsDocAccessFields_category_Update
+  delete: IngredientsDocAccessFields_category_Delete
+}
+
+type IngredientsDocAccessFields_category_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_category_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_category_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_category_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases {
+  create: IngredientsDocAccessFields_aliases_Create
+  read: IngredientsDocAccessFields_aliases_Read
+  update: IngredientsDocAccessFields_aliases_Update
+  delete: IngredientsDocAccessFields_aliases_Delete
+  fields: IngredientsDocAccessFields_aliases_Fields
+}
+
+type IngredientsDocAccessFields_aliases_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_Fields {
+  language: IngredientsDocAccessFields_aliases_language
+  text: IngredientsDocAccessFields_aliases_text
+  id: IngredientsDocAccessFields_aliases_id
+}
+
+type IngredientsDocAccessFields_aliases_language {
+  create: IngredientsDocAccessFields_aliases_language_Create
+  read: IngredientsDocAccessFields_aliases_language_Read
+  update: IngredientsDocAccessFields_aliases_language_Update
+  delete: IngredientsDocAccessFields_aliases_language_Delete
+}
+
+type IngredientsDocAccessFields_aliases_language_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_language_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_language_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_language_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_text {
+  create: IngredientsDocAccessFields_aliases_text_Create
+  read: IngredientsDocAccessFields_aliases_text_Read
+  update: IngredientsDocAccessFields_aliases_text_Update
+  delete: IngredientsDocAccessFields_aliases_text_Delete
+}
+
+type IngredientsDocAccessFields_aliases_text_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_text_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_text_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_text_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_id {
+  create: IngredientsDocAccessFields_aliases_id_Create
+  read: IngredientsDocAccessFields_aliases_id_Read
+  update: IngredientsDocAccessFields_aliases_id_Update
+  delete: IngredientsDocAccessFields_aliases_id_Delete
+}
+
+type IngredientsDocAccessFields_aliases_id_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_id_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_id_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_aliases_id_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences {
+  create: IngredientsDocAccessFields_externalReferences_Create
+  read: IngredientsDocAccessFields_externalReferences_Read
+  update: IngredientsDocAccessFields_externalReferences_Update
+  delete: IngredientsDocAccessFields_externalReferences_Delete
+  fields: IngredientsDocAccessFields_externalReferences_Fields
+}
+
+type IngredientsDocAccessFields_externalReferences_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_Fields {
+  system: IngredientsDocAccessFields_externalReferences_system
+  identifier: IngredientsDocAccessFields_externalReferences_identifier
+  url: IngredientsDocAccessFields_externalReferences_url
+  license: IngredientsDocAccessFields_externalReferences_license
+  retrievedAt: IngredientsDocAccessFields_externalReferences_retrievedAt
+  note: IngredientsDocAccessFields_externalReferences_note
+  id: IngredientsDocAccessFields_externalReferences_id
+}
+
+type IngredientsDocAccessFields_externalReferences_system {
+  create: IngredientsDocAccessFields_externalReferences_system_Create
+  read: IngredientsDocAccessFields_externalReferences_system_Read
+  update: IngredientsDocAccessFields_externalReferences_system_Update
+  delete: IngredientsDocAccessFields_externalReferences_system_Delete
+}
+
+type IngredientsDocAccessFields_externalReferences_system_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_system_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_system_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_system_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_identifier {
+  create: IngredientsDocAccessFields_externalReferences_identifier_Create
+  read: IngredientsDocAccessFields_externalReferences_identifier_Read
+  update: IngredientsDocAccessFields_externalReferences_identifier_Update
+  delete: IngredientsDocAccessFields_externalReferences_identifier_Delete
+}
+
+type IngredientsDocAccessFields_externalReferences_identifier_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_identifier_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_identifier_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_identifier_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_url {
+  create: IngredientsDocAccessFields_externalReferences_url_Create
+  read: IngredientsDocAccessFields_externalReferences_url_Read
+  update: IngredientsDocAccessFields_externalReferences_url_Update
+  delete: IngredientsDocAccessFields_externalReferences_url_Delete
+}
+
+type IngredientsDocAccessFields_externalReferences_url_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_url_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_url_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_url_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_license {
+  create: IngredientsDocAccessFields_externalReferences_license_Create
+  read: IngredientsDocAccessFields_externalReferences_license_Read
+  update: IngredientsDocAccessFields_externalReferences_license_Update
+  delete: IngredientsDocAccessFields_externalReferences_license_Delete
+}
+
+type IngredientsDocAccessFields_externalReferences_license_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_license_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_license_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_license_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_retrievedAt {
+  create: IngredientsDocAccessFields_externalReferences_retrievedAt_Create
+  read: IngredientsDocAccessFields_externalReferences_retrievedAt_Read
+  update: IngredientsDocAccessFields_externalReferences_retrievedAt_Update
+  delete: IngredientsDocAccessFields_externalReferences_retrievedAt_Delete
+}
+
+type IngredientsDocAccessFields_externalReferences_retrievedAt_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_retrievedAt_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_retrievedAt_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_retrievedAt_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_note {
+  create: IngredientsDocAccessFields_externalReferences_note_Create
+  read: IngredientsDocAccessFields_externalReferences_note_Read
+  update: IngredientsDocAccessFields_externalReferences_note_Update
+  delete: IngredientsDocAccessFields_externalReferences_note_Delete
+}
+
+type IngredientsDocAccessFields_externalReferences_note_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_note_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_note_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_note_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_id {
+  create: IngredientsDocAccessFields_externalReferences_id_Create
+  read: IngredientsDocAccessFields_externalReferences_id_Read
+  update: IngredientsDocAccessFields_externalReferences_id_Update
+  delete: IngredientsDocAccessFields_externalReferences_id_Delete
+}
+
+type IngredientsDocAccessFields_externalReferences_id_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_id_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_id_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_externalReferences_id_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_mergedInto {
+  create: IngredientsDocAccessFields_mergedInto_Create
+  read: IngredientsDocAccessFields_mergedInto_Read
+  update: IngredientsDocAccessFields_mergedInto_Update
+  delete: IngredientsDocAccessFields_mergedInto_Delete
+}
+
+type IngredientsDocAccessFields_mergedInto_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_mergedInto_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_mergedInto_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_mergedInto_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_updatedAt {
+  create: IngredientsDocAccessFields_updatedAt_Create
+  read: IngredientsDocAccessFields_updatedAt_Read
+  update: IngredientsDocAccessFields_updatedAt_Update
+  delete: IngredientsDocAccessFields_updatedAt_Delete
+}
+
+type IngredientsDocAccessFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_createdAt {
+  create: IngredientsDocAccessFields_createdAt_Create
+  read: IngredientsDocAccessFields_createdAt_Read
+  update: IngredientsDocAccessFields_createdAt_Update
+  delete: IngredientsDocAccessFields_createdAt_Delete
+}
+
+type IngredientsDocAccessFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type IngredientsDocAccessFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type IngredientsCreateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type IngredientsReadDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type IngredientsUpdateDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type IngredientsDeleteDocAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
 type PayloadKv {
   id: Int!
   key: String!
@@ -7162,9 +8219,10 @@ enum PayloadLockedDocument_Document_RelationTo {
   recipes
   capture_drafts
   cookings
+  ingredients
 }
 
-union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | SourceSnapshot | Recipe | CaptureDraft | Cooking
+union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | SourceSnapshot | Recipe | CaptureDraft | Cooking | Ingredient
 
 type PayloadLockedDocument_User_Relationship {
   relationTo: PayloadLockedDocument_User_RelationTo
@@ -7219,6 +8277,7 @@ enum PayloadLockedDocument_document_Relation_RelationTo {
   recipes
   capture_drafts
   cookings
+  ingredients
 }
 
 input PayloadLockedDocument_globalSlug_operator {
@@ -7749,6 +8808,7 @@ type Access {
   recipes: recipesAccess
   capture_drafts: capture_draftsAccess
   cookings: cookingsAccess
+  ingredients: ingredientsAccess
   payload_kv: payload_kvAccess
   payload_locked_documents: payload_locked_documentsAccess
   payload_preferences: payload_preferencesAccess
@@ -10031,6 +11091,8 @@ type RecipesFields_ingredients_Fields {
   unit: RecipesFields_ingredients_unit
   name: RecipesFields_ingredients_name
   qualifiers: RecipesFields_ingredients_qualifiers
+  ingredient: RecipesFields_ingredients_ingredient
+  ingredientSource: RecipesFields_ingredients_ingredientSource
   id: RecipesFields_ingredients_id
 }
 
@@ -10192,6 +11254,52 @@ type RecipesFields_ingredients_qualifiers_Update {
 }
 
 type RecipesFields_ingredients_qualifiers_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_ingredients_ingredient {
+  create: RecipesFields_ingredients_ingredient_Create
+  read: RecipesFields_ingredients_ingredient_Read
+  update: RecipesFields_ingredients_ingredient_Update
+  delete: RecipesFields_ingredients_ingredient_Delete
+}
+
+type RecipesFields_ingredients_ingredient_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_ingredients_ingredient_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_ingredients_ingredient_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_ingredients_ingredient_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_ingredients_ingredientSource {
+  create: RecipesFields_ingredients_ingredientSource_Create
+  read: RecipesFields_ingredients_ingredientSource_Read
+  update: RecipesFields_ingredients_ingredientSource_Update
+  delete: RecipesFields_ingredients_ingredientSource_Delete
+}
+
+type RecipesFields_ingredients_ingredientSource_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_ingredients_ingredientSource_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_ingredients_ingredientSource_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_ingredients_ingredientSource_Delete {
   permission: Boolean!
 }
 
@@ -11194,6 +12302,8 @@ type CaptureDraftsFields_ingredients_Fields {
   unit: CaptureDraftsFields_ingredients_unit
   name: CaptureDraftsFields_ingredients_name
   qualifiers: CaptureDraftsFields_ingredients_qualifiers
+  ingredient: CaptureDraftsFields_ingredients_ingredient
+  ingredientSource: CaptureDraftsFields_ingredients_ingredientSource
   id: CaptureDraftsFields_ingredients_id
 }
 
@@ -11355,6 +12465,52 @@ type CaptureDraftsFields_ingredients_qualifiers_Update {
 }
 
 type CaptureDraftsFields_ingredients_qualifiers_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_ingredients_ingredient {
+  create: CaptureDraftsFields_ingredients_ingredient_Create
+  read: CaptureDraftsFields_ingredients_ingredient_Read
+  update: CaptureDraftsFields_ingredients_ingredient_Update
+  delete: CaptureDraftsFields_ingredients_ingredient_Delete
+}
+
+type CaptureDraftsFields_ingredients_ingredient_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_ingredients_ingredient_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_ingredients_ingredient_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_ingredients_ingredient_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_ingredients_ingredientSource {
+  create: CaptureDraftsFields_ingredients_ingredientSource_Create
+  read: CaptureDraftsFields_ingredients_ingredientSource_Read
+  update: CaptureDraftsFields_ingredients_ingredientSource_Update
+  delete: CaptureDraftsFields_ingredients_ingredientSource_Delete
+}
+
+type CaptureDraftsFields_ingredients_ingredientSource_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_ingredients_ingredientSource_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_ingredients_ingredientSource_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_ingredients_ingredientSource_Delete {
   permission: Boolean!
 }
 
@@ -11904,6 +13060,525 @@ type CookingsDeleteAccess {
   where: JSONObject
 }
 
+type ingredientsAccess {
+  fields: IngredientsFields
+  create: IngredientsCreateAccess
+  read: IngredientsReadAccess
+  update: IngredientsUpdateAccess
+  delete: IngredientsDeleteAccess
+}
+
+type IngredientsFields {
+  key: IngredientsFields_key
+  labelDe: IngredientsFields_labelDe
+  labelEn: IngredientsFields_labelEn
+  label: IngredientsFields_label
+  category: IngredientsFields_category
+  aliases: IngredientsFields_aliases
+  externalReferences: IngredientsFields_externalReferences
+  mergedInto: IngredientsFields_mergedInto
+  updatedAt: IngredientsFields_updatedAt
+  createdAt: IngredientsFields_createdAt
+}
+
+type IngredientsFields_key {
+  create: IngredientsFields_key_Create
+  read: IngredientsFields_key_Read
+  update: IngredientsFields_key_Update
+  delete: IngredientsFields_key_Delete
+}
+
+type IngredientsFields_key_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_key_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_key_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_key_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_labelDe {
+  create: IngredientsFields_labelDe_Create
+  read: IngredientsFields_labelDe_Read
+  update: IngredientsFields_labelDe_Update
+  delete: IngredientsFields_labelDe_Delete
+}
+
+type IngredientsFields_labelDe_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_labelDe_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_labelDe_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_labelDe_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_labelEn {
+  create: IngredientsFields_labelEn_Create
+  read: IngredientsFields_labelEn_Read
+  update: IngredientsFields_labelEn_Update
+  delete: IngredientsFields_labelEn_Delete
+}
+
+type IngredientsFields_labelEn_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_labelEn_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_labelEn_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_labelEn_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_label {
+  create: IngredientsFields_label_Create
+  read: IngredientsFields_label_Read
+  update: IngredientsFields_label_Update
+  delete: IngredientsFields_label_Delete
+}
+
+type IngredientsFields_label_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_label_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_label_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_label_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_category {
+  create: IngredientsFields_category_Create
+  read: IngredientsFields_category_Read
+  update: IngredientsFields_category_Update
+  delete: IngredientsFields_category_Delete
+}
+
+type IngredientsFields_category_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_category_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_category_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_category_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases {
+  create: IngredientsFields_aliases_Create
+  read: IngredientsFields_aliases_Read
+  update: IngredientsFields_aliases_Update
+  delete: IngredientsFields_aliases_Delete
+  fields: IngredientsFields_aliases_Fields
+}
+
+type IngredientsFields_aliases_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_Fields {
+  language: IngredientsFields_aliases_language
+  text: IngredientsFields_aliases_text
+  id: IngredientsFields_aliases_id
+}
+
+type IngredientsFields_aliases_language {
+  create: IngredientsFields_aliases_language_Create
+  read: IngredientsFields_aliases_language_Read
+  update: IngredientsFields_aliases_language_Update
+  delete: IngredientsFields_aliases_language_Delete
+}
+
+type IngredientsFields_aliases_language_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_language_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_language_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_language_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_text {
+  create: IngredientsFields_aliases_text_Create
+  read: IngredientsFields_aliases_text_Read
+  update: IngredientsFields_aliases_text_Update
+  delete: IngredientsFields_aliases_text_Delete
+}
+
+type IngredientsFields_aliases_text_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_text_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_text_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_text_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_id {
+  create: IngredientsFields_aliases_id_Create
+  read: IngredientsFields_aliases_id_Read
+  update: IngredientsFields_aliases_id_Update
+  delete: IngredientsFields_aliases_id_Delete
+}
+
+type IngredientsFields_aliases_id_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_id_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_id_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_aliases_id_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences {
+  create: IngredientsFields_externalReferences_Create
+  read: IngredientsFields_externalReferences_Read
+  update: IngredientsFields_externalReferences_Update
+  delete: IngredientsFields_externalReferences_Delete
+  fields: IngredientsFields_externalReferences_Fields
+}
+
+type IngredientsFields_externalReferences_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_Fields {
+  system: IngredientsFields_externalReferences_system
+  identifier: IngredientsFields_externalReferences_identifier
+  url: IngredientsFields_externalReferences_url
+  license: IngredientsFields_externalReferences_license
+  retrievedAt: IngredientsFields_externalReferences_retrievedAt
+  note: IngredientsFields_externalReferences_note
+  id: IngredientsFields_externalReferences_id
+}
+
+type IngredientsFields_externalReferences_system {
+  create: IngredientsFields_externalReferences_system_Create
+  read: IngredientsFields_externalReferences_system_Read
+  update: IngredientsFields_externalReferences_system_Update
+  delete: IngredientsFields_externalReferences_system_Delete
+}
+
+type IngredientsFields_externalReferences_system_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_system_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_system_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_system_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_identifier {
+  create: IngredientsFields_externalReferences_identifier_Create
+  read: IngredientsFields_externalReferences_identifier_Read
+  update: IngredientsFields_externalReferences_identifier_Update
+  delete: IngredientsFields_externalReferences_identifier_Delete
+}
+
+type IngredientsFields_externalReferences_identifier_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_identifier_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_identifier_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_identifier_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_url {
+  create: IngredientsFields_externalReferences_url_Create
+  read: IngredientsFields_externalReferences_url_Read
+  update: IngredientsFields_externalReferences_url_Update
+  delete: IngredientsFields_externalReferences_url_Delete
+}
+
+type IngredientsFields_externalReferences_url_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_url_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_url_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_url_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_license {
+  create: IngredientsFields_externalReferences_license_Create
+  read: IngredientsFields_externalReferences_license_Read
+  update: IngredientsFields_externalReferences_license_Update
+  delete: IngredientsFields_externalReferences_license_Delete
+}
+
+type IngredientsFields_externalReferences_license_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_license_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_license_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_license_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_retrievedAt {
+  create: IngredientsFields_externalReferences_retrievedAt_Create
+  read: IngredientsFields_externalReferences_retrievedAt_Read
+  update: IngredientsFields_externalReferences_retrievedAt_Update
+  delete: IngredientsFields_externalReferences_retrievedAt_Delete
+}
+
+type IngredientsFields_externalReferences_retrievedAt_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_retrievedAt_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_retrievedAt_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_retrievedAt_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_note {
+  create: IngredientsFields_externalReferences_note_Create
+  read: IngredientsFields_externalReferences_note_Read
+  update: IngredientsFields_externalReferences_note_Update
+  delete: IngredientsFields_externalReferences_note_Delete
+}
+
+type IngredientsFields_externalReferences_note_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_note_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_note_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_note_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_id {
+  create: IngredientsFields_externalReferences_id_Create
+  read: IngredientsFields_externalReferences_id_Read
+  update: IngredientsFields_externalReferences_id_Update
+  delete: IngredientsFields_externalReferences_id_Delete
+}
+
+type IngredientsFields_externalReferences_id_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_id_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_id_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_externalReferences_id_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_mergedInto {
+  create: IngredientsFields_mergedInto_Create
+  read: IngredientsFields_mergedInto_Read
+  update: IngredientsFields_mergedInto_Update
+  delete: IngredientsFields_mergedInto_Delete
+}
+
+type IngredientsFields_mergedInto_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_mergedInto_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_mergedInto_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_mergedInto_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_updatedAt {
+  create: IngredientsFields_updatedAt_Create
+  read: IngredientsFields_updatedAt_Read
+  update: IngredientsFields_updatedAt_Update
+  delete: IngredientsFields_updatedAt_Delete
+}
+
+type IngredientsFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type IngredientsFields_createdAt {
+  create: IngredientsFields_createdAt_Create
+  read: IngredientsFields_createdAt_Read
+  update: IngredientsFields_createdAt_Update
+  delete: IngredientsFields_createdAt_Delete
+}
+
+type IngredientsFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type IngredientsFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type IngredientsFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type IngredientsFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type IngredientsCreateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type IngredientsReadAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type IngredientsUpdateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type IngredientsDeleteAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
 type payload_kvAccess {
   fields: PayloadKvFields
   create: PayloadKvCreateAccess
@@ -12285,6 +13960,21 @@ type PayloadPreferencesDeleteAccess {
   where: JSONObject
 }
 
+"""An Ingredient of the shared catalog (label is English)."""
+type IngredientSummary {
+  id: Int!
+  label: String!
+  labelDe: String!
+  labelEn: String!
+  category: String!
+}
+
+"""An Ingredient used in the Household's Recipes."""
+type HouseholdIngredient {
+  ingredient: IngredientSummary!
+  recipeCount: Int!
+}
+
 enum RecipeLibraryView {
   ALL
   COOKED_RECENTLY
@@ -12635,6 +14325,7 @@ enum PayloadLockedDocument_DocumentRelationshipInputRelationTo {
   recipes
   capture_drafts
   cookings
+  ingredients
 }
 
 input PayloadLockedDocument_UserRelationshipInput {
@@ -12671,6 +14362,7 @@ enum PayloadLockedDocumentUpdate_DocumentRelationshipInputRelationTo {
   recipes
   capture_drafts
   cookings
+  ingredients
 }
 
 input PayloadLockedDocumentUpdate_UserRelationshipInput {
@@ -12760,6 +14452,16 @@ input RecipeIngredientInput {
   unit: String
   name: String
   qualifiers: String
+
+  """
+  A Household member's chosen Ingredient id. Only used with ingredientSource MEMBER; null clears the mapping.
+  """
+  ingredient: Int
+  ingredientSource: RecipeIngredientSourceInput
+}
+
+enum RecipeIngredientSourceInput {
+  MEMBER
 }
 
 input RecipeStepInput {

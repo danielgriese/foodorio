@@ -9,6 +9,7 @@ import {
   relationshipId,
   requireActiveHouseholdMembership,
 } from "../access/household-access";
+import { mapIngredientsOnWrite } from "../ingredients/recipe-ingredient-mapping";
 import { allocateTryQueueDiscoverySequence } from "../recipes/try-queue-visits";
 import { recipeContentFields } from "./fields/recipe-content-fields";
 
@@ -160,6 +161,7 @@ export const Recipes: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [prepareRecipe],
+    beforeChange: [mapIngredientsOnWrite],
   },
   fields: [
     {

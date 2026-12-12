@@ -29,6 +29,10 @@ export type RecipeIngredientContent = {
   name?: string | null;
   /** Form, preparation, or state, e.g. "minced" or "optional". */
   qualifiers?: string | null;
+  /** Mapped Ingredient id; set by the server mapping or a member's choice. */
+  ingredient?: number | null;
+  /** "member" keeps a member's confirmation (or clearing) of the mapping. */
+  ingredientSource?: "auto" | "member" | null;
 };
 
 export type RecipeStepContent = {
@@ -175,6 +179,9 @@ export function normalizeRecipeContent(
         heading: cleanText(ingredient.heading),
         original,
         ...parsed,
+        ingredient: ingredient.ingredient ?? null,
+        ingredientSource:
+          ingredient.ingredientSource === "member" ? ("member" as const) : null,
       },
     ];
   });
