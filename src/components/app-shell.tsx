@@ -15,6 +15,7 @@ import { usePathname } from "next/navigation";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
+import { AccessLinkForm } from "./access-link-form";
 import { usePendingCaptures } from "./app-header";
 import { useMe } from "./app-data";
 import { CaptureSheetProvider, useCaptureSheet } from "./capture-sheet";
@@ -239,6 +240,7 @@ function AccessNeeded({ message }: { message?: string }) {
           <KeyRoundIcon aria-hidden="true" className="size-4" />
           Private Household access
         </span>
+        <AccessLinkForm />
       </div>
     </main>
   );
@@ -263,7 +265,8 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
   }
 
   if (error || !membership?.household) {
-    return <AccessNeeded message={error ? error.message : undefined} />;
+    // Signed out is the normal reason for an error here: no raw GraphQL dump.
+    return <AccessNeeded />;
   }
 
   return (
