@@ -16,6 +16,7 @@ import {
 } from "@/graphql/generated/graphql";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
+import { hasRecipeContent } from "@/recipes/recipe-savability";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { BookmarkletInstall } from "./bookmarklet-install";
@@ -28,7 +29,7 @@ import { RecipeImage } from "./recipe-image";
  */
 type Draft = NonNullable<CaptureDraftDetailQuery["CaptureDraft"]>;
 
-/** Offered when a link Capture failed or came back without ingredients. */
+/** Offered when a link Capture failed or came back without ingredients and steps. */
 export function PasteTextInstead({ draft }: { draft: Draft }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(draft.status === "failed");
@@ -47,7 +48,7 @@ export function PasteTextInstead({ draft }: { draft: Draft }) {
   const offered =
     draft.kind !== "photo" &&
     Boolean(draft.sourceUrl) &&
-    (draft.status === "failed" || (draft.ingredients ?? []).length === 0);
+    (draft.status === "failed" || !hasRecipeContent(draft));
 
   if (!offered) {
     return null;

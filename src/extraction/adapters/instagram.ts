@@ -1,6 +1,7 @@
 import { load } from "cheerio";
 
 import { fetchPublic } from "../../sources/public-fetch";
+import { hasRecipeContent } from "../../recipes/recipe-savability";
 import { extractWithModel } from "../llm";
 import { isWebSource } from "../source-page";
 import { normalizeSourceUrl } from "../../sources/source-url";
@@ -147,7 +148,7 @@ async function readLinkedRecipe(caption: string): Promise<ExtractionResult | nul
         normalizedUrl: normalizeSourceUrl(link),
       });
 
-      if ((result.content.ingredients?.length ?? 0) > 0) {
+      if (hasRecipeContent(result.content)) {
         return {
           ...result,
           warnings: [
@@ -213,10 +214,7 @@ export const instagramAdapter: ExtractionAdapter = {
     if (!post.caption) {
       return {
         content: { ...attribution, title: `Instagram ${permalink.kind}` },
-        warnings: [
-          "Instagram shared no caption for this post.",
-          "Add the ingredients and steps manually, or paste the recipe text.",
-        ],
+        warnings: ["Instagram shared no caption for this post."],
         method: "page-metadata",
       };
     }
@@ -225,7 +223,7 @@ export const instagramAdapter: ExtractionAdapter = {
       text: post.caption,
       hint: `Caption of an Instagram ${permalink.kind} by @${post.author ?? "unknown"}. Hashtags and calls to action are not recipe content. If the caption only points elsewhere (link in bio, video), it holds no recipe. Give a short dish name as title.`,
     });
-    const hasRecipe = (assisted.content.ingredients?.length ?? 0) > 0;
+    const hasRecipe = hasRecipeContent(assisted.content);
     const linked = hasRecipe ? null : await readLinkedRecipe(post.caption);
 
     if (linked) {
@@ -237,14 +235,12 @@ export const instagramAdapter: ExtractionAdapter = {
         },
         warnings: linked.warnings,
         method: linked.method,
+        classified: linked.classified,
       };
     }
 
     if (!hasRecipe) {
-      warnings.push(
-        "The caption holds no complete recipe (it may be in the video).",
-        "Add the ingredients and steps manually, or paste the recipe text.",
-      );
+      warnings.push("The caption holds no recipe (it may be in the video or behind the link in bio).");
     }
 
     return {
@@ -257,6 +253,7 @@ export const instagramAdapter: ExtractionAdapter = {
       },
       warnings: hasRecipe ? [...warnings, ...assisted.warnings] : warnings,
       method: hasRecipe ? "model-assisted" : "page-metadata",
+      classified: assisted.classified,
     };
   },
 };

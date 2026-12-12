@@ -1,4 +1,10 @@
 import { canonicalUnit, parseIngredientLine } from "./ingredient-parser";
+import {
+  courseFromText,
+  cuisineFromText,
+  type RecipeCourse,
+  type RecipeCuisine,
+} from "./recipe-classification";
 
 /**
  * The editable content of a Recipe, shared by Capture drafts, Source
@@ -53,8 +59,10 @@ export type RecipeContent = {
   ingredients: RecipeIngredientContent[];
   steps: RecipeStepContent[];
   tags: string[];
-  course: string | null;
-  cuisine: string | null;
+  /** A preset from ./recipe-classification.ts, or null. */
+  course: RecipeCourse | null;
+  /** A preset from ./recipe-classification.ts, or null. */
+  cuisine: RecipeCuisine | null;
   diets: RecipeDiet[];
   difficulty: RecipeDifficulty | null;
   notes: string | null;
@@ -65,7 +73,15 @@ export type RecipeContent = {
 };
 
 export type PartialRecipeContent = {
-  [Key in keyof RecipeContent]?: RecipeContent[Key] | null | undefined;
+  [Key in Exclude<keyof RecipeContent, "course" | "cuisine">]?:
+    | RecipeContent[Key]
+    | null
+    | undefined;
+} & {
+  /** Free text is mapped to a preset course (or null) on normalization. */
+  course?: string | null;
+  /** Free text is mapped to a preset cuisine (or null) on normalization. */
+  cuisine?: string | null;
 };
 
 export const EMPTY_RECIPE_CONTENT: RecipeContent = {
@@ -223,8 +239,8 @@ export function normalizeRecipeContent(
     ingredients,
     steps,
     tags,
-    course: cleanText(content.course),
-    cuisine: cleanText(content.cuisine),
+    course: courseFromText(content.course),
+    cuisine: cuisineFromText(content.cuisine),
     diets,
     difficulty,
     notes: cleanMultilineText(content.notes),
@@ -233,43 +249,3 @@ export function normalizeRecipeContent(
     instructionsHandoff: content.instructionsHandoff === true,
   };
 }
-
-export type RecipeContentProblem =
-  | "missingTitle"
-  | "missingIngredients"
-  | "missingInstructions";
-
-/**
- * The objective minimum a Capture must meet before it becomes a Recipe:
- * a title, at least one ingredient, and stored steps or an instructions
- * handoff to the Source.
- */
-export function recipeContentProblems(
-  content: RecipeContent,
-): RecipeContentProblem[] {
-  const problems: RecipeContentProblem[] = [];
-
-  if (!content.title) {
-    problems.push("missingTitle");
-  }
-
-  if (content.ingredients.length === 0) {
-    problems.push("missingIngredients");
-  }
-
-  if (content.steps.length === 0 && !content.instructionsHandoff) {
-    problems.push("missingInstructions");
-  }
-
-  return problems;
-}
-
-export const RECIPE_CONTENT_PROBLEM_MESSAGES: Record<
-  RecipeContentProblem,
-  string
-> = {
-  missingTitle: "Add a title.",
-  missingIngredients: "Add at least one ingredient.",
-  missingInstructions:
-    "Add preparation steps, or mark that the instructions stay at the Source.",
-};

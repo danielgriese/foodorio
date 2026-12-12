@@ -1,3 +1,4 @@
+import { hasRecipeContent } from "../../recipes/recipe-savability";
 import { extractWithModel } from "../llm";
 import type { ExtractionAdapter, ExtractionResult } from "../types";
 
@@ -22,7 +23,8 @@ export const pastedTextAdapter: ExtractionAdapter = {
         : "Text a household member pasted",
     });
 
-    if ((assisted.content.ingredients?.length ?? 0) === 0) {
+    // Ingredients or steps alone make a ready draft; only nothing at all fails.
+    if (!hasRecipeContent(assisted.content)) {
       throw new Error(
         "No recipe was recognized in the pasted text. Check the text, or complete the recipe manually.",
       );

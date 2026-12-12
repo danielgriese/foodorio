@@ -16,6 +16,7 @@ import {
   submitPageCapture,
   submitTextCapture,
 } from "../capture/capture-inputs";
+import { RECIPE_COURSES, RECIPE_CUISINES } from "../recipes/recipe-classification";
 import { RECIPE_DIETS, RECIPE_DIFFICULTIES } from "../recipes/recipe-content";
 import type { PartialRecipeContent } from "../recipes/recipe-content";
 import { withMemberErrors } from "./member-errors";
@@ -49,6 +50,16 @@ export function captureMutations(
     name: "RecipeDifficultyInput",
     values: Object.fromEntries(
       RECIPE_DIFFICULTIES.map((difficulty) => [difficulty, { value: difficulty }]),
+    ),
+  });
+  const recipeCourseInput = new GraphQLEnumType({
+    name: "RecipeCourseInput",
+    values: Object.fromEntries(RECIPE_COURSES.map((course) => [course, { value: course }])),
+  });
+  const recipeCuisineInput = new GraphQLEnumType({
+    name: "RecipeCuisineInput",
+    values: Object.fromEntries(
+      RECIPE_CUISINES.map((cuisine) => [cuisine, { value: cuisine }]),
     ),
   });
   const ingredientSourceInput = new GraphQLEnumType({
@@ -96,8 +107,8 @@ export function captureMutations(
       ingredients: { type: nonNull(new GraphQLList(nonNull(ingredientInput))) },
       steps: { type: nonNull(new GraphQLList(nonNull(stepInput))) },
       tags: { type: new GraphQLList(nonNull(GraphQLString)) },
-      course: { type: GraphQLString },
-      cuisine: { type: GraphQLString },
+      course: { type: recipeCourseInput },
+      cuisine: { type: recipeCuisineInput },
       diets: { type: new GraphQLList(nonNull(recipeDietInput)) },
       difficulty: { type: recipeDifficultyInput },
       notes: { type: GraphQLString },

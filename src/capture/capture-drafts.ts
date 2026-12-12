@@ -15,10 +15,9 @@ import { cacheRemoteImage } from "../media/media-storage";
 import type { CaptureDraft, Recipe } from "../payload-types";
 import {
   normalizeRecipeContent,
-  RECIPE_CONTENT_PROBLEM_MESSAGES,
-  recipeContentProblems,
   type PartialRecipeContent,
 } from "../recipes/recipe-content";
+import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { normalizeSourceUrl } from "../sources/source-url";
 
 /**
@@ -47,6 +46,10 @@ let startExtraction: StartExtraction = async (draftId, attempt) => {
 /** Replaces the background extraction starter (for tests). */
 export function configureCaptureExtraction(starter: StartExtraction) {
   startExtraction = starter;
+}
+
+function relationshipIdOrNull(value: number | { id: number } | null | undefined) {
+  return value == null ? null : typeof value === "object" ? value.id : value;
 }
 
 function hostnameTitle(normalizedUrl: string): string {
@@ -183,7 +186,7 @@ export async function submitCapture(
   return { draftId: draft.id, recipeId: null };
 }
 
-/** "Parse this recipe" for an existing (link-only) Recipe: same Capture flow. */
+/** "Capture again" for an existing Recipe (link-only or partial): same Capture flow. */
 export async function captureRecipeSource(
   req: PayloadRequest,
   recipeId: number,
@@ -294,16 +297,6 @@ async function resolveImage(
   return cacheRemoteImage(req, imageUrl, alt);
 }
 
-function assertWorkable(content: ReturnType<typeof normalizeRecipeContent>) {
-  const problems = recipeContentProblems(content);
-
-  if (problems.length > 0) {
-    throw new Error(
-      problems.map((problem) => RECIPE_CONTENT_PROBLEM_MESSAGES[problem]).join(" "),
-    );
-  }
-}
-
 /**
  * Confirms a reviewed draft: atomically creates the immutable Source
  * snapshot (once per Source), creates the Recipe or enriches the existing
@@ -341,7 +334,10 @@ export async function confirmCapture(
   }
 
   const content = normalizeRecipeContent(input);
-  assertWorkable(content);
+  // Without ingredients and steps, the Recipe is kept as a link to its Source.
+  const { linkOnly } = requireSavableRecipe(content, {
+    hasSourceLink: Boolean(draft.normalizedUrl),
+  });
   const photoIds = (draft.photos ?? []).map((photo) =>
     typeof photo === "object" ? photo.id : photo,
   );
@@ -387,14 +383,18 @@ export async function confirmCapture(
           overrideAccess: false,
           req,
         });
-    const snapshots = await req.payload.count({
-      collection: "source-snapshots",
-      where: { source: { equals: source.id } },
-      overrideAccess: false,
-      req,
-    });
+    // A link-only Recipe holds no recipe data yet, so it gets no Source
+    // snapshot; the snapshot is created when a later Capture finds content.
+    const snapshots = linkOnly
+      ? null
+      : await req.payload.count({
+          collection: "source-snapshots",
+          where: { source: { equals: source.id } },
+          overrideAccess: false,
+          req,
+        });
 
-    if (snapshots.totalDocs === 0) {
+    if (snapshots?.totalDocs === 0) {
       await req.payload.create({
         collection: "source-snapshots",
         data: {
@@ -414,7 +414,7 @@ export async function confirmCapture(
     const data = {
       ...recipeContentData(content),
       image: imageId,
-      linkOnly: false,
+      linkOnly,
       titleLookupStatus: "succeeded" as const,
     };
     const existing = await findRecipeBySource(req, source.id);
@@ -474,12 +474,19 @@ export async function updateRecipeContent(
     overrideAccess: false,
     req,
   });
+  const source = await req.payload.findByID({
+    collection: "sources",
+    id: relationshipId(recipe.source),
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
   const content = normalizeRecipeContent(input);
-
-  if (!content.title) {
-    throw new Error(RECIPE_CONTENT_PROBLEM_MESSAGES.missingTitle);
-  }
-
+  // Emptied content keeps the Recipe as a link to its Source; content makes
+  // a link-only Recipe a full Recipe.
+  const { linkOnly } = requireSavableRecipe(content, {
+    hasSourceLink: Boolean(source.normalizedUrl),
+  });
   const imageId = await resolveImage(req, content.imageUrl, recipe, content.title);
 
   return req.payload.update({
@@ -488,8 +495,7 @@ export async function updateRecipeContent(
     data: {
       ...recipeContentData(content),
       image: imageId,
-      // A link-only stub becomes a full Recipe once it is workable.
-      linkOnly: recipe.linkOnly && recipeContentProblems(content).length > 0,
+      linkOnly,
     },
     depth: 1,
     overrideAccess: false,
@@ -555,6 +561,16 @@ export async function completeDraftExtraction(
   }
 
   const content = normalizeRecipeContent(result.content);
+  // Pasted text read for a link draft carries no image or attribution;
+  // keep what an earlier attempt read from the same Source.
+  const keepImage =
+    Boolean(draft.normalizedUrl) && !content.imageUrl && Boolean(draft.imageUrl);
+
+  if (draft.normalizedUrl) {
+    content.imageUrl ??= draft.imageUrl ?? null;
+    content.publisher ??= draft.publisher ?? null;
+    content.creatorName ??= draft.creatorName ?? null;
+  }
 
   await req.payload.update({
     collection: "capture-drafts",
@@ -562,7 +578,7 @@ export async function completeDraftExtraction(
     data: {
       ...recipeContentData(content),
       title: content.title || draft.title,
-      image: result.imageId,
+      image: keepImage ? relationshipIdOrNull(draft.image) : result.imageId,
       status: "ready",
       errorMessage: null,
       extractionMethod: result.method,
