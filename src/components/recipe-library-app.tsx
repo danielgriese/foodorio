@@ -27,9 +27,10 @@ import {
 import { graphqlClient } from "@/lib/graphql-client";
 
 import { AppHeader } from "./app-header";
-import { CaptureForm } from "./capture-form";
+import { CaptureEntry } from "./capture-entry";
 import { formatMinutes } from "./recipe-content-model";
 import { RecipeImage } from "./recipe-image";
+import { sourceLabel } from "./source-attribution";
 
 const viewCopy: Record<
   RecipeLibraryView,
@@ -117,7 +118,7 @@ export function RecipeLibraryApp() {
       />
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-5 py-8 sm:px-8 sm:py-10">
-        <CaptureForm />
+        <CaptureEntry />
 
         <section className="flex flex-col gap-5">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -221,10 +222,7 @@ export function RecipeLibraryApp() {
                         </div>
                         <CardDescription>
                           {[
-                            recipe.publisher ??
-                              (recipe.source
-                                ? new URL(recipe.source.normalizedUrl).hostname
-                                : null),
+                            recipe.publisher ?? sourceLabel(recipe.source),
                             formatMinutes(recipe.totalTimeMinutes),
                           ]
                             .filter(Boolean)

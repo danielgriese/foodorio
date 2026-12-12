@@ -19,6 +19,7 @@ import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
 import { AppHeader, PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { PasteTextInstead, usePhotoCaptureChoice } from "./capture-review-extras";
 import { RecipeContentForm } from "./recipe-content-form";
 
 const POLL_INTERVAL_MS = 1500;
@@ -42,11 +43,16 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
       queryClient.invalidateQueries({ queryKey: PENDING_CAPTURES_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: ["recipe-library"] }),
     ]);
+  const photoChoice = usePhotoCaptureChoice(data?.CaptureDraft);
   const confirm = useMutation({
     mutationFn: (variables: { content: RecipeContentInput; addToTryQueue: boolean }) =>
       graphqlClient.request({
         document: ConfirmCaptureDocument,
-        variables: { draftId, ...variables },
+        variables: {
+          draftId,
+          ...variables,
+          ...photoChoice.confirmVariables(variables.content),
+        },
       }),
     onSuccess: async ({ confirmCapture }) => {
       await refreshShared();
@@ -152,6 +158,9 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   </Alert>
                 ) : null}
 
+                <PasteTextInstead key={`paste-${draft.attempt}`} draft={draft} />
+                {photoChoice.panel}
+
                 <RecipeContentForm
                   key={`${draft.id}-${draft.attempt}-${draft.status}`}
                   source={draft}
@@ -210,7 +219,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                         </div>
                       )}
                       <div className="flex flex-col gap-2 sm:flex-row">
-                        {draft.sourceUrl ? (
+                        {draft.sourceUrl || draft.kind !== "url" ? (
                           <Button
                             type="button"
                             variant="ghost"
