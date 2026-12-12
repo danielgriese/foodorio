@@ -125,8 +125,7 @@ call. Course, cuisine, and Occasion are preset lists in
 difficulty, and Occasion of stored Recipes with that classification call
 (one call per Recipe, at most `RECIPES_ESTIMATE_LIMIT` per run, default 50). It is safe to rerun: it
 skips Recipes that were checked already or have nothing missing, and never
-changes a stored value. The Vercel build runs it with a limit of 20 and
-continues when it fails.
+changes a stored value. It runs only by hand; the Vercel build does not run it.
 
 Ingredient lines keep their original wording. A deterministic German/English
 parser (`src/recipes/ingredient-parser.ts`) splits quantity, unit, name, and
