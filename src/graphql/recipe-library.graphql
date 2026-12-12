@@ -51,6 +51,8 @@ query RecipeLibrary($view: RecipeLibraryView!, $visitId: String!) {
     instructionsHandoff
     source {
       id
+      kind
+      page
       url
       normalizedUrl
     }
@@ -146,6 +148,8 @@ query RecipeDetail($id: Int!) {
     ...RecipeContentFields
     source {
       id
+      kind
+      page
       url
       normalizedUrl
     }

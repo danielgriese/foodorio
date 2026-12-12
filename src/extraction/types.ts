@@ -31,7 +31,15 @@ export type ExtractionImage = {
 
 export type SourceInput =
   | { kind: "url"; url: string; normalizedUrl: string }
-  /** Member photos of a book or magazine page (adapter not built yet). */
+  /**
+   * A web page as the member's own browser loaded it (bookmarklet), for
+   * Sources that block automated reading or need the member's login. URL
+   * adapters read `html` instead of fetching.
+   */
+  | { kind: "page"; url: string; normalizedUrl: string; html: string }
+  /** Recipe text a member pasted, optionally with the Source URL it came from. */
+  | { kind: "text"; text: string; url?: string | null }
+  /** Member photos of one or more book or magazine pages. */
   | { kind: "images"; images: ExtractionImage[]; note?: string };
 
 export type ExtractionMethod =

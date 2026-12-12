@@ -2695,11 +2695,21 @@ type product_accessesMe {
 type Source {
   id: Int!
   household: Household
-  url: String!
-  normalizedUrl: String!
+  kind: Source_kind
+  page: String
+  photos: [Media!]
+  url: String
+  normalizedUrl: String
   identityKey: String
   updatedAt: DateTime
   createdAt: DateTime
+}
+
+enum Source_kind {
+  url
+  photo
+  text
+  manual
 }
 
 type Sources {
@@ -2718,6 +2728,9 @@ type Sources {
 
 input Source_where {
   household: Source_household_operator
+  kind: Source_kind_operator
+  page: Source_page_operator
+  photos: Source_photos_operator
   url: Source_url_operator
   normalizedUrl: Source_normalizedUrl_operator
   updatedAt: Source_updatedAt_operator
@@ -2735,6 +2748,42 @@ input Source_household_operator {
   all: [JSON]
 }
 
+input Source_kind_operator {
+  equals: Source_kind_Input
+  not_equals: Source_kind_Input
+  in: [Source_kind_Input]
+  not_in: [Source_kind_Input]
+  all: [Source_kind_Input]
+  exists: Boolean
+}
+
+enum Source_kind_Input {
+  url
+  photo
+  text
+  manual
+}
+
+input Source_page_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Source_photos_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+  exists: Boolean
+}
+
 input Source_url_operator {
   equals: String
   not_equals: String
@@ -2743,6 +2792,7 @@ input Source_url_operator {
   in: [String]
   not_in: [String]
   all: [String]
+  exists: Boolean
 }
 
 input Source_normalizedUrl_operator {
@@ -2753,6 +2803,7 @@ input Source_normalizedUrl_operator {
   in: [String]
   not_in: [String]
   all: [String]
+  exists: Boolean
 }
 
 input Source_updatedAt_operator {
@@ -2789,6 +2840,9 @@ input Source_id_operator {
 
 input Source_where_and {
   household: Source_household_operator
+  kind: Source_kind_operator
+  page: Source_page_operator
+  photos: Source_photos_operator
   url: Source_url_operator
   normalizedUrl: Source_normalizedUrl_operator
   updatedAt: Source_updatedAt_operator
@@ -2800,6 +2854,9 @@ input Source_where_and {
 
 input Source_where_or {
   household: Source_household_operator
+  kind: Source_kind_operator
+  page: Source_page_operator
+  photos: Source_photos_operator
   url: Source_url_operator
   normalizedUrl: Source_normalizedUrl_operator
   updatedAt: Source_updatedAt_operator
@@ -2823,6 +2880,9 @@ type sourcesDocAccess {
 
 type SourcesDocAccessFields {
   household: SourcesDocAccessFields_household
+  kind: SourcesDocAccessFields_kind
+  page: SourcesDocAccessFields_page
+  photos: SourcesDocAccessFields_photos
   url: SourcesDocAccessFields_url
   normalizedUrl: SourcesDocAccessFields_normalizedUrl
   updatedAt: SourcesDocAccessFields_updatedAt
@@ -2849,6 +2909,75 @@ type SourcesDocAccessFields_household_Update {
 }
 
 type SourcesDocAccessFields_household_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_kind {
+  create: SourcesDocAccessFields_kind_Create
+  read: SourcesDocAccessFields_kind_Read
+  update: SourcesDocAccessFields_kind_Update
+  delete: SourcesDocAccessFields_kind_Delete
+}
+
+type SourcesDocAccessFields_kind_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_kind_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_kind_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_kind_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_page {
+  create: SourcesDocAccessFields_page_Create
+  read: SourcesDocAccessFields_page_Read
+  update: SourcesDocAccessFields_page_Update
+  delete: SourcesDocAccessFields_page_Delete
+}
+
+type SourcesDocAccessFields_page_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_page_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_page_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_page_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_photos {
+  create: SourcesDocAccessFields_photos_Create
+  read: SourcesDocAccessFields_photos_Read
+  update: SourcesDocAccessFields_photos_Update
+  delete: SourcesDocAccessFields_photos_Delete
+}
+
+type SourcesDocAccessFields_photos_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_photos_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_photos_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_photos_Delete {
   permission: Boolean!
 }
 
@@ -5118,6 +5247,11 @@ type CaptureDraft {
   recipe: Recipe
   createdBy: HouseholdMembership
   status: CaptureDraft_status!
+  kind: CaptureDraft_kind
+  pageHtml: String
+  pastedText: String
+  photos: [Media!]
+  sourcePage: String
   sourceUrl: String
   normalizedUrl: String
   identityKey: String
@@ -5154,6 +5288,13 @@ enum CaptureDraft_status {
   processing
   ready
   failed
+}
+
+enum CaptureDraft_kind {
+  url
+  text
+  photo
+  page
 }
 
 type CaptureDraft_Ingredients {
@@ -5213,6 +5354,10 @@ input CaptureDraft_where {
   recipe: CaptureDraft_recipe_operator
   createdBy: CaptureDraft_createdBy_operator
   status: CaptureDraft_status_operator
+  kind: CaptureDraft_kind_operator
+  pastedText: CaptureDraft_pastedText_operator
+  photos: CaptureDraft_photos_operator
+  sourcePage: CaptureDraft_sourcePage_operator
   sourceUrl: CaptureDraft_sourceUrl_operator
   normalizedUrl: CaptureDraft_normalizedUrl_operator
   attempt: CaptureDraft_attempt_operator
@@ -5294,6 +5439,50 @@ enum CaptureDraft_status_Input {
   processing
   ready
   failed
+}
+
+input CaptureDraft_kind_operator {
+  equals: CaptureDraft_kind_Input
+  not_equals: CaptureDraft_kind_Input
+  in: [CaptureDraft_kind_Input]
+  not_in: [CaptureDraft_kind_Input]
+  all: [CaptureDraft_kind_Input]
+  exists: Boolean
+}
+
+enum CaptureDraft_kind_Input {
+  url
+  text
+  photo
+  page
+}
+
+input CaptureDraft_pastedText_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  exists: Boolean
+}
+
+input CaptureDraft_photos_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+  exists: Boolean
+}
+
+input CaptureDraft_sourcePage_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
 }
 
 input CaptureDraft_sourceUrl_operator {
@@ -5725,6 +5914,10 @@ input CaptureDraft_where_and {
   recipe: CaptureDraft_recipe_operator
   createdBy: CaptureDraft_createdBy_operator
   status: CaptureDraft_status_operator
+  kind: CaptureDraft_kind_operator
+  pastedText: CaptureDraft_pastedText_operator
+  photos: CaptureDraft_photos_operator
+  sourcePage: CaptureDraft_sourcePage_operator
   sourceUrl: CaptureDraft_sourceUrl_operator
   normalizedUrl: CaptureDraft_normalizedUrl_operator
   attempt: CaptureDraft_attempt_operator
@@ -5774,6 +5967,10 @@ input CaptureDraft_where_or {
   recipe: CaptureDraft_recipe_operator
   createdBy: CaptureDraft_createdBy_operator
   status: CaptureDraft_status_operator
+  kind: CaptureDraft_kind_operator
+  pastedText: CaptureDraft_pastedText_operator
+  photos: CaptureDraft_photos_operator
+  sourcePage: CaptureDraft_sourcePage_operator
   sourceUrl: CaptureDraft_sourceUrl_operator
   normalizedUrl: CaptureDraft_normalizedUrl_operator
   attempt: CaptureDraft_attempt_operator
@@ -5835,6 +6032,10 @@ type CaptureDraftsDocAccessFields {
   recipe: CaptureDraftsDocAccessFields_recipe
   createdBy: CaptureDraftsDocAccessFields_createdBy
   status: CaptureDraftsDocAccessFields_status
+  kind: CaptureDraftsDocAccessFields_kind
+  pastedText: CaptureDraftsDocAccessFields_pastedText
+  photos: CaptureDraftsDocAccessFields_photos
+  sourcePage: CaptureDraftsDocAccessFields_sourcePage
   sourceUrl: CaptureDraftsDocAccessFields_sourceUrl
   normalizedUrl: CaptureDraftsDocAccessFields_normalizedUrl
   attempt: CaptureDraftsDocAccessFields_attempt
@@ -5954,6 +6155,98 @@ type CaptureDraftsDocAccessFields_status_Update {
 }
 
 type CaptureDraftsDocAccessFields_status_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_kind {
+  create: CaptureDraftsDocAccessFields_kind_Create
+  read: CaptureDraftsDocAccessFields_kind_Read
+  update: CaptureDraftsDocAccessFields_kind_Update
+  delete: CaptureDraftsDocAccessFields_kind_Delete
+}
+
+type CaptureDraftsDocAccessFields_kind_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_kind_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_kind_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_kind_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_pastedText {
+  create: CaptureDraftsDocAccessFields_pastedText_Create
+  read: CaptureDraftsDocAccessFields_pastedText_Read
+  update: CaptureDraftsDocAccessFields_pastedText_Update
+  delete: CaptureDraftsDocAccessFields_pastedText_Delete
+}
+
+type CaptureDraftsDocAccessFields_pastedText_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_pastedText_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_pastedText_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_pastedText_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_photos {
+  create: CaptureDraftsDocAccessFields_photos_Create
+  read: CaptureDraftsDocAccessFields_photos_Read
+  update: CaptureDraftsDocAccessFields_photos_Update
+  delete: CaptureDraftsDocAccessFields_photos_Delete
+}
+
+type CaptureDraftsDocAccessFields_photos_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_photos_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_photos_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_photos_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_sourcePage {
+  create: CaptureDraftsDocAccessFields_sourcePage_Create
+  read: CaptureDraftsDocAccessFields_sourcePage_Read
+  update: CaptureDraftsDocAccessFields_sourcePage_Update
+  delete: CaptureDraftsDocAccessFields_sourcePage_Delete
+}
+
+type CaptureDraftsDocAccessFields_sourcePage_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_sourcePage_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_sourcePage_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_sourcePage_Delete {
   permission: Boolean!
 }
 
@@ -10379,6 +10672,9 @@ type sourcesAccess {
 
 type SourcesFields {
   household: SourcesFields_household
+  kind: SourcesFields_kind
+  page: SourcesFields_page
+  photos: SourcesFields_photos
   url: SourcesFields_url
   normalizedUrl: SourcesFields_normalizedUrl
   updatedAt: SourcesFields_updatedAt
@@ -10405,6 +10701,75 @@ type SourcesFields_household_Update {
 }
 
 type SourcesFields_household_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_kind {
+  create: SourcesFields_kind_Create
+  read: SourcesFields_kind_Read
+  update: SourcesFields_kind_Update
+  delete: SourcesFields_kind_Delete
+}
+
+type SourcesFields_kind_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_kind_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_kind_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_kind_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_page {
+  create: SourcesFields_page_Create
+  read: SourcesFields_page_Read
+  update: SourcesFields_page_Update
+  delete: SourcesFields_page_Delete
+}
+
+type SourcesFields_page_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_page_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_page_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_page_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_photos {
+  create: SourcesFields_photos_Create
+  read: SourcesFields_photos_Read
+  update: SourcesFields_photos_Update
+  delete: SourcesFields_photos_Delete
+}
+
+type SourcesFields_photos_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_photos_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_photos_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_photos_Delete {
   permission: Boolean!
 }
 
@@ -11803,6 +12168,10 @@ type CaptureDraftsFields {
   recipe: CaptureDraftsFields_recipe
   createdBy: CaptureDraftsFields_createdBy
   status: CaptureDraftsFields_status
+  kind: CaptureDraftsFields_kind
+  pastedText: CaptureDraftsFields_pastedText
+  photos: CaptureDraftsFields_photos
+  sourcePage: CaptureDraftsFields_sourcePage
   sourceUrl: CaptureDraftsFields_sourceUrl
   normalizedUrl: CaptureDraftsFields_normalizedUrl
   attempt: CaptureDraftsFields_attempt
@@ -11922,6 +12291,98 @@ type CaptureDraftsFields_status_Update {
 }
 
 type CaptureDraftsFields_status_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_kind {
+  create: CaptureDraftsFields_kind_Create
+  read: CaptureDraftsFields_kind_Read
+  update: CaptureDraftsFields_kind_Update
+  delete: CaptureDraftsFields_kind_Delete
+}
+
+type CaptureDraftsFields_kind_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_kind_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_kind_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_kind_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_pastedText {
+  create: CaptureDraftsFields_pastedText_Create
+  read: CaptureDraftsFields_pastedText_Read
+  update: CaptureDraftsFields_pastedText_Update
+  delete: CaptureDraftsFields_pastedText_Delete
+}
+
+type CaptureDraftsFields_pastedText_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_pastedText_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_pastedText_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_pastedText_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_photos {
+  create: CaptureDraftsFields_photos_Create
+  read: CaptureDraftsFields_photos_Read
+  update: CaptureDraftsFields_photos_Update
+  delete: CaptureDraftsFields_photos_Delete
+}
+
+type CaptureDraftsFields_photos_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_photos_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_photos_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_photos_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_sourcePage {
+  create: CaptureDraftsFields_sourcePage_Create
+  read: CaptureDraftsFields_sourcePage_Read
+  update: CaptureDraftsFields_sourcePage_Update
+  delete: CaptureDraftsFields_sourcePage_Delete
+}
+
+type CaptureDraftsFields_sourcePage_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_sourcePage_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_sourcePage_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_sourcePage_Delete {
   permission: Boolean!
 }
 
@@ -14032,7 +14493,29 @@ type Mutation {
   captureRecipeSource(recipeId: Int!): CaptureSubmission!
   retryCapture(draftId: Int!): CaptureDraft!
   deleteCapture(draftId: Int!): Boolean!
-  confirmCapture(draftId: Int!, content: RecipeContentInput!, addToTryQueue: Boolean!): Recipe!
+  confirmCapture(
+    draftId: Int!
+    content: RecipeContentInput!
+    addToTryQueue: Boolean!
+
+    """Photo Captures: the draft photo to use as Recipe image (null: none)."""
+    heroPhotoId: Int
+
+    """Photo Captures: the book or magazine page(s)."""
+    sourcePage: String
+  ): Recipe!
+
+  """Pasted recipe text, optionally with the Source URL it came from."""
+  submitTextCapture(text: String!, url: String): CaptureSubmission!
+
+  """A recipe page sent by the member's own browser (bookmarklet)."""
+  submitPageCapture(url: String!, html: String!): CaptureSubmission!
+
+  """Reads a draft again from pasted text (e.g. when its link was blocked)."""
+  providePastedText(draftId: Int!, text: String!): CaptureDraft!
+
+  """A Recipe written by hand, without a Source link."""
+  createRecipe(content: RecipeContentInput!, addToTryQueue: Boolean!): Recipe!
   updateRecipe(recipeId: Int!, content: RecipeContentInput!): Recipe!
   confirmCooking(recipeId: Int!, timeZone: String!): CookingConfirmation!
   startTryQueueVisit(visitId: String!): Boolean!

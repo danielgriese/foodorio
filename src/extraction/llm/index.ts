@@ -18,7 +18,7 @@ export const MODEL_NOT_CONFIGURED_WARNING =
 
 /** Vision + structured-output capable model; override with OPENAI_EXTRACTION_MODEL. */
 export const EXTRACTION_MODEL_ID =
-  process.env.OPENAI_EXTRACTION_MODEL ?? "gpt-5.6";
+  process.env.OPENAI_EXTRACTION_MODEL ?? "gpt-6.1-terra";
 
 const nullableString = z.string().nullable();
 const nullableNumber = z.number().nullable();
@@ -59,7 +59,7 @@ const ExtractedRecipeSchema = z.object({
 
 const SYSTEM_PROMPT = `You extract cooking recipes for a household recipe library.
 Copy ingredient lines and preparation steps faithfully in the source language; do not translate, invent, or "improve" quantities, temperatures, times, or steps.
-Keep each ingredient's original wording in "original" and also split it into quantity, unit, name, and qualifiers when that is unambiguous; otherwise leave those null.
+Keep each ingredient's original wording in "original" (without list bullets such as "-" or "•") and also split it into quantity, unit, name, and qualifiers when that is unambiguous; otherwise leave those null.
 Use null for anything the input does not state. Times are whole minutes. Add a short warning for anything missing or uncertain.
 If the input does not contain a recipe, set isRecipe to false and leave the lists empty.`;
 
@@ -70,6 +70,15 @@ export type ModelExtractionInput = {
   /** Context such as the Source URL or page title. */
   hint?: string;
 };
+
+/** Recipe content marks a group heading on its first item only. */
+function firstOfGroupHeadings<Item extends { heading: string | null }>(items: Item[]): Item[] {
+  return items.map((item, index) =>
+    index > 0 && item.heading && item.heading === items[index - 1].heading
+      ? { ...item, heading: null }
+      : item,
+  );
+}
 
 export function isModelExtractionConfigured(): boolean {
   return Boolean(process.env.OPENAI_API_KEY);
@@ -131,6 +140,8 @@ export async function extractWithModel(
 
   const { isRecipe, warnings, ...recipe } = parsed;
   void isRecipe;
+  recipe.ingredients = firstOfGroupHeadings(recipe.ingredients);
+  recipe.steps = firstOfGroupHeadings(recipe.steps);
 
   return {
     content: recipe,

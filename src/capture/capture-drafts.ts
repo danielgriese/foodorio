@@ -92,7 +92,7 @@ async function findRecipeBySource(req: PayloadRequest, sourceId: number) {
   return recipes.docs[0];
 }
 
-async function queueExtraction(
+export async function queueExtraction(
   req: PayloadRequest,
   draft: CaptureDraft,
 ): Promise<void> {
@@ -203,6 +203,11 @@ export async function captureRecipeSource(
     overrideAccess: false,
     req,
   });
+
+  if (!source.normalizedUrl) {
+    throw new Error("This Recipe has no Source link to parse.");
+  }
+
   const existingDraft = await findDraftByUrl(req, source.normalizedUrl);
 
   if (existingDraft) {
@@ -212,7 +217,7 @@ export async function captureRecipeSource(
   const draft = await createUrlDraft(
     req,
     active,
-    source.url,
+    source.url ?? source.normalizedUrl,
     source.normalizedUrl,
     recipe.id,
   );
@@ -232,8 +237,8 @@ export async function retryCapture(
     req,
   });
 
-  if (!draft.normalizedUrl) {
-    throw new Error("This Capture draft has no Source URL to retry.");
+  if (!draft.normalizedUrl && !draft.pastedText && !draft.photos?.length) {
+    throw new Error("This Capture draft has nothing to read again.");
   }
 
   const updated = await req.payload.update({
@@ -309,7 +314,17 @@ export async function confirmCapture(
   req: PayloadRequest,
   draftId: number,
   input: PartialRecipeContent,
-  { addToTryQueue }: { addToTryQueue: boolean },
+  {
+    addToTryQueue,
+    heroPhotoId,
+    sourcePage,
+  }: {
+    addToTryQueue: boolean;
+    /** Photo Captures: the draft photo to use as the Recipe image, or none. */
+    heroPhotoId?: number | null;
+    /** Photo Captures: the book or magazine page(s). */
+    sourcePage?: string | null;
+  },
 ): Promise<Recipe> {
   const active = await requireActiveHouseholdMembership(req);
   const draft = await req.payload.findByID({
@@ -325,32 +340,53 @@ export async function confirmCapture(
     throw new Error("This Capture is still being read. Wait for it to finish.");
   }
 
-  if (!draft.normalizedUrl || !draft.sourceUrl) {
-    throw new Error("This Capture draft has no Source URL.");
-  }
-
   const content = normalizeRecipeContent(input);
   assertWorkable(content);
-  const imageId = await resolveImage(req, content.imageUrl, draft, content.title);
+  const photoIds = (draft.photos ?? []).map((photo) =>
+    typeof photo === "object" ? photo.id : photo,
+  );
+
+  if (heroPhotoId != null && !photoIds.includes(heroPhotoId)) {
+    throw new Error("The Recipe image must be one of this Capture's photos.");
+  }
+
+  const imageId =
+    draft.kind === "photo" && !content.imageUrl
+      ? (heroPhotoId ?? null)
+      : await resolveImage(req, content.imageUrl, draft, content.title);
   const householdId = Number(active.householdId);
   const membershipId = Number(active.membershipId);
   const ownsTransaction = await initTransaction(req);
 
   try {
-    const source =
-      (await findSourceByUrl(req, draft.normalizedUrl)) ??
-      (await req.payload.create({
-        collection: "sources",
-        data: {
-          household: householdId,
-          identityKey: `${householdId}:${draft.normalizedUrl}`,
-          normalizedUrl: draft.normalizedUrl,
-          url: draft.sourceUrl,
-        },
-        depth: 0,
-        overrideAccess: false,
-        req,
-      }));
+    const source = draft.normalizedUrl
+      ? ((await findSourceByUrl(req, draft.normalizedUrl)) ??
+        (await req.payload.create({
+          collection: "sources",
+          data: {
+            household: householdId,
+            identityKey: `${householdId}:${draft.normalizedUrl}`,
+            normalizedUrl: draft.normalizedUrl,
+            url: draft.sourceUrl ?? draft.normalizedUrl,
+          },
+          depth: 0,
+          overrideAccess: false,
+          req,
+        })))
+      : // No URL: this Capture is its own, unique Source.
+        await req.payload.create({
+          collection: "sources",
+          data: {
+            household: householdId,
+            kind: draft.kind === "photo" ? "photo" : "text",
+            identityKey: "", // assigned by the Sources hook
+            page: sourcePage?.trim() || draft.sourcePage || null,
+            photos: photoIds,
+          },
+          depth: 0,
+          overrideAccess: false,
+          req,
+        });
     const snapshots = await req.payload.count({
       collection: "source-snapshots",
       where: { source: { equals: source.id } },

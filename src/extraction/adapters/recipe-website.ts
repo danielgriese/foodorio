@@ -1,5 +1,5 @@
-import { fetchPublic } from "../../sources/public-fetch";
 import { extractWithModel, MODEL_NOT_CONFIGURED_WARNING } from "../llm";
+import { isWebSource, readSourcePage } from "../source-page";
 import { parseRecipePage, readableText } from "../structured-data";
 import type { ExtractionAdapter, ExtractionResult } from "../types";
 
@@ -12,22 +12,19 @@ const MAX_PAGE_BYTES = 6_000_000;
  */
 export const recipeWebsiteAdapter: ExtractionAdapter = {
   name: "recipe-website",
-  matches: (input) => input.kind === "url",
+  matches: isWebSource,
   async extract(input): Promise<ExtractionResult> {
-    if (input.kind !== "url") {
+    if (!isWebSource(input)) {
       throw new Error("The recipe-website adapter needs a URL.");
     }
 
-    const page = await fetchPublic(input.normalizedUrl, {
-      accept: "text/html,application/xhtml+xml",
-      maxBytes: MAX_PAGE_BYTES,
-    });
+    const page = await readSourcePage(input, { maxBytes: MAX_PAGE_BYTES });
 
     if (page.contentType && !/html|xml/i.test(page.contentType)) {
       throw new Error("The Source is not a web page.");
     }
 
-    const html = page.body.toString("utf8");
+    const { html } = page;
     const { recipe, metadata } = parseRecipePage(html, page.finalUrl);
     const warnings: string[] = [];
 

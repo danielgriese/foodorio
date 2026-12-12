@@ -1,6 +1,7 @@
 const TRACKING_QUERY_PARAMETERS = new Set([
   "fbclid",
   "gclid",
+  "igsh",
   "igshid",
   "mc_cid",
   "mc_eid",

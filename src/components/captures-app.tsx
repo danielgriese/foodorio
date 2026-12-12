@@ -14,7 +14,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 
 import { AppHeader, usePendingCaptures } from "./app-header";
-import { CaptureForm } from "./capture-form";
+import { CaptureEntry } from "./capture-entry";
 import { RecipeImage } from "./recipe-image";
 
 const STATUS_LABELS = {
@@ -32,7 +32,7 @@ export function CapturesApp() {
       <AppHeader />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-8 sm:px-8">
         <h1 className="text-3xl font-semibold tracking-tight">Captures</h1>
-        <CaptureForm />
+        <CaptureEntry />
         {error ? <p className="text-sm text-destructive">{error.message}</p> : null}
         {isPending ? (
           <p className="text-sm text-muted-foreground">Loading Captures…</p>

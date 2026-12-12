@@ -37,6 +37,7 @@ import {
   heroImageUrl,
 } from "./recipe-content-model";
 import { RecipeImage } from "./recipe-image";
+import { openSourceLabel, sourceLabel, sourcePageLabel } from "./source-attribution";
 
 export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const router = useRouter();
@@ -131,7 +132,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   }
 
   const { recipe } = data;
-  const sourceHost = new URL(source.normalizedUrl).hostname;
+  const sourceHost = sourceLabel(source);
   const judgmentLabel = {
     discarded: "Discarded",
     favorite: "Favorite",
@@ -164,7 +165,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
     formatMinutes(recipe.totalTimeMinutes) && `Total ${formatMinutes(recipe.totalTimeMinutes)}`,
     recipe.difficulty ? DIFFICULTY_LABELS[recipe.difficulty as RecipeDifficulty] : null,
   ].filter(Boolean);
-  const attribution = [recipe.publisher ?? sourceHost, recipe.creatorName]
+  const attribution = [recipe.publisher ?? sourceHost, recipe.creatorName, sourcePageLabel(source)]
     .filter(Boolean)
     .join(" · ");
 
@@ -208,15 +209,17 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
             <p className="text-muted-foreground">{recipe.description}</p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <a
-              href={source.url}
-              target="_blank"
-              rel="noreferrer"
-              className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
-            >
-              Open original
-              <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
-            </a>
+            {source.url ? (
+              <a
+                href={source.url}
+                target="_blank"
+                rel="noreferrer"
+                className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
+              >
+                {openSourceLabel(source)}
+                <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
+              </a>
+            ) : null}
             <Link
               href={`/recipes/${recipe.id}/edit`}
               className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
@@ -316,8 +319,8 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
         {recipe.instructionsHandoff ? (
           <p className="rounded-lg border p-4 text-sm">
             The cooking instructions stay at the Source.{" "}
-            <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-              Open original to cook
+            <a href={source.url ?? undefined} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+              {openSourceLabel(source)} to cook
             </a>
             .
           </p>

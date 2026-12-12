@@ -1,6 +1,6 @@
 import type * as GraphQLModule from "graphql";
 import type { GraphQLObjectType } from "graphql";
-import type { PayloadRequest } from "payload";
+import { APIError, type PayloadRequest } from "payload";
 
 import {
   captureRecipeSource,
@@ -10,10 +10,46 @@ import {
   submitCapture,
   updateRecipeContent,
 } from "../capture/capture-drafts";
+import {
+  createManualRecipe,
+  providePastedText,
+  submitPageCapture,
+  submitTextCapture,
+} from "../capture/capture-inputs";
 import { RECIPE_DIETS, RECIPE_DIFFICULTIES } from "../recipes/recipe-content";
 import type { PartialRecipeContent } from "../recipes/recipe-content";
 
 type Context = { req: PayloadRequest };
+
+type Resolver = (...args: never[]) => unknown;
+
+/**
+ * Capture operations throw plain Errors with member-readable messages.
+ * Payload hides the message of any error without a status ("Something went
+ * wrong."), so these are re-thrown as 400 errors that keep their message.
+ */
+function withMemberErrors<Fields extends Record<string, { resolve: Resolver }>>(
+  fields: Fields,
+): Fields {
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, field]) => [
+      name,
+      {
+        ...field,
+        resolve: async (...args: never[]) => {
+          try {
+            return await field.resolve(...args);
+          } catch (error) {
+            if (error instanceof Error && !("status" in error)) {
+              throw new APIError(error.message, 400, undefined, true);
+            }
+            throw error;
+          }
+        },
+      },
+    ]),
+  ) as Fields;
+}
 
 /** Product mutations for Capture drafts and Recipe editing. */
 export function captureMutations(
@@ -108,7 +144,7 @@ export function captureMutations(
     },
   });
 
-  return {
+  return withMemberErrors({
     submitCapture: {
       type: nonNull(captureSubmission),
       args: { url: { type: nonNull(GraphQLString) } },
@@ -139,6 +175,14 @@ export function captureMutations(
         draftId: { type: nonNull(GraphQLInt) },
         content: { type: nonNull(recipeContentInput) },
         addToTryQueue: { type: nonNull(GraphQLBoolean) },
+        heroPhotoId: {
+          type: GraphQLInt,
+          description: "Photo Captures: the draft photo to use as Recipe image (null: none).",
+        },
+        sourcePage: {
+          type: GraphQLString,
+          description: "Photo Captures: the book or magazine page(s).",
+        },
       },
       resolve: (
         _: unknown,
@@ -146,9 +190,69 @@ export function captureMutations(
           addToTryQueue,
           content,
           draftId,
-        }: { addToTryQueue: boolean; content: PartialRecipeContent; draftId: number },
+          heroPhotoId,
+          sourcePage,
+        }: {
+          addToTryQueue: boolean;
+          content: PartialRecipeContent;
+          draftId: number;
+          heroPhotoId?: number | null;
+          sourcePage?: string | null;
+        },
         { req }: Context,
-      ) => confirmCapture(req, draftId, content, { addToTryQueue }),
+      ) => confirmCapture(req, draftId, content, { addToTryQueue, heroPhotoId, sourcePage }),
+    },
+    submitTextCapture: {
+      type: nonNull(captureSubmission),
+      description: "Pasted recipe text, optionally with the Source URL it came from.",
+      args: {
+        text: { type: nonNull(GraphQLString) },
+        url: { type: GraphQLString },
+      },
+      resolve: (
+        _: unknown,
+        { text, url }: { text: string; url?: string | null },
+        { req }: Context,
+      ) => submitTextCapture(req, text, url),
+    },
+    submitPageCapture: {
+      type: nonNull(captureSubmission),
+      description: "A recipe page sent by the member's own browser (bookmarklet).",
+      args: {
+        url: { type: nonNull(GraphQLString) },
+        html: { type: nonNull(GraphQLString) },
+      },
+      resolve: (
+        _: unknown,
+        { html, url }: { html: string; url: string },
+        { req }: Context,
+      ) => submitPageCapture(req, url, html),
+    },
+    providePastedText: {
+      type: nonNull(types.captureDraft),
+      description: "Reads a draft again from pasted text (e.g. when its link was blocked).",
+      args: {
+        draftId: { type: nonNull(GraphQLInt) },
+        text: { type: nonNull(GraphQLString) },
+      },
+      resolve: (
+        _: unknown,
+        { draftId, text }: { draftId: number; text: string },
+        { req }: Context,
+      ) => providePastedText(req, draftId, text),
+    },
+    createRecipe: {
+      type: nonNull(types.recipe),
+      description: "A Recipe written by hand, without a Source link.",
+      args: {
+        content: { type: nonNull(recipeContentInput) },
+        addToTryQueue: { type: nonNull(GraphQLBoolean) },
+      },
+      resolve: (
+        _: unknown,
+        { addToTryQueue, content }: { addToTryQueue: boolean; content: PartialRecipeContent },
+        { req }: Context,
+      ) => createManualRecipe(req, content, { addToTryQueue }),
     },
     updateRecipe: {
       type: nonNull(types.recipe),
@@ -162,5 +266,5 @@ export function captureMutations(
         { req }: Context,
       ) => updateRecipeContent(req, recipeId, content),
     },
-  };
+  });
 }
