@@ -12,7 +12,7 @@
  * Bump CATALOG_VERSION when this data changes. `npm run ingredients:sync`
  * upserts by key and only ever adds; it never deletes.
  */
-export const CATALOG_VERSION = 1;
+export const CATALOG_VERSION = 2;
 
 export const INGREDIENT_CATEGORIES = [
   "vegetable",
@@ -142,8 +142,9 @@ kaffir-lime-leaves | herb | Kaffernlimettenblätter; Limettenblätter | kaffir l
 herb-mix | herb | gemischte Kräuter; Kräuter; frische Kräuter; Kräutermischung; TK-Kräuter | mixed herbs; herbs; fresh herbs; mixed fresh herbs
 italian-herbs | spice | italienische Kräuter; Pizzagewürz | italian herbs; italian seasoning; dried mixed herbs
 herbes-de-provence | spice | Kräuter der Provence; Herbes de Provence | herbes de provence
+white-pepper | spice | weißer Pfeffer; weisser Pfeffer; weiße Pfefferkörner | white pepper; ground white pepper; white peppercorns
 salt | spice | Salz; Meersalz; Speisesalz; Jodsalz; Steinsalz; Fleur de Sel; Prise Salz | salt; sea salt; kosher salt; table salt; flaky sea salt; sea salt flakes; maldon salt; pinch of salt
-black-pepper | spice | Pfeffer; schwarzer Pfeffer; Pfefferkörner; schwarze Pfefferkörner; bunter Pfeffer; weißer Pfeffer | black pepper; pepper; peppercorns; black peppercorns; white pepper; freshly ground black pepper; ground black pepper; ground pepper
+black-pepper | spice | Pfeffer; schwarzer Pfeffer; Pfefferkörner; schwarze Pfefferkörner; bunter Pfeffer | black pepper; pepper; peppercorns; black peppercorns; freshly ground black pepper; ground black pepper; ground pepper
 paprika-powder | spice | Paprikapulver; Paprika edelsüß; Paprika rosenscharf; edelsüßes Paprikapulver; Paprika scharf; rosenscharfes Paprikapulver | paprika; paprika powder; sweet paprika; hot paprika; ground paprika
 smoked-paprika | spice | geräuchertes Paprikapulver; Paprikapulver geräuchert; Räucherpaprika; Pimentón | smoked paprika; pimenton; pimentón; smoked sweet paprika
 cumin | spice | Kreuzkümmel; Cumin; Kreuzkümmelsamen; Kreuzkümmelpulver; gemahlener Kreuzkümmel | cumin; ground cumin; cumin seeds; cumin powder
@@ -459,6 +460,8 @@ export const CATALOG: CatalogEntry[] = CATALOG_TEXT.split("\n")
       key,
       category: category as IngredientCategory,
       de: parseNames(de ?? ""),
-      en: parseNames(en ?? ""),
+      en: parseNames(en ?? "").map((name, position) =>
+        position === 0 ? name.charAt(0).toUpperCase() + name.slice(1) : name,
+      ),
     };
   });

@@ -82,7 +82,7 @@ describe("mapIngredientName", () => {
         const other = seen.get(key);
 
         if (other && other !== entry.key) {
-          clashes.push(`${name}: ${other} / ${entry.key}`);
+          clashes.push(`${key}: ${other} / ${entry.key}`);
         }
 
         seen.set(key, entry.key);

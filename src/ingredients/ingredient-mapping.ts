@@ -54,7 +54,7 @@ const QUALIFIER_WORDS = [
   "fresh", "freshly", "chopped", "finely", "roughly", "coarsely", "diced",
   "sliced", "minced", "grated", "ground", "large", "small", "medium", "big",
   "ripe", "raw", "cooked", "frozen", "thawed", "packed", "heaped", "level",
-  "to", "for", "taste", "serving", "garnish", "the", "a", "an", "of", "some",
+  "to", "for", "taste", "serving", "serve", "little", "garnish", "the", "a", "an", "of", "some",
   "about", "optional", "boneless", "skinless", "peeled", "pitted", "trimmed",
   "halved", "quartered", "softened", "melted", "beaten", "drained", "rinsed",
   "crushed", "sifted", "organic", "washed", "cold", "warm", "hot", "thinly",
