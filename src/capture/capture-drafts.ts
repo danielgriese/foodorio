@@ -342,7 +342,10 @@ export async function confirmCapture(
     typeof photo === "object" ? photo.id : photo,
   );
 
-  if (heroPhotoId != null && !photoIds.includes(heroPhotoId)) {
+  // The draft image is a page photo or the member's dish photo (or a crop).
+  const draftImageId = relationshipIdOrNull(draft.image);
+
+  if (heroPhotoId != null && !photoIds.includes(heroPhotoId) && heroPhotoId !== draftImageId) {
     throw new Error("The Recipe image must be one of this Capture's photos.");
   }
 
@@ -487,7 +490,13 @@ export async function updateRecipeContent(
   const { linkOnly } = requireSavableRecipe(content, {
     hasSourceLink: Boolean(source.normalizedUrl),
   });
-  const imageId = await resolveImage(req, content.imageUrl, recipe, content.title);
+  // An image without an image URL is a member photo (uploaded on the Recipe
+  // or chosen at Capture review); an empty URL field keeps it. "Remove
+  // image" clears it through removeRecipeImage.
+  const keepsMemberImage = !content.imageUrl && !recipe.imageUrl && recipe.image != null;
+  const imageId = keepsMemberImage
+    ? relationshipIdOrNull(recipe.image)
+    : await resolveImage(req, content.imageUrl, recipe, content.title);
 
   return req.payload.update({
     collection: "recipes",
@@ -529,6 +538,24 @@ export async function loadDraftForExtraction(
   return draft;
 }
 
+/**
+ * The suggested Recipe image of a photo Capture: the member's own dish
+ * photo (or crop) wins; otherwise the page photo the model recognized as a
+ * picture of the dish; otherwise none.
+ */
+function photoDraftImage(draft: CaptureDraft, dishPhotoIndex: number | null): number | null {
+  const photoIds = (draft.photos ?? []).map((photo) =>
+    typeof photo === "object" ? photo.id : photo,
+  );
+  const current = relationshipIdOrNull(draft.image);
+
+  if (current != null && !photoIds.includes(current)) {
+    return current;
+  }
+
+  return dishPhotoIndex == null ? null : (photoIds[dishPhotoIndex] ?? null);
+}
+
 export async function completeDraftExtraction(
   req: PayloadRequest,
   draftId: number,
@@ -540,6 +567,8 @@ export async function completeDraftExtraction(
         imageId: number | null;
         method: string;
         warnings: string[];
+        /** Photo Captures: index of the page photo that mainly shows the dish. */
+        dishPhotoIndex?: number | null;
       }
     | { ok: false; errorMessage: string },
 ): Promise<void> {
@@ -578,7 +607,12 @@ export async function completeDraftExtraction(
     data: {
       ...recipeContentData(content),
       title: content.title || draft.title,
-      image: keepImage ? relationshipIdOrNull(draft.image) : result.imageId,
+      image:
+        draft.kind === "photo"
+          ? photoDraftImage(draft, result.dishPhotoIndex ?? null)
+          : keepImage
+            ? relationshipIdOrNull(draft.image)
+            : result.imageId,
       status: "ready",
       errorMessage: null,
       extractionMethod: result.method,

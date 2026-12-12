@@ -211,11 +211,14 @@ export async function providePastedText(
 
 /**
  * Photos of printed book or magazine pages (in page order). Each photo is
- * downscaled and stored as Media; the draft is read by a vision model.
+ * downscaled and stored as Media; the draft is read by a vision model. An
+ * optional dish photo (the picture in the book, or the cooked dish) becomes
+ * the suggested Recipe image and is not read as a page.
  */
 export async function submitPhotoCapture(
   req: PayloadRequest,
   photos: MemberPhotoUpload[],
+  dishPhoto?: MemberPhotoUpload | null,
 ): Promise<CaptureSubmission> {
   const active = await requireActiveHouseholdMembership(req);
 
@@ -231,6 +234,7 @@ export async function submitPhotoCapture(
   for (const [index, photo] of photos.entries()) {
     photoIds.push(await storeMemberPhoto(req, photo, `Recipe page ${index + 1}`));
   }
+  const dishPhotoId = dishPhoto ? await storeMemberPhoto(req, dishPhoto, "Dish photo") : null;
 
   const draft = await req.payload.create({
     collection: "capture-drafts",
@@ -240,7 +244,8 @@ export async function submitPhotoCapture(
       kind: "photo",
       status: "processing",
       photos: photoIds,
-      image: photoIds[0],
+      // Only a dish photo is preset; extraction may suggest a page photo.
+      image: dishPhotoId,
       identityKey: uniqueDraftKey(active),
       attempt: 1,
       title: "Photographed recipe",
@@ -252,6 +257,43 @@ export async function submitPhotoCapture(
 
   await queueExtraction(req, draft);
   return { draftId: draft.id, recipeId: null };
+}
+
+/**
+ * Capture review of a photo Capture: a dish photo taken now, or a crop of a
+ * page photo. It becomes the draft image (the suggested Recipe image); the
+ * pages stay as they are. Returns the new Media id.
+ */
+export async function setCaptureDishPhoto(
+  req: PayloadRequest,
+  draftId: number,
+  photo: MemberPhotoUpload,
+): Promise<number> {
+  await requireActiveHouseholdMembership(req);
+  // Access control limits this to drafts of the member's own Household.
+  const draft = await req.payload.findByID({
+    collection: "capture-drafts",
+    id: draftId,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+
+  if (draft.kind !== "photo") {
+    throw new Error("Only a photo Capture takes a dish photo.");
+  }
+
+  const mediaId = await storeMemberPhoto(req, photo, "Dish photo");
+  await req.payload.update({
+    collection: "capture-drafts",
+    id: draft.id,
+    data: { image: mediaId },
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+
+  return mediaId;
 }
 
 /** A Recipe written by hand: its own Source, no Capture draft. */

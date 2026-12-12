@@ -1,20 +1,24 @@
-import config from "@payload-config";
 import { NextResponse } from "next/server";
-import { createLocalReq, getPayload } from "payload";
 
 import { MAX_CAPTURE_PHOTOS, submitPhotoCapture } from "@/capture/capture-inputs";
+import {
+  formFiles,
+  memberRequest,
+  toMemberPhoto,
+  uploadError,
+} from "@/media/photo-upload-request";
 
 /**
- * Photo Capture upload (multipart `photos` fields, in page order). File
- * uploads stay outside GraphQL; everything after the upload is the normal
- * Capture draft flow. Responds with `{ draftId }`.
+ * Photo Capture upload: multipart `photos` fields (the recipe pages, in page
+ * order) and an optional `dishPhoto` field (the Recipe image, not read as a
+ * page). Everything after the upload is the normal Capture draft flow.
+ * Responds with `{ draftId }`.
  */
 export async function POST(request: Request) {
-  const payload = await getPayload({ config });
-  const { user } = await payload.auth({ headers: request.headers });
+  const member = await memberRequest(request);
 
-  if (!user) {
-    return NextResponse.json({ error: "Open Foodorio with your access link first." }, { status: 401 });
+  if ("response" in member) {
+    return member.response;
   }
 
   let form: FormData;
@@ -24,26 +28,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Send the photos as a form upload." }, { status: 400 });
   }
 
-  const files = form
-    .getAll("photos")
-    .filter((value): value is File => value instanceof File && value.size > 0)
-    .slice(0, MAX_CAPTURE_PHOTOS + 1);
+  const pages = formFiles(form, "photos").slice(0, MAX_CAPTURE_PHOTOS + 1);
+  const [dish] = formFiles(form, "dishPhoto");
 
   try {
-    const req = await createLocalReq({ user }, payload);
-    const photos = await Promise.all(
-      files.map(async (file) => ({
-        data: Buffer.from(await file.arrayBuffer()),
-        mimeType: file.type,
-        name: file.name || "photo.jpg",
-      })),
-    );
-    const { draftId } = await submitPhotoCapture(req, photos);
+    const photos = await Promise.all(pages.map(toMemberPhoto));
+    const dishPhoto = dish ? await toMemberPhoto(dish) : null;
+    const { draftId } = await submitPhotoCapture(member.req, photos, dishPhoto);
     return NextResponse.json({ draftId });
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "The photos could not be saved." },
-      { status: 400 },
-    );
+    return uploadError(error, "The photos could not be saved.");
   }
 }

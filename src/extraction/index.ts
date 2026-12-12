@@ -22,6 +22,8 @@ export type RecipeExtraction = {
   content: RecipeContent;
   method: ExtractionMethod;
   warnings: string[];
+  /** Photo Captures: index of the photo that mainly shows the dish. */
+  dishPhotoIndex?: number | null;
 };
 
 export type ClassifyRecipe = (
@@ -84,5 +86,6 @@ export async function extractRecipe(
     content,
     method: result.method,
     warnings: [...new Set([...warnings, ...recipeContentGapWarnings(content)])],
+    dishPhotoIndex: result.dishPhotoIndex ?? null,
   };
 }

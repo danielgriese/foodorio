@@ -174,6 +174,7 @@ export async function markDraftReady(
     imageId,
     method: extraction.method,
     warnings: extraction.warnings,
+    dishPhotoIndex: extraction.dishPhotoIndex ?? null,
   });
 }
 

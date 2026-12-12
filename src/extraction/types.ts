@@ -62,6 +62,11 @@ export type ExtractionResult = {
    * Otherwise `extractRecipe` runs one small classification call.
    */
   classified?: boolean;
+  /**
+   * Photo input only: the 0-based index of the photo that mainly shows the
+   * finished dish, or null. It becomes the suggested Recipe image.
+   */
+  dishPhotoIndex?: number | null;
 };
 
 /** Model-inferred classification suggestions for a Capture draft. */
