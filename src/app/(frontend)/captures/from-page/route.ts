@@ -1,14 +1,17 @@
 /**
  * Receiver of the "Capture this page" bookmarklet (src/capture/bookmarklet.ts).
- * The bookmarklet form-posts the page the member has open (URL, title,
+ * The bookmarklet form-posts (multipart/form-data) the page the member has open (URL, title,
  * size-capped HTML) to this route. A cross-site POST carries
  * no Foodorio cookies, so this route stores nothing: it answers with a
  * confirmation page that, on the member's click, submits the page through
  * the same-origin GraphQL `submitPageCapture` mutation with the member's
  * session, then opens the Capture draft.
  */
-const MAX_HTML_CHARS = 2_000_000;
-const MAX_IMAGE_CHARS = 3_000_000;
+import { PAGE_HTML_BUDGET_BYTES, PAGE_IMAGE_BUDGET_BYTES } from "@/capture/page-capture-budget";
+
+// Characters never exceed their UTF-8 bytes, so the byte budgets are safe caps.
+const MAX_HTML_CHARS = PAGE_HTML_BUDGET_BYTES;
+const MAX_IMAGE_CHARS = PAGE_IMAGE_BUDGET_BYTES;
 
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -17,7 +20,7 @@ function escapeHtml(text: string): string {
 /** JSON that is safe inside a <script> element. */
 function scriptJson(value: unknown): string {
   return JSON.stringify(value)
-    .replace(/</g, "\\u003c")
+    .replace(/<(?=\/script|!--|script)/gi, "\\u003c")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
 }
@@ -60,13 +63,15 @@ export async function POST(request: Request) {
 <p class="muted">${escapeHtml(url)}</p>
 <p><button id="capture" type="button">Capture recipe</button></p>
 <p id="status" role="status"></p>
-${image ? `<p><img src="${escapeHtml(image)}" alt="" style="width:100%;max-height:14rem;object-fit:cover;border-radius:1rem"></p>` : ""}
+${image ? `<p><img id="preview" alt="" style="width:100%;max-height:14rem;object-fit:cover;border-radius:1rem"></p>` : ""}
 <script id="page-data" type="application/json">${scriptJson({ url, html, image, imageUrl })}</script>
 <script>
 (function () {
   var button = document.getElementById("capture");
   var status = document.getElementById("status");
   var data = JSON.parse(document.getElementById("page-data").textContent);
+  var preview = document.getElementById("preview");
+  if (preview && data.image) { preview.src = data.image; }
   var query = "mutation SubmitPageCapture($url: String!, $html: String!, $image: String, $imageUrl: String) { submitPageCapture(url: $url, html: $html, image: $image, imageUrl: $imageUrl) { draftId recipeId } }";
   button.addEventListener("click", function () {
     button.disabled = true;

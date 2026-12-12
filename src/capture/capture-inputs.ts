@@ -24,6 +24,7 @@ import {
   recipeContentProblems,
   type PartialRecipeContent,
 } from "../recipes/recipe-content";
+import { PAGE_HTML_BUDGET_BYTES } from "./page-capture-budget";
 import { normalizeSourceUrl } from "../sources/source-url";
 import { queueExtraction, submitCapture, type CaptureSubmission } from "./capture-drafts";
 
@@ -129,7 +130,7 @@ export async function submitTextCapture(
   return { draftId: draft.id, recipeId: null };
 }
 
-export const MAX_PAGE_HTML_CHARS = 2_000_000;
+export const MAX_PAGE_HTML_CHARS = PAGE_HTML_BUDGET_BYTES;
 
 /**
  * A recipe page as the member's own browser loaded it (bookmarklet). The
