@@ -117,6 +117,57 @@ const LEADING_UNIT = new RegExp(
   "iu",
 );
 
+/**
+ * Words that describe the measure ("geh. TL", "heaped tsp", "large clove").
+ * They sit between the quantity and the unit and become a qualifier.
+ */
+const UNIT_MODIFIERS: Record<string, string> = {};
+
+function addModifier(canonical: string, ...aliases: string[]) {
+  for (const alias of [canonical, ...aliases]) {
+    UNIT_MODIFIERS[alias.toLowerCase()] = canonical;
+  }
+}
+
+addModifier("gehäuft", "geh.", "geh", "gehäufte", "gehäufter", "gehäuftes", "gehäuften", "gehaeuft");
+addModifier("gestrichen", "gestr.", "gestr", "gestrichene", "gestrichener", "gestrichenes", "gestrichenen");
+addModifier("heaped", "heaping");
+addModifier("level");
+addModifier("scant");
+addModifier("rounded");
+addModifier("large", "big");
+addModifier("medium", "medium-sized");
+addModifier("small");
+addModifier("groß", "große", "großer", "großes", "großen");
+addModifier("mittelgroß", "mittelgroße", "mittelgroßer", "mittelgroßes", "mittelgroßen");
+addModifier("klein", "kleine", "kleiner", "kleines", "kleinen");
+
+const MODIFIER_PATTERN = Object.keys(UNIT_MODIFIERS)
+  .sort((a, b) => b.length - a.length)
+  .map((alias) => alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  .join("|");
+const LEADING_MODIFIER = new RegExp(
+  String.raw`^(?<modifier>${MODIFIER_PATTERN})(?=\s)\s+`,
+  "iu",
+);
+
+/** Takes up to two measure modifiers off the front of the text. */
+function takeModifiers(text: string): { modifiers: string[]; rest: string } {
+  const modifiers: string[] = [];
+  let rest = text;
+
+  for (let index = 0; index < 2; index += 1) {
+    const match = rest.match(LEADING_MODIFIER);
+    if (!match?.groups) {
+      break;
+    }
+    modifiers.push(UNIT_MODIFIERS[match.groups.modifier.toLowerCase()]);
+    rest = rest.slice(match[0].length);
+  }
+
+  return { modifiers, rest };
+}
+
 const QUANTITYLESS_UNITS = new Set([
   "Prise",
   "Msp.",
@@ -211,6 +262,16 @@ export function parseIngredientLine(line: string): ParsedIngredient {
   let quantityMax: number | null = null;
   let unit: string | null = null;
   const qualifiers: string[] = [];
+  // "scant 1 cup flour": a measure modifier in front of the quantity.
+  const leading = takeModifiers(rest);
+  const leadingModifiers =
+    leading.modifiers.length > 0 && LEADING_QUANTITY.test(leading.rest)
+      ? leading.modifiers
+      : [];
+  if (leadingModifiers.length > 0) {
+    rest = leading.rest;
+  }
+
   const quantityMatch = rest.match(LEADING_QUANTITY);
 
   if (quantityMatch?.groups) {
@@ -228,11 +289,17 @@ export function parseIngredientLine(line: string): ParsedIngredient {
     }
   }
 
-  const unitMatch = rest.match(LEADING_UNIT);
+  // "2 geh. TL Gewürzpaste": modifiers count only when a unit follows them.
+  const afterQuantity = quantity !== null ? takeModifiers(rest) : null;
+  const unitText =
+    afterQuantity && afterQuantity.modifiers.length > 0 && LEADING_UNIT.test(afterQuantity.rest)
+      ? afterQuantity
+      : null;
+  const unitMatch = (unitText?.rest ?? rest).match(LEADING_UNIT);
 
   if (unitMatch?.groups) {
     const canonical = UNIT_ALIASES[unitMatch.groups.unit.toLowerCase()];
-    const remaining = rest.slice(unitMatch[0].length);
+    const remaining = (unitText?.rest ?? rest).slice(unitMatch[0].length);
     // Without a quantity, only unmistakable measure words count as a unit,
     // and only when a name follows ("Prise Salz", "pinch of salt").
     const acceptsUnit =
@@ -243,8 +310,11 @@ export function parseIngredientLine(line: string): ParsedIngredient {
     if (canonical && acceptsUnit) {
       unit = canonical;
       rest = remaining;
+      qualifiers.push(...(unitText?.modifiers ?? []));
     }
   }
+
+  qualifiers.unshift(...leadingModifiers);
 
   rest = rest.replace(/^of\s+/i, "");
   const split = splitQualifiers(rest);

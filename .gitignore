@@ -53,4 +53,7 @@ next-env.d.ts
 
 # Workflow SDK local world data
 /.workflow-data
+
+# Agent worktrees
+/.claude/worktrees
 /.swc

@@ -21,6 +21,17 @@ describe("parseIngredientLine", () => {
     ["Salz und Pfeffer", { quantity: null, unit: null, name: "Salz und Pfeffer" }],
     ["3 Knoblauchzehen, gehackt", { quantity: 3, unit: null, name: "Knoblauchzehen", qualifiers: "gehackt" }],
     ["1 TL Zucker, optional", { quantity: 1, unit: "TL", name: "Zucker", qualifiers: "optional" }],
+    ["2 geh. TL Gewürzpaste", { quantity: 2, unit: "TL", name: "Gewürzpaste", qualifiers: "gehäuft" }],
+    ["1 gehäufter EL Mehl", { quantity: 1, unit: "EL", name: "Mehl", qualifiers: "gehäuft" }],
+    ["1 gestr. TL Salz", { quantity: 1, unit: "TL", name: "Salz", qualifiers: "gestrichen" }],
+    ["2 gestrichene Teelöffel Backpulver", { quantity: 2, unit: "TL", name: "Backpulver", qualifiers: "gestrichen" }],
+    ["1 heaped tsp paprika", { quantity: 1, unit: "tsp", name: "paprika", qualifiers: "heaped" }],
+    ["1 level tablespoon sugar", { quantity: 1, unit: "tbsp", name: "sugar", qualifiers: "level" }],
+    ["scant 1 cup flour", { quantity: 1, unit: "cup", name: "flour", qualifiers: "scant" }],
+    ["2 large cloves garlic, minced", { quantity: 2, unit: "clove", name: "garlic", qualifiers: "large, minced" }],
+    ["1 kleine Prise Salz", { quantity: 1, unit: "Prise", name: "Salz", qualifiers: "klein" }],
+    ["1 große Zwiebel", { quantity: 1, unit: null, name: "große Zwiebel", qualifiers: null }],
+    ["2 large eggs", { quantity: 2, unit: null, name: "large eggs", qualifiers: null }],
   ])("parses %s", (line, expected) => {
     expect(parseIngredientLine(line)).toMatchObject(expected);
   });

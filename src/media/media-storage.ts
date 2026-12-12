@@ -6,14 +6,33 @@ import sharp from "sharp";
 import { fetchPublic } from "../sources/public-fetch";
 
 /**
- * Media storage seam. Images live in the Payload `media` upload collection,
- * stored on local disk today. To move to Vercel Blob (or S3), register the
- * Payload storage adapter plugin for the `media` collection in
- * payload.config.ts and drop `staticDir`; callers only use the functions
- * below and the Media document's `url`/`sizes`.
+ * Media storage seam. Images live in the Payload `media` upload collection.
+ * With `BLOB_READ_WRITE_TOKEN` set, payload.config.ts registers the official
+ * Vercel Blob storage plugin for `media` (the plugin turns off local
+ * storage); without it, files stay on local disk under `media/`.
+ * Callers only use the functions below and the Media document's
+ * `url`/`sizes`, which are `/api/media/file/<name>` in both modes.
  */
+export const blobToken = process.env.BLOB_READ_WRITE_TOKEN || undefined;
+
+/** Public base URL of the Blob store, derived like the Payload plugin does. */
+function blobBaseUrl(token: string): string {
+  const override = process.env.STORAGE_VERCEL_BLOB_BASE_URL;
+  if (override) {
+    return override.replace(/\/$/, "");
+  }
+
+  const storeId = token.match(/^vercel_blob_rw_([a-z\d]+)_[a-z\d]+$/i)?.[1];
+  if (!storeId) {
+    throw new Error("BLOB_READ_WRITE_TOKEN has an unexpected format.");
+  }
+
+  return `https://${storeId.toLowerCase()}.public.blob.vercel-storage.com`;
+}
+
 export const mediaUploadConfig: CollectionConfig["upload"] = {
-  // Local disk under the project root (gitignored); not durable on Vercel.
+  // Local disk under the project root (gitignored). Ignored when the Vercel
+  // Blob plugin is active, because the plugin sets disableLocalStorage.
   staticDir: path.resolve(process.cwd(), "media"),
   mimeTypes: ["image/*"],
   imageSizes: [
@@ -178,8 +197,7 @@ export async function readImageForModel(
     throw new Error(`Media ${mediaId} has no file.`);
   }
 
-  const staticDir = path.resolve(process.cwd(), "media");
-  const bytes = await readFile(path.join(staticDir, path.basename(media.filename)));
+  const bytes = await readMediaBytes(media.filename);
   const data = await sharp(bytes)
     .resize({
       width: MAX_MODEL_PHOTO_EDGE,
@@ -191,4 +209,21 @@ export async function readImageForModel(
     .toBuffer();
 
   return { mediaType: "image/jpeg", data: data.toString("base64") };
+}
+
+/** Reads the stored original from Vercel Blob, or from local disk without a token. */
+async function readMediaBytes(filename: string): Promise<Buffer> {
+  if (blobToken) {
+    const url = `${blobBaseUrl(blobToken)}/${encodeURIComponent(path.basename(filename))}`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`Media file could not be read (${response.status}).`);
+    }
+
+    return Buffer.from(await response.arrayBuffer());
+  }
+
+  const staticDir = path.resolve(process.cwd(), "media");
+  return readFile(path.join(staticDir, path.basename(filename)));
 }

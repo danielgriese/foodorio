@@ -1,4 +1,5 @@
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildConfig, type PayloadRequest } from "payload";
@@ -11,6 +12,7 @@ import { HouseholdMemberships } from "./collections/HouseholdMemberships";
 import { Households } from "./collections/Households";
 import { Ingredients } from "./collections/Ingredients";
 import { ProductAccesses } from "./collections/ProductAccesses";
+import { blobToken } from "./media/media-storage";
 import { Recipes } from "./collections/Recipes";
 import { SourceSnapshots } from "./collections/SourceSnapshots";
 import { Sources } from "./collections/Sources";
@@ -53,6 +55,14 @@ export default buildConfig({
   ],
   db: databaseAdapter,
   editor: lexicalEditor(),
+  // Durable Media on Vercel; the plugin is a no-op (local disk) without a token.
+  plugins: [
+    vercelBlobStorage({
+      enabled: Boolean(blobToken),
+      collections: { media: true },
+      token: blobToken,
+    }),
+  ],
   graphQL: {
     queries: (GraphQL, { collections }) => {
       const recipeType = collections.recipes.graphQL!.type;
