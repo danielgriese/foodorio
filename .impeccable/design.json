@@ -1,0 +1,452 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T21:07:46.611Z",
+  "title": "Design System: Foodorio",
+  "extensions": {
+    "colorMeta": {
+      "olive": {
+        "role": "primary",
+        "displayName": "Olive",
+        "canonical": "oklch(0.43 0.075 115)",
+        "tonalRamp": [
+          "oklch(0.15 0.041 115)",
+          "oklch(0.27 0.068 115)",
+          "oklch(0.39 0.085 115)",
+          "oklch(0.51 0.090 115)",
+          "oklch(0.63 0.085 115)",
+          "oklch(0.75 0.068 115)",
+          "oklch(0.87 0.041 115)",
+          "oklch(0.95 0.018 115)"
+        ]
+      },
+      "olive-ink": {
+        "role": "on-primary",
+        "displayName": "Olive Ink",
+        "canonical": "oklch(0.99 0.006 80)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 80)",
+          "oklch(0.27 0.005 80)",
+          "oklch(0.39 0.006 80)",
+          "oklch(0.51 0.006 80)",
+          "oklch(0.63 0.006 80)",
+          "oklch(0.75 0.005 80)",
+          "oklch(0.87 0.003 80)",
+          "oklch(0.95 0.001 80)"
+        ]
+      },
+      "olive-tint": {
+        "role": "secondary",
+        "displayName": "Olive Tint",
+        "canonical": "oklch(0.93 0.035 105)",
+        "tonalRamp": [
+          "oklch(0.15 0.023 105)",
+          "oklch(0.27 0.038 105)",
+          "oklch(0.39 0.048 105)",
+          "oklch(0.51 0.050 105)",
+          "oklch(0.63 0.048 105)",
+          "oklch(0.75 0.038 105)",
+          "oklch(0.87 0.023 105)",
+          "oklch(0.95 0.010 105)"
+        ]
+      },
+      "olive-tint-ink": {
+        "role": "on-secondary",
+        "displayName": "Olive Tint Ink",
+        "canonical": "oklch(0.33 0.06 115)",
+        "tonalRamp": [
+          "oklch(0.15 0.027 115)",
+          "oklch(0.27 0.045 115)",
+          "oklch(0.39 0.057 115)",
+          "oklch(0.51 0.060 115)",
+          "oklch(0.63 0.057 115)",
+          "oklch(0.75 0.045 115)",
+          "oklch(0.87 0.027 115)",
+          "oklch(0.95 0.012 115)"
+        ]
+      },
+      "saffron": {
+        "role": "tertiary",
+        "displayName": "Saffron",
+        "canonical": "oklch(0.84 0.13 85)",
+        "tonalRamp": [
+          "oklch(0.15 0.059 85)",
+          "oklch(0.27 0.098 85)",
+          "oklch(0.39 0.123 85)",
+          "oklch(0.51 0.130 85)",
+          "oklch(0.63 0.123 85)",
+          "oklch(0.75 0.098 85)",
+          "oklch(0.87 0.059 85)",
+          "oklch(0.95 0.026 85)"
+        ]
+      },
+      "saffron-ink": {
+        "role": "on-tertiary",
+        "displayName": "Saffron Ink",
+        "canonical": "oklch(0.28 0.05 60)",
+        "tonalRamp": [
+          "oklch(0.15 0.023 60)",
+          "oklch(0.27 0.038 60)",
+          "oklch(0.39 0.048 60)",
+          "oklch(0.51 0.050 60)",
+          "oklch(0.63 0.048 60)",
+          "oklch(0.75 0.038 60)",
+          "oklch(0.87 0.023 60)",
+          "oklch(0.95 0.010 60)"
+        ]
+      },
+      "herb-green": {
+        "role": "success",
+        "displayName": "Herb Green",
+        "canonical": "oklch(0.52 0.13 150)",
+        "tonalRamp": [
+          "oklch(0.15 0.050 150)",
+          "oklch(0.27 0.083 150)",
+          "oklch(0.39 0.104 150)",
+          "oklch(0.51 0.110 150)",
+          "oklch(0.63 0.104 150)",
+          "oklch(0.75 0.083 150)",
+          "oklch(0.87 0.050 150)",
+          "oklch(0.95 0.022 150)"
+        ]
+      },
+      "chili-red": {
+        "role": "destructive",
+        "displayName": "Chili Red",
+        "canonical": "oklch(0.53 0.2 27)",
+        "tonalRamp": [
+          "oklch(0.15 0.090 27)",
+          "oklch(0.27 0.150 27)",
+          "oklch(0.39 0.190 27)",
+          "oklch(0.51 0.200 27)",
+          "oklch(0.63 0.190 27)",
+          "oklch(0.75 0.150 27)",
+          "oklch(0.87 0.090 27)",
+          "oklch(0.95 0.040 27)"
+        ]
+      },
+      "warm-paper": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "oklch(0.982 0.007 80)",
+        "tonalRamp": [
+          "oklch(0.15 0.005 80)",
+          "oklch(0.27 0.009 80)",
+          "oklch(0.39 0.011 80)",
+          "oklch(0.51 0.012 80)",
+          "oklch(0.63 0.011 80)",
+          "oklch(0.75 0.009 80)",
+          "oklch(0.87 0.005 80)",
+          "oklch(0.95 0.002 80)"
+        ]
+      },
+      "card-white": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0.000 0)",
+          "oklch(0.27 0.000 0)",
+          "oklch(0.39 0.000 0)",
+          "oklch(0.51 0.000 0)",
+          "oklch(0.63 0.000 0)",
+          "oklch(0.75 0.000 0)",
+          "oklch(0.87 0.000 0)",
+          "oklch(0.95 0.000 0)"
+        ]
+      },
+      "oat": {
+        "role": "neutral",
+        "displayName": "Oat",
+        "canonical": "oklch(0.948 0.014 78)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 78)",
+          "oklch(0.27 0.013 78)",
+          "oklch(0.39 0.017 78)",
+          "oklch(0.51 0.018 78)",
+          "oklch(0.63 0.017 78)",
+          "oklch(0.75 0.013 78)",
+          "oklch(0.87 0.008 78)",
+          "oklch(0.95 0.004 78)"
+        ]
+      },
+      "espresso": {
+        "role": "neutral",
+        "displayName": "Espresso",
+        "canonical": "oklch(0.23 0.022 50)",
+        "tonalRamp": [
+          "oklch(0.15 0.011 50)",
+          "oklch(0.27 0.019 50)",
+          "oklch(0.39 0.024 50)",
+          "oklch(0.51 0.025 50)",
+          "oklch(0.63 0.024 50)",
+          "oklch(0.75 0.019 50)",
+          "oklch(0.87 0.011 50)",
+          "oklch(0.95 0.005 50)"
+        ]
+      },
+      "driftwood": {
+        "role": "neutral",
+        "displayName": "Driftwood",
+        "canonical": "oklch(0.48 0.025 55)",
+        "tonalRamp": [
+          "oklch(0.15 0.011 55)",
+          "oklch(0.27 0.019 55)",
+          "oklch(0.39 0.024 55)",
+          "oklch(0.51 0.025 55)",
+          "oklch(0.63 0.024 55)",
+          "oklch(0.75 0.019 55)",
+          "oklch(0.87 0.011 55)",
+          "oklch(0.95 0.005 55)"
+        ]
+      },
+      "linen-line": {
+        "role": "neutral",
+        "displayName": "Linen Line",
+        "canonical": "oklch(0.905 0.014 75)",
+        "tonalRamp": [
+          "oklch(0.15 0.007 75)",
+          "oklch(0.27 0.012 75)",
+          "oklch(0.39 0.015 75)",
+          "oklch(0.51 0.016 75)",
+          "oklch(0.63 0.015 75)",
+          "oklch(0.75 0.012 75)",
+          "oklch(0.87 0.007 75)",
+          "oklch(0.95 0.003 75)"
+        ]
+      },
+      "field-line": {
+        "role": "neutral",
+        "displayName": "Field Line",
+        "canonical": "oklch(0.88 0.016 75)",
+        "tonalRamp": [
+          "oklch(0.15 0.007 75)",
+          "oklch(0.27 0.012 75)",
+          "oklch(0.39 0.015 75)",
+          "oklch(0.51 0.016 75)",
+          "oklch(0.63 0.015 75)",
+          "oklch(0.75 0.012 75)",
+          "oklch(0.87 0.007 75)",
+          "oklch(0.95 0.003 75)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The Recipe title on the detail screen."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The page title in the sticky page header."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section and rail headings."
+      },
+      "card-title": {
+        "displayName": "Card title",
+        "purpose": "Recipe titles on cards and large button labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, steps, and form inputs."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Default control text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tags, time chips, and eyebrows."
+      },
+      "tab-label": {
+        "displayName": "Tab label",
+        "purpose": "The bottom tab bar only."
+      },
+      "step": {
+        "displayName": "Step",
+        "purpose": "The text of a Recipe step on the detail screen."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "The secondary line on a Recipe card."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px oklch(0.3 0.03 50 / 7%), 0 2px 8px -4px oklch(0.3 0.03 50 / 10%)",
+        "purpose": "Resting shadow on image tiles and white cards."
+      },
+      {
+        "name": "shadow-raised",
+        "value": "0 10px 30px -10px oklch(0.3 0.03 50 / 28%)",
+        "purpose": "The Capture button only."
+      },
+      {
+        "name": "shadow-bar",
+        "value": "0 -10px 30px -16px oklch(0.3 0.03 50 / 30%)",
+        "purpose": "Upward shadow on bars fixed to the bottom edge."
+      }
+    ],
+    "motion": [
+      {
+        "name": "image-in",
+        "value": "260ms ease-out",
+        "purpose": "Fade-in of loaded images."
+      },
+      {
+        "name": "card-lift",
+        "value": "200ms ease-out",
+        "purpose": "Hover lift of the Recipe card image."
+      },
+      {
+        "name": "sheet",
+        "value": "200ms ease-in-out",
+        "purpose": "Sheet slide and fade."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action of a screen, such as Confirm cooked.",
+      "html": "<button class=\"ds-btn-primary\">Confirm cooked</button>",
+      "css": ".ds-btn-primary{height:48px;padding:0 20px;border:1px solid transparent;border-radius:22.4px;background:oklch(0.43 0.075 115);color:oklch(0.99 0.006 80);font:600 15px/20px Inter,sans-serif;cursor:pointer;transition:background .15s}.ds-btn-primary:hover{background:oklch(0.43 0.075 115 / 80%)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:none;border-color:oklch(0.52 0.08 115);box-shadow:0 0 0 3px oklch(0.52 0.08 115 / 50%)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "A secondary action at touch size.",
+      "html": "<button class=\"ds-btn-outline\">Edit recipe</button>",
+      "css": ".ds-btn-outline{height:44px;padding:0 16px;border:1px solid oklch(0.905 0.014 75);border-radius:12px;background:oklch(0.982 0.007 80);color:oklch(0.23 0.022 50);font:500 14px/20px Inter,sans-serif;cursor:pointer;transition:background .15s}.ds-btn-outline:hover{background:oklch(0.948 0.014 78)}.ds-btn-outline:active{transform:translateY(1px)}.ds-btn-outline:focus-visible{outline:none;border-color:oklch(0.52 0.08 115);box-shadow:0 0 0 3px oklch(0.52 0.08 115 / 50%)}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-touch",
+      "description": "A destructive action. Tinted, never solid red.",
+      "html": "<button class=\"ds-btn-destructive\">Delete recipe</button>",
+      "css": ".ds-btn-destructive{height:44px;padding:0 16px;border:1px solid transparent;border-radius:12px;background:oklch(0.53 0.2 27 / 10%);color:oklch(0.53 0.2 27);font:500 14px/20px Inter,sans-serif;cursor:pointer}.ds-btn-destructive:hover{background:oklch(0.53 0.2 27 / 20%)}.ds-btn-destructive:active{transform:translateY(1px)}.ds-btn-destructive:focus-visible{outline:none;box-shadow:0 0 0 3px oklch(0.53 0.2 27 / 20%)}"
+    },
+    {
+      "name": "Capture Button",
+      "kind": "custom",
+      "refersTo": "capture-button",
+      "description": "The raised center action of the tab bar. The only raised element.",
+      "html": "<button class=\"ds-capture\" aria-label=\"Capture a recipe\"><svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\"><path d=\"M5 12h14M12 5v14\"/></svg></button>",
+      "css": ".ds-capture{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border:0;border-radius:9999px;background:oklch(0.43 0.075 115);color:oklch(0.99 0.006 80);box-shadow:0 0 0 4px oklch(0.982 0.007 80),0 10px 30px -10px oklch(0.3 0.03 50 / 28%);cursor:pointer;transition:transform .15s}.ds-capture:hover{background:oklch(0.43 0.075 115 / 90%)}.ds-capture:active{transform:scale(.95)}.ds-capture:focus-visible{outline:none;box-shadow:0 0 0 4px oklch(0.52 0.08 115 / 60%),0 10px 30px -10px oklch(0.3 0.03 50 / 28%)}"
+    },
+    {
+      "name": "Quick Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A one-tap filter with a count. Active chips use Olive Tint.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">Vegetarian <span>12</span></button><button class=\"ds-chip\" aria-pressed=\"false\">Up to 30 min <span>8</span></button></div>",
+      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid oklch(0.905 0.014 75);border-radius:9999px;background:oklch(1 0 0);color:oklch(0.23 0.022 50);font:500 14px/20px Inter,sans-serif;cursor:pointer;transition:background .15s}.ds-chip span{font-size:12px;color:oklch(0.48 0.025 55);font-variant-numeric:tabular-nums}.ds-chip:hover{background:oklch(0.948 0.014 78)}.ds-chip[aria-pressed=true]{border-color:transparent;background:oklch(0.93 0.035 105);color:oklch(0.33 0.06 115)}.ds-chip:active{opacity:.9}.ds-chip:focus-visible{outline:none;box-shadow:0 0 0 3px oklch(0.52 0.08 115 / 50%)}"
+    },
+    {
+      "name": "Recipe Card",
+      "kind": "card",
+      "refersTo": "recipe-card-image",
+      "description": "The image-led card. Title and meta sit below the image.",
+      "html": "<a class=\"ds-card\" href=\"#\"><span class=\"ds-card-img\"><span class=\"ds-card-new\"><i></i>New</span><span class=\"ds-card-time\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg>30 min</span></span><span class=\"ds-card-title\">Pea &amp; mint soup</span><span class=\"ds-card-meta\">Good Food</span></a>",
+      "css": ".ds-card{display:flex;flex-direction:column;gap:2px;width:160px;text-decoration:none;border-radius:28.8px}.ds-card-img{position:relative;display:block;aspect-ratio:4/5;margin-bottom:8px;border-radius:28.8px;background:oklch(0.948 0.014 78);box-shadow:0 0 0 1px rgb(0 0 0 / 5%),0 1px 2px oklch(0.3 0.03 50 / 7%),0 2px 8px -4px oklch(0.3 0.03 50 / 10%);transition:transform .2s ease-out}.ds-card:hover .ds-card-img{transform:translateY(-2px)}.ds-card:active .ds-card-img{transform:none}.ds-card:focus-visible{outline:none;box-shadow:0 0 0 2px oklch(0.982 0.007 80),0 0 0 5px oklch(0.52 0.08 115 / 60%)}.ds-card-new{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;padding:2px 8px;border-radius:9999px;background:oklch(0.84 0.13 85);color:oklch(0.28 0.05 60);font:600 12px/16px Inter,sans-serif}.ds-card-new i{width:6px;height:6px;border-radius:9999px;background:oklch(0.43 0.075 115)}.ds-card-time{position:absolute;bottom:8px;left:8px;display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:9999px;background:rgb(0 0 0 / 45%);color:#fff;font:500 12px/16px Inter,sans-serif;backdrop-filter:blur(12px)}.ds-card-title{padding:0 2px;color:oklch(0.23 0.022 50);font:600 15px/20px Inter,sans-serif}.ds-card-meta{padding:0 2px;color:oklch(0.48 0.025 55);font:400 13px/18px Inter,sans-serif}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A text field. 16px text on mobile.",
+      "html": "<input class=\"ds-input\" placeholder=\"Recipe title\">",
+      "css": ".ds-input{width:100%;height:44px;padding:4px 10px;border:1px solid oklch(0.88 0.016 75);border-radius:16px;background:transparent;color:oklch(0.23 0.022 50);font:400 16px/24px Inter,sans-serif;box-sizing:border-box;transition:border-color .15s}.ds-input::placeholder{color:oklch(0.48 0.025 55)}.ds-input:hover{border-color:oklch(0.52 0.08 115 / 60%)}.ds-input:focus-visible{outline:none;border-color:oklch(0.52 0.08 115);box-shadow:0 0 0 3px oklch(0.52 0.08 115 / 50%)}"
+    },
+    {
+      "name": "Bottom Tab",
+      "kind": "nav",
+      "refersTo": "tab-active-pill",
+      "description": "A tab of the mobile tab bar. The active tab shows a Olive Tint pill.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab\" aria-current=\"page\" href=\"#\"><span><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z\"/></svg></span>Home</a><a class=\"ds-tab\" href=\"#\"><span><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 7v14M3 18V5a1 1 0 0 1 1-1h5a3 3 0 0 1 3 3 3 3 0 0 1 3-3h5a1 1 0 0 1 1 1v13h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3Z\"/></svg></span>Library</a></nav>",
+      "css": ".ds-tabs{display:flex;width:200px;border-top:1px solid oklch(0.905 0.014 75);background:oklch(0.982 0.007 80 / 92%);box-shadow:0 -10px 30px -16px oklch(0.3 0.03 50 / 30%)}.ds-tab{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;color:oklch(0.48 0.025 55);font:500 11px/1 Inter,sans-serif;text-decoration:none;transition:color .15s}.ds-tab span{display:flex;align-items:center;justify-content:center;width:48px;height:28px;border-radius:9999px}.ds-tab:hover{color:oklch(0.23 0.022 50)}.ds-tab:active{opacity:.8}.ds-tab:focus-visible{outline:2px solid oklch(0.52 0.08 115 / 50%)}.ds-tab[aria-current=page]{color:oklch(0.23 0.022 50)}.ds-tab[aria-current=page] span{background:oklch(0.93 0.035 105);color:oklch(0.33 0.06 115)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Market Stall",
+    "overview": "A market stall puts the produce in front and keeps the stall itself plain. Foodorio does the same. Recipe photos carry almost all the color. The interface around the photos is warm paper, dark ink, and one accent color. A member sees food first and controls second.\n\nThe mood is warm, appetising, and calm. Serif headings (Fraunces) give the feeling of a cookbook. Inter does the working text. Surfaces are soft and layered: generous radii, thin warm shadows, and blur on the bars that stay on screen.\n\n**Status of the palette.** The owner chose the Olive accent on 2026-12-12. It replaced the terracotta of the first iteration. An aubergine accent was tried and rejected the same day: its light versions (tints, the dark theme) read as pink. The logo and the home-screen icons use the same Olive tile (`#4f5420` in `scripts/generate-icons.mjs`).\n\nThe user flow follows established recipe apps on purpose: image cards, quick filter chips, a filter sheet, a sticky primary action. The owner named Cookidoo as a good flow reference. The look must stay Foodorio's own.",
+    "keyCharacteristics": [
+      "Photos lead. Image tiles use a 4:5 ratio in grids and rails, and 4:3 on wide cards.",
+      "One accent color. The accent marks the primary action and the Favorite state.",
+      "Serif for headings, sans-serif for everything a member reads while they work.",
+      "Round, soft shapes. Pills for chips and tags. Large radii for cards and sheets.",
+      "Mobile-first chrome: a bottom tab bar with a raised Capture button, and sticky action bars.",
+      "Light and dark themes both exist. The theme follows the system setting."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Only one saturated color acts as the brand accent on a screen. Saffron, Herb Green, and Chili Red each have one fixed meaning (new, done, danger) and never decorate.",
+        "section": "colors"
+      },
+      {
+        "name": "The Photo Owns the Color Rule",
+        "body": "No colored surface competes with a Recipe photo. Surfaces next to photos stay neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif Speaks, the Sans Works Rule",
+        "body": "Fraunces is for titles and headings. Anything a member taps or reads as an instruction uses Inter. The two exceptions are the avatar initial and the letter in an image placeholder.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Raised Thing Rule",
+        "body": "Only the Capture button uses `shadow-raised`. If a second element looks as raised as the Capture button, lower that element.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** let Recipe photos carry the color. Keep surfaces next to photos neutral.",
+      "**Do** use the semantic tokens (`bg-primary`, `bg-accent`, `text-muted-foreground`, `shadow-card`). Change a color in `globals.css`, not in a component.",
+      "**Do** use Fraunces at weight 600 for headings and Inter for all controls and body text.",
+      "**Do** keep every touch target at 44px or more on mobile.",
+      "**Do** use pills for chips, tags, and badges, and the 28.8px radius for image tiles.",
+      "**Do** tint shadows with Espresso and keep them thin. Use `shadow-raised` for the Capture button only.",
+      "**Do** give every new surface a dark theme value. The theme follows the system setting.",
+      "**Do** apply the safe-area utilities to anything fixed to a screen edge.",
+      "**Do** check every accent change in the tint and in the dark theme, not only on the dark button. Light versions of a hue can change its character."
+    ],
+    "donts": [
+      "**Don't** use pink, magenta, or purple tints. The owner rejected them as toy-like.",
+      "**Don't** use blue as the accent (it reads as SaaS) or terracotta and orange (they read as an AI default).",
+      "**Don't** copy the look of Cookidoo: its green, its card styling, or its brand feel. A similar flow is fine.",
+      "**Don't** drift toward a food-delivery app: loud brand color, promo banners, or badges that shout.",
+      "**Don't** drift toward a generic SaaS dashboard: grey cards, dense tables, small text, and no photos.",
+      "**Don't** use Saffron, Herb Green, or Chili Red as decoration. Each one has one meaning.",
+      "**Don't** put the Recipe title on top of the photo in cards. The title sits below.",
+      "**Don't** use solid red buttons. Destructive actions use the tinted style.",
+      "**Don't** use cold greys or pure black shadows. Every neutral has a warm tint.",
+      "**Don't** set input text below 16px on mobile.",
+      "**Don't** add a second raised element that competes with the Capture button."
+    ]
+  }
+}
