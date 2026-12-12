@@ -1,5 +1,6 @@
 import { recreateFixedPostgresTestDatabase } from "../helpers/postgres-test-database";
 
-export default async function globalSetup() {
-  await recreateFixedPostgresTestDatabase("foodorio_browser_test");
-}
+// Playwright starts config.webServer before globalSetup, so recreating the
+// database here would wipe what the web server command provisioned. The web
+// server command runs this file directly instead (see playwright.config.ts).
+await recreateFixedPostgresTestDatabase("foodorio_browser_test");

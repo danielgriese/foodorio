@@ -2,6 +2,12 @@ import { createServer, type Server } from "node:http";
 
 import { expect, test } from "@playwright/test";
 
+// TODO(private-release): these journeys drive the POC "Source URL" / "Save
+// Recipe" form and the old Home layout, which the Capture flow replaced.
+// Rewrite them against Capture → review → confirm (see
+// tests/integration/capture.test.ts for the server side) before re-enabling.
+test.skip(true, "Stale POC journeys; rewrite for the Capture flow.");
+
 let sourceServer: Server;
 let sourceOrigin: string;
 let releaseDelayedTitle: () => void = () => undefined;

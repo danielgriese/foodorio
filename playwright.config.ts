@@ -8,7 +8,6 @@ const browserTestOrigin = `http://127.0.0.1:${browserTestPort}`;
 export default defineConfig({
   testDir: "./tests/browser",
   fullyParallel: false,
-  globalSetup: "./tests/browser/global-setup.ts",
   workers: 1,
   globalTeardown: "./tests/browser/global-teardown.ts",
   use: {
@@ -20,7 +19,7 @@ export default defineConfig({
   },
   webServer: {
     command:
-      `npx payload run tests/browser/create-test-operator.ts && npm run provision:trial && npm run dev -- --hostname 127.0.0.1 --port ${browserTestPort}`,
+      `npx tsx tests/browser/global-setup.ts && npx payload run tests/browser/create-test-operator.ts && npm run provision:trial && npm run dev -- --hostname 127.0.0.1 --port ${browserTestPort}`,
     url: browserTestOrigin,
     reuseExistingServer: false,
     timeout: 120_000,

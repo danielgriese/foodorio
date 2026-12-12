@@ -71,7 +71,7 @@ Warning: the app does not migrate on start. Production does not use Payload `pus
 
 The Blob plugin adds no database column in this setup, so no extra migration is needed for it.
 
-The chain is `20260908_162748_baseline_postgres` → `20261212_093201_structured_recipes_capture` → the private-release migration (Ingredient catalog, Recipe search fields, Capture inputs). It was verified against a fresh empty database with `NODE_ENV=production npm run migrate`.
+The chain is `20260908_162748_baseline_postgres` → `20261212_093201_structured_recipes_capture` → `20261212_104146_private_release` (Ingredient catalog and Recipe ingredient mapping, Source kinds, Capture draft inputs including the bookmarklet's supplied image). It was verified against a fresh empty database with `NODE_ENV=production npm run migrate`.
 
 ## 7. Deploy, then seed
 
