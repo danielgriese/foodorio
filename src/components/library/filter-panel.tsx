@@ -151,8 +151,8 @@ function ChipGroup({
 }
 
 /**
- * Ingredient include or exclude: type to filter suggestions from the
- * library, or press Enter to use the typed text as it is.
+ * Ingredient include or exclude: pick a catalog Ingredient used in the
+ * Household, or press Enter to use the typed text as a free-text match.
  */
 function IngredientPicker({
   label,
@@ -181,9 +181,14 @@ function IngredientPicker({
         (!term || option.label.toLowerCase().includes(term)),
     )
     .slice(0, term ? 8 : tone === "include" ? 6 : 0);
+  const labelOf = (value: string) =>
+    suggestions.find((option) => option.value === value)?.label ?? value;
   const add = (value: string) => {
-    if (value.trim()) {
-      onAdd(value.trim().toLowerCase());
+    const typed = value.trim().toLowerCase();
+    const exact = suggestions.find((option) => option.label.toLowerCase() === typed);
+
+    if (typed) {
+      onAdd(exact ? exact.value : typed);
     }
     setText("");
   };
@@ -205,7 +210,7 @@ function IngredientPicker({
               key={value}
               type="button"
               onClick={() => onRemove(value)}
-              aria-label={`Remove ${value}`}
+              aria-label={`Remove ${labelOf(value)}`}
               className={cn(
                 "flex h-9 items-center gap-1 rounded-full pr-2 pl-3 text-sm font-medium",
                 tone === "include"
@@ -213,7 +218,7 @@ function IngredientPicker({
                   : "bg-destructive/10 text-destructive",
               )}
             >
-              {value}
+              {labelOf(value)}
               <XIcon aria-hidden="true" className="size-4" />
             </button>
           ))}
@@ -241,7 +246,10 @@ function IngredientPicker({
             <button
               key={option.value}
               type="button"
-              onClick={() => add(option.value)}
+              onClick={() => {
+                onAdd(option.value);
+                setText("");
+              }}
               className="flex h-9 items-center gap-1 rounded-full bg-muted px-3 text-sm text-foreground/80 hover:bg-accent"
             >
               {option.label}

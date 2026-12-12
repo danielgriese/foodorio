@@ -5,7 +5,9 @@ import {
   relationshipId,
   requireActiveHouseholdMembership,
 } from "../access/household-access";
+import { loadIngredientCatalog, type IngredientCatalog } from "../ingredients/catalog";
 import {
+  type FilterIngredient,
   foldText,
   recipeHasIngredient,
   recipeIngredientOptions,
@@ -163,6 +165,8 @@ export type Candidate = {
   recipe: Recipe;
   platform: SourcePlatform;
   haystack: string;
+  /** Ingredient rows with their resolved catalog Ingredient. */
+  ingredients: FilterIngredient[];
   courseKey: string | null;
   cuisineKey: string | null;
   tagKeys: string[];
@@ -187,9 +191,28 @@ type FacetName =
 const keyOf = (value: string | null | undefined) =>
   value && value.trim() ? foldText(value) : null;
 
+function filterIngredients(
+  recipe: Recipe,
+  catalog: Pick<IngredientCatalog, "resolve" | "byId"> | null,
+): FilterIngredient[] {
+  return (recipe.ingredients ?? []).map(({ name, original, ingredient }) => {
+    const resolved =
+      catalog && ingredient ? catalog.resolve(relationshipId(ingredient)) : null;
+    const entry = resolved === null ? undefined : catalog?.byId.get(String(resolved));
+
+    return {
+      name,
+      original,
+      ingredientId: entry ? String(entry.id) : null,
+      ingredientLabel: entry?.labelEn ?? null,
+    };
+  });
+}
+
 function toCandidate(
   recipe: Recipe,
   cookingStats: Map<string, { lastCookedOn: string; count: number }>,
+  catalog: Pick<IngredientCatalog, "resolve" | "byId"> | null = null,
 ): Candidate {
   const source =
     typeof recipe.source === "object" ? recipe.source : undefined;
@@ -199,6 +222,7 @@ function toCandidate(
   return {
     recipe,
     platform: sourcePlatform(source?.normalizedUrl, recipe.publisher, source?.kind),
+    ingredients: filterIngredients(recipe, catalog),
     haystack: foldText(
       [
         recipe.title,
@@ -298,7 +322,7 @@ function matches(
     return false;
   }
 
-  const ingredients = recipe.ingredients ?? [];
+  const { ingredients } = entry;
 
   if (
     skip !== "includeIngredients" &&
@@ -447,7 +471,7 @@ function computeFacets(
       library,
       query,
       "includeIngredients",
-      (entry) => recipeIngredientOptions(entry.recipe.ingredients ?? []),
+      (entry) => recipeIngredientOptions(entry.ingredients),
       {
         limit: INGREDIENT_OPTION_LIMIT,
         selected: [
@@ -595,7 +619,7 @@ export async function searchRecipeLibrary(
 ): Promise<RecipeLibrarySearchResult> {
   await requireActiveHouseholdMembership(req);
 
-  const [recipes, cookingStats, visit] = await Promise.all([
+  const [recipes, cookingStats, visit, catalog] = await Promise.all([
     req.payload.find({
       collection: "recipes",
       pagination: false,
@@ -608,8 +632,11 @@ export async function searchRecipeLibrary(
     query.view === "try" && visitId
       ? getTryQueueVisit(req, visitId)
       : Promise.resolve(undefined),
+    loadIngredientCatalog(req.payload, req),
   ]);
-  const library = recipes.docs.map((recipe) => toCandidate(recipe, cookingStats));
+  const library = recipes.docs.map((recipe) =>
+    toCandidate(recipe, cookingStats, catalog),
+  );
   const result = searchCandidates(library, query, limit);
 
   return {

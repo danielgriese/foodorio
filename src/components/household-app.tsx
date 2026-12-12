@@ -4,6 +4,7 @@ import { HomeIcon, LockIcon } from "lucide-react";
 
 import { useMe, useRecipeLibrarySearch } from "./app-data";
 import { MemberAvatar } from "./app-shell";
+import { BookmarkletInstall } from "./bookmarklet-install";
 import { PageBody, PageHeader } from "./page-layout";
 
 function Stat({ label, value }: { label: string; value: number | undefined }) {
@@ -83,6 +84,17 @@ export function HouseholdApp() {
             <Stat label="Favorites" value={views.get("favorites")} />
             <Stat label="Cooked" value={views.get("cookedRecently")} />
           </div>
+        </section>
+
+        <section className="flex flex-col gap-3" aria-labelledby="capture-help-title">
+          <h2 id="capture-help-title" className="font-heading text-xl font-semibold">
+            Capture from your browser
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            For sites that block Foodorio, or Cookidoo recipes you see only when
+            signed in.
+          </p>
+          <BookmarkletInstall />
         </section>
 
         <section className="flex items-start gap-3 rounded-2xl bg-secondary p-4 text-sm">

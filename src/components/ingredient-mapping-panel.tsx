@@ -43,8 +43,8 @@ export function IngredientMappingPanel({
   const mapped = lines.filter((line) => current(line)).length;
 
   return (
-    <details className="rounded-lg border px-3 py-2 text-sm">
-      <summary className="cursor-pointer text-muted-foreground">
+    <details className="rounded-2xl bg-secondary/70 px-4 py-3 text-sm">
+      <summary className="min-h-9 cursor-pointer content-center font-medium text-secondary-foreground">
         Ingredient mapping ({mapped} of {lines.length} lines)
       </summary>
       <ul className="mt-3 flex flex-col gap-2">

@@ -55,9 +55,9 @@ export function PasteTextInstead({ draft }: { draft: Draft }) {
 
   const fallbacks =
     draft.status === "failed" ? (
-      <div className="flex flex-col gap-2 rounded-lg border p-4 text-sm" data-testid="capture-fallbacks">
-        <p className="font-medium">Three other ways to capture this recipe</p>
-        <ol className="list-decimal pl-5 text-muted-foreground">
+      <div className="flex flex-col gap-3 rounded-2xl bg-secondary p-4 text-sm sm:p-5" data-testid="capture-fallbacks">
+        <p className="font-heading text-lg font-semibold">Three other ways to capture this recipe</p>
+        <ol className="flex list-decimal flex-col gap-1 pl-5 text-secondary-foreground">
           <li>
             Open the recipe page in your browser and run the &quot;Save to Foodorio&quot;
             bookmarklet there (it also works when you are signed in, e.g. Cookidoo).
@@ -65,7 +65,7 @@ export function PasteTextInstead({ draft }: { draft: Draft }) {
           <li>Paste the recipe text below.</li>
           <li>Take a photo or screenshot of the recipe and use Photo under Captures.</li>
         </ol>
-        <BookmarkletInstall className="border-0 p-0" />
+        <BookmarkletInstall className="bg-card" />
       </div>
     ) : null;
 
@@ -73,7 +73,7 @@ export function PasteTextInstead({ draft }: { draft: Draft }) {
     return (
       <>
         {fallbacks}
-        <Button type="button" variant="outline" className="min-h-11 self-start" onClick={() => setOpen(true)}>
+        <Button type="button" variant="outline" size="xl" className="self-start bg-card" onClick={() => setOpen(true)}>
           <ClipboardPasteIcon data-icon="inline-start" aria-hidden="true" />
           Paste the recipe text instead
         </Button>
@@ -85,7 +85,7 @@ export function PasteTextInstead({ draft }: { draft: Draft }) {
     <>
     {fallbacks}
     <form
-      className="flex flex-col gap-3 rounded-lg border p-4"
+      className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-card sm:p-5"
       data-testid="paste-text-instead"
       onSubmit={(event) => {
         event.preventDefault();
@@ -93,15 +93,23 @@ export function PasteTextInstead({ draft }: { draft: Draft }) {
       }}
     >
       <Field data-invalid={Boolean(provide.error)}>
-        <FieldLabel htmlFor="paste-instead-text">Paste the recipe text instead</FieldLabel>
+        <FieldLabel htmlFor="paste-instead-text" className="text-[15px]">
+          Paste the recipe text instead
+        </FieldLabel>
         <FieldDescription>
           Copy the ingredients and steps from the original (caption or page) and paste them
           here. The Recipe keeps its link.
         </FieldDescription>
-        <Textarea id="paste-instead-text" name="recipeText" rows={8} required />
+        <Textarea
+          id="paste-instead-text"
+          name="recipeText"
+          rows={8}
+          required
+          className="rounded-xl bg-background text-base"
+        />
         <FieldError>{graphqlErrorMessage(provide.error)}</FieldError>
       </Field>
-      <Button type="submit" className="min-h-11 self-start" disabled={provide.isPending}>
+      <Button type="submit" size="xl" className="self-start" disabled={provide.isPending}>
         {provide.isPending ? <Spinner data-icon="inline-start" /> : null}
         Read pasted text
       </Button>
@@ -149,9 +157,12 @@ export function usePhotoCaptureChoice(draft: Draft | null | undefined) {
 
   const panel =
     photos.length === 0 ? null : (
-      <section className="flex flex-col gap-4 rounded-lg border p-4" data-testid="photo-capture-panel">
+      <section
+        className="flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-card sm:p-5"
+        data-testid="photo-capture-panel"
+      >
         <div className="flex flex-col gap-1">
-          <h2 className="font-semibold">Photographed pages</h2>
+          <h2 className="font-heading text-xl font-semibold">Photographed pages</h2>
           <p className="text-sm text-muted-foreground">
             Compare the fields below with the photos. Tap a photo to use it as the Recipe
             image.
@@ -169,16 +180,21 @@ export function usePhotoCaptureChoice(draft: Draft | null | undefined) {
                   aria-pressed={selected}
                   onClick={() => setHeroPhotoId(photo.id)}
                   className={cn(
-                    "overflow-hidden rounded-md border-2",
-                    selected ? "border-primary" : "border-transparent",
+                    "relative overflow-hidden rounded-xl ring-offset-2 ring-offset-card transition-shadow",
+                    selected ? "ring-3 ring-primary" : "ring-1 ring-border",
                   )}
                 >
                   {src ? (
                     <RecipeImage src={src} alt={`Page ${index + 1}`} sizes="320px" className="aspect-[3/4] w-full" />
                   ) : null}
+                  {selected ? (
+                    <span className="absolute top-2 left-2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                      Recipe image
+                    </span>
+                  ) : null}
                 </button>
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span>{selected ? "Recipe image" : `Page ${index + 1}`}</span>
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>Page {index + 1}</span>
                   {src ? (
                     <a href={photo.url ?? src} target="_blank" rel="noreferrer" className="underline underline-offset-4">
                       Full size
@@ -193,7 +209,8 @@ export function usePhotoCaptureChoice(draft: Draft | null | undefined) {
           type="button"
           variant={hero === null ? "default" : "outline"}
           aria-pressed={hero === null}
-          className="min-h-11 self-start"
+          size="touch"
+          className="self-start"
           onClick={() => setHeroPhotoId(null)}
         >
           No Recipe image
@@ -205,6 +222,7 @@ export function usePhotoCaptureChoice(draft: Draft | null | undefined) {
               id="photo-publication"
               value={publicationTitle}
               placeholder="e.g. Ottolenghi Simple"
+              className="h-11 rounded-xl bg-background text-base"
               onChange={(event) => setPublication(event.target.value)}
             />
           </Field>
@@ -214,6 +232,7 @@ export function usePhotoCaptureChoice(draft: Draft | null | undefined) {
               id="photo-page"
               value={pageText}
               inputMode="numeric"
+              className="h-11 rounded-xl bg-background text-base"
               onChange={(event) => setPage(event.target.value)}
             />
           </Field>

@@ -4,8 +4,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   CameraIcon,
   ClipboardPasteIcon,
+  ImagesIcon,
   LinkIcon,
   PencilLineIcon,
+  XIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -59,19 +61,24 @@ async function downscale(file: File): Promise<Blob> {
   }
 }
 
-function useOpenSubmission() {
+function useOpenSubmission(onCaptured?: () => void) {
   const router = useRouter();
   const queryClient = useQueryClient();
 
   return async ({ draftId, recipeId }: { draftId?: number | null; recipeId?: number | null }) => {
     await queryClient.invalidateQueries({ queryKey: PENDING_CAPTURES_QUERY_KEY });
+    onCaptured?.();
     router.push(recipeId ? `/recipes/${recipeId}` : `/captures/${draftId}`);
   };
 }
 
-function PhotoCapture() {
-  const open = useOpenSubmission();
-  const [files, setFiles] = useState<File[]>([]);
+const TILE =
+  "flex min-h-24 flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed bg-card px-3 py-4 text-sm font-medium transition-colors hover:border-primary/50 hover:bg-accent focus-within:ring-3 focus-within:ring-ring/40";
+
+function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
+  const open = useOpenSubmission(onCaptured);
+  // Each chosen photo keeps a blob URL for its preview; revoked on removal.
+  const [files, setFiles] = useState<{ file: File; preview: string }[]>([]);
   const upload = useMutation({
     mutationFn: async (photos: File[]) => {
       const body = new FormData();
@@ -91,25 +98,34 @@ function PhotoCapture() {
     },
     onSuccess: ({ draftId }) => open({ draftId }),
   });
-  const addFiles = (list: FileList | null) =>
-    setFiles((current) => [...current, ...Array.from(list ?? [])].slice(0, MAX_PHOTOS));
+  const addFiles = (list: FileList | null) => {
+    const room = MAX_PHOTOS - files.length;
+    const added = Array.from(list ?? [])
+      .slice(0, Math.max(0, room))
+      .map((file) => ({ file, preview: URL.createObjectURL(file) }));
+    setFiles((current) => [...current, ...added]);
+  };
+  const removeFile = (index: number) => {
+    URL.revokeObjectURL(files[index].preview);
+    setFiles((current) => current.filter((_, i) => i !== index));
+  };
 
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        upload.mutate(files);
+        upload.mutate(files.map(({ file }) => file));
       }}
     >
       <Field data-invalid={Boolean(upload.error)}>
-        <FieldLabel>Photograph a cookbook or magazine page</FieldLabel>
+        <FieldLabel className="text-[15px]">Photograph a cookbook or magazine page</FieldLabel>
         <FieldDescription>
           Add one photo per page, in page order (up to {MAX_PHOTOS}).
         </FieldDescription>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <label className={cn(buttonVariants({ variant: "outline", size: "lg" }), "min-h-11 cursor-pointer")}>
-            <CameraIcon data-icon="inline-start" aria-hidden="true" />
+        <div className="flex gap-2">
+          <label className={TILE}>
+            <CameraIcon aria-hidden="true" className="size-6 text-primary" />
             Take photo
             <input
               type="file"
@@ -123,7 +139,8 @@ function PhotoCapture() {
               }}
             />
           </label>
-          <label className={cn(buttonVariants({ variant: "outline", size: "lg" }), "min-h-11 cursor-pointer")}>
+          <label className={TILE}>
+            <ImagesIcon aria-hidden="true" className="size-6 text-primary" />
             Choose from gallery
             <input
               type="file"
@@ -140,17 +157,23 @@ function PhotoCapture() {
         </div>
         {files.length > 0 ? (
           <ul className="flex flex-wrap gap-2 text-sm" aria-label="Selected photos">
-            {files.map((file, index) => (
-              <li key={`${file.name}-${index}`} className="flex items-center gap-1 rounded-md border px-2 py-1">
-                <span>
-                  {index + 1}. {file.name}
+            {files.map(({ file, preview }, index) => (
+              <li
+                key={preview}
+                className="relative size-20 overflow-hidden rounded-xl bg-muted shadow-card"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
+                <img src={preview} alt="" className="size-full object-cover" />
+                <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-1.5 text-xs font-semibold text-white tabular-nums">
+                  {index + 1}
                 </span>
                 <button
                   type="button"
-                  className="text-muted-foreground underline"
-                  onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
+                  aria-label={`Remove photo ${index + 1} (${file.name})`}
+                  className="absolute top-1 right-1 flex size-7 items-center justify-center rounded-full bg-black/60 text-white"
+                  onClick={() => removeFile(index)}
                 >
-                  Remove
+                  <XIcon aria-hidden="true" className="size-4" />
                 </button>
               </li>
             ))}
@@ -160,8 +183,8 @@ function PhotoCapture() {
       </Field>
       <Button
         type="submit"
-        size="lg"
-        className="min-h-11 sm:self-start"
+        size="xl"
+        className="sm:self-start"
         disabled={files.length === 0 || upload.isPending}
       >
         {upload.isPending ? <Spinner data-icon="inline-start" /> : null}
@@ -171,8 +194,8 @@ function PhotoCapture() {
   );
 }
 
-function TextCapture() {
-  const open = useOpenSubmission();
+function TextCapture({ onCaptured }: { onCaptured?: () => void }) {
+  const open = useOpenSubmission(onCaptured);
   const submit = useMutation({
     mutationFn: (variables: { text: string; url: string | null }) =>
       graphqlClient.request({ document: SubmitTextCaptureDocument, variables }),
@@ -192,22 +215,32 @@ function TextCapture() {
       }}
     >
       <Field data-invalid={Boolean(submit.error)}>
-        <FieldLabel htmlFor="capture-text">Paste the recipe text</FieldLabel>
+        <FieldLabel htmlFor="capture-text" className="text-[15px]">
+          Paste the recipe text
+        </FieldLabel>
         <Textarea
           id="capture-text"
           name="recipeText"
-          rows={8}
+          rows={7}
+          className="rounded-xl bg-background text-base"
           required
           placeholder="Ingredients and steps, for example a copied caption or web page"
         />
       </Field>
       <Field>
         <FieldLabel htmlFor="capture-text-url">Source link (optional)</FieldLabel>
-        <Input id="capture-text-url" name="sourceUrl" type="url" inputMode="url" placeholder="https://…" />
+        <Input
+          id="capture-text-url"
+          name="sourceUrl"
+          type="url"
+          inputMode="url"
+          placeholder="https://…"
+          className="h-12 rounded-xl bg-background text-base"
+        />
         <FieldDescription>Where the text comes from, so the Recipe links back to it.</FieldDescription>
         <FieldError>{graphqlErrorMessage(submit.error)}</FieldError>
       </Field>
-      <Button type="submit" size="lg" className="min-h-11 sm:self-start" disabled={submit.isPending}>
+      <Button type="submit" size="xl" className="sm:self-start" disabled={submit.isPending}>
         {submit.isPending ? <Spinner data-icon="inline-start" /> : null}
         Read recipe
       </Button>
@@ -215,41 +248,63 @@ function TextCapture() {
   );
 }
 
-export function CaptureEntry() {
+/**
+ * `onCaptured` runs after a successful submit (the Capture sheet closes);
+ * `autoFocus` focuses the link field when the sheet opens.
+ */
+export function CaptureEntry({
+  onCaptured,
+  autoFocus = false,
+}: {
+  onCaptured?: () => void;
+  autoFocus?: boolean;
+} = {}) {
   const [mode, setMode] = useState<Mode>("link");
 
   return (
-    <section className="flex flex-col gap-4" aria-label="Add a recipe">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="How to add a recipe">
+    <section className="flex flex-col gap-5" aria-label="Add a recipe">
+      <div
+        className="grid grid-cols-4 gap-1 rounded-2xl bg-muted p-1"
+        role="group"
+        aria-label="How to add a recipe"
+      >
         {MODES.map(({ mode: option, label, icon: Icon }) => (
-          <Button
+          <button
             key={option}
             type="button"
-            variant={mode === option ? "default" : "outline"}
-            className="min-h-11"
             aria-pressed={mode === option}
             onClick={() => setMode(option)}
+            className={cn(
+              "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold text-muted-foreground transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm",
+              mode === option
+                ? "bg-card text-foreground shadow-card"
+                : "hover:text-foreground",
+            )}
           >
-            <Icon data-icon="inline-start" aria-hidden="true" />
+            <Icon aria-hidden="true" className={cn("size-5 sm:size-4", mode === option && "text-primary")} />
             {label}
-          </Button>
+          </button>
         ))}
       </div>
       {mode === "link" ? (
         <>
-          <CaptureForm />
+          <CaptureForm onCaptured={onCaptured} autoFocus={autoFocus} />
           <BookmarkletInstall />
         </>
       ) : null}
-      {mode === "photo" ? <PhotoCapture /> : null}
-      {mode === "text" ? <TextCapture /> : null}
+      {mode === "photo" ? <PhotoCapture onCaptured={onCaptured} /> : null}
+      {mode === "text" ? <TextCapture onCaptured={onCaptured} /> : null}
       {mode === "write" ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">
+        <div className="flex flex-col gap-3 rounded-2xl bg-secondary p-5">
+          <PencilLineIcon aria-hidden="true" className="size-6 text-primary" />
+          <p className="text-[15px]">
             Type a family recipe or one you know by heart.
           </p>
-          <Link href="/recipes/new" className={cn(buttonVariants({ size: "lg" }), "min-h-11 sm:self-start")}>
-            <PencilLineIcon data-icon="inline-start" aria-hidden="true" />
+          <Link
+            href="/recipes/new"
+            onClick={() => onCaptured?.()}
+            className={cn(buttonVariants({ size: "xl" }), "sm:self-start")}
+          >
             Write a recipe
           </Link>
         </div>

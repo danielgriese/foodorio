@@ -21,8 +21,12 @@ export function BookmarkletInstall({ className }: { className?: string }) {
   }, []);
 
   return (
-    <details className={cn("rounded-lg border p-4 text-sm", className)} data-testid="bookmarklet-install">
-      <summary className="cursor-pointer font-medium">
+    <details
+      className={cn("group rounded-2xl bg-secondary/70 px-4 py-3 text-sm", className)}
+      data-testid="bookmarklet-install"
+    >
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
+        <BookmarkPlusIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
         Site blocks Foodorio? Capture it from your browser
       </summary>
       <div className="mt-3 flex flex-col gap-3">
@@ -34,7 +38,7 @@ export function BookmarkletInstall({ className }: { className?: string }) {
         <div className="flex flex-col gap-2 sm:flex-row">
           <a
             ref={link}
-            className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
+            className={cn(buttonVariants({ variant: "outline", size: "touch" }), "cursor-grab bg-card")}
             onClick={(event) => event.preventDefault()}
             draggable
           >
@@ -44,7 +48,7 @@ export function BookmarkletInstall({ className }: { className?: string }) {
           <Button
             type="button"
             variant="ghost"
-            className="min-h-11"
+            size="touch"
             onClick={async () => {
               await navigator.clipboard.writeText(bookmarkletHref(window.location.origin));
               setCopied(true);
@@ -54,7 +58,7 @@ export function BookmarkletInstall({ className }: { className?: string }) {
             {copied ? "Copied" : "Copy bookmarklet"}
           </Button>
         </div>
-        <ol className="list-decimal pl-5 text-muted-foreground">
+        <ol className="flex list-decimal flex-col gap-1 pl-5 text-muted-foreground">
           <li>Computer: drag &quot;Save to Foodorio&quot; to your bookmarks bar.</li>
           <li>
             iPhone or iPad: tap &quot;Copy bookmarklet&quot;, bookmark any page, edit that

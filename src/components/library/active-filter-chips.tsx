@@ -45,6 +45,8 @@ export function ActiveFilterChips({
     const options = facetKey ? (facets?.[facetKey] as { value: string; label: string }[] | undefined) : undefined;
     return options?.find((option) => option.value === value)?.label ?? value;
   };
+  const ingredientLabel = (value: string) =>
+    facets?.ingredients.find((option) => option.value === value)?.label ?? value;
   const chips: Chip[] = [];
 
   for (const key of Object.keys(FACET_KEYS) as ListFilterKey[]) {
@@ -59,14 +61,14 @@ export function ActiveFilterChips({
   for (const value of state.includeIngredients) {
     chips.push({
       key: `inc:${value}`,
-      label: `+ ${value}`,
+      label: `+ ${ingredientLabel(value)}`,
       remove: { includeIngredients: state.includeIngredients.filter((item) => item !== value) },
     });
   }
   for (const value of state.excludeIngredients) {
     chips.push({
       key: `exc:${value}`,
-      label: `− ${value}`,
+      label: `− ${ingredientLabel(value)}`,
       tone: "exclude",
       remove: { excludeIngredients: state.excludeIngredients.filter((item) => item !== value) },
     });

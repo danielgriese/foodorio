@@ -12,7 +12,7 @@ import {
 
 // The Capture entry shown in the sheet. To use another entry component,
 // change only this import; it receives `onCaptured` and `autoFocus`.
-import { CaptureForm as CaptureEntry } from "./capture-form";
+import { CaptureEntry } from "./capture-entry";
 
 type CaptureSheetContext = { open: () => void };
 

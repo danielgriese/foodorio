@@ -2,45 +2,53 @@
  * The single seam for ingredient include/exclude filtering and ingredient
  * facet options in the Recipe library.
  *
- * Today an ingredient filter term is matched as text against each Recipe
- * ingredient's parsed name and original wording. When the canonical
- * Ingredient catalog lands (ADR 0004), replace the implementation of this
- * module so that terms are Ingredient ids and matching uses the Recipe
- * ingredient's catalog reference. Callers only pass terms and Recipe
- * ingredients; they do not know how matching works.
+ * A filter term is either a catalog Ingredient id (digits only, e.g. "42")
+ * or free text. An id term matches Recipe ingredient rows mapped to that
+ * Ingredient (merged Ingredients already resolved by the caller). A free
+ * text term matches as a whole word in the row's parsed name, original
+ * wording or catalog label, so unmapped rows stay findable. Facet options
+ * are catalog Ingredients only.
  */
 
-type IngredientLike = {
+export type FilterIngredient = {
   name?: string | null;
   original?: string | null;
+  /** The resolved catalog Ingredient id, when the row is mapped. */
+  ingredientId?: string | null;
+  /** The catalog label of that Ingredient. */
+  ingredientLabel?: string | null;
 };
 
 /** Lowercases and strips diacritics so "Jalapeño" matches "jalapeno". */
 export function foldText(value: string): string {
   return value
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
 }
 
-/** The key an ingredient filter uses for one Recipe ingredient. */
-function ingredientKey(ingredient: IngredientLike): string | null {
-  const name = ingredient.name ?? null;
-
-  return name ? foldText(name) : null;
+/** Whether a filter term names a catalog Ingredient rather than free text. */
+export function isIngredientIdTerm(term: string): boolean {
+  return /^\d+$/.test(term.trim());
 }
 
 /**
- * Whether any of the Recipe's ingredients matches the filter term. A term
- * matches as a whole word inside the parsed name or the original line, so
- * "egg" matches "2 eggs" but not "eggplant".
+ * Whether any of the Recipe's ingredients matches the filter term. A free
+ * text term matches as a whole word, so "egg" matches "2 eggs" but not
+ * "eggplant".
  */
 export function recipeHasIngredient(
-  ingredients: readonly IngredientLike[],
+  ingredients: readonly FilterIngredient[],
   term: string,
 ): boolean {
-  const folded = foldText(term);
+  const trimmed = term.trim();
+
+  if (isIngredientIdTerm(trimmed)) {
+    return ingredients.some((row) => row.ingredientId === trimmed);
+  }
+
+  const folded = foldText(trimmed);
 
   if (!folded) {
     return true;
@@ -51,31 +59,25 @@ export function recipeHasIngredient(
     "u",
   );
 
-  return ingredients.some(({ name, original }) =>
-    [name, original].some((text) => text && pattern.test(foldText(text))),
+  return ingredients.some(({ name, original, ingredientLabel }) =>
+    [name, original, ingredientLabel].some(
+      (text) => text && pattern.test(foldText(text)),
+    ),
   );
 }
 
 /**
  * The distinct ingredient options a Recipe offers to the ingredient facet,
- * as `{ value, label }`. Values are what `recipeHasIngredient` accepts.
+ * as `{ value, label }`: its mapped catalog Ingredients.
  */
 export function recipeIngredientOptions(
-  ingredients: readonly IngredientLike[],
+  ingredients: readonly FilterIngredient[],
 ): { value: string; label: string }[] {
   const options = new Map<string, string>();
 
-  for (const ingredient of ingredients) {
-    const key = ingredientKey(ingredient);
-
-    // Only clean names make useful options; odd parses stay searchable.
-    if (
-      key &&
-      key.length <= 32 &&
-      /^\p{L}[\p{L}\s'-]*$/u.test(key) &&
-      !options.has(key)
-    ) {
-      options.set(key, ingredient.name!.trim());
+  for (const { ingredientId, ingredientLabel } of ingredients) {
+    if (ingredientId && ingredientLabel && !options.has(ingredientId)) {
+      options.set(ingredientId, ingredientLabel);
     }
   }
 
