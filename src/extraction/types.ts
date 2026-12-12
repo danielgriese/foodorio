@@ -1,4 +1,4 @@
-import type { PartialRecipeContent } from "../recipes/recipe-content";
+import type { PartialRecipeContent, RecipeContent } from "../recipes/recipe-content";
 
 /**
  * Source-processing seam
@@ -16,7 +16,11 @@ import type { PartialRecipeContent } from "../recipes/recipe-content";
  * Adapter contract:
  *   - Return whatever content you found; `extractRecipe` normalizes it and
  *     parses ingredient lines that only carry their original wording.
- *   - Report partial results as `warnings` (shown to the member as advice).
+ *   - Return partial content (ingredients only, steps only) instead of
+ *     failing; `extractRecipe` adds warnings that name what is missing.
+ *   - Report other partial results as `warnings` (shown to the member).
+ *   - Set `classified` when the model already inferred diets, course,
+ *     cuisine, and tags; otherwise `extractRecipe` classifies the content.
  *   - Throw an Error only when nothing usable came back; its message is
  *     shown on the failed Capture draft.
  *   - Never bypass logins, paywalls, or crawler restrictions.
@@ -53,7 +57,18 @@ export type ExtractionResult = {
   content: PartialRecipeContent;
   warnings: string[];
   method: ExtractionMethod;
+  /**
+   * True when the model already inferred diets, course, cuisine, and tags.
+   * Otherwise `extractRecipe` runs one small classification call.
+   */
+  classified?: boolean;
 };
+
+/** Model-inferred classification suggestions for a Capture draft. */
+export type RecipeClassification = Pick<
+  RecipeContent,
+  "diets" | "course" | "cuisine" | "tags"
+>;
 
 export interface ExtractionAdapter {
   /** Stable identifier stored on the Capture draft for diagnostics. */

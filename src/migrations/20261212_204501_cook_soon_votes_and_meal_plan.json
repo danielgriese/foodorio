@@ -1896,13 +1896,15 @@
         },
         "course": {
           "name": "course",
-          "type": "varchar",
+          "type": "enum_recipes_course",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
         "cuisine": {
           "name": "cuisine",
-          "type": "varchar",
+          "type": "enum_recipes_cuisine",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
@@ -2827,13 +2829,15 @@
         },
         "course": {
           "name": "course",
-          "type": "varchar",
+          "type": "enum_capture_drafts_course",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
         "cuisine": {
           "name": "cuisine",
-          "type": "varchar",
+          "type": "enum_capture_drafts_cuisine",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
@@ -5319,6 +5323,52 @@
         "lowCarb"
       ]
     },
+    "public.enum_recipes_course": {
+      "name": "enum_recipes_course",
+      "schema": "public",
+      "values": [
+        "breakfast",
+        "starter",
+        "soup",
+        "salad",
+        "main",
+        "side",
+        "dessert",
+        "baking",
+        "snack",
+        "drink",
+        "sauce"
+      ]
+    },
+    "public.enum_recipes_cuisine": {
+      "name": "enum_recipes_cuisine",
+      "schema": "public",
+      "values": [
+        "german",
+        "austrian",
+        "italian",
+        "french",
+        "spanish",
+        "greek",
+        "turkish",
+        "middleEastern",
+        "northAfrican",
+        "indian",
+        "chinese",
+        "japanese",
+        "korean",
+        "thai",
+        "vietnamese",
+        "mexican",
+        "latinAmerican",
+        "american",
+        "british",
+        "scandinavian",
+        "easternEuropean",
+        "mediterranean",
+        "other"
+      ]
+    },
     "public.enum_recipes_difficulty": {
       "name": "enum_recipes_difficulty",
       "schema": "public",
@@ -5384,6 +5434,52 @@
         "page"
       ]
     },
+    "public.enum_capture_drafts_course": {
+      "name": "enum_capture_drafts_course",
+      "schema": "public",
+      "values": [
+        "breakfast",
+        "starter",
+        "soup",
+        "salad",
+        "main",
+        "side",
+        "dessert",
+        "baking",
+        "snack",
+        "drink",
+        "sauce"
+      ]
+    },
+    "public.enum_capture_drafts_cuisine": {
+      "name": "enum_capture_drafts_cuisine",
+      "schema": "public",
+      "values": [
+        "german",
+        "austrian",
+        "italian",
+        "french",
+        "spanish",
+        "greek",
+        "turkish",
+        "middleEastern",
+        "northAfrican",
+        "indian",
+        "chinese",
+        "japanese",
+        "korean",
+        "thai",
+        "vietnamese",
+        "mexican",
+        "latinAmerican",
+        "american",
+        "british",
+        "scandinavian",
+        "easternEuropean",
+        "mediterranean",
+        "other"
+      ]
+    },
     "public.enum_capture_drafts_difficulty": {
       "name": "enum_capture_drafts_difficulty",
       "schema": "public",
@@ -5435,6 +5531,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "32ca5cfe-5193-49e6-8399-2901578e616d",
+  "id": "8fb600cf-699b-4f97-8279-2fe309154461",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

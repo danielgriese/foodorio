@@ -28,6 +28,8 @@ export function useMe() {
     queryKey: ["me"],
     queryFn: () => graphqlClient.request({ document: MeDocument }),
     staleTime: 5 * 60_000,
+    // Signed out answers "Forbidden"; retrying would only delay the sign-in screen.
+    retry: false,
   });
 }
 

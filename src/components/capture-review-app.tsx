@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { PasteTextInstead, usePhotoCaptureChoice } from "./capture-review-extras";
+import { useLinkOnlyConfirmation } from "./link-only-confirmation";
 import { PageBody } from "./page-layout";
 import { RecipeImage } from "./recipe-image";
 import { RecipeContentForm } from "./recipe-content-form";
@@ -82,6 +83,11 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
 
   const draft = data?.CaptureDraft;
   const busy = confirm.isPending || retry.isPending || remove.isPending;
+  const linkOnly = useLinkOnlyConfirmation({
+    hasSourceLink: Boolean(draft?.normalizedUrl ?? draft?.sourceUrl),
+  });
+  const save = (content: RecipeContentInput, addToTryQueue: boolean) =>
+    linkOnly.confirmSave(content, () => confirm.mutate({ content, addToTryQueue }));
 
   return (
     <PageBody className="max-w-3xl gap-6 pt-[max(1rem,env(safe-area-inset-top))] pb-10 lg:mx-0 lg:pt-8">
@@ -176,6 +182,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   </Alert>
                 ) : null}
 
+                {linkOnly.dialog}
                 <PasteTextInstead key={`paste-${draft.attempt}`} draft={draft} />
                 {photoChoice.panel}
 
@@ -200,9 +207,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                             size="xl"
                             className="sm:self-start"
                             disabled={busy}
-                            onClick={() =>
-                              confirm.mutate({ content: getInput(), addToTryQueue: false })
-                            }
+                            onClick={() => save(getInput(), false)}
                           >
                             {confirm.isPending ? <Spinner data-icon="inline-start" /> : null}
                             Update Recipe
@@ -214,9 +219,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                             type="button"
                             size="xl"
                             disabled={busy}
-                            onClick={() =>
-                              confirm.mutate({ content: getInput(), addToTryQueue: true })
-                            }
+                            onClick={() => save(getInput(), true)}
                           >
                             {confirm.isPending ? <Spinner data-icon="inline-start" /> : null}
                             Save to Try queue
@@ -226,9 +229,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                             size="xl"
                             variant="outline"
                             disabled={busy}
-                            onClick={() =>
-                              confirm.mutate({ content: getInput(), addToTryQueue: false })
-                            }
+                            onClick={() => save(getInput(), false)}
                           >
                             Save without queueing
                           </Button>

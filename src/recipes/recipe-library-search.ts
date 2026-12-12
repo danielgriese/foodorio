@@ -12,6 +12,13 @@ import {
   recipeHasIngredient,
   recipeIngredientOptions,
 } from "./ingredient-filter";
+import {
+  courseLabel,
+  cuisineLabel,
+  DISH_TYPE_LABELS,
+  dishTypesFromIngredientKeys,
+  MAIN_INGREDIENT_CATEGORIES,
+} from "./recipe-classification";
 import { sourcePlatform, type SourcePlatform } from "./source-platform";
 import {
   cookSoonFields,
@@ -64,6 +71,8 @@ export type RecipeLibraryQuery = {
   text?: string | null;
   courses?: string[] | null;
   cuisines?: string[] | null;
+  /** Derived dish types such as pasta, see `dishTypesFromIngredientKeys`. */
+  dishTypes?: string[] | null;
   /** A Recipe must carry every selected diet. */
   diets?: string[] | null;
   difficulties?: string[] | null;
@@ -92,6 +101,13 @@ export type RecipeLibraryFacets = {
   views: FacetOption[];
   courses: FacetOption[];
   cuisines: FacetOption[];
+  /** Derived from mapped Ingredients: pasta, noodles, rice. */
+  dishTypes: FacetOption[];
+  /**
+   * Mapped meat, fish, and legume Ingredients. Counts are exact for adding
+   * the Ingredient to the current filters.
+   */
+  mainIngredients: FacetOption[];
   diets: FacetOption[];
   difficulties: FacetOption[];
   totalTimes: FacetOption[];
@@ -151,6 +167,7 @@ const TOTAL_TIME_LABELS: Record<TotalTimeRange, string> = {
 };
 const TAG_OPTION_LIMIT = 24;
 const INGREDIENT_OPTION_LIMIT = 60;
+const MAIN_INGREDIENT_OPTION_LIMIT = 12;
 
 function inTotalTimeRange(
   minutes: number | null | undefined,
@@ -189,6 +206,7 @@ export type Candidate = {
   ingredients: FilterIngredient[];
   courseKey: string | null;
   cuisineKey: string | null;
+  dishTypeKeys: string[];
   tagKeys: string[];
   hasImage: boolean;
   lastCookedOn: string | null;
@@ -203,6 +221,7 @@ type FacetName =
   | "view"
   | "courses"
   | "cuisines"
+  | "dishTypes"
   | "diets"
   | "difficulties"
   | "totalTime"
@@ -230,6 +249,8 @@ function filterIngredients(
       original,
       ingredientId: entry ? String(entry.id) : null,
       ingredientLabel: entry?.labelEn ?? null,
+      ingredientKey: entry?.key ?? null,
+      ingredientCategory: entry?.category ?? null,
     };
   });
 }
@@ -245,16 +266,20 @@ function toCandidate(
   const source =
     typeof recipe.source === "object" ? recipe.source : undefined;
   const stats = cookingStats.get(String(recipe.id));
-  const ingredients = recipe.ingredients ?? [];
+  const rows = recipe.ingredients ?? [];
+  const ingredients = filterIngredients(recipe, catalog);
 
   return {
     recipe,
     platform: sourcePlatform(source?.normalizedUrl, recipe.publisher, source?.kind),
-    ingredients: filterIngredients(recipe, catalog),
+    ingredients,
+    dishTypeKeys: dishTypesFromIngredientKeys(
+      ingredients.flatMap(({ ingredientKey }) => ingredientKey ?? []),
+    ),
     haystack: foldText(
       [
         recipe.title,
-        ...ingredients.flatMap(({ name, original }) => [name, original]),
+        ...rows.flatMap(({ name, original }) => [name, original]),
         ...(recipe.tags ?? []),
         source?.normalizedUrl,
       ]
@@ -310,6 +335,15 @@ function matches(
     skip !== "cuisines" &&
     cuisines.length > 0 &&
     !(entry.cuisineKey && cuisines.includes(entry.cuisineKey))
+  ) {
+    return false;
+  }
+
+  const dishTypes = lowerAll(query.dishTypes);
+  if (
+    skip !== "dishTypes" &&
+    dishTypes.length > 0 &&
+    !entry.dishTypeKeys.some((type) => dishTypes.includes(type))
   ) {
     return false;
   }
@@ -397,7 +431,7 @@ function matches(
 function facet(
   library: Candidate[],
   query: RecipeLibraryQuery,
-  skip: FacetName,
+  skip: FacetName | undefined,
   optionsOf: (entry: Candidate) => { value: string; label: string }[],
   { limit, selected = [] }: { limit?: number; selected?: string[] } = {},
 ): FacetOption[] {
@@ -472,10 +506,32 @@ function computeFacets(
   return {
     views,
     courses: facet(library, query, "courses", (entry) =>
-      labelled(entry.recipe.course, entry.courseKey),
+      labelled(courseLabel(entry.recipe.course), entry.courseKey),
     ),
     cuisines: facet(library, query, "cuisines", (entry) =>
-      labelled(entry.recipe.cuisine, entry.cuisineKey),
+      labelled(cuisineLabel(entry.recipe.cuisine), entry.cuisineKey),
+    ),
+    dishTypes: facet(library, query, "dishTypes", (entry) =>
+      entry.dishTypeKeys.map((value) => ({
+        value,
+        label: DISH_TYPE_LABELS[value as keyof typeof DISH_TYPE_LABELS],
+      })),
+    ),
+    mainIngredients: facet(
+      library,
+      query,
+      undefined,
+      (entry) =>
+        recipeIngredientOptions(
+          entry.ingredients.filter(
+            ({ ingredientCategory }) =>
+              ingredientCategory && MAIN_INGREDIENT_CATEGORIES.includes(ingredientCategory),
+          ),
+        ),
+      {
+        limit: MAIN_INGREDIENT_OPTION_LIMIT,
+        selected: query.includeIngredients ?? [],
+      },
     ),
     diets: facet(library, query, "diets", (entry) =>
       (entry.recipe.diets ?? []).map((diet) => ({

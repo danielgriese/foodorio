@@ -1896,13 +1896,15 @@
         },
         "course": {
           "name": "course",
-          "type": "varchar",
+          "type": "enum_recipes_course",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
         "cuisine": {
           "name": "cuisine",
-          "type": "varchar",
+          "type": "enum_recipes_cuisine",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
@@ -2827,13 +2829,15 @@
         },
         "course": {
           "name": "course",
-          "type": "varchar",
+          "type": "enum_capture_drafts_course",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
         "cuisine": {
           "name": "cuisine",
-          "type": "varchar",
+          "type": "enum_capture_drafts_cuisine",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
@@ -3533,207 +3537,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.cook_soon_votes": {
-      "name": "cook_soon_votes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "household_id": {
-          "name": "household_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recipe_id": {
-          "name": "recipe_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "membership_id": {
-          "name": "membership_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ended_by_cooking_id": {
-          "name": "ended_by_cooking_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "cook_soon_votes_household_idx": {
-          "name": "cook_soon_votes_household_idx",
-          "columns": [
-            {
-              "expression": "household_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cook_soon_votes_recipe_idx": {
-          "name": "cook_soon_votes_recipe_idx",
-          "columns": [
-            {
-              "expression": "recipe_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cook_soon_votes_membership_idx": {
-          "name": "cook_soon_votes_membership_idx",
-          "columns": [
-            {
-              "expression": "membership_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cook_soon_votes_ended_by_cooking_idx": {
-          "name": "cook_soon_votes_ended_by_cooking_idx",
-          "columns": [
-            {
-              "expression": "ended_by_cooking_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cook_soon_votes_updated_at_idx": {
-          "name": "cook_soon_votes_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cook_soon_votes_created_at_idx": {
-          "name": "cook_soon_votes_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "cook_soon_votes_household_id_households_id_fk": {
-          "name": "cook_soon_votes_household_id_households_id_fk",
-          "tableFrom": "cook_soon_votes",
-          "tableTo": "households",
-          "columnsFrom": [
-            "household_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "cook_soon_votes_recipe_id_recipes_id_fk": {
-          "name": "cook_soon_votes_recipe_id_recipes_id_fk",
-          "tableFrom": "cook_soon_votes",
-          "tableTo": "recipes",
-          "columnsFrom": [
-            "recipe_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "cook_soon_votes_membership_id_household_memberships_id_fk": {
-          "name": "cook_soon_votes_membership_id_household_memberships_id_fk",
-          "tableFrom": "cook_soon_votes",
-          "tableTo": "household_memberships",
-          "columnsFrom": [
-            "membership_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "cook_soon_votes_ended_by_cooking_id_cookings_id_fk": {
-          "name": "cook_soon_votes_ended_by_cooking_id_cookings_id_fk",
-          "tableFrom": "cook_soon_votes",
-          "tableTo": "cookings",
-          "columnsFrom": [
-            "ended_by_cooking_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.ingredients_aliases": {
       "name": "ingredients_aliases",
       "schema": "",
@@ -4309,12 +4112,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "cook_soon_votes_id": {
-          "name": "cook_soon_votes_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "ingredients_id": {
           "name": "ingredients_id",
           "type": "integer",
@@ -4518,21 +4315,6 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_cook_soon_votes_id_idx": {
-          "name": "payload_locked_documents_rels_cook_soon_votes_id_idx",
-          "columns": [
-            {
-              "expression": "cook_soon_votes_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "payload_locked_documents_rels_ingredients_id_idx": {
           "name": "payload_locked_documents_rels_ingredients_id_idx",
           "columns": [
@@ -4686,19 +4468,6 @@
           "tableTo": "cookings",
           "columnsFrom": [
             "cookings_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_cook_soon_votes_fk": {
-          "name": "payload_locked_documents_rels_cook_soon_votes_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "cook_soon_votes",
-          "columnsFrom": [
-            "cook_soon_votes_id"
           ],
           "columnsTo": [
             "id"
@@ -5097,6 +4866,52 @@
         "lowCarb"
       ]
     },
+    "public.enum_recipes_course": {
+      "name": "enum_recipes_course",
+      "schema": "public",
+      "values": [
+        "breakfast",
+        "starter",
+        "soup",
+        "salad",
+        "main",
+        "side",
+        "dessert",
+        "baking",
+        "snack",
+        "drink",
+        "sauce"
+      ]
+    },
+    "public.enum_recipes_cuisine": {
+      "name": "enum_recipes_cuisine",
+      "schema": "public",
+      "values": [
+        "german",
+        "austrian",
+        "italian",
+        "french",
+        "spanish",
+        "greek",
+        "turkish",
+        "middleEastern",
+        "northAfrican",
+        "indian",
+        "chinese",
+        "japanese",
+        "korean",
+        "thai",
+        "vietnamese",
+        "mexican",
+        "latinAmerican",
+        "american",
+        "british",
+        "scandinavian",
+        "easternEuropean",
+        "mediterranean",
+        "other"
+      ]
+    },
     "public.enum_recipes_difficulty": {
       "name": "enum_recipes_difficulty",
       "schema": "public",
@@ -5162,6 +4977,52 @@
         "page"
       ]
     },
+    "public.enum_capture_drafts_course": {
+      "name": "enum_capture_drafts_course",
+      "schema": "public",
+      "values": [
+        "breakfast",
+        "starter",
+        "soup",
+        "salad",
+        "main",
+        "side",
+        "dessert",
+        "baking",
+        "snack",
+        "drink",
+        "sauce"
+      ]
+    },
+    "public.enum_capture_drafts_cuisine": {
+      "name": "enum_capture_drafts_cuisine",
+      "schema": "public",
+      "values": [
+        "german",
+        "austrian",
+        "italian",
+        "french",
+        "spanish",
+        "greek",
+        "turkish",
+        "middleEastern",
+        "northAfrican",
+        "indian",
+        "chinese",
+        "japanese",
+        "korean",
+        "thai",
+        "vietnamese",
+        "mexican",
+        "latinAmerican",
+        "american",
+        "british",
+        "scandinavian",
+        "easternEuropean",
+        "mediterranean",
+        "other"
+      ]
+    },
     "public.enum_capture_drafts_difficulty": {
       "name": "enum_capture_drafts_difficulty",
       "schema": "public",
@@ -5213,6 +5074,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "98750b00-e81d-4a86-bb35-790a66d03924",
+  "id": "f657bb31-7c0b-49f7-96f7-ccd867fd119b",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -3,10 +3,16 @@ import { generateText, NoObjectGeneratedError, Output, type UserContent } from "
 import { z } from "zod";
 
 import {
+  MAX_SUGGESTED_TAGS,
+  RECIPE_COURSES,
+  RECIPE_CUISINES,
+} from "../../recipes/recipe-classification";
+import {
   RECIPE_DIETS,
   RECIPE_DIFFICULTIES,
+  type RecipeContent,
 } from "../../recipes/recipe-content";
-import type { ExtractionImage, ExtractionResult } from "../types";
+import type { ExtractionImage, ExtractionResult, RecipeClassification } from "../types";
 
 /**
  * Model-assisted recipe extraction (Vercel AI SDK + OpenAI). Accepts page
@@ -23,17 +29,40 @@ export const EXTRACTION_MODEL_ID =
 const nullableString = z.string().nullable();
 const nullableNumber = z.number().nullable();
 
+/**
+ * Inferred classification: suggestions the member can change in review.
+ * Shared by full extraction and the small classification call.
+ */
+const classificationFields = {
+  diets: z
+    .array(z.enum(RECIPE_DIETS))
+    .describe("Every diet the recipe as written satisfies, judged from its ingredients."),
+  course: z.enum(RECIPE_COURSES).nullable().describe("The best-fitting course, or null."),
+  cuisine: z
+    .enum(RECIPE_CUISINES)
+    .nullable()
+    .describe("The best-fitting cuisine; 'other' if none fits; null if unclear."),
+  tags: z
+    .array(z.string())
+    .describe(`At most ${MAX_SUGGESTED_TAGS} short lower-case tags in English, e.g. "pasta", "one-pot", "quick".`),
+};
+
+const CLASSIFICATION_RULES = `Classify the recipe; these are suggestions a household member may change:
+- diets: list each diet the recipe as written satisfies (vegetarian: no meat or fish; vegan: no animal products incl. eggs, dairy, honey; glutenFree: no wheat, rye, barley, spelt, regular pasta, bread, or flour; dairyFree: no milk, butter, cream, cheese, yogurt; lowCarb: no pasta, rice, potatoes, bread, flour, or sugar as a main part). Leave a diet out when unsure.
+- course and cuisine: pick from the allowed values only.
+- tags: at most ${MAX_SUGGESTED_TAGS} short lower-case English tags (main ingredient, dish type, technique, occasion). No hashtags, no diet or cuisine names.`;
+
 const ExtractedRecipeSchema = z.object({
   isRecipe: z
     .boolean()
-    .describe("False when the input does not contain a cookable recipe."),
+    .describe("False when the input contains no ingredients and no preparation steps."),
   title: nullableString,
   description: nullableString,
-  servings: nullableNumber,
-  yieldText: nullableString,
-  prepTimeMinutes: nullableNumber,
-  cookTimeMinutes: nullableNumber,
-  totalTimeMinutes: nullableNumber,
+  servings: nullableNumber.describe("Only when the source states it."),
+  yieldText: nullableString.describe("Only when the source states it."),
+  prepTimeMinutes: nullableNumber.describe("Only when the source states it."),
+  cookTimeMinutes: nullableNumber.describe("Only when the source states it."),
+  totalTimeMinutes: nullableNumber.describe("Only when the source states it."),
   ingredients: z.array(
     z.object({
       heading: nullableString.describe("Group heading, e.g. 'For the dough'."),
@@ -46,10 +75,7 @@ const ExtractedRecipeSchema = z.object({
     }),
   ),
   steps: z.array(z.object({ heading: nullableString, text: z.string() })),
-  tags: z.array(z.string()),
-  course: nullableString,
-  cuisine: nullableString,
-  diets: z.array(z.enum(RECIPE_DIETS)),
+  ...classificationFields,
   difficulty: z.enum(RECIPE_DIFFICULTIES).nullable(),
   creatorName: nullableString,
   warnings: z
@@ -60,9 +86,11 @@ const ExtractedRecipeSchema = z.object({
 const SYSTEM_PROMPT = `You extract cooking recipes for a household recipe library.
 Copy ingredient lines and preparation steps faithfully in the source language; do not translate, invent, or "improve" quantities, temperatures, times, or steps.
 Keep each ingredient's original wording in "original" (without list bullets such as "-" or "•") and also split it into quantity, unit, name, and qualifiers when that is unambiguous; otherwise leave those null.
-Use null for anything the input does not state. Times are whole minutes. Add a short warning for anything missing or uncertain, written in English (the app's language), even when the recipe is in another language.
+Use null for anything the input does not state. Never estimate servings, yield, or times: fill them only when the source states them. Times are whole minutes. Add a short warning for anything missing or uncertain, written in English (the app's language), even when the recipe is in another language.
 The title is the short dish name in the source language, without emojis, hashtags, or marketing phrases.
-If the input does not contain a recipe, set isRecipe to false and leave the lists empty, but still give the dish name as title when one is recognizable.`;
+Keep partial recipes: copy the ingredients even when there are no steps, and the steps even when there are no ingredients.
+If the input has neither ingredients nor steps, set isRecipe to false and leave the lists empty, but still give the dish name as title when one is recognizable.
+${CLASSIFICATION_RULES}`;
 
 export type ModelExtractionInput = {
   /** Page text, a caption, or a member note. */
@@ -131,25 +159,78 @@ export async function extractWithModel(
     throw error;
   }
 
-  if (!parsed.isRecipe) {
+  const { isRecipe, warnings, ...recipe } = parsed;
+  void isRecipe;
+
+  // Partial content is kept: the model may flag an ingredients-only caption
+  // as "not a recipe", but its ingredients are still worth saving.
+  if (recipe.ingredients.length === 0 && recipe.steps.length === 0) {
     return {
-      content: { title: parsed.title },
-      warnings: ["No recipe was recognized in this Source.", ...parsed.warnings],
+      content: { title: recipe.title },
+      warnings: ["No recipe was recognized in this Source.", ...warnings],
       method: "model-assisted",
     };
   }
 
-  const { isRecipe, warnings, ...recipe } = parsed;
-  void isRecipe;
   recipe.ingredients = firstOfGroupHeadings(recipe.ingredients);
   recipe.steps = firstOfGroupHeadings(recipe.steps);
 
   return {
-    content: recipe,
+    content: { ...recipe, tags: cleanTags(recipe.tags) },
     warnings: [
       "Read with model assistance: check quantities and steps carefully.",
       ...warnings,
     ],
     method: "model-assisted",
+    classified: true,
   };
+}
+
+function cleanTags(tags: string[]): string[] {
+  return [
+    ...new Set(
+      tags
+        .map((tag) => tag.replace(/^#/, "").trim().toLowerCase())
+        .filter((tag) => tag && tag.length <= 30),
+    ),
+  ].slice(0, MAX_SUGGESTED_TAGS);
+}
+
+const ClassificationSchema = z.object(classificationFields);
+const MAX_CLASSIFICATION_CHARS = 4_000;
+
+/**
+ * One small model call that classifies content read without the model
+ * (schema.org data, Cookidoo): diets, course, cuisine, and tags. Returns
+ * null when the model is not configured.
+ */
+export async function classifyWithModel(
+  content: Pick<RecipeContent, "title" | "ingredients" | "steps" | "description">,
+): Promise<RecipeClassification | null> {
+  if (!isModelExtractionConfigured()) {
+    return null;
+  }
+
+  const text = [
+    `Title: ${content.title}`,
+    content.ingredients.length > 0
+      ? `Ingredients:\n${content.ingredients.map((item) => `- ${item.original}`).join("\n")}`
+      : null,
+    content.steps.length > 0
+      ? `Steps:\n${content.steps.map((step) => step.text).join("\n")}`
+      : content.description
+        ? `Description: ${content.description}`
+        : null,
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, MAX_CLASSIFICATION_CHARS);
+  const { output } = await generateText({
+    model: openai(EXTRACTION_MODEL_ID),
+    output: Output.object({ schema: ClassificationSchema }),
+    system: `You classify cooking recipes for a household recipe library.\n${CLASSIFICATION_RULES}`,
+    messages: [{ role: "user", content: text }],
+  });
+
+  return { ...output, tags: cleanTags(output.tags) };
 }

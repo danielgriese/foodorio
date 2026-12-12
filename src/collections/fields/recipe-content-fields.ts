@@ -8,6 +8,12 @@ import {
   RECIPE_DIFFICULTIES,
   type RecipeContent,
 } from "../../recipes/recipe-content";
+import {
+  COURSE_LABELS,
+  CUISINE_LABELS,
+  RECIPE_COURSES,
+  RECIPE_CUISINES,
+} from "../../recipes/recipe-classification";
 
 /**
  * Recipe content fields shared by Recipes and Capture drafts so both have the
@@ -69,8 +75,18 @@ export const recipeContentFields: Field[] = [
     ],
   },
   { name: "tags", type: "text", hasMany: true },
-  { name: "course", type: "text", index: true },
-  { name: "cuisine", type: "text", index: true },
+  {
+    name: "course",
+    type: "select",
+    index: true,
+    options: RECIPE_COURSES.map((value) => ({ value, label: COURSE_LABELS[value] })),
+  },
+  {
+    name: "cuisine",
+    type: "select",
+    index: true,
+    options: RECIPE_CUISINES.map((value) => ({ value, label: CUISINE_LABELS[value] })),
+  },
   {
     name: "diets",
     type: "select",

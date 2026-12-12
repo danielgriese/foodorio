@@ -2,8 +2,8 @@ import * as migration_20260908_162748_baseline_postgres from './20260908_162748_
 import * as migration_20261212_093201_structured_recipes_capture from './20261212_093201_structured_recipes_capture';
 import * as migration_20261212_104146_private_release from './20261212_104146_private_release';
 import * as migration_20261212_194156_member_access_key_source from './20261212_194156_member_access_key_source';
-import * as migration_20261212_202948_cook_soon_votes from './20261212_202948_cook_soon_votes';
-import * as migration_20261212_203551_planned_recipes from './20261212_203551_planned_recipes';
+import * as migration_20261212_200347_course_cuisine_presets from './20261212_200347_course_cuisine_presets';
+import * as migration_20261212_204501_cook_soon_votes_and_meal_plan from './20261212_204501_cook_soon_votes_and_meal_plan';
 
 export const migrations = [
   {
@@ -27,13 +27,13 @@ export const migrations = [
     name: '20261212_194156_member_access_key_source',
   },
   {
-    up: migration_20261212_202948_cook_soon_votes.up,
-    down: migration_20261212_202948_cook_soon_votes.down,
-    name: '20261212_202948_cook_soon_votes',
+    up: migration_20261212_200347_course_cuisine_presets.up,
+    down: migration_20261212_200347_course_cuisine_presets.down,
+    name: '20261212_200347_course_cuisine_presets',
   },
   {
-    up: migration_20261212_203551_planned_recipes.up,
-    down: migration_20261212_203551_planned_recipes.down,
-    name: '20261212_203551_planned_recipes'
+    up: migration_20261212_204501_cook_soon_votes_and_meal_plan.up,
+    down: migration_20261212_204501_cook_soon_votes_and_meal_plan.down,
+    name: '20261212_204501_cook_soon_votes_and_meal_plan'
   },
 ];

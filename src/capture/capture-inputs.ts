@@ -20,10 +20,9 @@ import {
 import type { CaptureDraft, Recipe } from "../payload-types";
 import {
   normalizeRecipeContent,
-  RECIPE_CONTENT_PROBLEM_MESSAGES,
-  recipeContentProblems,
   type PartialRecipeContent,
 } from "../recipes/recipe-content";
+import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { PAGE_HTML_BUDGET_BYTES } from "./page-capture-budget";
 import { normalizeSourceUrl } from "../sources/source-url";
 import { queueExtraction, submitCapture, type CaptureSubmission } from "./capture-drafts";
@@ -263,13 +262,8 @@ export async function createManualRecipe(
 ): Promise<Recipe> {
   const active = await requireActiveHouseholdMembership(req);
   const content = normalizeRecipeContent(input);
-  const problems = recipeContentProblems(content);
-
-  if (problems.length > 0) {
-    throw new Error(
-      problems.map((problem) => RECIPE_CONTENT_PROBLEM_MESSAGES[problem]).join(" "),
-    );
-  }
+  // A written Recipe has no Source link, so it needs ingredients or steps.
+  requireSavableRecipe(content, { hasSourceLink: false });
 
   const householdId = Number(active.householdId);
   const imageId = await cacheRemoteImage(req, content.imageUrl, content.title);

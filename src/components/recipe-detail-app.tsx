@@ -32,6 +32,7 @@ import {
   RecipeDetailDocument,
   UndoCookingDocument,
 } from "@/graphql/generated/graphql";
+import { courseLabel, cuisineLabel } from "@/recipes/recipe-classification";
 import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
 import { sourcePlatform } from "@/recipes/source-platform";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
@@ -436,6 +437,9 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const ingredients = recipe.ingredients ?? [];
   const steps = recipe.steps ?? [];
   const isFavorite = recipe.judgment === "favorite";
+  const classification = [courseLabel(recipe.course), cuisineLabel(recipe.cuisine)].filter(
+    (label): label is string => Boolean(label),
+  );
   const openOriginalLabel = openSourceLabel(source);
 
   return (
@@ -522,8 +526,16 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
               {recipe.title}
             </h1>
             {recipe.description ? <Description text={recipe.description} /> : null}
-            {(recipe.diets ?? []).length + (recipe.tags ?? []).length > 0 ? (
+            {classification.length + (recipe.diets ?? []).length + (recipe.tags ?? []).length > 0 ? (
               <div className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+                {classification.map((label) => (
+                  <span
+                    key={label}
+                    className="flex h-7 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-xs font-semibold text-primary"
+                  >
+                    {label}
+                  </span>
+                ))}
                 {(recipe.diets ?? []).map((diet) => (
                   <span
                     key={diet}
@@ -558,8 +570,9 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
               <div className="flex flex-col gap-1">
                 <h2 className="font-heading text-xl font-semibold">This Recipe is only a link</h2>
                 <p className="text-sm opacity-85">
-                  Read the Source to add ingredients and steps. Its Try queue
-                  state, Cookings, and judgment stay as they are.
+                  It has no ingredients or steps yet. Capture the Source again
+                  to read them, or add them with Edit. Its Try queue state,
+                  Cookings, and judgment stay as they are.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -569,7 +582,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                   ) : (
                     <SparklesIcon data-icon="inline-start" aria-hidden="true" />
                   )}
-                  Parse this recipe
+                  Capture again
                 </Button>
                 <a
                   href={sourceUrl ?? undefined}
@@ -689,7 +702,22 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                 </>
               ) : null}
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {source.normalizedUrl && !recipe.linkOnly ? (
+                <Button
+                  variant="outline"
+                  size="touch"
+                  disabled={parseSource.isPending}
+                  onClick={() => parseSource.mutate()}
+                >
+                  {parseSource.isPending ? (
+                    <Spinner data-icon="inline-start" />
+                  ) : (
+                    <SparklesIcon data-icon="inline-start" aria-hidden="true" />
+                  )}
+                  Capture again
+                </Button>
+              ) : null}
               {sourceUrl ? (
                 <a
                   href={sourceUrl}

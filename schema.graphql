@@ -3547,8 +3547,8 @@ type Recipe {
   ingredients: [Recipe_Ingredients!]
   steps: [Recipe_Steps!]
   tags: [String!]
-  course: String
-  cuisine: String
+  course: Recipe_course
+  cuisine: Recipe_cuisine
   diets: [Recipe_diets!]
   difficulty: Recipe_difficulty
   notes: String
@@ -3648,6 +3648,46 @@ type Recipe_Steps {
   heading: String
   text: String
   id: String
+}
+
+enum Recipe_course {
+  breakfast
+  starter
+  soup
+  salad
+  main
+  side
+  dessert
+  baking
+  snack
+  drink
+  sauce
+}
+
+enum Recipe_cuisine {
+  german
+  austrian
+  italian
+  french
+  spanish
+  greek
+  turkish
+  middleEastern
+  northAfrican
+  indian
+  chinese
+  japanese
+  korean
+  thai
+  vietnamese
+  mexican
+  latinAmerican
+  american
+  british
+  scandinavian
+  easternEuropean
+  mediterranean
+  other
 }
 
 enum Recipe_diets {
@@ -4001,25 +4041,61 @@ input Recipe_tags_operator {
 }
 
 input Recipe_course_operator {
-  equals: String
-  not_equals: String
-  like: String
-  contains: String
-  in: [String]
-  not_in: [String]
-  all: [String]
+  equals: Recipe_course_Input
+  not_equals: Recipe_course_Input
+  in: [Recipe_course_Input]
+  not_in: [Recipe_course_Input]
+  all: [Recipe_course_Input]
   exists: Boolean
 }
 
+enum Recipe_course_Input {
+  breakfast
+  starter
+  soup
+  salad
+  main
+  side
+  dessert
+  baking
+  snack
+  drink
+  sauce
+}
+
 input Recipe_cuisine_operator {
-  equals: String
-  not_equals: String
-  like: String
-  contains: String
-  in: [String]
-  not_in: [String]
-  all: [String]
+  equals: Recipe_cuisine_Input
+  not_equals: Recipe_cuisine_Input
+  in: [Recipe_cuisine_Input]
+  not_in: [Recipe_cuisine_Input]
+  all: [Recipe_cuisine_Input]
   exists: Boolean
+}
+
+enum Recipe_cuisine_Input {
+  german
+  austrian
+  italian
+  french
+  spanish
+  greek
+  turkish
+  middleEastern
+  northAfrican
+  indian
+  chinese
+  japanese
+  korean
+  thai
+  vietnamese
+  mexican
+  latinAmerican
+  american
+  british
+  scandinavian
+  easternEuropean
+  mediterranean
+  other
 }
 
 input Recipe_diets_operator {
@@ -5515,8 +5591,8 @@ type CaptureDraft {
   ingredients: [CaptureDraft_Ingredients!]
   steps: [CaptureDraft_Steps!]
   tags: [String!]
-  course: String
-  cuisine: String
+  course: CaptureDraft_course
+  cuisine: CaptureDraft_cuisine
   diets: [CaptureDraft_diets!]
   difficulty: CaptureDraft_difficulty
   notes: String
@@ -5562,6 +5638,46 @@ type CaptureDraft_Steps {
   heading: String
   text: String
   id: String
+}
+
+enum CaptureDraft_course {
+  breakfast
+  starter
+  soup
+  salad
+  main
+  side
+  dessert
+  baking
+  snack
+  drink
+  sauce
+}
+
+enum CaptureDraft_cuisine {
+  german
+  austrian
+  italian
+  french
+  spanish
+  greek
+  turkish
+  middleEastern
+  northAfrican
+  indian
+  chinese
+  japanese
+  korean
+  thai
+  vietnamese
+  mexican
+  latinAmerican
+  american
+  british
+  scandinavian
+  easternEuropean
+  mediterranean
+  other
 }
 
 enum CaptureDraft_diets {
@@ -6041,25 +6157,61 @@ input CaptureDraft_tags_operator {
 }
 
 input CaptureDraft_course_operator {
-  equals: String
-  not_equals: String
-  like: String
-  contains: String
-  in: [String]
-  not_in: [String]
-  all: [String]
+  equals: CaptureDraft_course_Input
+  not_equals: CaptureDraft_course_Input
+  in: [CaptureDraft_course_Input]
+  not_in: [CaptureDraft_course_Input]
+  all: [CaptureDraft_course_Input]
   exists: Boolean
 }
 
+enum CaptureDraft_course_Input {
+  breakfast
+  starter
+  soup
+  salad
+  main
+  side
+  dessert
+  baking
+  snack
+  drink
+  sauce
+}
+
 input CaptureDraft_cuisine_operator {
-  equals: String
-  not_equals: String
-  like: String
-  contains: String
-  in: [String]
-  not_in: [String]
-  all: [String]
+  equals: CaptureDraft_cuisine_Input
+  not_equals: CaptureDraft_cuisine_Input
+  in: [CaptureDraft_cuisine_Input]
+  not_in: [CaptureDraft_cuisine_Input]
+  all: [CaptureDraft_cuisine_Input]
   exists: Boolean
+}
+
+enum CaptureDraft_cuisine_Input {
+  german
+  austrian
+  italian
+  french
+  spanish
+  greek
+  turkish
+  middleEastern
+  northAfrican
+  indian
+  chinese
+  japanese
+  korean
+  thai
+  vietnamese
+  mexican
+  latinAmerican
+  american
+  british
+  scandinavian
+  easternEuropean
+  mediterranean
+  other
 }
 
 input CaptureDraft_diets_operator {
@@ -15363,6 +15515,8 @@ type RecipeLibraryFacets {
   views: [RecipeLibraryFacetOption!]!
   courses: [RecipeLibraryFacetOption!]!
   cuisines: [RecipeLibraryFacetOption!]!
+  dishTypes: [RecipeLibraryFacetOption!]!
+  mainIngredients: [RecipeLibraryFacetOption!]!
   diets: [RecipeLibraryFacetOption!]!
   difficulties: [RecipeLibraryFacetOption!]!
   totalTimes: [RecipeLibraryFacetOption!]!
@@ -15384,6 +15538,7 @@ input RecipeLibraryQueryInput {
   text: String
   courses: [String!]
   cuisines: [String!]
+  dishTypes: [String!]
   diets: [String!]
   difficulties: [String!]
   totalTime: RecipeTotalTimeRange
@@ -15948,8 +16103,8 @@ input RecipeContentInput {
   ingredients: [RecipeIngredientInput!]!
   steps: [RecipeStepInput!]!
   tags: [String!]
-  course: String
-  cuisine: String
+  course: RecipeCourseInput
+  cuisine: RecipeCuisineInput
   diets: [RecipeDietInput!]
   difficulty: RecipeDifficultyInput
   notes: String
@@ -15984,6 +16139,46 @@ enum RecipeIngredientSourceInput {
 input RecipeStepInput {
   heading: String
   text: String!
+}
+
+enum RecipeCourseInput {
+  breakfast
+  starter
+  soup
+  salad
+  main
+  side
+  dessert
+  baking
+  snack
+  drink
+  sauce
+}
+
+enum RecipeCuisineInput {
+  german
+  austrian
+  italian
+  french
+  spanish
+  greek
+  turkish
+  middleEastern
+  northAfrican
+  indian
+  chinese
+  japanese
+  korean
+  thai
+  vietnamese
+  mexican
+  latinAmerican
+  american
+  british
+  scandinavian
+  easternEuropean
+  mediterranean
+  other
 }
 
 enum RecipeDietInput {

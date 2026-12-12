@@ -14,6 +14,7 @@ import {
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
+import { useLinkOnlyConfirmation } from "./link-only-confirmation";
 import { PageBody } from "./page-layout";
 import { RecipeContentForm } from "./recipe-content-form";
 
@@ -38,6 +39,10 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
       ]);
       router.push(`/recipes/${recipeId}`);
     },
+  });
+
+  const linkOnly = useLinkOnlyConfirmation({
+    hasSourceLink: Boolean(data?.recipe.source?.normalizedUrl),
   });
 
   return (
@@ -71,7 +76,10 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
                     type="button"
                     size="xl"
                     disabled={save.isPending}
-                    onClick={() => save.mutate(getInput())}
+                    onClick={() => {
+                      const content = getInput();
+                      linkOnly.confirmSave(content, () => save.mutate(content));
+                    }}
                   >
                     {save.isPending ? <Spinner data-icon="inline-start" /> : null}
                     Save changes
@@ -87,6 +95,7 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
             )}
           />
         )}
+        {linkOnly.dialog}
     </PageBody>
   );
 }

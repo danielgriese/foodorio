@@ -14,6 +14,7 @@ export type LibraryState = {
   text: string;
   courses: string[];
   cuisines: string[];
+  dishTypes: string[];
   diets: string[];
   difficulties: string[];
   totalTime: RecipeTotalTimeRange | null;
@@ -30,6 +31,7 @@ export type LibraryState = {
 export type ListFilterKey =
   | "courses"
   | "cuisines"
+  | "dishTypes"
   | "diets"
   | "difficulties"
   | "sources"
@@ -63,6 +65,7 @@ const TIME_PARAMS: Record<RecipeTotalTimeRange, string> = {
 const LIST_PARAMS: Record<ListFilterKey, string> = {
   courses: "course",
   cuisines: "cuisine",
+  dishTypes: "dish",
   diets: "diet",
   difficulties: "difficulty",
   sources: "source",
@@ -122,6 +125,7 @@ export function parseLibraryState(params: URLSearchParams): LibraryState {
     text: params.get("q") ?? "",
     courses: list("courses"),
     cuisines: list("cuisines"),
+    dishTypes: list("dishTypes"),
     diets: list("diets"),
     difficulties: list("difficulties"),
     totalTime: reverse(TIME_PARAMS, params.get("time")),
@@ -158,6 +162,7 @@ export function libraryHref(state: Partial<LibraryState>): string {
 export const EMPTY_FILTERS: Omit<LibraryState, "view" | "text" | "sort"> = {
   courses: [],
   cuisines: [],
+  dishTypes: [],
   diets: [],
   difficulties: [],
   totalTime: null,
@@ -187,6 +192,7 @@ export function toQueryInput(state: LibraryState): RecipeLibraryQueryInput {
     text: state.text.trim() || null,
     courses: state.courses,
     cuisines: state.cuisines,
+    dishTypes: state.dishTypes,
     diets: state.diets,
     difficulties: state.difficulties,
     totalTime: state.totalTime,

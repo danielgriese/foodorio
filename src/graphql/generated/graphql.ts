@@ -4,6 +4,44 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+export type CaptureDraft_Course =
+  | 'baking'
+  | 'breakfast'
+  | 'dessert'
+  | 'drink'
+  | 'main'
+  | 'salad'
+  | 'sauce'
+  | 'side'
+  | 'snack'
+  | 'soup'
+  | 'starter';
+
+export type CaptureDraft_Cuisine =
+  | 'american'
+  | 'austrian'
+  | 'british'
+  | 'chinese'
+  | 'easternEuropean'
+  | 'french'
+  | 'german'
+  | 'greek'
+  | 'indian'
+  | 'italian'
+  | 'japanese'
+  | 'korean'
+  | 'latinAmerican'
+  | 'mediterranean'
+  | 'mexican'
+  | 'middleEastern'
+  | 'northAfrican'
+  | 'other'
+  | 'scandinavian'
+  | 'spanish'
+  | 'thai'
+  | 'turkish'
+  | 'vietnamese';
+
 export type CaptureDraft_Diets =
   | 'dairyFree'
   | 'glutenFree'
@@ -29,9 +67,9 @@ export type CaptureDraft_Status =
 
 export type RecipeContentInput = {
   cookTimeMinutes?: number | null | undefined;
-  course?: string | null | undefined;
+  course?: RecipeCourseInput | null | undefined;
   creatorName?: string | null | undefined;
-  cuisine?: string | null | undefined;
+  cuisine?: RecipeCuisineInput | null | undefined;
   description?: string | null | undefined;
   diets?: Array<RecipeDietInput> | null | undefined;
   difficulty?: RecipeDifficultyInput | null | undefined;
@@ -48,6 +86,44 @@ export type RecipeContentInput = {
   totalTimeMinutes?: number | null | undefined;
   yieldText?: string | null | undefined;
 };
+
+export type RecipeCourseInput =
+  | 'baking'
+  | 'breakfast'
+  | 'dessert'
+  | 'drink'
+  | 'main'
+  | 'salad'
+  | 'sauce'
+  | 'side'
+  | 'snack'
+  | 'soup'
+  | 'starter';
+
+export type RecipeCuisineInput =
+  | 'american'
+  | 'austrian'
+  | 'british'
+  | 'chinese'
+  | 'easternEuropean'
+  | 'french'
+  | 'german'
+  | 'greek'
+  | 'indian'
+  | 'italian'
+  | 'japanese'
+  | 'korean'
+  | 'latinAmerican'
+  | 'mediterranean'
+  | 'mexican'
+  | 'middleEastern'
+  | 'northAfrican'
+  | 'other'
+  | 'scandinavian'
+  | 'spanish'
+  | 'thai'
+  | 'turkish'
+  | 'vietnamese';
 
 export type RecipeDietInput =
   | 'dairyFree'
@@ -89,6 +165,7 @@ export type RecipeLibraryQueryInput = {
   cuisines?: Array<string> | null | undefined;
   diets?: Array<string> | null | undefined;
   difficulties?: Array<string> | null | undefined;
+  dishTypes?: Array<string> | null | undefined;
   excludeIngredients?: Array<string> | null | undefined;
   hasImage?: boolean | null | undefined;
   includeIngredients?: Array<string> | null | undefined;
@@ -130,6 +207,44 @@ export type Recipe_Ingredients_IngredientSource =
   | 'auto'
   | 'member';
 
+export type Recipe_Course =
+  | 'baking'
+  | 'breakfast'
+  | 'dessert'
+  | 'drink'
+  | 'main'
+  | 'salad'
+  | 'sauce'
+  | 'side'
+  | 'snack'
+  | 'soup'
+  | 'starter';
+
+export type Recipe_Cuisine =
+  | 'american'
+  | 'austrian'
+  | 'british'
+  | 'chinese'
+  | 'easternEuropean'
+  | 'french'
+  | 'german'
+  | 'greek'
+  | 'indian'
+  | 'italian'
+  | 'japanese'
+  | 'korean'
+  | 'latinAmerican'
+  | 'mediterranean'
+  | 'mexican'
+  | 'middleEastern'
+  | 'northAfrican'
+  | 'other'
+  | 'scandinavian'
+  | 'spanish'
+  | 'thai'
+  | 'turkish'
+  | 'vietnamese';
+
 export type Recipe_Diets =
   | 'dairyFree'
   | 'glutenFree'
@@ -153,7 +268,7 @@ export type Source_Kind =
   | 'text'
   | 'url';
 
-export type CaptureDraftContentFieldsFragment = { title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: string | null, cuisine: string | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null };
+export type CaptureDraftContentFieldsFragment = { title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: CaptureDraft_Course | null, cuisine: CaptureDraft_Cuisine | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null };
 
 export type PendingCapturesQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -165,7 +280,7 @@ export type CaptureDraftDetailQueryVariables = Exact<{
 }>;
 
 
-export type CaptureDraftDetailQuery = { CaptureDraft: { id: number, status: CaptureDraft_Status, sourceUrl: string | null, normalizedUrl: string | null, attempt: number, extractionMethod: string | null, warnings: Array<string> | null, errorMessage: string | null, kind: CaptureDraft_Kind | null, sourcePage: string | null, title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: string | null, cuisine: string | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, recipe: { id: number, title: string } | null, photos: Array<{ id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null, hero: { url: string | null } | null } | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } | null };
+export type CaptureDraftDetailQuery = { CaptureDraft: { id: number, status: CaptureDraft_Status, sourceUrl: string | null, normalizedUrl: string | null, attempt: number, extractionMethod: string | null, warnings: Array<string> | null, errorMessage: string | null, kind: CaptureDraft_Kind | null, sourcePage: string | null, title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: CaptureDraft_Course | null, cuisine: CaptureDraft_Cuisine | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, recipe: { id: number, title: string } | null, photos: Array<{ id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null, hero: { url: string | null } | null } | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } | null };
 
 export type SubmitCaptureMutationVariables = Exact<{
   url: string;
@@ -248,7 +363,7 @@ export type SetCookSoonVoteMutationVariables = Exact<{
 
 export type SetCookSoonVoteMutation = { setCookSoonVote: { id: number, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null } };
 
-export type PlannedRecipeFieldsFragment = { id: number, plannedOn: unknown, cooking: { id: number } | null, recipe: { id: number, title: string, judgment: Recipe_Judgment, course: string | null, totalTimeMinutes: number | null, imageUrl: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null } | null } | null } | null };
+export type PlannedRecipeFieldsFragment = { id: number, plannedOn: unknown, cooking: { id: number } | null, recipe: { id: number, title: string, judgment: Recipe_Judgment, course: Recipe_Course | null, totalTimeMinutes: number | null, imageUrl: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null } | null } | null } | null };
 
 export type MealPlanQueryVariables = Exact<{
   from: unknown;
@@ -256,7 +371,7 @@ export type MealPlanQueryVariables = Exact<{
 }>;
 
 
-export type MealPlanQuery = { PlannedRecipes: { docs: Array<{ id: number, plannedOn: unknown, cooking: { id: number } | null, recipe: { id: number, title: string, judgment: Recipe_Judgment, course: string | null, totalTimeMinutes: number | null, imageUrl: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null } | null } | null } | null }> } | null };
+export type MealPlanQuery = { PlannedRecipes: { docs: Array<{ id: number, plannedOn: unknown, cooking: { id: number } | null, recipe: { id: number, title: string, judgment: Recipe_Judgment, course: Recipe_Course | null, totalTimeMinutes: number | null, imageUrl: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null } | null } | null } | null }> } | null };
 
 export type PlanRecipeMutationVariables = Exact<{
   recipeId: number;
@@ -295,7 +410,7 @@ export type QuickPicksQueryVariables = Exact<{
 }>;
 
 
-export type QuickPicksQuery = { quickPicks: Array<{ id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: string | null, diets: Array<Recipe_Diets> | null, publisher: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null, source: { id: number, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null }> };
+export type QuickPicksQuery = { quickPicks: Array<{ id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: Recipe_Course | null, diets: Array<Recipe_Diets> | null, publisher: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null, source: { id: number, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null }> };
 
 export type AddHouseholdMemberMutationVariables = Exact<{
   displayName: string;
@@ -336,11 +451,11 @@ export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type MeQuery = { meProductAccess: { user: { membership: { id: number, displayName: string, household: { id: number } | null } | null } | null } | null, HouseholdMemberships: { docs: Array<{ id: number, displayName: string, createdAt: unknown, endedAt: unknown }> } | null };
 
-export type RecipeCardFieldsFragment = { id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: string | null, diets: Array<Recipe_Diets> | null, publisher: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null, source: { id: number, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null };
+export type RecipeCardFieldsFragment = { id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: Recipe_Course | null, diets: Array<Recipe_Diets> | null, publisher: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null, source: { id: number, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null };
 
 export type FacetOptionFieldsFragment = { value: string, label: string, count: number };
 
-export type RecipeLibraryFacetsFieldsFragment = { withImage: number, cookSoon: number, views: Array<{ value: string, label: string, count: number }>, courses: Array<{ value: string, label: string, count: number }>, cuisines: Array<{ value: string, label: string, count: number }>, diets: Array<{ value: string, label: string, count: number }>, difficulties: Array<{ value: string, label: string, count: number }>, totalTimes: Array<{ value: string, label: string, count: number }>, sources: Array<{ value: string, label: string, count: number }>, tags: Array<{ value: string, label: string, count: number }>, ingredients: Array<{ value: string, label: string, count: number }> };
+export type RecipeLibraryFacetsFieldsFragment = { withImage: number, cookSoon: number, views: Array<{ value: string, label: string, count: number }>, courses: Array<{ value: string, label: string, count: number }>, cuisines: Array<{ value: string, label: string, count: number }>, dishTypes: Array<{ value: string, label: string, count: number }>, mainIngredients: Array<{ value: string, label: string, count: number }>, diets: Array<{ value: string, label: string, count: number }>, difficulties: Array<{ value: string, label: string, count: number }>, totalTimes: Array<{ value: string, label: string, count: number }>, sources: Array<{ value: string, label: string, count: number }>, tags: Array<{ value: string, label: string, count: number }>, ingredients: Array<{ value: string, label: string, count: number }> };
 
 export type RecipeLibrarySearchQueryVariables = Exact<{
   query: RecipeLibraryQueryInput;
@@ -349,7 +464,7 @@ export type RecipeLibrarySearchQueryVariables = Exact<{
 }>;
 
 
-export type RecipeLibrarySearchQuery = { recipeLibrarySearch: { totalCount: number, recipes: Array<{ id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: string | null, diets: Array<Recipe_Diets> | null, publisher: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null, source: { id: number, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null }>, facets: { withImage: number, cookSoon: number, views: Array<{ value: string, label: string, count: number }>, courses: Array<{ value: string, label: string, count: number }>, cuisines: Array<{ value: string, label: string, count: number }>, diets: Array<{ value: string, label: string, count: number }>, difficulties: Array<{ value: string, label: string, count: number }>, totalTimes: Array<{ value: string, label: string, count: number }>, sources: Array<{ value: string, label: string, count: number }>, tags: Array<{ value: string, label: string, count: number }>, ingredients: Array<{ value: string, label: string, count: number }> } } };
+export type RecipeLibrarySearchQuery = { recipeLibrarySearch: { totalCount: number, recipes: Array<{ id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: Recipe_Course | null, diets: Array<Recipe_Diets> | null, publisher: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null, source: { id: number, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null }>, facets: { withImage: number, cookSoon: number, views: Array<{ value: string, label: string, count: number }>, courses: Array<{ value: string, label: string, count: number }>, cuisines: Array<{ value: string, label: string, count: number }>, dishTypes: Array<{ value: string, label: string, count: number }>, mainIngredients: Array<{ value: string, label: string, count: number }>, diets: Array<{ value: string, label: string, count: number }>, difficulties: Array<{ value: string, label: string, count: number }>, totalTimes: Array<{ value: string, label: string, count: number }>, sources: Array<{ value: string, label: string, count: number }>, tags: Array<{ value: string, label: string, count: number }>, ingredients: Array<{ value: string, label: string, count: number }> } } };
 
 export type StartTryQueueVisitMutationVariables = Exact<{
   visitId: string;
@@ -382,14 +497,14 @@ export type SetRecipeJudgmentMutationVariables = Exact<{
 
 export type SetRecipeJudgmentMutation = { setRecipeJudgment: { id: number, judgment: Recipe_Judgment, inTryQueue: boolean } };
 
-export type RecipeContentFieldsFragment = { title: string, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: string | null, cuisine: string | null, diets: Array<Recipe_Diets> | null, difficulty: Recipe_Difficulty | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null, ingredientSource: Recipe_Ingredients_IngredientSource | null, ingredient: { id: number, label: string | null } | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null };
+export type RecipeContentFieldsFragment = { title: string, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: Recipe_Course | null, cuisine: Recipe_Cuisine | null, diets: Array<Recipe_Diets> | null, difficulty: Recipe_Difficulty | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null, ingredientSource: Recipe_Ingredients_IngredientSource | null, ingredient: { id: number, label: string | null } | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null };
 
 export type RecipeDetailQueryVariables = Exact<{
   id: number;
 }>;
 
 
-export type RecipeDetailQuery = { recipe: { id: number, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, title: string, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: string | null, cuisine: string | null, diets: Array<Recipe_Diets> | null, difficulty: Recipe_Difficulty | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, source: { id: number, kind: Source_Kind | null, page: string | null, url: string | null, normalizedUrl: string | null } | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null, ingredientSource: Recipe_Ingredients_IngredientSource | null, ingredient: { id: number, label: string | null } | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } };
+export type RecipeDetailQuery = { recipe: { id: number, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, title: string, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: Recipe_Course | null, cuisine: Recipe_Cuisine | null, diets: Array<Recipe_Diets> | null, difficulty: Recipe_Difficulty | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, source: { id: number, kind: Source_Kind | null, page: string | null, url: string | null, normalizedUrl: string | null } | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null, ingredientSource: Recipe_Ingredients_IngredientSource | null, ingredient: { id: number, label: string | null } | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } };
 
 export type UpdateRecipeMutationVariables = Exact<{
   recipeId: number;
@@ -546,6 +661,12 @@ export const RecipeLibraryFacetsFieldsFragmentDoc = new TypedDocumentString(`
     ...FacetOptionFields
   }
   cuisines {
+    ...FacetOptionFields
+  }
+  dishTypes {
+    ...FacetOptionFields
+  }
+  mainIngredients {
     ...FacetOptionFields
   }
   diets {
@@ -1056,6 +1177,12 @@ fragment RecipeLibraryFacetsFields on RecipeLibraryFacets {
     ...FacetOptionFields
   }
   cuisines {
+    ...FacetOptionFields
+  }
+  dishTypes {
+    ...FacetOptionFields
+  }
+  mainIngredients {
     ...FacetOptionFields
   }
   diets {
