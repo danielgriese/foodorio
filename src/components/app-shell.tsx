@@ -202,7 +202,7 @@ function BottomTabBar({ pathname }: { pathname: string }) {
         >
           <Icon aria-hidden="true" className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} />
           {item.href === "/captures" ? (
-            <CountBadge count={pending} className="absolute -top-1.5 right-0.5 h-4 min-w-4 px-1 text-[10px]" />
+            <CountBadge count={pending} className="absolute -top-1.5 right-0.5 h-4 min-w-4 px-1" />
           ) : null}
         </span>
         {TAB_LABELS[item.href]}

@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Foodorio mark: a bowl with a sprouting leaf on a terracotta tile.
+ * Foodorio mark: a bowl with a sprouting leaf on an olive tile.
  * The PWA icons in public/icons are rendered from the same drawing.
  */
 export function Logo({ className }: { className?: string }) {
@@ -11,7 +11,7 @@ export function Logo({ className }: { className?: string }) {
       aria-hidden="true"
       className={cn("shrink-0", className)}
     >
-      <rect width="64" height="64" rx="18" fill="oklch(0.55 0.155 37)" />
+      <rect width="64" height="64" rx="18" fill="oklch(0.43 0.075 115)" />
       <path
         d="M14 33h36a18 18 0 0 1-36 0Z"
         fill="oklch(0.99 0.006 80)"

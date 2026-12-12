@@ -321,7 +321,7 @@ function QuickPicksLink() {
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold">Quick picks</span>
-        <span className="truncate text-sm opacity-85">
+        <span className="text-sm leading-5 text-pretty opacity-85">
           10 Recipes, one tap each. Find your Matches.
         </span>
       </span>

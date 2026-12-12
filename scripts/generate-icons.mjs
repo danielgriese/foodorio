@@ -8,7 +8,7 @@ import path from "node:path";
 
 import sharp from "sharp";
 
-const TERRACOTTA = "#b4532f"; // --primary
+const OLIVE = "#4f5420"; // --primary, oklch(0.43 0.075 115)
 const BOWL = "#fcf9f4";
 const LEAF = "#e8c35a";
 
@@ -18,11 +18,11 @@ const mark = `
   <path d="M31 31c-1-5-4-8-9-9 0 5 3 8 9 9Z" fill="${LEAF}" opacity="0.75"/>`;
 
 // Rounded tile for "any" icons; full-bleed with the mark inside the safe zone for maskable.
-const rounded = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="${TERRACOTTA}"/>${mark}</svg>`;
+const rounded = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="${OLIVE}"/>${mark}</svg>`;
 // iOS rounds the corners itself, so the touch icon is a full square.
-const square = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${TERRACOTTA}"/>${mark}</svg>`;
+const square = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${OLIVE}"/>${mark}</svg>`;
 // Maskable: the mark shrinks to 78% (inside the 80% safe circle) on a full-bleed tile.
-const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${TERRACOTTA}"/><g transform="translate(7.04 7.04) scale(0.78)">${mark}</g></svg>`;
+const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${OLIVE}"/><g transform="translate(7.04 7.04) scale(0.78)">${mark}</g></svg>`;
 
 const outDir = path.resolve(import.meta.dirname, "../public/icons");
 await mkdir(outDir, { recursive: true });

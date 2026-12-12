@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#fbf8f3",
-    theme_color: "#fbf8f3",
+    background_color: "#fcf9f4",
+    theme_color: "#fcf9f4",
     // Android (Chrome, Samsung Internet) lists the installed app in the share
     // sheet. iOS Safari has no Web Share Target. GET only shows a confirm page.
     share_target: {

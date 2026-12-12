@@ -9,7 +9,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { CreateRecipeDocument, type RecipeContentInput } from "@/graphql/generated/graphql";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 
-import { PageBody } from "./page-layout";
+import { BackLink, PageBody } from "./page-layout";
 import { RecipeContentForm } from "./recipe-content-form";
 
 const EMPTY_SOURCE = {};
@@ -30,12 +30,9 @@ export function RecipeCreateApp() {
   return (
     <PageBody className="max-w-3xl gap-6 pt-[max(1rem,env(safe-area-inset-top))] pb-10 lg:mx-0 lg:pt-8">
       <div className="flex flex-col gap-1">
-        <Link
-          href="/captures"
-          className="-mb-1 flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary"
-        >
-          ← Captures
-        </Link>
+        <BackLink href="/captures" className="-mb-1">
+          Captures
+        </BackLink>
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Write a recipe</h1>
         <p className="text-muted-foreground">A family recipe or one you know by heart.</p>
       </div>

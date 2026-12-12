@@ -15,7 +15,7 @@ import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
 import { useLinkOnlyConfirmation } from "./link-only-confirmation";
-import { PageBody } from "./page-layout";
+import { BackLink, PageBody } from "./page-layout";
 import { RecipeContentForm } from "./recipe-content-form";
 
 export function RecipeEditApp({ recipeId }: { recipeId: number }) {
@@ -48,12 +48,7 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
   return (
     <PageBody className="max-w-3xl gap-6 pt-[max(1rem,env(safe-area-inset-top))] pb-10 lg:mx-0 lg:pt-8">
         <div className="flex flex-col gap-1">
-          <Link
-            href={`/recipes/${recipeId}`}
-            className="flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary"
-          >
-            ← Recipe
-          </Link>
+          <BackLink href={`/recipes/${recipeId}`}>Recipe</BackLink>
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Edit Recipe</h1>
         </div>
         {isPending ? (

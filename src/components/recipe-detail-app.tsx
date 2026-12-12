@@ -54,6 +54,7 @@ import {
 import { IngredientList } from "./recipe-detail/ingredient-list";
 import { useWakeLock } from "./recipe-detail/use-wake-lock";
 import { RecipeImage } from "./recipe-image";
+import { BackLink } from "./page-layout";
 import {
   openSourceLabel,
   recipeFromLabel,
@@ -465,9 +466,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   if (error || !data || !source) {
     return (
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-10">
-        <Link className="text-sm font-medium text-primary" href="/library">
-          ← Recipe library
-        </Link>
+        <BackLink href="/library">Recipe library</BackLink>
         <h1 className="font-heading text-3xl font-semibold">Recipe unavailable</h1>
         <p className="text-muted-foreground">
           {graphqlErrorMessage(error) ?? "The Source is no longer available."}
