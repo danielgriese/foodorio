@@ -205,6 +205,14 @@ query RecipeDetail($id: Int!) {
       page
       url
       normalizedUrl
+      creatorHandle
+    }
+    alsoSeenOn {
+      id
+      kind
+      url
+      normalizedUrl
+      creatorHandle
     }
   }
 }

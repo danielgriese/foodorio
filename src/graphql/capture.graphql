@@ -79,6 +79,8 @@ query CaptureDraftDetail($id: Int!) {
     }
     sourceUrl
     normalizedUrl
+    linkedUrl
+    creatorHandle
     attempt
     extractionMethod
     warnings

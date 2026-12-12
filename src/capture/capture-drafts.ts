@@ -59,7 +59,12 @@ function hostnameTitle(normalizedUrl: string): string {
 async function findDraftByUrl(req: PayloadRequest, normalizedUrl: string) {
   const drafts = await req.payload.find({
     collection: "capture-drafts",
-    where: { normalizedUrl: { equals: normalizedUrl } },
+    where: {
+      or: [
+        { normalizedUrl: { equals: normalizedUrl } },
+        { linkedNormalizedUrl: { equals: normalizedUrl } },
+      ],
+    },
     limit: 1,
     depth: 0,
     overrideAccess: false,
@@ -82,10 +87,11 @@ async function findSourceByUrl(req: PayloadRequest, normalizedUrl: string) {
   return sources.docs[0];
 }
 
+/** The Recipe whose Source or Discovery Source this is. */
 async function findRecipeBySource(req: PayloadRequest, sourceId: number) {
   const recipes = await req.payload.find({
     collection: "recipes",
-    where: { source: { equals: sourceId } },
+    where: { or: [{ source: { equals: sourceId } }, { alsoSeenOn: { in: [sourceId] } }] },
     limit: 1,
     depth: 0,
     overrideAccess: false,
@@ -355,20 +361,27 @@ export async function confirmCapture(
   const ownsTransaction = await initTransaction(req);
 
   try {
-    const source = draft.normalizedUrl
-      ? ((await findSourceByUrl(req, draft.normalizedUrl)) ??
-        (await req.payload.create({
-          collection: "sources",
-          data: {
-            household: householdId,
-            identityKey: `${householdId}:${draft.normalizedUrl}`,
-            normalizedUrl: draft.normalizedUrl,
-            url: draft.sourceUrl ?? draft.normalizedUrl,
-          },
-          depth: 0,
-          overrideAccess: false,
-          req,
-        })))
+    const urlSource = async (
+      normalizedUrl: string,
+      url: string | null | undefined,
+      creatorHandle: string | null,
+    ) =>
+      (await findSourceByUrl(req, normalizedUrl)) ??
+      (await req.payload.create({
+        collection: "sources",
+        data: {
+          household: householdId,
+          identityKey: `${householdId}:${normalizedUrl}`,
+          normalizedUrl,
+          url: url ?? normalizedUrl,
+          creatorHandle,
+        },
+        depth: 0,
+        overrideAccess: false,
+        req,
+      }));
+    const submitted = draft.normalizedUrl
+      ? await urlSource(draft.normalizedUrl, draft.sourceUrl, draft.creatorHandle ?? null)
       : // No URL: this Capture is its own, unique Source.
         await req.payload.create({
           collection: "sources",
@@ -383,16 +396,26 @@ export async function confirmCapture(
           overrideAccess: false,
           req,
         });
+    // A linked recipe page (the creator's website) is the Recipe's Source;
+    // the submitted post becomes its Discovery Source.
+    const linked = draft.linkedNormalizedUrl
+      ? await urlSource(draft.linkedNormalizedUrl, draft.linkedUrl, null)
+      : null;
+    const source = linked ?? submitted;
+    const discovery = linked ? submitted : null;
     // A link-only Recipe holds no recipe data yet, so it gets no Source
     // snapshot; the snapshot is created when a later Capture finds content.
-    const snapshots = linkOnly
-      ? null
-      : await req.payload.count({
-          collection: "source-snapshots",
-          where: { source: { equals: source.id } },
-          overrideAccess: false,
-          req,
-        });
+    // Content read from the post (not the linked page) is no snapshot of
+    // the linked page either.
+    const snapshots =
+      linkOnly || (linked && !draft.linkedContent)
+        ? null
+        : await req.payload.count({
+            collection: "source-snapshots",
+            where: { source: { equals: source.id } },
+            overrideAccess: false,
+            req,
+          });
 
     if (snapshots?.totalDocs === 0) {
       await req.payload.create({
@@ -417,8 +440,10 @@ export async function confirmCapture(
       linkOnly,
       titleLookupStatus: "succeeded" as const,
     };
-    const existing = await findRecipeBySource(req, source.id);
-    const recipe = existing
+    const existing =
+      (await findRecipeBySource(req, source.id)) ??
+      (discovery ? await findRecipeBySource(req, discovery.id) : undefined);
+    let recipe = existing
       ? await req.payload.update({
           collection: "recipes",
           id: existing.id,
@@ -434,6 +459,7 @@ export async function confirmCapture(
             addedBy: membershipId,
             household: householdId,
             source: source.id,
+            alsoSeenOn: discovery ? [discovery.id] : [],
             inTryQueue: addToTryQueue,
             judgment: "neutral",
           },
@@ -442,6 +468,9 @@ export async function confirmCapture(
           req,
         });
 
+    if (existing && discovery) {
+      recipe = await placeSources(req, recipe, source.id, discovery.id);
+    }
     await req.payload.delete({
       collection: "capture-drafts",
       id: draft.id,
@@ -458,6 +487,46 @@ export async function confirmCapture(
     await killTransaction(req);
     throw error;
   }
+}
+
+/**
+ * Makes `sourceId` the Recipe's Source and `discoveryId` one of its
+ * Discovery Sources. A Recipe first saved from the post alone gets the
+ * website page as its Source now; the post moves to `alsoSeenOn`. Both
+ * Sources were already resolved for this Household with member access.
+ */
+async function placeSources(
+  req: PayloadRequest,
+  recipe: Recipe,
+  sourceId: number,
+  discoveryId: number,
+): Promise<Recipe> {
+  const currentSource = Number(relationshipId(recipe.source));
+  const current = (recipe.alsoSeenOn ?? []).map((value) => Number(relationshipId(value)));
+  const primary = currentSource === discoveryId ? sourceId : currentSource;
+  const alsoSeenOn = [
+    ...new Set([
+      ...current,
+      ...(currentSource === discoveryId ? [discoveryId] : []),
+      sourceId,
+      discoveryId,
+    ]),
+  ].filter((id) => id !== primary);
+
+  if (primary === currentSource && alsoSeenOn.length === current.length) {
+    return recipe;
+  }
+
+  return req.payload.update({
+    collection: "recipes",
+    id: recipe.id,
+    data: { source: primary, alsoSeenOn },
+    depth: 1,
+    // Source fields are operator-only for direct writes; this Capture
+    // operation decides them.
+    overrideAccess: true,
+    req,
+  });
 }
 
 /** Free editing of a Recipe's content; lifecycle state is untouched. */
@@ -540,6 +609,8 @@ export async function completeDraftExtraction(
         imageId: number | null;
         method: string;
         warnings: string[];
+        linkedPage?: { url: string; contentRead: boolean } | null;
+        sourceCreator?: string | null;
       }
     | { ok: false; errorMessage: string },
 ): Promise<void> {
@@ -584,8 +655,18 @@ export async function completeDraftExtraction(
       extractionMethod: result.method,
       warnings: result.warnings,
       extracted: content,
+      ...linkedPageData(result.linkedPage ?? null),
+      creatorHandle: result.sourceCreator ?? draft.creatorHandle ?? null,
     },
     overrideAccess: true,
     req,
   });
+}
+
+function linkedPageData(linkedPage: { url: string; contentRead: boolean } | null) {
+  return {
+    linkedUrl: linkedPage?.url ?? null,
+    linkedNormalizedUrl: linkedPage ? normalizeSourceUrl(linkedPage.url) : null,
+    linkedContent: linkedPage?.contentRead ?? false,
+  };
 }

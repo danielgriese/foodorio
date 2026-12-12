@@ -134,7 +134,21 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   rel="noreferrer"
                   className="flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4"
                 >
-                  {new URL(draft.sourceUrl).hostname}
+                  {draft.linkedUrl
+                    ? `Seen on ${new URL(draft.sourceUrl).hostname.replace(/^www\./, "")}${draft.creatorHandle ? ` · ${draft.creatorHandle}` : ""}`
+                    : new URL(draft.sourceUrl).hostname}
+                  <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+                </a>
+              ) : null}
+              {draft.linkedUrl ? (
+                <a
+                  href={draft.linkedUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="capture-linked-page"
+                  className="flex items-center gap-1 text-sm font-medium text-primary underline underline-offset-4"
+                >
+                  Recipe from {new URL(draft.linkedUrl).hostname.replace(/^www\./, "")}
                   <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
                 </a>
               ) : null}

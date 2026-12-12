@@ -82,7 +82,7 @@ const preventDeletingUsedSource: CollectionBeforeDeleteHook = async ({
 }) => {
   const recipes = await req.payload.find({
     collection: "recipes",
-    where: { source: { equals: id } },
+    where: { or: [{ source: { equals: id } }, { alsoSeenOn: { in: [id] } }] },
     limit: 1,
     depth: 0,
     overrideAccess: !req.user || isPayloadOperator(req),
@@ -135,6 +135,13 @@ export const Sources: CollectionConfig = {
         { label: "Pasted text", value: "text" },
         { label: "Written by hand", value: "manual" },
       ],
+      access: { update: operatorOnlyField },
+    },
+    {
+      // The creator's handle at the Source, e.g. "@minimalistbaker" for an
+      // Instagram post. Shown for Discovery Sources ("Seen on Instagram").
+      name: "creatorHandle",
+      type: "text",
       access: { update: operatorOnlyField },
     },
     {

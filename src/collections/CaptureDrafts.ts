@@ -127,6 +127,34 @@ export const CaptureDrafts: CollectionConfig = {
       index: true,
     },
     {
+      // The recipe page the submitted Source points to (for example the
+      // creator's website page for an Instagram post). On confirm it becomes
+      // the Recipe's Source and the submitted URL its Discovery Source.
+      name: "linkedUrl",
+      type: "text",
+      access: { update: operatorOnlyField },
+    },
+    {
+      name: "linkedNormalizedUrl",
+      type: "text",
+      index: true,
+      access: { update: operatorOnlyField },
+    },
+    {
+      // True when the draft content was read from the linked page (it then
+      // gets the Source snapshot); false when it came from the submitted one.
+      name: "linkedContent",
+      type: "checkbox",
+      defaultValue: false,
+      access: { update: operatorOnlyField },
+    },
+    {
+      // The creator's handle at the submitted Source, e.g. "@minimalistbaker".
+      name: "creatorHandle",
+      type: "text",
+      access: { update: operatorOnlyField },
+    },
+    {
       name: "identityKey",
       type: "text",
       unique: true,

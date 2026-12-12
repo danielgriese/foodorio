@@ -142,15 +142,13 @@ function captionLinks(caption: string): string[] {
 async function readLinkedRecipe(caption: string): Promise<ExtractionResult | null> {
   for (const link of captionLinks(caption)) {
     try {
-      const result = await recipeWebsiteAdapter.extract({
-        kind: "url",
-        url: link,
-        normalizedUrl: normalizeSourceUrl(link),
-      });
+      const normalizedUrl = normalizeSourceUrl(link);
+      const result = await recipeWebsiteAdapter.extract({ kind: "url", url: link, normalizedUrl });
 
       if (hasRecipeContent(result.content)) {
         return {
           ...result,
+          linkedPage: { url: link, contentRead: true },
           warnings: [
             `Read from the recipe page linked in the caption (${new URL(link).hostname}).`,
             ...result.warnings,
@@ -216,6 +214,7 @@ export const instagramAdapter: ExtractionAdapter = {
         content: { ...attribution, title: `Instagram ${permalink.kind}` },
         warnings: ["Instagram shared no caption for this post."],
         method: "page-metadata",
+        sourceCreator: attribution.creatorName,
       };
     }
 
@@ -227,15 +226,18 @@ export const instagramAdapter: ExtractionAdapter = {
     const linked = hasRecipe ? null : await readLinkedRecipe(post.caption);
 
     if (linked) {
+      // The website page is the Recipe's Source; the post is where it was seen.
       return {
         content: {
           ...linked.content,
           imageUrl: linked.content.imageUrl ?? attribution.imageUrl,
-          creatorName: attribution.creatorName ?? linked.content.creatorName ?? null,
+          creatorName: linked.content.creatorName ?? attribution.creatorName,
         },
         warnings: linked.warnings,
         method: linked.method,
         classified: linked.classified,
+        linkedPage: linked.linkedPage,
+        sourceCreator: attribution.creatorName,
       };
     }
 
@@ -254,6 +256,7 @@ export const instagramAdapter: ExtractionAdapter = {
       warnings: hasRecipe ? [...warnings, ...assisted.warnings] : warnings,
       method: hasRecipe ? "model-assisted" : "page-metadata",
       classified: assisted.classified,
+      sourceCreator: attribution.creatorName,
     };
   },
 };

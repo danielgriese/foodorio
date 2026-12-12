@@ -69,6 +69,10 @@ _Avoid_: Total effort, Preparation time
 The origin and uniqueness boundary of a Recipe's cooking instructions. Within a household, recapturing the same Source resolves to the existing Recipe, while a different Source identifies a different Recipe.
 _Avoid_: Recipe
 
+**Discovery Source**:
+A Source where a Household member found a Recipe whose cooking instructions come from another Source, for example the Instagram post that points to the creator's website page. A Recipe has one Source and may have Discovery Sources; each belongs to at most one Recipe, and recapturing it resolves to that Recipe. A Discovery Source gets no Source snapshot.
+_Avoid_: Second Source, secondary Source, origin
+
 **Source snapshot**:
 The original recipe data Foodorio was able to extract from a Source during a successful Capture. It remains unchanged as a point of reference while the household freely edits the Recipe, but may not contain externally restricted preparation instructions.
 _Avoid_: Recipe, current copy

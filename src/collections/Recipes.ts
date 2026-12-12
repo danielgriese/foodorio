@@ -1,4 +1,8 @@
-import type { CollectionBeforeValidateHook, CollectionConfig } from "payload";
+import type {
+  CollectionBeforeValidateHook,
+  CollectionConfig,
+  PayloadRequest,
+} from "payload";
 
 import {
   activeHouseholdRecordsOnly,
@@ -12,6 +16,74 @@ import {
 import { mapIngredientsOnWrite } from "../ingredients/recipe-ingredient-mapping";
 import { allocateTryQueueDiscoverySequence } from "../recipes/try-queue-visits";
 import { recipeContentFields } from "./fields/recipe-content-fields";
+
+/**
+ * A Source identifies at most one Recipe, whether it is the Recipe's Source
+ * or one of its Discovery Sources (`alsoSeenOn`). Payload's `unique` does
+ * not reach across hasMany rows, so this hook checks it.
+ */
+async function checkDiscoverySources(
+  req: PayloadRequest,
+  {
+    recipeId,
+    householdId,
+    sourceId,
+    discoveryIds,
+    overrideAccess,
+  }: {
+    recipeId: number | string | undefined;
+    householdId: number | string;
+    sourceId: number | string;
+    discoveryIds: Array<number | string>;
+    overrideAccess: boolean;
+  },
+) {
+  if (discoveryIds.includes(sourceId)) {
+    throw new Error("A Recipe's Source cannot also be one of its Discovery Sources.");
+  }
+
+  if (new Set(discoveryIds).size !== discoveryIds.length) {
+    throw new Error("A Discovery Source is listed twice.");
+  }
+
+  const ids = [sourceId, ...discoveryIds];
+
+  if (discoveryIds.length > 0) {
+    const sources = await req.payload.find({
+      collection: "sources",
+      where: { id: { in: discoveryIds } },
+      limit: discoveryIds.length,
+      depth: 0,
+      overrideAccess,
+      req,
+    });
+
+    if (
+      sources.docs.length !== discoveryIds.length ||
+      sources.docs.some((source) => relationshipId(source.household) !== householdId)
+    ) {
+      throw new Error("A Recipe and its Discovery Sources must belong to the same Household.");
+    }
+  }
+
+  const others = await req.payload.find({
+    collection: "recipes",
+    where: {
+      and: [
+        ...(recipeId ? [{ id: { not_equals: recipeId } }] : []),
+        { or: [{ source: { in: ids } }, { alsoSeenOn: { in: ids } }] },
+      ],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+
+  if (others.totalDocs > 0) {
+    throw new Error("This Source already belongs to another Recipe.");
+  }
+}
 
 const prepareRecipe: CollectionBeforeValidateHook = async ({
   data,
@@ -91,6 +163,18 @@ const prepareRecipe: CollectionBeforeValidateHook = async ({
 
   if (relationshipId(source.household) !== householdId) {
     throw new Error("A Recipe and its Source must belong to the same Household.");
+  }
+
+  if (data.alsoSeenOn !== undefined || data.source !== undefined) {
+    await checkDiscoverySources(req, {
+      recipeId: originalDoc?.id,
+      householdId,
+      sourceId,
+      discoveryIds: ((data.alsoSeenOn ?? originalDoc?.alsoSeenOn ?? []) as unknown[]).map(
+        (value) => relationshipId(value as number | { id: number }),
+      ),
+      overrideAccess: !active,
+    });
   }
 
   const requestedMembership = data.addedBy
@@ -180,6 +264,19 @@ export const Recipes: CollectionConfig = {
       relationTo: "sources",
       required: true,
       unique: true,
+      index: true,
+      access: {
+        update: operatorOnlyField,
+      },
+    },
+    {
+      // Discovery Sources: where the Household found this Recipe (for
+      // example the Instagram post that pointed to the creator's website).
+      // The cooking instructions come from `source`.
+      name: "alsoSeenOn",
+      type: "relationship",
+      relationTo: "sources",
+      hasMany: true,
       index: true,
       access: {
         update: operatorOnlyField,

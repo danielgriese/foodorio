@@ -67,6 +67,15 @@ export type ExtractionResult = {
    * only title, image, description, and site name; no ingredients or steps.
    */
   access?: "paywalled";
+  /**
+   * The recipe page the submitted Source points to (for example the
+   * creator's website page named in an Instagram caption). It becomes the
+   * Recipe's Source; the submitted Source becomes its Discovery Source.
+   * `contentRead` is true when `content` came from this page.
+   */
+  linkedPage?: { url: string; contentRead: boolean };
+  /** The creator's handle at the submitted Source, e.g. "@minimalistbaker". */
+  sourceCreator?: string | null;
 };
 
 /** Model-inferred classification suggestions for a Capture draft. */

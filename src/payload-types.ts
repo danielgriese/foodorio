@@ -283,6 +283,7 @@ export interface Source {
   id: number;
   household: number | Household;
   kind?: ('url' | 'photo' | 'text' | 'manual') | null;
+  creatorHandle?: string | null;
   page?: string | null;
   photos?: (number | Media)[] | null;
   url?: string | null;
@@ -322,6 +323,7 @@ export interface Recipe {
   id: number;
   household: number | Household;
   source: number | Source;
+  alsoSeenOn?: (number | Source)[] | null;
   title: string;
   /**
    * A POC link-only stub without parsed content. Parsing the Source enriches it in place.
@@ -515,6 +517,10 @@ export interface CaptureDraft {
    */
   sourceUrl?: string | null;
   normalizedUrl?: string | null;
+  linkedUrl?: string | null;
+  linkedNormalizedUrl?: string | null;
+  linkedContent?: boolean | null;
+  creatorHandle?: string | null;
   /**
    * Household + normalized URL; one draft per Source.
    */
@@ -891,6 +897,7 @@ export interface ProductAccessesSelect<T extends boolean = true> {
 export interface SourcesSelect<T extends boolean = true> {
   household?: T;
   kind?: T;
+  creatorHandle?: T;
   page?: T;
   photos?: T;
   url?: T;
@@ -920,6 +927,7 @@ export interface SourceSnapshotsSelect<T extends boolean = true> {
 export interface RecipesSelect<T extends boolean = true> {
   household?: T;
   source?: T;
+  alsoSeenOn?: T;
   title?: T;
   linkOnly?: T;
   description?: T;
@@ -989,6 +997,10 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
   sourcePage?: T;
   sourceUrl?: T;
   normalizedUrl?: T;
+  linkedUrl?: T;
+  linkedNormalizedUrl?: T;
+  linkedContent?: T;
+  creatorHandle?: T;
   identityKey?: T;
   attempt?: T;
   extractionMethod?: T;

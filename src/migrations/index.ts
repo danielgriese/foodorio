@@ -3,6 +3,7 @@ import * as migration_20261212_093201_structured_recipes_capture from './2026121
 import * as migration_20261212_104146_private_release from './20261212_104146_private_release';
 import * as migration_20261212_194156_member_access_key_source from './20261212_194156_member_access_key_source';
 import * as migration_20261212_200347_course_cuisine_presets from './20261212_200347_course_cuisine_presets';
+import * as migration_20261212_202346_discovery_sources from './20261212_202346_discovery_sources';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261212_200347_course_cuisine_presets.up,
     down: migration_20261212_200347_course_cuisine_presets.down,
-    name: '20261212_200347_course_cuisine_presets'
+    name: '20261212_200347_course_cuisine_presets',
+  },
+  {
+    up: migration_20261212_202346_discovery_sources.up,
+    down: migration_20261212_202346_discovery_sources.down,
+    name: '20261212_202346_discovery_sources'
   },
 ];

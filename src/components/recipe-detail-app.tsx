@@ -50,7 +50,13 @@ import {
 import { IngredientList } from "./recipe-detail/ingredient-list";
 import { useWakeLock } from "./recipe-detail/use-wake-lock";
 import { RecipeImage } from "./recipe-image";
-import { openSourceLabel, sourceLabel, sourcePageLabel } from "./source-attribution";
+import {
+  openSourceLabel,
+  recipeFromLabel,
+  seenOnLabel,
+  sourceLabel,
+  sourcePageLabel,
+} from "./source-attribution";
 
 type DetailRecipe = RecipeDetailQuery["recipe"];
 
@@ -419,8 +425,13 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const { recipe } = data;
   const platform = sourcePlatform(source.normalizedUrl, recipe.publisher, source.kind);
   const sourceUrl = source.url ?? null;
+  const discoverySources = (recipe.alsoSeenOn ?? []).filter((item) => item.url);
   const attribution = [
-    source.kind === "photo" && recipe.publisher ? recipe.publisher : platform.label,
+    discoverySources.length > 0
+      ? recipeFromLabel(source)
+      : source.kind === "photo" && recipe.publisher
+        ? recipe.publisher
+        : platform.label,
     recipe.creatorName && !recipe.creatorName.includes(platform.label)
       ? recipe.creatorName
       : null,
@@ -503,6 +514,19 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                   {attribution}
                 </span>
               )}
+              {discoverySources.map((discovery) => (
+                <a
+                  key={discovery.id}
+                  href={discovery.url ?? undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="seen-on"
+                  className="flex min-h-8 items-center gap-1 text-muted-foreground hover:underline"
+                >
+                  {seenOnLabel(discovery)}
+                  <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+                </a>
+              ))}
               {status ? (
                 <span
                   className={cn(
@@ -682,6 +706,19 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                   {[sourceLabel(source), sourcePageLabel(source)].filter(Boolean).join(", ")}
                 </span>
               )}
+              {discoverySources.map((discovery) => (
+                <span key={discovery.id}>
+                  {" · "}
+                  <a
+                    href={discovery.url ?? undefined}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-foreground underline-offset-4 hover:underline"
+                  >
+                    {seenOnLabel(discovery)}
+                  </a>
+                </span>
+              ))}
               {recipe.createdAt ? (
                 <>
                   {" · "}Captured{" "}

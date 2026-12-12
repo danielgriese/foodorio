@@ -6,6 +6,7 @@ type SourceLike = {
   kind?: string | null;
   page?: string | null;
   normalizedUrl?: string | null;
+  creatorHandle?: string | null;
 };
 
 const KIND_LABELS: Record<string, string> = {
@@ -45,4 +46,22 @@ export function openSourceLabel(source: SourceLike): string {
   }
 
   return "Open original";
+}
+
+/** "Recipe from minimalistbaker.com": the Source of a Recipe that also has Discovery Sources. */
+export function recipeFromLabel(source: SourceLike): string | null {
+  const label = sourceLabel(source);
+  return label ? `Recipe from ${label}` : null;
+}
+
+/** "Seen on Instagram · @minimalistbaker": a Discovery Source. */
+export function seenOnLabel(source: SourceLike): string {
+  const host = source.normalizedUrl ? new URL(source.normalizedUrl).hostname : "";
+  const place = /(^|\.)instagram\.com$/.test(host)
+    ? "Instagram"
+    : /(^|\.)tiktok\.com$/.test(host)
+      ? "TikTok"
+      : (sourceLabel(source) ?? "another Source");
+
+  return [`Seen on ${place}`, source.creatorHandle?.trim() || null].filter(Boolean).join(" · ");
 }

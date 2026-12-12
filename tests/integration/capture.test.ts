@@ -295,3 +295,106 @@ describe("Capture", () => {
     });
   });
 });
+
+describe("Discovery Sources", () => {
+  const post = "https://www.instagram.com/p/DISCOVERY1/";
+  const website = "https://blog.example.com/recipes/vegan-biscuits";
+  const idOf = (value: number | { id: number }) => (typeof value === "object" ? value.id : value);
+
+  async function extractLinked(draftId: number, linkedUrl: string, contentRead = true, attempt = 1) {
+    await completeDraftExtraction(await trustedReq(), draftId, attempt, {
+      ok: true,
+      content: { ...pancakes, title: "Vegan biscuits" },
+      imageId: null,
+      method: "json-ld",
+      warnings: [],
+      linkedPage: { url: linkedUrl, contentRead },
+      sourceCreator: "@biscuitbaker",
+    });
+  }
+
+  it("saves the website page as the Source and the post as Discovery Source", async () => {
+    const { draftId } = await submitCapture(await memberReq(), post);
+    await extractLinked(draftId!, website);
+
+    // While the draft is open, the website URL opens the same draft.
+    await expect(submitCapture(await memberReq(), website)).resolves.toEqual({
+      draftId,
+      recipeId: null,
+    });
+
+    const recipe = await confirmCapture(await memberReq(), draftId!, { ...pancakes, title: "Vegan biscuits" }, {
+      addToTryQueue: true,
+    });
+    const source = await payload.findByID({ collection: "sources", id: idOf(recipe.source) });
+    const seenOn = (recipe.alsoSeenOn ?? []).map(idOf);
+    const discovery = await payload.findByID({ collection: "sources", id: seenOn[0] });
+
+    expect(source.normalizedUrl).toBe(website);
+    expect(discovery).toMatchObject({ normalizedUrl: post.replace(/\/$/, ""), creatorHandle: "@biscuitbaker" });
+    expect(
+      (await payload.count({ collection: "source-snapshots", where: { source: { equals: source.id } } }))
+        .totalDocs,
+    ).toBe(1);
+    expect(
+      (await payload.count({ collection: "source-snapshots", where: { source: { equals: discovery.id } } }))
+        .totalDocs,
+    ).toBe(0);
+
+    // Capturing either URL again opens the same Recipe.
+    for (const url of [post, website]) {
+      await expect(submitCapture(await memberReq(), url)).resolves.toEqual({
+        draftId: null,
+        recipeId: recipe.id,
+      });
+    }
+
+    // Neither Source can be deleted while the Recipe uses it.
+    await expect(
+      payload.delete({ collection: "sources", id: discovery.id, overrideAccess: true }),
+    ).rejects.toThrow(/in use by a Recipe/);
+
+    // A Source belongs to at most one Recipe, in either role.
+    const other = await createManualRecipe(await memberReq(), pancakes, { addToTryQueue: false });
+    await expect(
+      payload.update({
+        collection: "recipes",
+        id: other.id,
+        data: { alsoSeenOn: [discovery.id] },
+        overrideAccess: true,
+      }),
+    ).rejects.toThrow(/another Recipe/);
+  });
+
+  it("moves the post to Discovery Source when a later Capture finds the website", async () => {
+    const lateWebsite = "https://blog.example.com/recipes/late-soup";
+    const latePost = "https://www.instagram.com/p/LATE1/";
+    const first = await submitCapture(await memberReq(), latePost);
+    await extractInto(first.draftId!);
+    const linkOnly = await confirmCapture(
+      await memberReq(),
+      first.draftId!,
+      { title: "Late soup", ingredients: [], steps: [] },
+      { addToTryQueue: true },
+    );
+
+    const again = await captureRecipeSource(await memberReq(), linkOnly.id);
+    await extractLinked(again.draftId!, lateWebsite);
+    const recipe = await confirmCapture(await memberReq(), again.draftId!, pancakes, {
+      addToTryQueue: false,
+    });
+    const source = await payload.findByID({ collection: "sources", id: idOf(recipe.source) });
+
+    expect(recipe.id).toBe(linkOnly.id);
+    expect(source.normalizedUrl).toBe(lateWebsite);
+    expect((recipe.alsoSeenOn ?? []).map(idOf)).toEqual([idOf(linkOnly.source)]);
+  });
+
+  it("keeps a post-only Capture as one Source when no website was found", async () => {
+    const { draftId } = await submitCapture(await memberReq(), "https://www.instagram.com/p/ALONE1/");
+    await extractInto(draftId!);
+    const recipe = await confirmCapture(await memberReq(), draftId!, pancakes, { addToTryQueue: true });
+
+    expect(recipe.alsoSeenOn ?? []).toEqual([]);
+  });
+});

@@ -24,6 +24,8 @@ export type RecipeExtraction = {
   warnings: string[];
   /** Set when the Source page is paywalled; content holds no ingredients or steps. */
   access?: "paywalled";
+  linkedPage?: { url: string; contentRead: boolean };
+  sourceCreator?: string | null;
 };
 
 export type ClassifyRecipe = (
@@ -93,5 +95,7 @@ export async function extractRecipe(
       ]),
     ],
     ...(result.access ? { access: result.access } : {}),
+    ...(result.linkedPage ? { linkedPage: result.linkedPage } : {}),
+    ...(result.sourceCreator ? { sourceCreator: result.sourceCreator } : {}),
   };
 }
