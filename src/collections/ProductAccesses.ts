@@ -42,6 +42,19 @@ export const ProductAccesses: CollectionConfig = {
       hidden: true,
     },
     {
+      // Where the access key comes from. "env": derived from
+      // HOUSEHOLD_ACCESS_SECRET (or a TRIAL_* key) by provisioning, which may
+      // rotate it; an empty value means "env". "app": random, created on the
+      // Household screen; provisioning never changes it.
+      name: "accessKeySource",
+      type: "select",
+      defaultValue: "env",
+      options: [
+        { label: "Environment (provisioning)", value: "env" },
+        { label: "App (Household screen)", value: "app" },
+      ],
+    },
+    {
       name: "membership",
       type: "relationship",
       relationTo: "household-memberships",

@@ -34,17 +34,35 @@ Domain terms are defined in [CONTEXT.md](CONTEXT.md).
 
 ### Your own Household
 
-`npm run provision:household` creates one Household (`home-household`) from
-`HOUSEHOLD_MEMBERS` (1 to 6 comma-separated names) and `HOUSEHOLD_ACCESS_SECRET`.
-Each member's access key is `HMAC-SHA256(secret, "foodorio-member:" + slug(name))`
-(`src/provisioning/member-access-key.ts`), so links are stable and can be
-recomputed with `npm run access:links -- .env`. It is safe to rerun:
+Members are managed in the app, on the **Household** screen. Any member can:
 
-- A new name adds a member.
-- A removed name ends that membership and revokes its link. Recipes and
-  Cookings stay with the Household. Adding the name again creates a new
-  membership.
-- A new secret rotates every member's link and signs out existing sessions.
+- **Add member**: enter a name (1 to 40 characters, at most 6 members). The
+  app shows the new member's access link once, with Copy and Share. The member
+  opens the link once on each device.
+- **New access link** (member menu): the old link and that member's sessions
+  stop working. A member who renews their own link stays signed in on the
+  device in use.
+- **Remove from Household** (member menu): ends the membership at once.
+  Recipes and Cookings stay with the Household. A member cannot remove
+  themself, so the last member always stays.
+
+Foodorio never shows an existing link again. If a link is lost, create a new
+one. The code is `src/household/household-members.ts`
+([ADR-0006](docs/adr/0006-manage-members-in-the-app-with-one-time-access-links.md)).
+
+`npm run provision:household` only bootstraps the Household
+(`home-household`) from `HOUSEHOLD_MEMBERS` (1 to 6 comma-separated names) and
+`HOUSEHOLD_ACCESS_SECRET`. A bootstrap member's access key is
+`HMAC-SHA256(secret, "foodorio-member:" + slug(name))`
+(`src/provisioning/member-access-key.ts`); `npm run access:links -- .env`
+recomputes these bootstrap links. It is safe to rerun and never takes
+anything away:
+
+- A new name adds a member, unless a member of that name was removed before
+  (add that member in the app).
+- A name that leaves the list changes nothing. Remove members in the app.
+- A new secret rotates only the links that are still derived from the secret,
+  and signs those members out. A link created or renewed in the app stays.
 
 It never creates the trial or isolation Households.
 

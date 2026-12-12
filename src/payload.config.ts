@@ -17,6 +17,7 @@ import { SourceSnapshots } from "./collections/SourceSnapshots";
 import { Sources } from "./collections/Sources";
 import { Users } from "./collections/Users";
 import { captureMutations } from "./graphql/capture-mutations";
+import { householdMemberMutations } from "./graphql/household-member-mutations";
 import { ingredientQueries } from "./graphql/ingredient-queries";
 import { databaseAdapter } from "./payload/database";
 import { confirmCooking, undoCooking } from "./recipes/cookings";
@@ -127,6 +128,7 @@ export default buildConfig({
           recipe: collections.recipes.graphQL!.type,
           captureDraft: collections["capture-drafts"].graphQL!.type,
         }),
+        ...householdMemberMutations(GraphQL),
         confirmCooking: {
           type: new GraphQL.GraphQLNonNull(cookingConfirmation),
           args: {

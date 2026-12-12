@@ -8,10 +8,13 @@ import {
 } from "@tanstack/react-query";
 
 import {
+  AddHouseholdMemberDocument,
   MeDocument,
   type RecipeJudgmentInput,
   type RecipeLibraryQueryInput,
   RecipeLibrarySearchDocument,
+  RegenerateMemberAccessLinkDocument,
+  RemoveHouseholdMemberDocument,
   SetRecipeJudgmentDocument,
   StartTryQueueVisitDocument,
 } from "@/graphql/generated/graphql";
@@ -111,5 +114,49 @@ export function useSetRecipeJudgment() {
         queryClient.invalidateQueries({ queryKey: RECIPE_LIBRARY_QUERY_KEY }),
       ]);
     },
+  });
+}
+
+/**
+ * Household member management. A new access link exists only in the mutation
+ * result: Foodorio does not show it again, so the caller must display it.
+ */
+export function useAddHouseholdMember() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (displayName: string) =>
+      (
+        await graphqlClient.request({
+          document: AddHouseholdMemberDocument,
+          variables: { displayName },
+        })
+      ).addHouseholdMember,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
+  });
+}
+
+export function useRegenerateMemberAccessLink() {
+  return useMutation({
+    mutationFn: async (membershipId: number) =>
+      (
+        await graphqlClient.request({
+          document: RegenerateMemberAccessLinkDocument,
+          variables: { membershipId },
+        })
+      ).regenerateMemberAccessLink,
+  });
+}
+
+export function useRemoveHouseholdMember() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (membershipId: number) =>
+      graphqlClient.request({
+        document: RemoveHouseholdMemberDocument,
+        variables: { membershipId },
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
   });
 }

@@ -84,23 +84,40 @@ Warning: the app does not migrate on start. Production does not use Payload `pus
 
 The Blob storage adapter adds no database column in this setup, so no extra migration is needed for it.
 
-The chain is `20260908_162748_baseline_postgres` → `20261212_093201_structured_recipes_capture` → `20261212_104146_private_release` (Ingredient catalog and Recipe ingredient mapping, Source kinds, Capture draft inputs including the bookmarklet's supplied image). It was verified against a fresh empty database with `NODE_ENV=production npm run migrate`.
+The chain is `20260908_162748_baseline_postgres` → `20261212_093201_structured_recipes_capture` → `20261212_104146_private_release` (Ingredient catalog and Recipe ingredient mapping, Source kinds, Capture draft inputs including the bookmarklet's supplied image) → `20261212_194156_member_access_key_source` (records whether an access key comes from the environment or from the app). It was verified against a fresh empty database with `NODE_ENV=production npm run migrate`.
 
-## 7. Deploy, then get the member links
+## 7. Deploy, get the first links, then manage members in the app
 
 The build (`scripts/vercel-build.sh`) migrates, provisions, syncs the Ingredient catalog, backfills Recipe ingredients, and builds. When `HOUSEHOLD_MEMBERS` is set, it runs `provision:household`. Otherwise, when both `TRIAL_*` keys are set, it runs `provision:trial`. Provisioning is non-fatal and its output (the links) goes to `/dev/null`.
 
 1. Deploy: push to the production branch, or run `vercel --prod`.
 2. Open `https://<your-domain>/admin` and create the first operator user. Provisioning waits for this user.
 3. Redeploy once, so the build provisions the Household.
-4. Run `npm run access:links` locally. It reads `.env.vercel.production.secrets` and prints `Name: https://<your-domain>/enter/<key>` per member. Send each link only to its member.
+4. Run `npm run access:links` locally. It reads `.env.vercel.production.secrets` and prints `Name: https://<your-domain>/enter/<key>` for each bootstrap member (the names in `HOUSEHOLD_MEMBERS`). Send each link only to its member.
 5. Open each link. Check the name in the top-right corner. Bookmark the product, not `/admin`.
 
-To change the members, run `./scripts/set-vercel-env.sh "Daniel,Anna,Kim"` and redeploy:
+### Change the members: no redeploy
 
-- A new name adds a member with a new link.
-- A removed name ends that membership (the Household screen no longer lists it) and revokes its link and sessions. Its Recipes and Cookings stay with the Household. Adding the name again creates a new membership with the same link.
-- A changed `HOUSEHOLD_ACCESS_SECRET` rotates every member's link and signs out every member. To rotate, delete the line from `.env.vercel.production.secrets`, re-run the script, redeploy, and send the new links.
+Open the **Household** screen as any member.
+
+- **Add member**: enter the name. The app shows the access link once. Copy or share it, and send it only to that member. The member opens it once on each device.
+- **New access link** (the member's "…" menu): use it when a link is lost or was seen by someone else. The old link and that member's sessions stop working. If you renew your own link, the device in use stays signed in.
+- **Remove from Household** (the member's "…" menu): ends the membership at once and revokes the link and sessions. Recipes and Cookings stay with the Household. You cannot remove yourself, so one member always stays.
+
+Foodorio does not show an existing link again. A Household has at most 6 members.
+
+### What the build still does
+
+`HOUSEHOLD_MEMBERS` is now only a bootstrap list. On each deploy, `provision:household`:
+
+- creates the Household and each listed member that never existed;
+- never ends a membership: a name that leaves the list changes nothing;
+- never adds a removed member again: add that member in the app;
+- on a changed `HOUSEHOLD_ACCESS_SECRET`, rotates only the links still derived from the secret, and signs those members out. A link created or renewed in the app stays valid. To rotate, delete the line from `.env.vercel.production.secrets`, re-run `./scripts/set-vercel-env.sh`, redeploy, and send the new bootstrap links.
+
+`npm run access:links` prints only the bootstrap links. A printed link no longer works after that member got a new link, or was removed, in the app.
+
+If every member loses access, add a new name to `HOUSEHOLD_MEMBERS` (`./scripts/set-vercel-env.sh "Daniel,Anna,Rescue"`), redeploy, print the links, sign in with the new one, and repair the members in the app.
 
 A trial Household from an earlier deploy (Alex, Sam) stays in the database, and its links keep working. To close it, open `/admin`, Household memberships, and set "Ended At" on both trial members.
 

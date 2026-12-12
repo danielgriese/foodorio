@@ -238,6 +238,27 @@ export type SubmitPageCaptureMutationVariables = Exact<{
 
 export type SubmitPageCaptureMutation = { submitPageCapture: { draftId: number | null, recipeId: number | null } };
 
+export type AddHouseholdMemberMutationVariables = Exact<{
+  displayName: string;
+}>;
+
+
+export type AddHouseholdMemberMutation = { addHouseholdMember: { membershipId: number, displayName: string, accessPath: string } };
+
+export type RegenerateMemberAccessLinkMutationVariables = Exact<{
+  membershipId: number;
+}>;
+
+
+export type RegenerateMemberAccessLinkMutation = { regenerateMemberAccessLink: { membershipId: number, displayName: string, accessPath: string } };
+
+export type RemoveHouseholdMemberMutationVariables = Exact<{
+  membershipId: number;
+}>;
+
+
+export type RemoveHouseholdMemberMutation = { removeHouseholdMember: boolean };
+
 export type IngredientSearchQueryVariables = Exact<{
   query: string;
   limit?: number | null | undefined;
@@ -691,6 +712,29 @@ export const SubmitPageCaptureDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SubmitPageCaptureMutation, SubmitPageCaptureMutationVariables>;
+export const AddHouseholdMemberDocument = new TypedDocumentString(`
+    mutation AddHouseholdMember($displayName: String!) {
+  addHouseholdMember(displayName: $displayName) {
+    membershipId
+    displayName
+    accessPath
+  }
+}
+    `) as unknown as TypedDocumentString<AddHouseholdMemberMutation, AddHouseholdMemberMutationVariables>;
+export const RegenerateMemberAccessLinkDocument = new TypedDocumentString(`
+    mutation RegenerateMemberAccessLink($membershipId: Int!) {
+  regenerateMemberAccessLink(membershipId: $membershipId) {
+    membershipId
+    displayName
+    accessPath
+  }
+}
+    `) as unknown as TypedDocumentString<RegenerateMemberAccessLinkMutation, RegenerateMemberAccessLinkMutationVariables>;
+export const RemoveHouseholdMemberDocument = new TypedDocumentString(`
+    mutation RemoveHouseholdMember($membershipId: Int!) {
+  removeHouseholdMember(membershipId: $membershipId)
+}
+    `) as unknown as TypedDocumentString<RemoveHouseholdMemberMutation, RemoveHouseholdMemberMutationVariables>;
 export const IngredientSearchDocument = new TypedDocumentString(`
     query IngredientSearch($query: String!, $limit: Int) {
   ingredientSearch(query: $query, limit: $limit) {

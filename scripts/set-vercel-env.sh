@@ -7,13 +7,14 @@
 #   ./scripts/set-vercel-env.sh                 # asks for the names
 #
 # - Generates PAYLOAD_SECRET and HOUSEHOLD_ACCESS_SECRET (kept on re-runs).
-# - Stores HOUSEHOLD_MEMBERS (1 to 6 comma-separated display names).
+# - Stores HOUSEHOLD_MEMBERS (1 to 6 comma-separated display names): the
+#   bootstrap members. Later members are added on the Household screen.
 # - Without member names, falls back to the two trial access keys.
 # - Copies OPENAI_API_KEY from .env.
 # - Never prints a secret value.
 #
 # The values are also stored in .env.vercel.production.secrets (gitignored).
-# Print the member links with: npm run access:links
+# Print the bootstrap member links with: npm run access:links
 
 set -euo pipefail
 
@@ -101,4 +102,4 @@ set_var NEXT_PUBLIC_APP_URL "$APP_URL"
 set_var OPENAI_API_KEY "$OPENAI_API_KEY"
 
 echo "Done. Values are in $SECRETS_FILE (gitignored)."
-[[ -z "$MEMBERS" ]] || echo "Redeploy, then print the member links with: npm run access:links"
+[[ -z "$MEMBERS" ]] || echo "Redeploy, then print the bootstrap member links with: npm run access:links"

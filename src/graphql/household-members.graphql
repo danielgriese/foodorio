@@ -1,0 +1,19 @@
+mutation AddHouseholdMember($displayName: String!) {
+  addHouseholdMember(displayName: $displayName) {
+    membershipId
+    displayName
+    accessPath
+  }
+}
+
+mutation RegenerateMemberAccessLink($membershipId: Int!) {
+  regenerateMemberAccessLink(membershipId: $membershipId) {
+    membershipId
+    displayName
+    accessPath
+  }
+}
+
+mutation RemoveHouseholdMember($membershipId: Int!) {
+  removeHouseholdMember(membershipId: $membershipId)
+}

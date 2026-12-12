@@ -1,6 +1,6 @@
 import type * as GraphQLModule from "graphql";
 import type { GraphQLObjectType } from "graphql";
-import { APIError, type PayloadRequest } from "payload";
+import type { PayloadRequest } from "payload";
 
 import {
   captureRecipeSource,
@@ -18,38 +18,9 @@ import {
 } from "../capture/capture-inputs";
 import { RECIPE_DIETS, RECIPE_DIFFICULTIES } from "../recipes/recipe-content";
 import type { PartialRecipeContent } from "../recipes/recipe-content";
+import { withMemberErrors } from "./member-errors";
 
 type Context = { req: PayloadRequest };
-
-type Resolver = (...args: never[]) => unknown;
-
-/**
- * Capture operations throw plain Errors with member-readable messages.
- * Payload hides the message of any error without a status ("Something went
- * wrong."), so these are re-thrown as 400 errors that keep their message.
- */
-function withMemberErrors<Fields extends Record<string, { resolve: Resolver }>>(
-  fields: Fields,
-): Fields {
-  return Object.fromEntries(
-    Object.entries(fields).map(([name, field]) => [
-      name,
-      {
-        ...field,
-        resolve: async (...args: never[]) => {
-          try {
-            return await field.resolve(...args);
-          } catch (error) {
-            if (error instanceof Error && !("status" in error)) {
-              throw new APIError(error.message, 400, undefined, true);
-            }
-            throw error;
-          }
-        },
-      },
-    ]),
-  ) as Fields;
-}
 
 /** Product mutations for Capture drafts and Recipe editing. */
 export function captureMutations(

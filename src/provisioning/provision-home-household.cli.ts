@@ -26,13 +26,18 @@ try {
   process.stdout.write(
     [
       "Household is ready.",
-      ...provisioned.members.map(
-        ({ displayName, accessUrl, access }) =>
-          `${displayName}: ${accessUrl}${access === "unchanged" ? "" : ` (${access})`}`,
-      ),
-      ...provisioned.endedMembers.map(
-        ({ displayName }) => `${displayName}: membership ended, link revoked`,
-      ),
+      ...provisioned.members.map(({ displayName, accessUrl, access }) => {
+        switch (access) {
+          case "app-managed":
+            return `${displayName}: link managed on the Household screen`;
+          case "removed":
+            return `${displayName}: removed earlier, not added again (add this member on the Household screen)`;
+          case "full":
+            return `${displayName}: not added, the Household is full`;
+          default:
+            return `${displayName}: ${accessUrl}${access === "unchanged" ? "" : ` (${access})`}`;
+        }
+      }),
       "",
     ].join("\n"),
   );

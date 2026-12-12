@@ -253,6 +253,7 @@ export interface ProductAccess {
   id: number;
   provisioningKey: string;
   accessKey: string;
+  accessKeySource?: ('env' | 'app') | null;
   membership: number | HouseholdMembership;
   updatedAt: string;
   createdAt: string;
@@ -783,6 +784,7 @@ export interface HouseholdMembershipsSelect<T extends boolean = true> {
 export interface ProductAccessesSelect<T extends boolean = true> {
   provisioningKey?: T;
   accessKey?: T;
+  accessKeySource?: T;
   membership?: T;
   updatedAt?: T;
   createdAt?: T;

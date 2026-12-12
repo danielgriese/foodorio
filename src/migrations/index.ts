@@ -1,6 +1,7 @@
 import * as migration_20260908_162748_baseline_postgres from './20260908_162748_baseline_postgres';
 import * as migration_20261212_093201_structured_recipes_capture from './20261212_093201_structured_recipes_capture';
 import * as migration_20261212_104146_private_release from './20261212_104146_private_release';
+import * as migration_20261212_194156_member_access_key_source from './20261212_194156_member_access_key_source';
 
 export const migrations = [
   {
@@ -16,6 +17,11 @@ export const migrations = [
   {
     up: migration_20261212_104146_private_release.up,
     down: migration_20261212_104146_private_release.down,
-    name: '20261212_104146_private_release'
+    name: '20261212_104146_private_release',
+  },
+  {
+    up: migration_20261212_194156_member_access_key_source.up,
+    down: migration_20261212_194156_member_access_key_source.down,
+    name: '20261212_194156_member_access_key_source'
   },
 ];

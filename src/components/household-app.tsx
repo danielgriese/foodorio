@@ -1,10 +1,10 @@
 "use client";
 
-import { HomeIcon, LockIcon } from "lucide-react";
+import { HomeIcon } from "lucide-react";
 
 import { useMe, useRecipeLibrarySearch } from "./app-data";
-import { MemberAvatar } from "./app-shell";
 import { BookmarkletInstall } from "./bookmarklet-install";
+import { HouseholdMembers } from "./household-members";
 import { PageBody, PageHeader } from "./page-layout";
 
 function Stat({ label, value }: { label: string; value: number | undefined }) {
@@ -18,7 +18,7 @@ function Stat({ label, value }: { label: string; value: number | undefined }) {
   );
 }
 
-/** The Household and its members; read-only in the private release. */
+/** The Household screen: its members, the Recipe library counts, and Capture help. */
 export function HouseholdApp() {
   const { data } = useMe();
   const { data: library } = useRecipeLibrarySearch({ view: "ALL" }, { limit: 0 });
@@ -34,45 +34,10 @@ export function HouseholdApp() {
     <>
       <PageHeader title="Household" />
       <PageBody className="max-w-3xl gap-8 pt-2 pb-10 lg:mx-0">
-        <section className="flex flex-col gap-3" aria-labelledby="members-title">
-          <h2 id="members-title" className="font-heading text-xl font-semibold">
-            Members
-          </h2>
-          <ul className="flex flex-col overflow-hidden rounded-2xl bg-card shadow-card">
-            {members.map((member) => {
-              const isCurrent = String(member.id) === String(current?.id);
-
-              return (
-                <li
-                  key={member.id}
-                  className="flex items-center gap-4 border-b px-4 py-3.5 last:border-b-0"
-                >
-                  <MemberAvatar name={member.displayName} className="size-11 text-lg" />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-semibold">{member.displayName}</span>
-                    <span className="text-sm text-muted-foreground">
-                      Member since{" "}
-                      {new Date(String(member.createdAt)).toLocaleDateString(undefined, {
-                        month: "long",
-                        year: "numeric",
-                      })}
-                    </span>
-                  </div>
-                  {isCurrent ? (
-                    <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">
-                      You
-                    </span>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="flex items-start gap-2 text-sm text-muted-foreground">
-            <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            Every member has the same say over the shared Recipe library, the
-            Try queue, and Cookings. Recipes stay with the Household.
-          </p>
-        </section>
+        <HouseholdMembers
+          members={members}
+          currentMembershipId={current?.id ?? undefined}
+        />
 
         <section className="flex flex-col gap-3" aria-labelledby="library-title">
           <h2 id="library-title" className="font-heading text-xl font-semibold">

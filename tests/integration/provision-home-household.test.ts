@@ -8,6 +8,11 @@ import {
   parseHouseholdMembers,
 } from "../../src/provisioning/member-access-key";
 import {
+  addHouseholdMember,
+  regenerateMemberAccessLink,
+  removeHouseholdMember,
+} from "../../src/household/household-members";
+import {
   HOME_HOUSEHOLD_KEY,
   provisionHomeHousehold,
 } from "../../src/provisioning/provision-home-household";
@@ -37,6 +42,36 @@ async function login(membershipKey: string, accessKey: string) {
     overrideAccess: true,
     req: await createLocalReq({}, payload),
   });
+}
+
+/** Opens an access link like `/enter/[accessKey]`; null when it is rejected. */
+async function enter(accessKey: string) {
+  const access = (
+    await payload.find({
+      collection: "product-accesses",
+      where: { accessKey: { equals: accessKey } },
+      depth: 0,
+      limit: 1,
+    })
+  ).docs[0];
+  if (!access) {
+    return null;
+  }
+
+  const { token } = await loginOperation({
+    collection: payload.collections["product-accesses"],
+    data: { username: access.username, password: accessKey },
+    overrideAccess: true,
+    req: await createLocalReq({}, payload),
+  });
+  return token ?? null;
+}
+
+/** A factory of fresh requests made by a signed-in member. */
+async function memberRequest(membershipKey: string, accessKey: string) {
+  const { token } = await login(membershipKey, accessKey);
+  const user = await sessionUser(token!);
+  return () => createLocalReq({ user: user! }, payload);
 }
 
 async function sessionUser(token: string) {
@@ -168,54 +203,68 @@ describe("provisionHomeHousehold", () => {
     expect(user).toBeTruthy();
   });
 
-  it("ends a removed member's membership, keeps their Recipes, and lets them rejoin", async () => {
-    const provisioned = await provision("Daniel,Anna,Kim", secondSecret);
-    const kim = provisioned.members.find(({ displayName }) => displayName === "Kim")!;
-    const source = await payload.create({
-      collection: "sources",
-      data: {
-        household: Number(provisioned.householdId),
-        identityKey: "set-by-hook",
-        normalizedUrl: "set-by-hook",
-        url: "https://example.test/kims-recipe",
-      },
-    });
-    const recipe = await payload.create({
-      collection: "recipes",
-      data: {
-        addedBy: Number(kim.membershipId),
-        household: Number(provisioned.householdId),
-        inTryQueue: true,
-        judgment: "neutral",
-        source: source.id,
-        title: "Kim's Recipe",
-        titleLookupStatus: "succeeded",
-      },
-    });
-    const kimKey = deriveMemberAccessKey(secondSecret, "Kim");
-    const kimMembershipKey = `${HOME_HOUSEHOLD_KEY}:member:kim`;
+  it("never ends a membership when a name leaves the list", async () => {
+    const before = await homeMemberships();
+    const provisioned = await provision("Daniel", secondSecret);
 
-    const removed = await provision("Daniel,Anna", secondSecret);
-
-    expect(removed.endedMembers).toEqual([
-      { displayName: "Kim", membershipId: kim.membershipId },
-    ]);
-    const kimMembership = await payload.findByID({
-      collection: "household-memberships",
-      id: kim.membershipId,
-    });
-    expect(kimMembership.endedAt).toBeTruthy();
-    await expect(login(kimMembershipKey, kimKey)).rejects.toThrow();
-    expect(
-      (await payload.findByID({ collection: "recipes", id: recipe.id, depth: 0 }))
-        .household,
-    ).toBe(provisioned.householdId);
-
-    const rejoined = await provision("Daniel,Anna,Kim", secondSecret);
-    const newKim = rejoined.members.find(({ displayName }) => displayName === "Kim")!;
-    expect(newKim.access).toBe("created");
-    expect(newKim.membershipId).not.toBe(kim.membershipId);
-    const { user } = await login(`${kimMembershipKey}:2`, kimKey);
+    expect(provisioned.members.map(({ access }) => access)).toEqual(["unchanged"]);
+    expect(await homeMemberships()).toEqual(before);
+    const { user } = await login(
+      `${HOME_HOUSEHOLD_KEY}:member:kim`,
+      deriveMemberAccessKey(secondSecret, "Kim"),
+    );
     expect(user).toBeTruthy();
+  });
+
+  it("leaves members that are managed in the app alone", async () => {
+    const daniel = await memberRequest(
+      `${HOME_HOUSEHOLD_KEY}:member:daniel`,
+      deriveMemberAccessKey(secondSecret, "Daniel"),
+    );
+    const anna = (await homeMemberships()).find(
+      ({ displayName }) => displayName === "Anna",
+    )!;
+    const kim = (await homeMemberships()).find(
+      ({ displayName }) => displayName === "Kim",
+    )!;
+
+    // In the app: Lou joins, Anna gets a new link, Kim is removed.
+    const lou = await addHouseholdMember(await daniel(), "Lou");
+    const annaLink = await regenerateMemberAccessLink(await daniel(), anna.id);
+    await removeHouseholdMember(await daniel(), kim.id);
+
+    // The next build still lists Kim and rotates the secret.
+    const provisioned = await provision("Daniel,Anna,Kim", firstSecret);
+
+    expect(
+      Object.fromEntries(
+        provisioned.members.map(({ displayName, access }) => [displayName, access]),
+      ),
+    ).toEqual({ Daniel: "rotated", Anna: "app-managed", Kim: "removed" });
+    expect(provisioned.members.find(({ displayName }) => displayName === "Anna"))
+      .not.toHaveProperty("accessUrl");
+
+    const active = (await homeMemberships())
+      .filter(({ endedAt }) => !endedAt)
+      .map(({ displayName }) => displayName);
+    expect(active).toEqual(["Daniel", "Anna", "Lou"]);
+
+    // App links survive the rotation; derived links of Anna and Kim stay dead.
+    expect(await enter(annaLink.accessKey)).toBeTruthy();
+    expect(await enter(lou.accessKey)).toBeTruthy();
+    expect(await enter(deriveMemberAccessKey(firstSecret, "Daniel"))).toBeTruthy();
+    expect(await enter(deriveMemberAccessKey(secondSecret, "Daniel"))).toBeNull();
+    expect(await enter(deriveMemberAccessKey(firstSecret, "Anna"))).toBeNull();
+    expect(await enter(deriveMemberAccessKey(firstSecret, "Kim"))).toBeNull();
+
+    // A listed name that a member added in the app already has is not doubled.
+    const again = await provision("Daniel,Anna,Kim,Lou", firstSecret);
+    expect(again.members.map(({ access }) => access)).toEqual([
+      "unchanged",
+      "app-managed",
+      "removed",
+      "app-managed",
+    ]);
+    expect(await homeMemberships()).toHaveLength(4);
   });
 });

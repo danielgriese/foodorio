@@ -1,11 +1,10 @@
-import { randomBytes } from "node:crypto";
-
 import type { Payload } from "payload";
 
-import type { HouseholdMembership } from "../payload-types";
+import { replaceAccessKey } from "../household/household-members";
 import {
   assertAccessSecret,
   deriveMemberAccessKey,
+  MAX_HOUSEHOLD_MEMBERS,
   memberAccessUrl,
   memberSlug,
   parseHouseholdMembers,
@@ -22,76 +21,48 @@ type ProvisionHomeHouseholdOptions = {
 
 export type ProvisionedMember = {
   displayName: string;
-  membershipId: number | string;
-  accessUrl: string;
-  /** created: new membership; rotated: access key changed; unchanged: nothing to do. */
-  access: "created" | "rotated" | "unchanged";
+  /** Absent when the bootstrap did not create the member (removed, full). */
+  membershipId?: number | string;
+  /** Present only while the member's link is derived from the secret. */
+  accessUrl?: string;
+  /**
+   * created: new membership with a derived link.
+   * rotated: the secret changed, so the derived link changed.
+   * unchanged: nothing to do.
+   * app-managed: the link was created on the Household screen; left alone.
+   * removed: the membership was ended; not created again (add it in the app).
+   * full: the Household already has the maximum number of members.
+   */
+  access: "created" | "rotated" | "unchanged" | "app-managed" | "removed" | "full";
 };
 
 export type ProvisionedHomeHousehold = {
   householdId: number | string;
   members: ProvisionedMember[];
-  /** Memberships ended because their name left `HOUSEHOLD_MEMBERS`. */
-  endedMembers: { displayName: string; membershipId: number | string }[];
 };
 
-/** First membership of a name: `home-member:<slug>`; a rejoin adds `:<suffix>`. */
-function membershipKeyBase(slug: string) {
+function membershipKey(slug: string) {
   return `${HOME_HOUSEHOLD_KEY}:member:${slug}`;
 }
 
+/** A bootstrap membership of this name: `<key>` or an older rejoin `<key>:<n>`. */
 function belongsToSlug(provisioningKey: string, slug: string) {
-  const base = membershipKeyBase(slug);
+  const base = membershipKey(slug);
   return provisioningKey === base || provisioningKey.startsWith(`${base}:`);
 }
 
-function slugOfProvisioningKey(provisioningKey: string) {
-  const prefix = `${HOME_HOUSEHOLD_KEY}:member:`;
-  return provisioningKey.startsWith(prefix)
-    ? provisioningKey.slice(prefix.length).split(":")[0]
-    : undefined;
-}
-
-async function findProductAccess(payload: Payload, provisioningKey: string) {
-  const result = await payload.find({
-    collection: "product-accesses",
-    where: { provisioningKey: { equals: provisioningKey } },
-    limit: 1,
-    depth: 0,
-    showHiddenFields: true,
-  });
-
-  return result.docs[0];
-}
-
 /**
- * Sets a product access's key and drops its sessions, so links and browser
- * sessions of the previous key stop working at once.
- */
-async function setAccessKey(
-  payload: Payload,
-  id: number | string,
-  accessKey: string,
-) {
-  await payload.update({
-    collection: "product-accesses",
-    id,
-    data: { accessKey, password: accessKey },
-  });
-  await payload.db.updateOne({
-    collection: "product-accesses",
-    id,
-    data: { sessions: [] },
-    returning: false,
-  });
-}
-
-/**
- * Creates or updates the one production Household from a list of display
- * names and a secret. Idempotent: re-running with the same input changes
- * nothing. A new name adds a member, a new secret rotates every access key,
- * and a removed name ends that membership (its Recipes and Cookings stay with
- * the Household) and revokes its access.
+ * Bootstraps the one production Household from a list of display names and a
+ * secret. Members are managed on the Household screen afterwards, so this
+ * only adds what is missing and never takes anything away:
+ *
+ * - It creates the Household and each listed member that never existed.
+ * - It never ends a membership. A name missing from the list changes nothing.
+ * - It never creates a removed member again. Add that member in the app.
+ * - A new secret rotates only the links that are still derived from the
+ *   secret. A link created or renewed on the Household screen stays as it is.
+ *
+ * Idempotent: re-running with the same input changes nothing.
  */
 export async function provisionHomeHousehold(
   payload: Payload,
@@ -128,114 +99,96 @@ export async function provisionHomeHousehold(
     await payload.find({
       collection: "household-memberships",
       where: { household: { equals: household.id } },
-      limit: 1000,
       depth: 0,
       pagination: false,
     })
   ).docs;
-  const activeMemberships = allMemberships.filter(({ endedAt }) => !endedAt);
+  let activeCount = allMemberships.filter(({ endedAt }) => !endedAt).length;
 
   const provisioned: ProvisionedMember[] = [];
   for (const displayName of names) {
     const slug = memberSlug(displayName);
     const accessKey = deriveMemberAccessKey(secret, displayName);
-    let membership: HouseholdMembership | undefined = activeMemberships.find(
-      ({ provisioningKey }) => belongsToSlug(provisioningKey, slug),
+    const accessUrl = memberAccessUrl(origin, accessKey);
+    const active = allMemberships.find(
+      (membership) =>
+        !membership.endedAt && memberSlug(membership.displayName) === slug,
     );
-    let access: ProvisionedMember["access"] = "unchanged";
 
-    if (!membership) {
-      // Rejoining creates a new membership; earlier ones stay ended.
-      const previous = allMemberships.filter(({ provisioningKey }) =>
-        belongsToSlug(provisioningKey, slug),
-      ).length;
-      membership = await payload.create({
+    if (!active) {
+      if (
+        allMemberships.some(({ provisioningKey }) =>
+          belongsToSlug(provisioningKey, slug),
+        )
+      ) {
+        provisioned.push({ displayName, access: "removed" });
+        continue;
+      }
+      if (activeCount >= MAX_HOUSEHOLD_MEMBERS) {
+        provisioned.push({ displayName, access: "full" });
+        continue;
+      }
+
+      const membership = await payload.create({
         collection: "household-memberships",
         data: {
-          provisioningKey:
-            previous === 0
-              ? membershipKeyBase(slug)
-              : `${membershipKeyBase(slug)}:${previous + 1}`,
+          provisioningKey: membershipKey(slug),
           displayName,
           household: household.id,
         },
       });
-      access = "created";
-    } else if (membership.displayName !== displayName) {
-      membership = await payload.update({
-        collection: "household-memberships",
-        id: membership.id,
-        data: { displayName },
-      });
-    }
-
-    const accessProvisioningKey = `${membership.provisioningKey}:access`;
-    const existingAccess = await findProductAccess(payload, accessProvisioningKey);
-
-    if (!existingAccess) {
-      // An earlier, ended membership of this name may still hold the key.
-      const stale = (
-        await payload.find({
-          collection: "product-accesses",
-          where: { accessKey: { equals: accessKey } },
-          limit: 1,
-          depth: 0,
-        })
-      ).docs[0];
-      if (stale) {
-        await setAccessKey(payload, stale.id, randomBytes(32).toString("hex"));
-      }
-
       await payload.create({
         collection: "product-accesses",
         data: {
-          provisioningKey: accessProvisioningKey,
-          username: accessProvisioningKey,
+          provisioningKey: `${membership.provisioningKey}:access`,
+          username: `${membership.provisioningKey}:access`,
           accessKey,
+          accessKeySource: "env",
           password: accessKey,
           membership: membership.id,
         },
       });
-      access = "created";
-    } else if (existingAccess.accessKey !== accessKey) {
-      await setAccessKey(payload, existingAccess.id, accessKey);
-      access = "rotated";
-    }
-
-    provisioned.push({
-      displayName,
-      membershipId: membership.id,
-      accessUrl: memberAccessUrl(origin, accessKey),
-      access,
-    });
-  }
-
-  const keptSlugs = new Set(names.map(memberSlug));
-  const endedMembers: ProvisionedHomeHousehold["endedMembers"] = [];
-  for (const membership of activeMemberships) {
-    const slug = slugOfProvisioningKey(membership.provisioningKey);
-    if (slug === undefined || keptSlugs.has(slug)) {
+      activeCount += 1;
+      provisioned.push({
+        displayName,
+        membershipId: membership.id,
+        accessUrl,
+        access: "created",
+      });
       continue;
     }
 
-    await payload.update({
-      collection: "household-memberships",
-      id: membership.id,
-      data: { endedAt: new Date().toISOString() },
-    });
-    const access = await findProductAccess(
-      payload,
-      `${membership.provisioningKey}:access`,
-    );
-    if (access) {
-      // Nobody knows this random key: the old link stops working.
-      await setAccessKey(payload, access.id, randomBytes(32).toString("hex"));
+    const access = (
+      await payload.find({
+        collection: "product-accesses",
+        where: { membership: { equals: active.id } },
+        limit: 1,
+        depth: 0,
+        sort: "createdAt",
+        showHiddenFields: true,
+      })
+    ).docs[0];
+
+    if (!access || access.accessKeySource === "app") {
+      provisioned.push({
+        displayName,
+        membershipId: active.id,
+        access: "app-managed",
+      });
+      continue;
     }
-    endedMembers.push({
-      displayName: membership.displayName,
-      membershipId: membership.id,
+
+    const rotate = access.accessKey !== accessKey;
+    if (rotate) {
+      await replaceAccessKey(payload, access.id, { accessKey, source: "env" });
+    }
+    provisioned.push({
+      displayName,
+      membershipId: active.id,
+      accessUrl,
+      access: rotate ? "rotated" : "unchanged",
     });
   }
 
-  return { householdId: household.id, members: provisioned, endedMembers };
+  return { householdId: household.id, members: provisioned };
 }
