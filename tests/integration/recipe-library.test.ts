@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { unlink } from "node:fs/promises";
 
 import type { Payload, TypedUser } from "payload";
 import { createLocalReq } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { createPostgresTestDatabase } from "../helpers/postgres-test-database";
 
 import { provisionTrialHousehold } from "../../src/provisioning/provision-trial-household";
 import {
@@ -15,8 +16,7 @@ import {
   startTryQueueVisit,
 } from "../../src/recipes/try-queue-visits";
 
-const databasePath = `./foodorio-recipe-library-test-${randomUUID()}.db`;
-process.env.DATABASE_URL = `file:${databasePath}`;
+await createPostgresTestDatabase("foodorio_recipe_library_test");
 process.env.PAYLOAD_SECRET = "ticket-23-integration-test-secret";
 
 let payload: Payload;
@@ -76,11 +76,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await payload?.destroy();
-  await Promise.all(
-    [databasePath, `${databasePath}-shm`, `${databasePath}-wal`].map((path) =>
-      unlink(path).catch(() => undefined),
-    ),
-  );
 });
 
 describe("Recipe library", () => {
@@ -358,7 +353,7 @@ describe("Recipe library", () => {
     }
   });
 
-  it("marks a new Recipe unseen when SQLite reuses a deleted Recipe ID", async () => {
+  it("marks a replacement Recipe unseen after deleting the prior Recipe", async () => {
     const deletedRecipe = await saveSourceUrl(
       await createLocalReq({ user: alex }, payload),
       "https://recipes.example/deleted-highest-id",
@@ -378,7 +373,7 @@ describe("Recipe library", () => {
       "https://recipes.example/reused-highest-id",
     );
 
-    expect(replacement.id).toBe(deletedRecipe.id);
+    expect(replacement.id).not.toBe(deletedRecipe.id);
 
     const followingVisitRequest = await createLocalReq({ user: sam }, payload);
     await startTryQueueVisit(followingVisitRequest, "recipe-id-reuse-two");

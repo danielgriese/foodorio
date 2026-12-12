@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { unlink } from "node:fs/promises";
 
 import type { Payload } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { createPostgresTestDatabase } from "../helpers/postgres-test-database";
+
 import { provisionTrialHousehold } from "../../src/provisioning/provision-trial-household";
 
-const databasePath = `./foodorio-test-${randomUUID()}.db`;
-process.env.DATABASE_URL = `file:${databasePath}`;
+await createPostgresTestDatabase("foodorio_security_test");
 process.env.PAYLOAD_SECRET = "ticket-29-household-security-secret";
 
 let payload: Payload;
@@ -155,11 +155,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await payload?.destroy();
-  await Promise.all(
-    [databasePath, `${databasePath}-shm`, `${databasePath}-wal`].map((path) =>
-      unlink(path).catch(() => undefined),
-    ),
-  );
 });
 
 describe("Household security", () => {

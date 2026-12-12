@@ -9,6 +9,9 @@
     "generate:graphql": "payload-graphql generate:schema && graphql-codegen --config codegen.ts",
     "generate:importmap": "payload generate:importmap",
     "generate:types": "payload generate:types",
+    "migrate": "payload migrate",
+    "migrate:create": "payload migrate:create",
+    "migrate:status": "payload migrate:status",
     "payload": "payload",
     "provision:trial": "payload run src/provisioning/provision-trial-household.cli.ts",
     "start": "next start",
@@ -21,7 +24,7 @@
   "dependencies": {
     "@base-ui/react": "^1.7.0",
     "@next/env": "^16.3.0",
-    "@payloadcms/db-sqlite": "3.86.0",
+    "@payloadcms/db-postgres": "3.86.0",
     "@payloadcms/next": "3.86.0",
     "@payloadcms/richtext-lexical": "3.86.0",
     "@payloadcms/ui": "3.86.0",

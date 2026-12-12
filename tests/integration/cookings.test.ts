@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { unlink } from "node:fs/promises";
 
 import type { Payload, TypedUser } from "payload";
 import { createLocalReq } from "payload";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { createPostgresTestDatabase } from "../helpers/postgres-test-database";
 
 import {
   confirmCooking,
@@ -16,8 +17,7 @@ import {
   setRecipeJudgment,
 } from "../../src/recipes/recipe-library";
 
-const databasePath = `./foodorio-cookings-test-${randomUUID()}.db`;
-process.env.DATABASE_URL = `file:${databasePath}`;
+await createPostgresTestDatabase("foodorio_cookings_test");
 process.env.PAYLOAD_SECRET = "ticket-26-integration-test-secret";
 
 let payload: Payload;
@@ -73,11 +73,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await payload?.destroy();
-  await Promise.all(
-    [databasePath, `${databasePath}-shm`, `${databasePath}-wal`].map((path) =>
-      unlink(path).catch(() => undefined),
-    ),
-  );
 });
 
 describe("Household Cookings", () => {

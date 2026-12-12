@@ -1,11 +1,14 @@
 import { defineConfig } from "@playwright/test";
 
+import { fixedPostgresTestDatabaseUrl } from "./tests/helpers/postgres-test-database";
+
 const browserTestPort = process.env.BROWSER_TEST_PORT ?? "3000";
 const browserTestOrigin = `http://127.0.0.1:${browserTestPort}`;
 
 export default defineConfig({
   testDir: "./tests/browser",
   fullyParallel: false,
+  globalSetup: "./tests/browser/global-setup.ts",
   workers: 1,
   globalTeardown: "./tests/browser/global-teardown.ts",
   use: {
@@ -22,7 +25,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
-      DATABASE_URL: "file:./foodorio-browser-test.db",
+      DATABASE_URL: fixedPostgresTestDatabaseUrl("foodorio_browser_test"),
       APP_ORIGIN: browserTestOrigin,
       NEXT_PUBLIC_APP_URL: browserTestOrigin,
       PAYLOAD_SECRET: "ticket-22-browser-test-secret",

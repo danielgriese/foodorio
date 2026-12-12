@@ -81,7 +81,7 @@ function currentDateInTimeZone(timeZone: string): string {
       month: "2-digit",
       timeZone,
       year: "numeric",
-    }).formatToParts();
+    }).formatToParts(new Date());
   } catch {
     throw new Error("A valid time zone is required to confirm a Cooking.");
   }

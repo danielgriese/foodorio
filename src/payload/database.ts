@@ -1,15 +1,14 @@
-import { sqliteAdapter } from "@payloadcms/db-sqlite";
+import { postgresAdapter } from "@payloadcms/db-postgres";
 
-/**
- * SQLite is the zero-infrastructure local default while the production database
- * is undecided. Keeping the adapter in this module makes a later move to
- * Postgres or MongoDB isolated from the rest of the Payload configuration.
- */
-export const databaseAdapter = sqliteAdapter({
-  busyTimeout: 5_000,
-  client: {
-    url: process.env.DATABASE_URL || "file:./foodorio.db",
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL must be configured");
+}
+
+export const databaseAdapter = postgresAdapter({
+  pool: {
+    connectionString: databaseUrl,
   },
-  transactionOptions: {},
-  wal: true,
+  push: process.env.NODE_ENV !== "production",
 });

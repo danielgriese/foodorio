@@ -15,19 +15,19 @@ the first visit creates the initial administrator.
 
 ## Database
 
-Payload requires a database adapter. This project temporarily uses SQLite so
-local development needs no external service:
+Payload uses PostgreSQL locally and in production. Create a local `foodorio`
+database and configure its connection URL:
 
 ```env
-DATABASE_URL=file:./foodorio.db
+DATABASE_URL=postgresql://postgres:your-local-password@localhost:5432/foodorio
 ```
 
-The adapter boundary lives in `src/payload/database.ts`. Replace only that
-module and its package when the production database is chosen:
+Production uses a managed PostgreSQL database. Vercel runtime traffic should use
+the provider's pooled URL; schema migrations should use its direct URL.
 
-- `@payloadcms/db-postgres` for PostgreSQL
-- `@payloadcms/db-mongodb` for MongoDB
-- `@payloadcms/db-sqlite` for SQLite or a libSQL-compatible service
+Payload pushes schema changes automatically outside production. Before a
+production deployment, generate and commit a migration, verify it against an
+empty local database, and apply it to production as a separate controlled step.
 
 The Home POC stores explicit Household-owned `sources` and `recipes` alongside
 the provisioned Household membership records. Product reads and writes go
@@ -51,4 +51,7 @@ npm run build
 npm run generate:graphql
 npm run generate:types
 npm run generate:importmap
+npm run migrate:create
+npm run migrate:status
+npm run migrate
 ```
