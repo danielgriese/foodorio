@@ -62,6 +62,11 @@ export type ExtractionResult = {
    * Otherwise `extractRecipe` runs one small classification call.
    */
   classified?: boolean;
+  /**
+   * "paywalled": a server-fetched page marked as not free. The result keeps
+   * only title, image, description, and site name; no ingredients or steps.
+   */
+  access?: "paywalled";
 };
 
 /** Model-inferred classification suggestions for a Capture draft. */

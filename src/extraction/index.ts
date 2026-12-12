@@ -22,6 +22,8 @@ export type RecipeExtraction = {
   content: RecipeContent;
   method: ExtractionMethod;
   warnings: string[];
+  /** Set when the Source page is paywalled; content holds no ingredients or steps. */
+  access?: "paywalled";
 };
 
 export type ClassifyRecipe = (
@@ -83,6 +85,13 @@ export async function extractRecipe(
     adapter: adapter.name,
     content,
     method: result.method,
-    warnings: [...new Set([...warnings, ...recipeContentGapWarnings(content)])],
+    // A paywall message already says why nothing was read and what to do.
+    warnings: [
+      ...new Set([
+        ...warnings,
+        ...(result.access === "paywalled" ? [] : recipeContentGapWarnings(content)),
+      ]),
+    ],
+    ...(result.access ? { access: result.access } : {}),
   };
 }

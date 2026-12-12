@@ -27,9 +27,18 @@ export type StructuredRecipe = {
   warnings: string[];
 };
 
+/**
+ * "paywalled": the publisher marks the content as not free
+ * (`isAccessibleForFree: false` on any JSON-LD node, also inside `hasPart`).
+ * The full Recipe in such JSON-LD is meant for search engines, not for a
+ * reader without a subscription.
+ */
+export type PageAccess = "free" | "paywalled";
+
 export type ParsedRecipePage = {
   recipe: StructuredRecipe | null;
   metadata: PageMetadata;
+  access: PageAccess;
 };
 
 type JsonValue =
@@ -531,6 +540,11 @@ export function readableText(html: string, maxChars = 60_000): string {
   return text.slice(0, maxChars);
 }
 
+function isMarkedNotFree(node: JsonObject): boolean {
+  const value = node.isAccessibleForFree;
+  return value === false || (typeof value === "string" && /^(false|no|0)$/i.test(value.trim()));
+}
+
 export function parseRecipePage(html: string, pageUrl: string): ParsedRecipePage {
   const $ = load(html);
   const metadata = readMetadata($, pageUrl);
@@ -571,5 +585,5 @@ export function parseRecipePage(html: string, pageUrl: string): ParsedRecipePage
     recipe.content.publisher ??= metadata.siteName;
   }
 
-  return { recipe, metadata };
+  return { recipe, metadata, access: nodes.some(isMarkedNotFree) ? "paywalled" : "free" };
 }
