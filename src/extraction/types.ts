@@ -76,6 +76,20 @@ export type ExtractionResult = {
   linkedPage?: { url: string; contentRead: boolean };
   /** The creator's handle at the submitted Source, e.g. "@minimalistbaker". */
   sourceCreator?: string | null;
+  /**
+   * The Source points elsewhere for the full Recipe (an Instagram caption
+   * with "link in bio"). The Capture workflow then searches the creator's
+   * website in its own bounded step (./link-follow).
+   */
+  followUp?: FollowUp;
+};
+
+export type FollowUp = {
+  caption: string;
+  /** Creator handle without "@". */
+  handle: string | null;
+  /** Short dish name to look for. */
+  dishName: string | null;
 };
 
 /** Model-inferred classification suggestions for a Capture draft. */

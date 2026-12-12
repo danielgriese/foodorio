@@ -19,6 +19,7 @@ import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { CaptureLinkSearch } from "./capture-link-search";
 import { PasteTextInstead, usePhotoCaptureChoice } from "./capture-review-extras";
 import { useLinkOnlyConfirmation } from "./link-only-confirmation";
 import { PageBody } from "./page-layout";
@@ -197,6 +198,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                 ) : null}
 
                 {linkOnly.dialog}
+                <CaptureLinkSearch key={`search-${draft.attempt}`} draft={draft} />
                 <PasteTextInstead key={`paste-${draft.attempt}`} draft={draft} />
                 {photoChoice.panel}
 

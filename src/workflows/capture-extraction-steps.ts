@@ -5,6 +5,12 @@ import {
   completeDraftExtraction,
   loadDraftForExtraction,
 } from "../capture/capture-drafts";
+import {
+  LINK_SEARCH_FAILED_MESSAGE,
+  searchCreatorRecipe,
+  type LinkSearchData,
+} from "../capture/link-search";
+import { normalizeRecipeContent, type PartialRecipeContent } from "../recipes/recipe-content";
 import { extractRecipe, type RecipeExtraction, type SourceInput } from "../extraction";
 import { cacheRemoteImage, readImageForModel } from "../media/media-storage";
 
@@ -20,6 +26,8 @@ async function trustedReq() {
 
 /** What to read for one draft attempt; photos travel as Media ids. */
 export type DraftSource =
+  /** The member picked a candidate page or entered the creator's website. */
+  | { kind: "follow" }
   | { kind: "url"; normalizedUrl: string; url: string }
   | { kind: "text"; text: string; url: string | null }
   | { kind: "photos"; mediaIds: number[] }
@@ -43,6 +51,10 @@ export async function loadDraftSource(
 
   if (!draft) {
     return null;
+  }
+
+  if (draft.kind === "url" && draft.linkSearch?.rerun) {
+    return { kind: "follow" };
   }
 
   if (draft.kind === "photo") {
@@ -78,7 +90,9 @@ export async function loadDraftSource(
     : null;
 }
 
-async function toSourceInput(source: DraftSource): Promise<SourceInput> {
+async function toSourceInput(
+  source: Exclude<DraftSource, { kind: "follow" }>,
+): Promise<SourceInput> {
   if (source.kind === "url" || source.kind === "text") {
     return source;
   }
@@ -134,7 +148,9 @@ export type SourceExtraction =
  * not thrown, so the member-readable message reaches the draft intact.
  * Other errors are thrown and retried by the step runtime.
  */
-export async function extractSource(source: DraftSource): Promise<SourceExtraction> {
+export async function extractSource(
+  source: Exclude<DraftSource, { kind: "follow" }>,
+): Promise<SourceExtraction> {
   "use step";
 
   try {
@@ -160,11 +176,100 @@ export async function cacheDraftImage(
   return cacheRemoteImage(req, imageUrl, title);
 }
 
+export type FollowedExtraction = {
+  extraction: RecipeExtraction;
+  linkSearch: LinkSearchData;
+};
+
+/**
+ * Follow the link: search the creator's website for the Recipe the caption
+ * points to. Bounded (8 fetches, 45 s) and never retried, so one run never
+ * exceeds the budget; any failure keeps the caption result.
+ */
+export async function followCreatorLink(
+  draftId: number,
+  attempt: number,
+  extraction: RecipeExtraction,
+): Promise<FollowedExtraction | null> {
+  "use step";
+  const req = await trustedReq();
+  const draft = await loadDraftForExtraction(req, draftId, attempt);
+
+  if (!draft || !extraction.followUp) {
+    return null;
+  }
+
+  return searchCreatorRecipe(req, {
+    householdId: relationshipIdOf(draft.household),
+    base: extraction,
+    followUp: extraction.followUp,
+  });
+}
+followCreatorLink.maxRetries = 0;
+
+/**
+ * The member picked a candidate page or entered the creator's website: run
+ * the search again from the caption result stored on the draft.
+ */
+export async function rerunLinkSearch(
+  draftId: number,
+  attempt: number,
+): Promise<FollowedExtraction | null> {
+  "use step";
+  const req = await trustedReq();
+  const draft = await loadDraftForExtraction(req, draftId, attempt);
+  const search = draft?.linkSearch;
+
+  if (!draft || !search?.rerun || !search.caption) {
+    return null;
+  }
+
+  const base: RecipeExtraction = {
+    adapter: "instagram",
+    content: normalizeRecipeContent((draft.extracted ?? { title: draft.title }) as PartialRecipeContent),
+    method: draft.extractionMethod ?? "page-metadata",
+    warnings: draft.warnings ?? [],
+    sourceCreator: draft.creatorHandle ?? null,
+  };
+
+  try {
+    return await searchCreatorRecipe(req, {
+      householdId: relationshipIdOf(draft.household),
+      base,
+      followUp: { caption: search.caption, handle: search.handle ?? null, dishName: search.dishName ?? null },
+      pickedUrl: search.rerun === "pick" ? (search.pickedUrl ?? null) : null,
+    });
+  } catch {
+    return {
+      extraction: base,
+      linkSearch: {
+        state: "failed",
+        message: LINK_SEARCH_FAILED_MESSAGE,
+        site: search.site ?? null,
+        handle: search.handle ?? null,
+        dishName: search.dishName ?? null,
+        caption: search.caption,
+        candidates: [],
+        rerun: null,
+        pickedUrl: null,
+        fetches: 0,
+        durationMs: 0,
+      },
+    };
+  }
+}
+rerunLinkSearch.maxRetries = 0;
+
+function relationshipIdOf(value: number | { id: number }): number {
+  return typeof value === "object" ? value.id : value;
+}
+
 export async function markDraftReady(
   draftId: number,
   attempt: number,
   extraction: RecipeExtraction,
   imageId: number | null,
+  linkSearch: LinkSearchData | null = null,
 ): Promise<void> {
   "use step";
   const req = await trustedReq();
@@ -176,6 +281,7 @@ export async function markDraftReady(
     warnings: extraction.warnings,
     linkedPage: extraction.linkedPage ?? null,
     sourceCreator: extraction.sourceCreator ?? null,
+    linkSearch,
   });
 }
 

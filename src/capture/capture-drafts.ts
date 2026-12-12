@@ -19,6 +19,7 @@ import {
 } from "../recipes/recipe-content";
 import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { normalizeSourceUrl } from "../sources/source-url";
+import type { LinkSearchData } from "./link-search";
 
 /**
  * Capture drafts: submit a Source, let extraction run in the background,
@@ -262,6 +263,18 @@ export async function retryCapture(
     overrideAccess: false,
     req,
   });
+
+  if (draft.linkSearch?.rerun) {
+    // A full retry reads the Source again, not only the picked page.
+    await req.payload.update({
+      collection: "capture-drafts",
+      id: draft.id,
+      data: { linkSearch: { ...draft.linkSearch, rerun: null, pickedUrl: null } },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    });
+  }
 
   await queueExtraction(req, updated);
   return updated;
@@ -611,6 +624,8 @@ export async function completeDraftExtraction(
         warnings: string[];
         linkedPage?: { url: string; contentRead: boolean } | null;
         sourceCreator?: string | null;
+        /** The follow-the-link search result; null clears an earlier one. */
+        linkSearch?: LinkSearchData | null;
       }
     | { ok: false; errorMessage: string },
 ): Promise<void> {
@@ -657,11 +672,26 @@ export async function completeDraftExtraction(
       extracted: content,
       ...linkedPageData(result.linkedPage ?? null),
       creatorHandle: result.sourceCreator ?? draft.creatorHandle ?? null,
+      linkSearch: result.linkSearch ?? NO_LINK_SEARCH,
     },
     overrideAccess: true,
     req,
   });
 }
+
+const NO_LINK_SEARCH = {
+  state: null,
+  message: null,
+  site: null,
+  handle: null,
+  dishName: null,
+  caption: null,
+  candidates: [],
+  rerun: null,
+  pickedUrl: null,
+  fetches: null,
+  durationMs: null,
+};
 
 function linkedPageData(linkedPage: { url: string; contentRead: boolean } | null) {
   return {

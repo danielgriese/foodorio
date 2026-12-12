@@ -7,15 +7,18 @@ import {
   recipeContentGapWarnings,
 } from "../recipes/recipe-savability";
 import { extractionAdapters } from "./adapters";
+import { readRecipeWebPage, recipeWebsiteAdapter, type RecipeWebPage } from "./adapters/recipe-website";
 import { classifyWithModel } from "./llm";
 import type {
   ExtractionAdapter,
   ExtractionMethod,
+  ExtractionResult,
+  FollowUp,
   RecipeClassification,
   SourceInput,
 } from "./types";
 
-export type { ExtractionAdapter, ExtractionResult, SourceInput } from "./types";
+export type { ExtractionAdapter, ExtractionResult, FollowUp, SourceInput } from "./types";
 
 export type RecipeExtraction = {
   adapter: string;
@@ -26,6 +29,7 @@ export type RecipeExtraction = {
   access?: "paywalled";
   linkedPage?: { url: string; contentRead: boolean };
   sourceCreator?: string | null;
+  followUp?: FollowUp;
 };
 
 export type ClassifyRecipe = (
@@ -69,7 +73,29 @@ export async function extractRecipe(
     throw new Error("Foodorio cannot read this kind of Source yet.");
   }
 
-  const result = await adapter.extract(input);
+  return finishExtraction(adapter.name, await adapter.extract(input), classify);
+}
+
+/**
+ * Reads a recipe page Foodorio's server already fetched (the follow-up
+ * search verified it), with the same rules as the recipe-website adapter.
+ */
+export async function extractFetchedPage(
+  page: Omit<RecipeWebPage, "serverFetched">,
+  classify: ClassifyRecipe = classifyWithModel,
+): Promise<RecipeExtraction> {
+  return finishExtraction(
+    recipeWebsiteAdapter.name,
+    await readRecipeWebPage({ ...page, serverFetched: true }),
+    classify,
+  );
+}
+
+async function finishExtraction(
+  adapterName: string,
+  result: ExtractionResult,
+  classify: ClassifyRecipe,
+): Promise<RecipeExtraction> {
   let content = normalizeRecipeContent(result.content);
   const warnings = [...result.warnings];
 
@@ -84,7 +110,7 @@ export async function extractRecipe(
   }
 
   return {
-    adapter: adapter.name,
+    adapter: adapterName,
     content,
     method: result.method,
     // A paywall message already says why nothing was read and what to do.
@@ -97,5 +123,6 @@ export async function extractRecipe(
     ...(result.access ? { access: result.access } : {}),
     ...(result.linkedPage ? { linkedPage: result.linkedPage } : {}),
     ...(result.sourceCreator ? { sourceCreator: result.sourceCreator } : {}),
+    ...(result.followUp ? { followUp: result.followUp } : {}),
   };
 }

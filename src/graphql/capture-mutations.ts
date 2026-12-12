@@ -16,6 +16,7 @@ import {
   submitPageCapture,
   submitTextCapture,
 } from "../capture/capture-inputs";
+import { pickCaptureCandidate, searchCreatorWebsite } from "../capture/link-search-requests";
 import { RECIPE_COURSES, RECIPE_CUISINES } from "../recipes/recipe-classification";
 import { RECIPE_DIETS, RECIPE_DIFFICULTIES } from "../recipes/recipe-content";
 import type { PartialRecipeContent } from "../recipes/recipe-content";
@@ -225,6 +226,33 @@ export function captureMutations(
           html,
           image ? { dataUrl: image, url: imageUrl ?? null } : null,
         ),
+    },
+    pickCaptureCandidate: {
+      type: nonNull(types.captureDraft),
+      description: "Reads one of the candidate pages found on the creator's website into the draft.",
+      args: {
+        draftId: { type: nonNull(GraphQLInt) },
+        url: { type: nonNull(GraphQLString) },
+      },
+      resolve: (
+        _: unknown,
+        { draftId, url }: { draftId: number; url: string },
+        { req }: Context,
+      ) => pickCaptureCandidate(req, draftId, url),
+    },
+    searchCreatorWebsite: {
+      type: nonNull(types.captureDraft),
+      description:
+        "Remembers the creator's website (or a recipe page link) for this Household and searches it again.",
+      args: {
+        draftId: { type: nonNull(GraphQLInt) },
+        website: { type: nonNull(GraphQLString) },
+      },
+      resolve: (
+        _: unknown,
+        { draftId, website }: { draftId: number; website: string },
+        { req }: Context,
+      ) => searchCreatorWebsite(req, draftId, website),
     },
     providePastedText: {
       type: nonNull(types.captureDraft),

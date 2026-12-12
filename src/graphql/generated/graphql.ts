@@ -4,6 +4,16 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+export type CaptureDraft_LinkSearch_State =
+  | 'blocked'
+  | 'candidates'
+  | 'failed'
+  | 'found'
+  | 'gated'
+  | 'noWebsite'
+  | 'notFound'
+  | 'paywalled';
+
 export type CaptureDraft_Course =
   | 'baking'
   | 'breakfast'
@@ -277,7 +287,7 @@ export type CaptureDraftDetailQueryVariables = Exact<{
 }>;
 
 
-export type CaptureDraftDetailQuery = { CaptureDraft: { id: number, status: CaptureDraft_Status, sourceUrl: string | null, normalizedUrl: string | null, linkedUrl: string | null, creatorHandle: string | null, attempt: number, extractionMethod: string | null, warnings: Array<string> | null, errorMessage: string | null, kind: CaptureDraft_Kind | null, sourcePage: string | null, title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: CaptureDraft_Course | null, cuisine: CaptureDraft_Cuisine | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, recipe: { id: number, title: string } | null, photos: Array<{ id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null, hero: { url: string | null } | null } | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } | null };
+export type CaptureDraftDetailQuery = { CaptureDraft: { id: number, status: CaptureDraft_Status, sourceUrl: string | null, normalizedUrl: string | null, linkedUrl: string | null, creatorHandle: string | null, attempt: number, extractionMethod: string | null, warnings: Array<string> | null, errorMessage: string | null, kind: CaptureDraft_Kind | null, sourcePage: string | null, title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: CaptureDraft_Course | null, cuisine: CaptureDraft_Cuisine | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, recipe: { id: number, title: string } | null, linkSearch: { state: CaptureDraft_LinkSearch_State | null, message: string | null, site: string | null, handle: string | null, dishName: string | null, fetches: number | null, durationMs: number | null, candidates: Array<{ id: string | null, url: string | null, title: string | null }> | null } | null, photos: Array<{ id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null, hero: { url: string | null } | null } | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } | null };
 
 export type SubmitCaptureMutationVariables = Exact<{
   url: string;
@@ -351,6 +361,22 @@ export type SubmitPageCaptureMutationVariables = Exact<{
 
 
 export type SubmitPageCaptureMutation = { submitPageCapture: { draftId: number | null, recipeId: number | null } };
+
+export type PickCaptureCandidateMutationVariables = Exact<{
+  draftId: number;
+  url: string;
+}>;
+
+
+export type PickCaptureCandidateMutation = { pickCaptureCandidate: { id: number, status: CaptureDraft_Status } };
+
+export type SearchCreatorWebsiteMutationVariables = Exact<{
+  draftId: number;
+  website: string;
+}>;
+
+
+export type SearchCreatorWebsiteMutation = { searchCreatorWebsite: { id: number, status: CaptureDraft_Status } };
 
 export type AddHouseholdMemberMutationVariables = Exact<{
   displayName: string;
@@ -689,6 +715,20 @@ export const CaptureDraftDetailDocument = new TypedDocumentString(`
     normalizedUrl
     linkedUrl
     creatorHandle
+    linkSearch {
+      state
+      message
+      site
+      handle
+      dishName
+      candidates {
+        id
+        url
+        title
+      }
+      fetches
+      durationMs
+    }
     attempt
     extractionMethod
     warnings
@@ -828,6 +868,22 @@ export const SubmitPageCaptureDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SubmitPageCaptureMutation, SubmitPageCaptureMutationVariables>;
+export const PickCaptureCandidateDocument = new TypedDocumentString(`
+    mutation PickCaptureCandidate($draftId: Int!, $url: String!) {
+  pickCaptureCandidate(draftId: $draftId, url: $url) {
+    id
+    status
+  }
+}
+    `) as unknown as TypedDocumentString<PickCaptureCandidateMutation, PickCaptureCandidateMutationVariables>;
+export const SearchCreatorWebsiteDocument = new TypedDocumentString(`
+    mutation SearchCreatorWebsite($draftId: Int!, $website: String!) {
+  searchCreatorWebsite(draftId: $draftId, website: $website) {
+    id
+    status
+  }
+}
+    `) as unknown as TypedDocumentString<SearchCreatorWebsiteMutation, SearchCreatorWebsiteMutationVariables>;
 export const AddHouseholdMemberDocument = new TypedDocumentString(`
     mutation AddHouseholdMember($displayName: String!) {
   addHouseholdMember(displayName: $displayName) {

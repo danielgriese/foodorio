@@ -81,6 +81,20 @@ query CaptureDraftDetail($id: Int!) {
     normalizedUrl
     linkedUrl
     creatorHandle
+    linkSearch {
+      state
+      message
+      site
+      handle
+      dishName
+      candidates {
+        id
+        url
+        title
+      }
+      fetches
+      durationMs
+    }
     attempt
     extractionMethod
     warnings
@@ -171,5 +185,19 @@ mutation SubmitPageCapture($url: String!, $html: String!, $image: String, $image
   submitPageCapture(url: $url, html: $html, image: $image, imageUrl: $imageUrl) {
     draftId
     recipeId
+  }
+}
+
+mutation PickCaptureCandidate($draftId: Int!, $url: String!) {
+  pickCaptureCandidate(draftId: $draftId, url: $url) {
+    id
+    status
+  }
+}
+
+mutation SearchCreatorWebsite($draftId: Int!, $website: String!) {
+  searchCreatorWebsite(draftId: $draftId, website: $website) {
+    id
+    status
   }
 }

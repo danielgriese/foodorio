@@ -1,0 +1,107 @@
+import type { PayloadRequest } from "payload";
+
+import {
+  relationshipId,
+  requireActiveHouseholdMembership,
+} from "../access/household-access";
+import type { CaptureDraft } from "../payload-types";
+import { normalizeSourceUrl } from "../sources/source-url";
+import { queueExtraction } from "./capture-drafts";
+import { normalizeWebsiteInput, rememberCreatorWebsite } from "./creator-websites";
+
+/**
+ * A Household member's answers to the follow-the-link search on a Capture
+ * draft: pick one of the candidate pages, or enter the creator's website
+ * (remembered for this creator). Both read again into the same draft.
+ */
+async function loadSearchableDraft(req: PayloadRequest, draftId: number): Promise<CaptureDraft> {
+  await requireActiveHouseholdMembership(req);
+  const draft = await req.payload.findByID({
+    collection: "capture-drafts",
+    id: draftId,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+
+  if (draft.status === "processing") {
+    throw new Error("This Capture is still being read. Wait for it to finish.");
+  }
+
+  if (draft.kind !== "url" || !draft.linkSearch?.state || !draft.linkSearch.caption) {
+    throw new Error("This Capture has no search on the creator's website.");
+  }
+
+  return draft;
+}
+
+async function rerun(
+  req: PayloadRequest,
+  draft: CaptureDraft,
+  request: { rerun: "pick" | "search"; pickedUrl: string | null },
+): Promise<CaptureDraft> {
+  // The draft was loaded with the member's access; the search fields are
+  // written only by Capture operations.
+  const updated = await req.payload.update({
+    collection: "capture-drafts",
+    id: draft.id,
+    data: {
+      status: "processing",
+      attempt: draft.attempt + 1,
+      errorMessage: null,
+      linkSearch: { ...draft.linkSearch, ...request },
+    },
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+
+  await queueExtraction(req, updated);
+  return updated;
+}
+
+/** "Is one of these the Recipe?": read the picked candidate into the draft. */
+export async function pickCaptureCandidate(
+  req: PayloadRequest,
+  draftId: number,
+  url: string,
+): Promise<CaptureDraft> {
+  const draft = await loadSearchableDraft(req, draftId);
+  const picked = normalizeSourceUrl(url);
+  const candidate = (draft.linkSearch?.candidates ?? []).find(
+    (item) => normalizeSourceUrl(item.url) === picked,
+  );
+
+  if (!candidate) {
+    throw new Error("Pick one of the pages Foodorio found.");
+  }
+
+  return rerun(req, draft, { rerun: "pick", pickedUrl: candidate.url });
+}
+
+/**
+ * "Enter the website once": remembers the creator's website (or a recipe
+ * page link) for this Household and searches there again.
+ */
+export async function searchCreatorWebsite(
+  req: PayloadRequest,
+  draftId: number,
+  website: string,
+): Promise<CaptureDraft> {
+  const draft = await loadSearchableDraft(req, draftId);
+  const handle = draft.linkSearch?.handle;
+
+  if (!handle) {
+    throw new Error("Foodorio does not know the creator of this post.");
+  }
+
+  const websiteUrl = normalizeWebsiteInput(website);
+  await rememberCreatorWebsite(req, {
+    householdId: relationshipId(draft.household as number | { id: number }),
+    handle,
+    websiteUrl,
+    learnedFrom: "member",
+  });
+
+  return rerun(req, draft, { rerun: "search", pickedUrl: null });
+}

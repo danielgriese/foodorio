@@ -234,3 +234,53 @@ export async function classifyWithModel(
 
   return { ...output, tags: cleanTags(output.tags) };
 }
+
+const CandidateChoiceSchema = z.object({
+  index: z
+    .number()
+    .int()
+    .nullable()
+    .describe("The number of the page that holds the dish from the caption, or null if none does."),
+});
+
+/**
+ * One small model call: which of a creator's pages holds the dish the
+ * caption shows. Returns null when none does or when the model is not
+ * configured. The caller still verifies the page before using it.
+ */
+export async function chooseRecipeCandidate(
+  {
+    caption,
+    dishName,
+    candidates,
+  }: { caption: string; dishName: string | null; candidates: { title: string; url: string }[] },
+  { timeoutMs = 15_000 }: { timeoutMs?: number } = {},
+): Promise<number | null> {
+  if (!isModelExtractionConfigured() || candidates.length === 0) {
+    return null;
+  }
+
+  const { output } = await generateText({
+    model: openai(EXTRACTION_MODEL_ID),
+    output: Output.object({ schema: CandidateChoiceSchema }),
+    system:
+      "A household member saw a recipe in an Instagram post. The creator publishes full recipes on a website. Pick the website page that holds the same dish as the post. Answer null when no page clearly is that dish; a wrong page is worse than none.",
+    messages: [
+      {
+        role: "user",
+        content: [
+          dishName ? `Dish name: ${dishName}` : null,
+          `Caption:\n${caption.slice(0, 2_000)}`,
+          `Pages:\n${candidates.map((candidate, index) => `${index}. ${candidate.title} — ${candidate.url}`).join("\n")}`,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      },
+    ],
+    abortSignal: AbortSignal.timeout(timeoutMs),
+  });
+
+  return output.index !== null && output.index >= 0 && output.index < candidates.length
+    ? output.index
+    : null;
+}

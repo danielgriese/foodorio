@@ -77,6 +77,7 @@ export interface Config {
     'source-snapshots': SourceSnapshot;
     recipes: Recipe;
     'capture-drafts': CaptureDraft;
+    'creator-websites': CreatorWebsite;
     cookings: Cooking;
     ingredients: Ingredient;
     'payload-kv': PayloadKv;
@@ -95,6 +96,7 @@ export interface Config {
     'source-snapshots': SourceSnapshotsSelect<false> | SourceSnapshotsSelect<true>;
     recipes: RecipesSelect<false> | RecipesSelect<true>;
     'capture-drafts': CaptureDraftsSelect<false> | CaptureDraftsSelect<true>;
+    'creator-websites': CreatorWebsitesSelect<false> | CreatorWebsitesSelect<true>;
     cookings: CookingsSelect<false> | CookingsSelect<true>;
     ingredients: IngredientsSelect<false> | IngredientsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -521,6 +523,25 @@ export interface CaptureDraft {
   linkedNormalizedUrl?: string | null;
   linkedContent?: boolean | null;
   creatorHandle?: string | null;
+  linkSearch?: {
+    state?: ('found' | 'paywalled' | 'gated' | 'blocked' | 'notFound' | 'noWebsite' | 'candidates' | 'failed') | null;
+    message?: string | null;
+    site?: string | null;
+    handle?: string | null;
+    dishName?: string | null;
+    caption?: string | null;
+    candidates?:
+      | {
+          url: string;
+          title?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    rerun?: ('pick' | 'search') | null;
+    pickedUrl?: string | null;
+    fetches?: number | null;
+    durationMs?: number | null;
+  };
   /**
    * Household + normalized URL; one draft per Source.
    */
@@ -643,6 +664,24 @@ export interface CaptureDraft {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "creator-websites".
+ */
+export interface CreatorWebsite {
+  id: number;
+  household: number | Household;
+  platform: 'instagram';
+  handle: string;
+  websiteUrl: string;
+  learnedFrom: 'search' | 'member';
+  /**
+   * Household + platform + handle.
+   */
+  identityKey: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cookings".
  */
 export interface Cooking {
@@ -712,6 +751,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'capture-drafts';
         value: number | CaptureDraft;
+      } | null)
+    | ({
+        relationTo: 'creator-websites';
+        value: number | CreatorWebsite;
       } | null)
     | ({
         relationTo: 'cookings';
@@ -1001,6 +1044,27 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
   linkedNormalizedUrl?: T;
   linkedContent?: T;
   creatorHandle?: T;
+  linkSearch?:
+    | T
+    | {
+        state?: T;
+        message?: T;
+        site?: T;
+        handle?: T;
+        dishName?: T;
+        caption?: T;
+        candidates?:
+          | T
+          | {
+              url?: T;
+              title?: T;
+              id?: T;
+            };
+        rerun?: T;
+        pickedUrl?: T;
+        fetches?: T;
+        durationMs?: T;
+      };
   identityKey?: T;
   attempt?: T;
   extractionMethod?: T;
@@ -1046,6 +1110,20 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
   publisher?: T;
   creatorName?: T;
   instructionsHandoff?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "creator-websites_select".
+ */
+export interface CreatorWebsitesSelect<T extends boolean = true> {
+  household?: T;
+  platform?: T;
+  handle?: T;
+  websiteUrl?: T;
+  learnedFrom?: T;
+  identityKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }

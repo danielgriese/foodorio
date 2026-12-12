@@ -14,6 +14,9 @@ import {
   updateRecipeContent,
 } from "../../src/capture/capture-drafts";
 import { createManualRecipe } from "../../src/capture/capture-inputs";
+import { searchCreatorRecipe } from "../../src/capture/link-search";
+import { pickCaptureCandidate, searchCreatorWebsite } from "../../src/capture/link-search-requests";
+import type { PageFetch } from "../../src/extraction/link-follow/fetch-budget";
 import { provisionTrialHousehold } from "../../src/provisioning/provision-trial-household";
 import { saveSourceUrl } from "../../src/recipes/recipe-library";
 
@@ -396,5 +399,177 @@ describe("Discovery Sources", () => {
     const recipe = await confirmCapture(await memberReq(), draftId!, pancakes, { addToTryQueue: true });
 
     expect(recipe.alsoSeenOn ?? []).toEqual([]);
+  });
+});
+
+describe("Follow the link on a Capture draft", () => {
+  const recipePage = `<html><head><script type="application/ld+json">${JSON.stringify({
+    "@type": "Recipe",
+    name: "Vegan Biscuits and Gravy",
+    image: "https://plants.example/biscuits.jpg",
+    recipeIngredient: ["2 cups flour"],
+    recipeInstructions: "Bake.",
+  })}</script></head></html>`;
+  const serve =
+    (pages: Record<string, string>, contentType = "text/html"): PageFetch =>
+    async (url) => {
+      if (!(url in pages)) {
+        throw new Error("The Source returned HTTP 404.");
+      }
+      return { body: Buffer.from(pages[url]), contentType, finalUrl: url };
+    };
+  const base = {
+    adapter: "instagram",
+    content: { title: "Vegan biscuits", ingredients: [], steps: [], imageUrl: "https://cdn.example/post.jpg" },
+    method: "page-metadata",
+    warnings: ["The caption holds no recipe (it may be in the video or behind the link in bio)."],
+    sourceCreator: "@plants",
+  };
+  const followUp = { caption: "Vegan biscuits & gravy, link in bio", handle: "plants", dishName: "Vegan Biscuits & Gravy" };
+
+  async function householdOfNewDraft(url: string) {
+    const { draftId } = await submitCapture(await memberReq(), url);
+    const draft = await payload.findByID({ collection: "capture-drafts", id: draftId!, depth: 0 });
+    return { draftId: draftId!, householdId: typeof draft.household === "object" ? draft.household.id : draft.household };
+  }
+
+  it("reads the found page, keeps the post as Discovery Source, and remembers the website", async () => {
+    const { draftId, householdId } = await householdOfNewDraft("https://www.instagram.com/p/FOLLOW1/");
+    const followed = await searchCreatorRecipe(
+      await trustedReq(),
+      { householdId, base: { ...base, content: { ...base.content } } as never, followUp },
+      {
+        fetch: serve({
+          "https://www.instagram.com/plants/": '<script>{"bio_links":[{"title":"Recipes","url":"https:\\/\\/plants.example\\/"}]}</script>',
+          "https://plants.example/wp-json/wp/v2/search?search=Vegan%20Biscuits%20Gravy&per_page=10": JSON.stringify([
+            { title: "Vegan Biscuits and Gravy", url: "https://plants.example/vegan-biscuits-and-gravy/" },
+          ]),
+          "https://plants.example/vegan-biscuits-and-gravy/": recipePage,
+        }),
+        chooseCandidate: async () => null,
+        classify: async () => null,
+      },
+    );
+
+    expect(followed.linkSearch).toMatchObject({ state: "found", site: "plants.example", fetches: 4, handle: "plants" });
+    expect(followed.extraction).toMatchObject({
+      linkedPage: { url: "https://plants.example/vegan-biscuits-and-gravy/", contentRead: true },
+      content: { title: "Vegan Biscuits and Gravy", creatorName: "@plants" },
+    });
+    expect(followed.extraction.followUp).toBeUndefined();
+
+    const memory = await payload.find({ collection: "creator-websites", where: { handle: { equals: "plants" } } });
+    expect(memory.docs[0]).toMatchObject({ websiteUrl: "https://plants.example/", learnedFrom: "search" });
+
+    await completeDraftExtraction(await trustedReq(), draftId, 1, {
+      ok: true,
+      content: followed.extraction.content,
+      imageId: null,
+      method: followed.extraction.method,
+      warnings: followed.extraction.warnings,
+      linkedPage: followed.extraction.linkedPage,
+      sourceCreator: followed.extraction.sourceCreator,
+      linkSearch: followed.linkSearch,
+    });
+    const recipe = await confirmCapture(await memberReq(), draftId, followed.extraction.content, {
+      addToTryQueue: true,
+    });
+    const source = await payload.findByID({
+      collection: "sources",
+      id: typeof recipe.source === "object" ? recipe.source.id : recipe.source,
+    });
+    expect(source.normalizedUrl).toBe("https://plants.example/vegan-biscuits-and-gravy");
+    expect(recipe.alsoSeenOn).toHaveLength(1);
+  });
+
+  it("keeps the caption result when the search fails", async () => {
+    const { householdId } = await householdOfNewDraft("https://www.instagram.com/p/FOLLOW2/");
+    const followed = await searchCreatorRecipe(
+      await trustedReq(),
+      // The caption links a page that turns out not to be a web page.
+      { householdId, base: base as never, followUp: { ...followUp, handle: "pdfplants", caption: "Recipe: https://pdf.example/r" } },
+      {
+        fetch: serve(
+          { "https://www.instagram.com/pdfplants/": "x", "https://pdf.example/r": recipePage },
+          "application/pdf",
+        ),
+        chooseCandidate: async () => null,
+      },
+    );
+
+    expect(followed.linkSearch).toMatchObject({
+      state: "failed",
+      message: "Foodorio could not finish the search on the creator's website. The caption result is kept.",
+    });
+    expect(followed.extraction.content).toEqual(base.content);
+    expect(followed.extraction.linkedPage).toBeUndefined();
+  });
+
+  it("lets the member pick a candidate or enter the website, and reads again", async () => {
+    const { draftId, householdId } = await householdOfNewDraft("https://www.instagram.com/p/FOLLOW3/");
+    await completeDraftExtraction(await trustedReq(), draftId, 1, {
+      ok: true,
+      content: base.content,
+      imageId: null,
+      method: "page-metadata",
+      warnings: [],
+      sourceCreator: "@unsure",
+      linkSearch: {
+        state: "candidates",
+        message: "Foodorio found possible matches on unsure.example. Is one of these the Recipe?",
+        site: "unsure.example",
+        handle: "unsure",
+        dishName: "Vegan biscuits",
+        caption: "link in bio",
+        candidates: [{ url: "https://unsure.example/biscuits/", title: "Biscuits" }],
+        rerun: null,
+        pickedUrl: null,
+        fetches: 5,
+        durationMs: 1200,
+      },
+    });
+
+    await expect(pickCaptureCandidate(await memberReq(), draftId, "https://evil.example/")).rejects.toThrow(
+      /Pick one of the pages/,
+    );
+    const picked = await pickCaptureCandidate(await memberReq(), draftId, "https://unsure.example/biscuits");
+    expect(picked).toMatchObject({ status: "processing", attempt: 2, linkSearch: { rerun: "pick" } });
+    expect(started).toContainEqual([draftId, 2]);
+
+    await completeDraftExtraction(await trustedReq(), draftId, 2, {
+      ok: true,
+      content: base.content,
+      imageId: null,
+      method: "page-metadata",
+      warnings: [],
+      linkSearch: {
+        state: "noWebsite",
+        message: "x",
+        site: null,
+        handle: "unsure",
+        dishName: "Vegan biscuits",
+        caption: "link in bio",
+        candidates: [],
+        rerun: null,
+        pickedUrl: null,
+        fetches: 1,
+        durationMs: 10,
+      },
+    });
+    await expect(searchCreatorWebsite(await memberReq(), draftId, "instagram.com/unsure")).rejects.toThrow(
+      /own website/,
+    );
+    const searched = await searchCreatorWebsite(await memberReq(), draftId, "unsure.example");
+    expect(searched).toMatchObject({ status: "processing", attempt: 3, linkSearch: { rerun: "search" } });
+
+    const memory = await payload.find({
+      collection: "creator-websites",
+      where: { handle: { equals: "unsure" } },
+    });
+    expect(memory.docs[0]).toMatchObject({
+      websiteUrl: "https://unsure.example/",
+      learnedFrom: "member",
+      household: { id: householdId },
+    });
   });
 });

@@ -155,6 +155,55 @@ export const CaptureDrafts: CollectionConfig = {
       access: { update: operatorOnlyField },
     },
     {
+      // Follow the link: the search for the Recipe on the creator's
+      // website (src/extraction/link-follow). Written by the workflow.
+      name: "linkSearch",
+      type: "group",
+      access: { update: operatorOnlyField },
+      fields: [
+        {
+          name: "state",
+          type: "select",
+          options: [
+            { label: "Found and extracted", value: "found" },
+            { label: "Found but paywalled", value: "paywalled" },
+            { label: "Behind a newsletter sign-up", value: "gated" },
+            { label: "Blocked for automated reading", value: "blocked" },
+            { label: "Website found, Recipe not found", value: "notFound" },
+            { label: "No website found", value: "noWebsite" },
+            { label: "Candidates for the member", value: "candidates" },
+            { label: "Search failed", value: "failed" },
+          ],
+        },
+        { name: "message", type: "text" },
+        { name: "site", type: "text" },
+        { name: "handle", type: "text" },
+        { name: "dishName", type: "text" },
+        { name: "caption", type: "textarea", maxLength: 20_000 },
+        {
+          name: "candidates",
+          type: "array",
+          fields: [
+            { name: "url", type: "text", required: true },
+            { name: "title", type: "text" },
+          ],
+        },
+        {
+          // The member's next request: read a picked candidate, or search
+          // the (newly entered) Creator website again.
+          name: "rerun",
+          type: "select",
+          options: [
+            { label: "Read the picked page", value: "pick" },
+            { label: "Search again", value: "search" },
+          ],
+        },
+        { name: "pickedUrl", type: "text" },
+        { name: "fetches", type: "number" },
+        { name: "durationMs", type: "number" },
+      ],
+    },
+    {
       name: "identityKey",
       type: "text",
       unique: true,

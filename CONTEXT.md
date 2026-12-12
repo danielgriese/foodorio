@@ -73,6 +73,10 @@ _Avoid_: Recipe
 A Source where a Household member found a Recipe whose cooking instructions come from another Source, for example the Instagram post that points to the creator's website page. A Recipe has one Source and may have Discovery Sources; each belongs to at most one Recipe, and recapturing it resolves to that Recipe. A Discovery Source gets no Source snapshot.
 _Avoid_: Second Source, secondary Source, origin
 
+**Creator website**:
+The website where a creator publishes full recipes, remembered per creator handle for a Household so that later Captures from the same creator search there directly. Foodorio learns it from a successful search or from a Household member, and a member's entry wins.
+_Avoid_: Bio link, link in bio
+
 **Source snapshot**:
 The original recipe data Foodorio was able to extract from a Source during a successful Capture. It remains unchanged as a point of reference while the household freely edits the Recipe, but may not contain externally restricted preparation instructions.
 _Avoid_: Recipe, current copy
@@ -82,7 +86,7 @@ Optional externally sourced imagery or video shown through a source-supported re
 _Avoid_: Household photo, member upload
 
 **Capture**:
-An attempt to create a Source snapshot and initialize a Recipe from it through a Capture draft. It succeeds only when a Household member confirms the draft; an unfinished or failed draft is not a Recipe. Partial content (ingredients only, steps only) is kept with a warning that names what is missing, and a draft with no content can be confirmed as a link to its Source.
+An attempt to create a Source snapshot and initialize a Recipe from it through a Capture draft. It succeeds only when a Household member confirms the draft; an unfinished or failed draft is not a Recipe. Partial content (ingredients only, steps only) is kept with a warning that names what is missing, and a draft with no content can be confirmed as a link to its Source. When an Instagram caption points elsewhere, the Capture follows the link to the Recipe on the Creator website within a fixed budget; it picks a page by itself only when the page's Recipe name matches the dish, and otherwise lets the member pick. A server Capture never reads a Recipe behind a paywall or an email sign-up.
 _Avoid_: Import
 
 **Capture draft**:

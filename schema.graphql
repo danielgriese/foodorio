@@ -5536,6 +5536,7 @@ type CaptureDraft {
   linkedNormalizedUrl: String
   linkedContent: Boolean
   creatorHandle: String
+  linkSearch: CaptureDraft_LinkSearch
   identityKey: String
   attempt: Float!
   extractionMethod: String
@@ -5577,6 +5578,42 @@ enum CaptureDraft_kind {
   text
   photo
   page
+}
+
+type CaptureDraft_LinkSearch {
+  state: CaptureDraft_LinkSearch_state
+  message: String
+  site: String
+  handle: String
+  dishName: String
+  caption: String
+  candidates: [CaptureDraft_LinkSearch_Candidates!]
+  rerun: CaptureDraft_LinkSearch_rerun
+  pickedUrl: String
+  fetches: Float
+  durationMs: Float
+}
+
+enum CaptureDraft_LinkSearch_state {
+  found
+  paywalled
+  gated
+  blocked
+  notFound
+  noWebsite
+  candidates
+  failed
+}
+
+type CaptureDraft_LinkSearch_Candidates {
+  url: String
+  title: String
+  id: String
+}
+
+enum CaptureDraft_LinkSearch_rerun {
+  pick
+  search
 }
 
 type CaptureDraft_Ingredients {
@@ -5687,6 +5724,19 @@ input CaptureDraft_where {
   linkedNormalizedUrl: CaptureDraft_linkedNormalizedUrl_operator
   linkedContent: CaptureDraft_linkedContent_operator
   creatorHandle: CaptureDraft_creatorHandle_operator
+  linkSearch__state: CaptureDraft_linkSearch__state_operator
+  linkSearch__message: CaptureDraft_linkSearch__message_operator
+  linkSearch__site: CaptureDraft_linkSearch__site_operator
+  linkSearch__handle: CaptureDraft_linkSearch__handle_operator
+  linkSearch__dishName: CaptureDraft_linkSearch__dishName_operator
+  linkSearch__caption: CaptureDraft_linkSearch__caption_operator
+  linkSearch__candidates__url: CaptureDraft_linkSearch__candidates__url_operator
+  linkSearch__candidates__title: CaptureDraft_linkSearch__candidates__title_operator
+  linkSearch__candidates__id: CaptureDraft_linkSearch__candidates__id_operator
+  linkSearch__rerun: CaptureDraft_linkSearch__rerun_operator
+  linkSearch__pickedUrl: CaptureDraft_linkSearch__pickedUrl_operator
+  linkSearch__fetches: CaptureDraft_linkSearch__fetches_operator
+  linkSearch__durationMs: CaptureDraft_linkSearch__durationMs_operator
   attempt: CaptureDraft_attempt_operator
   extractionMethod: CaptureDraft_extractionMethod_operator
   warnings: CaptureDraft_warnings_operator
@@ -5879,6 +5929,155 @@ input CaptureDraft_creatorHandle_operator {
   in: [String]
   not_in: [String]
   all: [String]
+  exists: Boolean
+}
+
+input CaptureDraft_linkSearch__state_operator {
+  equals: CaptureDraft_linkSearch__state_Input
+  not_equals: CaptureDraft_linkSearch__state_Input
+  in: [CaptureDraft_linkSearch__state_Input]
+  not_in: [CaptureDraft_linkSearch__state_Input]
+  all: [CaptureDraft_linkSearch__state_Input]
+  exists: Boolean
+}
+
+enum CaptureDraft_linkSearch__state_Input {
+  found
+  paywalled
+  gated
+  blocked
+  notFound
+  noWebsite
+  candidates
+  failed
+}
+
+input CaptureDraft_linkSearch__message_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input CaptureDraft_linkSearch__site_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input CaptureDraft_linkSearch__handle_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input CaptureDraft_linkSearch__dishName_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input CaptureDraft_linkSearch__caption_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  exists: Boolean
+}
+
+input CaptureDraft_linkSearch__candidates__url_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+}
+
+input CaptureDraft_linkSearch__candidates__title_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input CaptureDraft_linkSearch__candidates__id_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input CaptureDraft_linkSearch__rerun_operator {
+  equals: CaptureDraft_linkSearch__rerun_Input
+  not_equals: CaptureDraft_linkSearch__rerun_Input
+  in: [CaptureDraft_linkSearch__rerun_Input]
+  not_in: [CaptureDraft_linkSearch__rerun_Input]
+  all: [CaptureDraft_linkSearch__rerun_Input]
+  exists: Boolean
+}
+
+enum CaptureDraft_linkSearch__rerun_Input {
+  pick
+  search
+}
+
+input CaptureDraft_linkSearch__pickedUrl_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input CaptureDraft_linkSearch__fetches_operator {
+  equals: Float
+  not_equals: Float
+  greater_than_equal: Float
+  greater_than: Float
+  less_than_equal: Float
+  less_than: Float
+  exists: Boolean
+}
+
+input CaptureDraft_linkSearch__durationMs_operator {
+  equals: Float
+  not_equals: Float
+  greater_than_equal: Float
+  greater_than: Float
+  less_than_equal: Float
+  less_than: Float
   exists: Boolean
 }
 
@@ -6336,6 +6535,19 @@ input CaptureDraft_where_and {
   linkedNormalizedUrl: CaptureDraft_linkedNormalizedUrl_operator
   linkedContent: CaptureDraft_linkedContent_operator
   creatorHandle: CaptureDraft_creatorHandle_operator
+  linkSearch__state: CaptureDraft_linkSearch__state_operator
+  linkSearch__message: CaptureDraft_linkSearch__message_operator
+  linkSearch__site: CaptureDraft_linkSearch__site_operator
+  linkSearch__handle: CaptureDraft_linkSearch__handle_operator
+  linkSearch__dishName: CaptureDraft_linkSearch__dishName_operator
+  linkSearch__caption: CaptureDraft_linkSearch__caption_operator
+  linkSearch__candidates__url: CaptureDraft_linkSearch__candidates__url_operator
+  linkSearch__candidates__title: CaptureDraft_linkSearch__candidates__title_operator
+  linkSearch__candidates__id: CaptureDraft_linkSearch__candidates__id_operator
+  linkSearch__rerun: CaptureDraft_linkSearch__rerun_operator
+  linkSearch__pickedUrl: CaptureDraft_linkSearch__pickedUrl_operator
+  linkSearch__fetches: CaptureDraft_linkSearch__fetches_operator
+  linkSearch__durationMs: CaptureDraft_linkSearch__durationMs_operator
   attempt: CaptureDraft_attempt_operator
   extractionMethod: CaptureDraft_extractionMethod_operator
   warnings: CaptureDraft_warnings_operator
@@ -6394,6 +6606,19 @@ input CaptureDraft_where_or {
   linkedNormalizedUrl: CaptureDraft_linkedNormalizedUrl_operator
   linkedContent: CaptureDraft_linkedContent_operator
   creatorHandle: CaptureDraft_creatorHandle_operator
+  linkSearch__state: CaptureDraft_linkSearch__state_operator
+  linkSearch__message: CaptureDraft_linkSearch__message_operator
+  linkSearch__site: CaptureDraft_linkSearch__site_operator
+  linkSearch__handle: CaptureDraft_linkSearch__handle_operator
+  linkSearch__dishName: CaptureDraft_linkSearch__dishName_operator
+  linkSearch__caption: CaptureDraft_linkSearch__caption_operator
+  linkSearch__candidates__url: CaptureDraft_linkSearch__candidates__url_operator
+  linkSearch__candidates__title: CaptureDraft_linkSearch__candidates__title_operator
+  linkSearch__candidates__id: CaptureDraft_linkSearch__candidates__id_operator
+  linkSearch__rerun: CaptureDraft_linkSearch__rerun_operator
+  linkSearch__pickedUrl: CaptureDraft_linkSearch__pickedUrl_operator
+  linkSearch__fetches: CaptureDraft_linkSearch__fetches_operator
+  linkSearch__durationMs: CaptureDraft_linkSearch__durationMs_operator
   attempt: CaptureDraft_attempt_operator
   extractionMethod: CaptureDraft_extractionMethod_operator
   warnings: CaptureDraft_warnings_operator
@@ -6464,6 +6689,7 @@ type CaptureDraftsDocAccessFields {
   linkedNormalizedUrl: CaptureDraftsDocAccessFields_linkedNormalizedUrl
   linkedContent: CaptureDraftsDocAccessFields_linkedContent
   creatorHandle: CaptureDraftsDocAccessFields_creatorHandle
+  linkSearch: CaptureDraftsDocAccessFields_linkSearch
   attempt: CaptureDraftsDocAccessFields_attempt
   extractionMethod: CaptureDraftsDocAccessFields_extractionMethod
   warnings: CaptureDraftsDocAccessFields_warnings
@@ -6834,6 +7060,373 @@ type CaptureDraftsDocAccessFields_creatorHandle_Update {
 }
 
 type CaptureDraftsDocAccessFields_creatorHandle_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch {
+  create: CaptureDraftsDocAccessFields_linkSearch_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_Delete
+  fields: CaptureDraftsDocAccessFields_linkSearch_Fields
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_Fields {
+  state: CaptureDraftsDocAccessFields_linkSearch_state
+  message: CaptureDraftsDocAccessFields_linkSearch_message
+  site: CaptureDraftsDocAccessFields_linkSearch_site
+  handle: CaptureDraftsDocAccessFields_linkSearch_handle
+  dishName: CaptureDraftsDocAccessFields_linkSearch_dishName
+  caption: CaptureDraftsDocAccessFields_linkSearch_caption
+  candidates: CaptureDraftsDocAccessFields_linkSearch_candidates
+  rerun: CaptureDraftsDocAccessFields_linkSearch_rerun
+  pickedUrl: CaptureDraftsDocAccessFields_linkSearch_pickedUrl
+  fetches: CaptureDraftsDocAccessFields_linkSearch_fetches
+  durationMs: CaptureDraftsDocAccessFields_linkSearch_durationMs
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_state {
+  create: CaptureDraftsDocAccessFields_linkSearch_state_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_state_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_state_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_state_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_state_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_state_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_state_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_state_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_message {
+  create: CaptureDraftsDocAccessFields_linkSearch_message_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_message_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_message_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_message_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_message_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_message_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_message_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_message_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_site {
+  create: CaptureDraftsDocAccessFields_linkSearch_site_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_site_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_site_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_site_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_site_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_site_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_site_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_site_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_handle {
+  create: CaptureDraftsDocAccessFields_linkSearch_handle_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_handle_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_handle_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_handle_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_handle_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_handle_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_handle_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_handle_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_dishName {
+  create: CaptureDraftsDocAccessFields_linkSearch_dishName_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_dishName_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_dishName_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_dishName_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_dishName_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_dishName_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_dishName_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_dishName_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_caption {
+  create: CaptureDraftsDocAccessFields_linkSearch_caption_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_caption_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_caption_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_caption_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_caption_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_caption_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_caption_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_caption_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates {
+  create: CaptureDraftsDocAccessFields_linkSearch_candidates_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_candidates_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_candidates_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_candidates_Delete
+  fields: CaptureDraftsDocAccessFields_linkSearch_candidates_Fields
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_Fields {
+  url: CaptureDraftsDocAccessFields_linkSearch_candidates_url
+  title: CaptureDraftsDocAccessFields_linkSearch_candidates_title
+  id: CaptureDraftsDocAccessFields_linkSearch_candidates_id
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_url {
+  create: CaptureDraftsDocAccessFields_linkSearch_candidates_url_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_candidates_url_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_candidates_url_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_candidates_url_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_url_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_url_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_url_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_url_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_title {
+  create: CaptureDraftsDocAccessFields_linkSearch_candidates_title_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_candidates_title_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_candidates_title_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_candidates_title_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_title_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_title_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_title_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_title_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_id {
+  create: CaptureDraftsDocAccessFields_linkSearch_candidates_id_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_candidates_id_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_candidates_id_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_candidates_id_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_id_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_id_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_id_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_candidates_id_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_rerun {
+  create: CaptureDraftsDocAccessFields_linkSearch_rerun_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_rerun_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_rerun_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_rerun_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_rerun_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_rerun_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_rerun_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_rerun_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_pickedUrl {
+  create: CaptureDraftsDocAccessFields_linkSearch_pickedUrl_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_pickedUrl_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_pickedUrl_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_pickedUrl_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_pickedUrl_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_pickedUrl_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_pickedUrl_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_pickedUrl_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_fetches {
+  create: CaptureDraftsDocAccessFields_linkSearch_fetches_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_fetches_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_fetches_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_fetches_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_fetches_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_fetches_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_fetches_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_fetches_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_durationMs {
+  create: CaptureDraftsDocAccessFields_linkSearch_durationMs_Create
+  read: CaptureDraftsDocAccessFields_linkSearch_durationMs_Read
+  update: CaptureDraftsDocAccessFields_linkSearch_durationMs_Update
+  delete: CaptureDraftsDocAccessFields_linkSearch_durationMs_Delete
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_durationMs_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_durationMs_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_durationMs_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_linkSearch_durationMs_Delete {
   permission: Boolean!
 }
 
@@ -9110,6 +9703,7 @@ enum PayloadLockedDocument_document_Relation_RelationTo {
   source_snapshots
   recipes
   capture_drafts
+  creator_websites
   cookings
   ingredients
 }
@@ -12840,6 +13434,7 @@ type CaptureDraftsFields {
   linkedNormalizedUrl: CaptureDraftsFields_linkedNormalizedUrl
   linkedContent: CaptureDraftsFields_linkedContent
   creatorHandle: CaptureDraftsFields_creatorHandle
+  linkSearch: CaptureDraftsFields_linkSearch
   attempt: CaptureDraftsFields_attempt
   extractionMethod: CaptureDraftsFields_extractionMethod
   warnings: CaptureDraftsFields_warnings
@@ -13210,6 +13805,373 @@ type CaptureDraftsFields_creatorHandle_Update {
 }
 
 type CaptureDraftsFields_creatorHandle_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch {
+  create: CaptureDraftsFields_linkSearch_Create
+  read: CaptureDraftsFields_linkSearch_Read
+  update: CaptureDraftsFields_linkSearch_Update
+  delete: CaptureDraftsFields_linkSearch_Delete
+  fields: CaptureDraftsFields_linkSearch_Fields
+}
+
+type CaptureDraftsFields_linkSearch_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_Fields {
+  state: CaptureDraftsFields_linkSearch_state
+  message: CaptureDraftsFields_linkSearch_message
+  site: CaptureDraftsFields_linkSearch_site
+  handle: CaptureDraftsFields_linkSearch_handle
+  dishName: CaptureDraftsFields_linkSearch_dishName
+  caption: CaptureDraftsFields_linkSearch_caption
+  candidates: CaptureDraftsFields_linkSearch_candidates
+  rerun: CaptureDraftsFields_linkSearch_rerun
+  pickedUrl: CaptureDraftsFields_linkSearch_pickedUrl
+  fetches: CaptureDraftsFields_linkSearch_fetches
+  durationMs: CaptureDraftsFields_linkSearch_durationMs
+}
+
+type CaptureDraftsFields_linkSearch_state {
+  create: CaptureDraftsFields_linkSearch_state_Create
+  read: CaptureDraftsFields_linkSearch_state_Read
+  update: CaptureDraftsFields_linkSearch_state_Update
+  delete: CaptureDraftsFields_linkSearch_state_Delete
+}
+
+type CaptureDraftsFields_linkSearch_state_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_state_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_state_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_state_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_message {
+  create: CaptureDraftsFields_linkSearch_message_Create
+  read: CaptureDraftsFields_linkSearch_message_Read
+  update: CaptureDraftsFields_linkSearch_message_Update
+  delete: CaptureDraftsFields_linkSearch_message_Delete
+}
+
+type CaptureDraftsFields_linkSearch_message_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_message_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_message_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_message_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_site {
+  create: CaptureDraftsFields_linkSearch_site_Create
+  read: CaptureDraftsFields_linkSearch_site_Read
+  update: CaptureDraftsFields_linkSearch_site_Update
+  delete: CaptureDraftsFields_linkSearch_site_Delete
+}
+
+type CaptureDraftsFields_linkSearch_site_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_site_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_site_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_site_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_handle {
+  create: CaptureDraftsFields_linkSearch_handle_Create
+  read: CaptureDraftsFields_linkSearch_handle_Read
+  update: CaptureDraftsFields_linkSearch_handle_Update
+  delete: CaptureDraftsFields_linkSearch_handle_Delete
+}
+
+type CaptureDraftsFields_linkSearch_handle_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_handle_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_handle_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_handle_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_dishName {
+  create: CaptureDraftsFields_linkSearch_dishName_Create
+  read: CaptureDraftsFields_linkSearch_dishName_Read
+  update: CaptureDraftsFields_linkSearch_dishName_Update
+  delete: CaptureDraftsFields_linkSearch_dishName_Delete
+}
+
+type CaptureDraftsFields_linkSearch_dishName_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_dishName_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_dishName_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_dishName_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_caption {
+  create: CaptureDraftsFields_linkSearch_caption_Create
+  read: CaptureDraftsFields_linkSearch_caption_Read
+  update: CaptureDraftsFields_linkSearch_caption_Update
+  delete: CaptureDraftsFields_linkSearch_caption_Delete
+}
+
+type CaptureDraftsFields_linkSearch_caption_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_caption_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_caption_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_caption_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates {
+  create: CaptureDraftsFields_linkSearch_candidates_Create
+  read: CaptureDraftsFields_linkSearch_candidates_Read
+  update: CaptureDraftsFields_linkSearch_candidates_Update
+  delete: CaptureDraftsFields_linkSearch_candidates_Delete
+  fields: CaptureDraftsFields_linkSearch_candidates_Fields
+}
+
+type CaptureDraftsFields_linkSearch_candidates_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_Fields {
+  url: CaptureDraftsFields_linkSearch_candidates_url
+  title: CaptureDraftsFields_linkSearch_candidates_title
+  id: CaptureDraftsFields_linkSearch_candidates_id
+}
+
+type CaptureDraftsFields_linkSearch_candidates_url {
+  create: CaptureDraftsFields_linkSearch_candidates_url_Create
+  read: CaptureDraftsFields_linkSearch_candidates_url_Read
+  update: CaptureDraftsFields_linkSearch_candidates_url_Update
+  delete: CaptureDraftsFields_linkSearch_candidates_url_Delete
+}
+
+type CaptureDraftsFields_linkSearch_candidates_url_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_url_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_url_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_url_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_title {
+  create: CaptureDraftsFields_linkSearch_candidates_title_Create
+  read: CaptureDraftsFields_linkSearch_candidates_title_Read
+  update: CaptureDraftsFields_linkSearch_candidates_title_Update
+  delete: CaptureDraftsFields_linkSearch_candidates_title_Delete
+}
+
+type CaptureDraftsFields_linkSearch_candidates_title_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_title_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_title_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_title_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_id {
+  create: CaptureDraftsFields_linkSearch_candidates_id_Create
+  read: CaptureDraftsFields_linkSearch_candidates_id_Read
+  update: CaptureDraftsFields_linkSearch_candidates_id_Update
+  delete: CaptureDraftsFields_linkSearch_candidates_id_Delete
+}
+
+type CaptureDraftsFields_linkSearch_candidates_id_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_id_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_id_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_candidates_id_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_rerun {
+  create: CaptureDraftsFields_linkSearch_rerun_Create
+  read: CaptureDraftsFields_linkSearch_rerun_Read
+  update: CaptureDraftsFields_linkSearch_rerun_Update
+  delete: CaptureDraftsFields_linkSearch_rerun_Delete
+}
+
+type CaptureDraftsFields_linkSearch_rerun_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_rerun_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_rerun_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_rerun_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_pickedUrl {
+  create: CaptureDraftsFields_linkSearch_pickedUrl_Create
+  read: CaptureDraftsFields_linkSearch_pickedUrl_Read
+  update: CaptureDraftsFields_linkSearch_pickedUrl_Update
+  delete: CaptureDraftsFields_linkSearch_pickedUrl_Delete
+}
+
+type CaptureDraftsFields_linkSearch_pickedUrl_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_pickedUrl_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_pickedUrl_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_pickedUrl_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_fetches {
+  create: CaptureDraftsFields_linkSearch_fetches_Create
+  read: CaptureDraftsFields_linkSearch_fetches_Read
+  update: CaptureDraftsFields_linkSearch_fetches_Update
+  delete: CaptureDraftsFields_linkSearch_fetches_Delete
+}
+
+type CaptureDraftsFields_linkSearch_fetches_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_fetches_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_fetches_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_fetches_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_durationMs {
+  create: CaptureDraftsFields_linkSearch_durationMs_Create
+  read: CaptureDraftsFields_linkSearch_durationMs_Read
+  update: CaptureDraftsFields_linkSearch_durationMs_Update
+  delete: CaptureDraftsFields_linkSearch_durationMs_Delete
+}
+
+type CaptureDraftsFields_linkSearch_durationMs_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_durationMs_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_durationMs_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_linkSearch_durationMs_Delete {
   permission: Boolean!
 }
 
@@ -15357,6 +16319,16 @@ type Mutation {
     imageUrl: String
   ): CaptureSubmission!
 
+  """
+  Reads one of the candidate pages found on the creator's website into the draft.
+  """
+  pickCaptureCandidate(draftId: Int!, url: String!): CaptureDraft!
+
+  """
+  Remembers the creator's website (or a recipe page link) for this Household and searches it again.
+  """
+  searchCreatorWebsite(draftId: Int!, website: String!): CaptureDraft!
+
   """Reads a draft again from pasted text (e.g. when its link was blocked)."""
   providePastedText(draftId: Int!, text: String!): CaptureDraft!
 
@@ -15678,6 +16650,7 @@ enum PayloadLockedDocument_DocumentRelationshipInputRelationTo {
   source_snapshots
   recipes
   capture_drafts
+  creator_websites
   cookings
   ingredients
 }
@@ -15715,6 +16688,7 @@ enum PayloadLockedDocumentUpdate_DocumentRelationshipInputRelationTo {
   source_snapshots
   recipes
   capture_drafts
+  creator_websites
   cookings
   ingredients
 }

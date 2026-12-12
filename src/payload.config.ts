@@ -5,6 +5,7 @@ import { buildConfig, type PayloadRequest } from "payload";
 import sharp from "sharp";
 
 import { CaptureDrafts } from "./collections/CaptureDrafts";
+import { CreatorWebsites } from "./collections/CreatorWebsites";
 import { Media } from "./collections/Media";
 import { Cookings } from "./collections/Cookings";
 import { HouseholdMemberships } from "./collections/HouseholdMemberships";
@@ -51,6 +52,7 @@ export default buildConfig({
     SourceSnapshots,
     Recipes,
     CaptureDrafts,
+    CreatorWebsites,
     Cookings,
     Ingredients,
   ],

@@ -4,6 +4,7 @@ import * as migration_20261212_104146_private_release from './20261212_104146_pr
 import * as migration_20261212_194156_member_access_key_source from './20261212_194156_member_access_key_source';
 import * as migration_20261212_200347_course_cuisine_presets from './20261212_200347_course_cuisine_presets';
 import * as migration_20261212_202346_discovery_sources from './20261212_202346_discovery_sources';
+import * as migration_20261212_203640_creator_websites_link_search from './20261212_203640_creator_websites_link_search';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261212_202346_discovery_sources.up,
     down: migration_20261212_202346_discovery_sources.down,
-    name: '20261212_202346_discovery_sources'
+    name: '20261212_202346_discovery_sources',
+  },
+  {
+    up: migration_20261212_203640_creator_websites_link_search.up,
+    down: migration_20261212_203640_creator_websites_link_search.down,
+    name: '20261212_203640_creator_websites_link_search'
   },
 ];
