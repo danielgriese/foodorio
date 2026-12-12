@@ -12,7 +12,7 @@
 
 set -euo pipefail
 
-APP_URL="${APP_URL:-https://foodorio-belgotech-214105be.vercel.app}"
+APP_URL="${APP_URL:-https://foodorio.vercel.app}"
 SECRETS_FILE=".env.vercel.production.secrets"
 VERCEL="npx vercel"
 

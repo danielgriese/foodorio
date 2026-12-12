@@ -5,6 +5,11 @@ import { fileURLToPath } from "node:url";
 import { withWorkflow } from "workflow/next";
 
 const nextConfig: NextConfig = {
+  // sharp loads libvips from a sibling @img package at runtime; the tracer
+  // misses it, so include the whole @img scope in every function bundle.
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/@img/**/*"],
+  },
   images: {
     localPatterns: [
       {
