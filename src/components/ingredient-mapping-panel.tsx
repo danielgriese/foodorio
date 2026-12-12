@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,8 @@ import { IngredientSearchDocument } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 
 import type { IngredientChoice } from "./recipe-content-model";
+
+const HASH = "#ingredient-mapping";
 
 type StoredMapping = { id: number; label: string } | null;
 
@@ -41,16 +43,43 @@ export function IngredientMappingPanel({
     return stored.get(line) ?? null;
   };
   const mapped = lines.filter((line) => current(line)).length;
+  const isKnown = (line: string) => stored.has(line) || line in choices;
+  // A line is "not mapped" once the system or the member has decided it has
+  // no Ingredient. New or edited lines are mapped on save, so they do not count.
+  const isUnmapped = (line: string) => isKnown(line) && !current(line);
+  const unmapped = lines.filter(isUnmapped).length;
+  const [open, setOpen] = useState(
+    () => unmapped > 0 || (typeof window !== "undefined" && window.location.hash === HASH),
+  );
+  const ref = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    if (window.location.hash === HASH) {
+      ref.current?.scrollIntoView({ block: "start" });
+    }
+  }, []);
+
+  const ordered = [
+    ...lines.filter(isUnmapped),
+    ...lines.filter((line) => !isUnmapped(line)),
+  ];
 
   return (
-    <details className="rounded-2xl bg-secondary/70 px-4 py-3 text-sm">
+    <details
+      ref={ref}
+      id="ingredient-mapping"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="scroll-mt-4 rounded-2xl bg-secondary/70 px-4 py-3 text-sm"
+    >
       <summary className="min-h-9 cursor-pointer content-center font-medium text-secondary-foreground">
-        Ingredient mapping ({mapped} of {lines.length} lines)
+        Ingredient mapping ({mapped} of {lines.length} lines
+        {unmapped > 0 ? `, ${unmapped} not mapped` : ""})
       </summary>
       <ul className="mt-3 flex flex-col gap-2">
-        {lines.map((line) => {
+        {ordered.map((line) => {
           const mapping = current(line);
-          const known = stored.has(line) || line in choices;
+          const known = isKnown(line);
 
           return (
             <li key={line} className="flex flex-col gap-2">
@@ -60,10 +89,12 @@ export function IngredientMappingPanel({
                 </span>
                 {mapping ? (
                   <Badge variant="secondary">{mapping.label}</Badge>
+                ) : known ? (
+                  <Badge variant="outline" className="border-primary/40 text-primary">
+                    Not mapped
+                  </Badge>
                 ) : (
-                  <span className="text-xs text-muted-foreground">
-                    {known ? "No Ingredient" : "Mapped on save"}
-                  </span>
+                  <span className="text-xs text-muted-foreground">Mapped on save</span>
                 )}
                 <Button
                   type="button"
