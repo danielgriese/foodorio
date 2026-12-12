@@ -121,11 +121,11 @@ classification call that returns the same suggestions; there is no extra
 call. Course, cuisine, and Occasion are preset lists in
 `src/recipes/recipe-classification.ts`.
 
-`npm run recipes:estimate -- --limit 50` fills missing servings, times,
+`RECIPES_ESTIMATE_LIMIT=50 npm run recipes:estimate` fills missing servings, times,
 difficulty, and Occasion of stored Recipes with that classification call
-(one call per Recipe, at most `--limit` per run). It is safe to rerun: it
+(one call per Recipe, at most `RECIPES_ESTIMATE_LIMIT` per run, default 50). It is safe to rerun: it
 skips Recipes that were checked already or have nothing missing, and never
-changes a stored value. The Vercel build runs it with `--limit 20` and
+changes a stored value. The Vercel build runs it with a limit of 20 and
 continues when it fails.
 
 Ingredient lines keep their original wording. A deterministic German/English

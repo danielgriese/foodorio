@@ -6,10 +6,11 @@ import { estimateStoredRecipes } from "./estimate-recipes";
 
 /**
  * Fills missing servings, times, difficulty, and Occasion of stored
- * Recipes. Safe to rerun. Usage: npm run recipes:estimate -- --limit 50
+ * Recipes. Safe to rerun. `payload run` does not pass arguments, so the
+ * call limit comes from the environment:
+ * RECIPES_ESTIMATE_LIMIT=50 npm run recipes:estimate
  */
-const limitArg = process.argv.indexOf("--limit");
-const limit = limitArg > -1 ? Number(process.argv[limitArg + 1]) : 50;
+const limit = Number(process.env.RECIPES_ESTIMATE_LIMIT ?? 50);
 
 if (!isModelExtractionConfigured()) {
   process.stdout.write("Recipe estimates skipped: OPENAI_API_KEY is not set.\n");

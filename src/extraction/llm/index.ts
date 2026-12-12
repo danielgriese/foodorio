@@ -73,17 +73,18 @@ const OCCASION_RULE = RECIPE_OCCASIONS.map(
  */
 export const ESTIMATE_RULES = `Estimates: Instagram posts and many other sources state no times or servings. In "estimates", give a good-sense guess for each of servings, prepTimeMinutes, cookTimeMinutes, totalTimeMinutes, and difficulty that the source does not state, as an experienced home cook would judge it:
 - Base every estimate only on the ingredients, their amounts, and the method in the input, plus general cooking knowledge (for example, 500 g pasta serves about 4; a braise simmers for hours; dough needs time to rise).
+- Ingredients alone are enough: when steps are missing, assume the usual method for the dish these ingredients and the title make, and estimate from it. Ingredients without amounts still allow times and difficulty.
 - servings: from the total amounts of the main ingredients.
 - prepTimeMinutes: hands-on preparation before cooking. cookTimeMinutes: time on the heat or in the oven, including simmering or baking. totalTimeMinutes: elapsed time from start to ready, including waiting such as marinating, rising, or chilling; at least prep plus cook.
 - difficulty: easy, medium, or hard, from the techniques and the number of steps.
 - Estimates must agree with every value the source states (for example a stated total time).
-- Use null for a value the source states, and null when the input gives too little to judge. With no ingredients and no steps, every estimate and the occasion are null. Never estimate from a dish name alone.
+- Use null for a value the source states. With no ingredients and no steps, every estimate and the occasion are null; never estimate from a dish name alone. Otherwise give every estimate unless nothing sensible follows from the input.
 - Never invent, add, or change ingredients, amounts, or steps.`;
 
 const CLASSIFICATION_RULES = `Classify the recipe; these are suggestions a household member may change:
 - diets: list each diet the recipe as written satisfies (vegetarian: no meat or fish; vegan: no animal products incl. eggs, dairy, honey; glutenFree: no wheat, rye, barley, spelt, regular pasta, bread, or flour; dairyFree: no milk, butter, cream, cheese, yogurt; lowCarb: no pasta, rice, potatoes, bread, flour, or sugar as a main part). Leave a diet out when unsure.
 - course and cuisine: pick from the allowed values only.
-- occasion: ${OCCASION_RULE}. Judge it from the total time, the effort, and how festive the dish is.
+- occasion: ${OCCASION_RULE}. Judge it from the total time, the effort, and how festive the dish is. Set it whenever there are ingredients or steps.
 - tags: at most ${MAX_SUGGESTED_TAGS} short lower-case English tags (main ingredient, dish type, technique, occasion). No hashtags, no diet or cuisine names.`;
 
 const ExtractedRecipeSchema = z.object({
@@ -92,7 +93,9 @@ const ExtractedRecipeSchema = z.object({
     .describe("False when the input contains no ingredients and no preparation steps."),
   title: nullableString,
   description: nullableString,
-  servings: nullableNumber.describe("Only when the source states it; else estimate it in estimates."),
+  servings: nullableNumber.describe(
+    "Only when the source states it; for a stated range such as 3-4, the larger number. Else estimate it in estimates.",
+  ),
   yieldText: nullableString.describe("Only when the source states it."),
   prepTimeMinutes: nullableNumber.describe("Only when the source states it; else estimate it in estimates."),
   cookTimeMinutes: nullableNumber.describe("Only when the source states it; else estimate it in estimates."),

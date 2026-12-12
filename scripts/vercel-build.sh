@@ -22,6 +22,6 @@ npx payload run src/ingredients/backfill-recipe-ingredients.cli.ts
 # Estimates for stored Recipes: idempotent (skips Recipes already checked
 # or with nothing missing), at most 20 small model calls per deploy, and
 # non-fatal: a failure leaves the rest for the next deploy.
-npx payload run src/recipes/estimate-recipes.cli.ts --limit 20 \
+RECIPES_ESTIMATE_LIMIT=20 npx payload run src/recipes/estimate-recipes.cli.ts \
   || echo "Recipe estimates skipped: the next deploy retries them"
 npx next build
