@@ -277,6 +277,15 @@ export const Recipes: CollectionConfig = {
       },
     },
     {
+      // The next date the Recipe is planned for and not cooked yet.
+      name: "plannedOn",
+      type: "date",
+      virtual: true,
+      admin: {
+        hidden: true,
+      },
+    },
+    {
       name: "cookSoonVotedByMe",
       type: "checkbox",
       virtual: true,

@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils";
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { RECIPE_LIBRARY_QUERY_KEY, useMe, useSetRecipeJudgment } from "./app-data";
 import { CookSoonPanel } from "./cook-soon";
+import { PlanRecipeButton } from "./meal-plan";
 import { cookedAgoLabel } from "./recipe-card";
 import {
   DIET_LABELS,
@@ -546,7 +547,9 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
 
           <MetaRow recipe={recipe} />
           {recipe.judgment !== "discarded" ? (
-            <CookSoonPanel recipe={recipe} memberName={memberName} />
+            <CookSoonPanel recipe={recipe} memberName={memberName}>
+              <PlanRecipeButton recipe={recipe} />
+            </CookSoonPanel>
           ) : null}
           <JudgmentControls recipe={recipe} />
 

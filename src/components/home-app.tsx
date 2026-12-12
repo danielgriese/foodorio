@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarDaysIcon,
   ChevronRightIcon,
   ClockIcon,
   FlameIcon,
@@ -15,10 +16,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { RecipeLibraryView } from "@/graphql/generated/graphql";
 import { cn } from "@/lib/utils";
 
+import { addDays, weekStart } from "@/recipes/plan-dates";
+
 import { usePendingCaptures } from "./app-header";
+import { MemberAvatar } from "./app-shell";
+import { localToday, PlannedRecipeRow, useMealPlan } from "./meal-plan";
 import { useMe, useRecipeLibrarySearch } from "./app-data";
 import { CaptureForm } from "./capture-form";
 import { useCaptureSheet } from "./capture-sheet";
@@ -135,6 +141,59 @@ function RecipeRail({
           ))}
         </Rail>
       )}
+    </section>
+  );
+}
+
+/**
+ * Today's Planned Recipes with "Cooked it", and a quiet line for Planned
+ * Recipes of the last four weeks that nobody cooked.
+ */
+function TodayBlock() {
+  const today = localToday();
+  const { data, isPending } = useMealPlan(addDays(today, -28), today);
+  const todays = (data ?? []).filter((entry) => entry.date === today);
+  const missed = (data ?? []).filter((entry) => entry.date < today && !entry.cooking);
+
+  return (
+    <section className="flex flex-col gap-3" aria-label="Today">
+      <SectionHeading title="Today" />
+      <div className={PAGE_X}>
+        <div className="flex flex-col gap-3 rounded-2xl bg-secondary p-3">
+          {isPending ? (
+            <Skeleton className="h-16 w-full rounded-xl" />
+          ) : todays.length > 0 ? (
+            <ul className="flex flex-col gap-3">
+              {todays.map((entry) => (
+                <PlannedRecipeRow key={entry.id} planned={entry} today={today} />
+              ))}
+            </ul>
+          ) : (
+            <p className="px-1 pt-1 text-[15px] text-muted-foreground">
+              Nothing planned for today.
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link
+              href="/plan"
+              className="flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-primary hover:underline"
+            >
+              <CalendarDaysIcon aria-hidden="true" className="size-4" />
+              Open the Meal plan
+            </Link>
+            {missed.length > 0 ? (
+              <Link
+                href={`/plan?week=${weekStart(missed[0].date)}`}
+                className="flex min-h-11 items-center rounded-lg px-1 text-sm text-muted-foreground hover:underline"
+              >
+                {missed.length === 1
+                  ? "1 Planned Recipe was not cooked"
+                  : `${missed.length} Planned Recipes were not cooked`}
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -298,6 +357,18 @@ export function HomeApp() {
         eyebrow={name ? `Hi ${name}` : undefined}
         title="What shall we cook?"
         leading={<Logo className="size-9 lg:hidden" />}
+        actions={
+          name ? (
+            // Phones have no Household tab; the sidebar covers desktop.
+            <Link
+              href="/household"
+              aria-label="Household"
+              className="flex size-11 items-center justify-center rounded-full lg:hidden"
+            >
+              <MemberAvatar name={name} />
+            </Link>
+          ) : null
+        }
       />
       <main className={cn(PAGE_WIDTH, "flex flex-1 flex-col gap-8 pt-2 pb-10 lg:gap-10")}>
         <div className="flex flex-col gap-4">
@@ -320,6 +391,7 @@ export function HomeApp() {
           <Welcome />
         ) : (
           <>
+            <TodayBlock />
             <RecipeRail
               view="ALL"
               cookSoon

@@ -20,6 +20,7 @@ import {
   NO_COOK_SOON_VOTES,
   type RecipeCookSoonVotes,
 } from "./cook-soon-votes";
+import { loadNextPlannedDates } from "./meal-plan";
 import { getTryQueueVisit } from "./try-queue-visits";
 
 /**
@@ -112,6 +113,8 @@ export type RecipeLibraryEntry = Omit<
   cookingCount: number;
   cookSoonVoters: string[];
   cookSoonVotedByMe: boolean;
+  /** The next date the Recipe is planned for and not cooked yet. */
+  plannedOn: string | null;
 };
 
 export type RecipeLibrarySearchResult = {
@@ -687,7 +690,8 @@ export async function searchRecipeLibrary(
 ): Promise<RecipeLibrarySearchResult> {
   await requireActiveHouseholdMembership(req);
 
-  const [recipes, cookingStats, visit, catalog, cookSoonVotes] = await Promise.all([
+  const [recipes, cookingStats, visit, catalog, cookSoonVotes, plannedDates] =
+    await Promise.all([
     req.payload.find({
       collection: "recipes",
       pagination: false,
@@ -702,6 +706,7 @@ export async function searchRecipeLibrary(
       : Promise.resolve(undefined),
     loadIngredientCatalog(req.payload, req),
     loadCookSoonVotes(req),
+    loadNextPlannedDates(req),
   ]);
   const library = recipes.docs.map((recipe) =>
     toCandidate(recipe, cookingStats, catalog, cookSoonVotes),
@@ -734,6 +739,7 @@ export async function searchRecipeLibrary(
         lastCookedOn: entry.lastCookedOn,
         cookingCount: entry.cookingCount,
         ...cookSoonFields(entry.cookSoon),
+        plannedOn: plannedDates.get(String(entry.recipe.id)) ?? null,
       };
     }),
   };

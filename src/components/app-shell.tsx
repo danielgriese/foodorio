@@ -2,6 +2,7 @@
 
 import {
   BookOpenIcon,
+  CalendarDaysIcon,
   HomeIcon,
   InboxIcon,
   KeyRoundIcon,
@@ -37,6 +38,12 @@ const NAV_ITEMS: NavItem[] = [
       path.startsWith("/library") || (path.startsWith("/recipes") && path !== "/recipes/new"),
   },
   {
+    href: "/plan",
+    label: "Meal plan",
+    icon: CalendarDaysIcon,
+    match: (path) => path.startsWith("/plan") || path.startsWith("/picks"),
+  },
+  {
     href: "/captures",
     label: "Captures",
     icon: InboxIcon,
@@ -55,6 +62,7 @@ const NAV_ITEMS: NavItem[] = [
 const TAB_LABELS: Record<string, string> = {
   "/": "Home",
   "/library": "Library",
+  "/plan": "Plan",
   "/captures": "Captures",
   "/household": "Household",
 };
@@ -166,7 +174,8 @@ export function MemberAvatar({
 function BottomTabBar({ pathname }: { pathname: string }) {
   const pending = usePendingCount();
   const { open } = useCaptureSheet();
-  const [home, library, captures, household] = NAV_ITEMS;
+  // Household is not a tab on phones: Home links to it from the avatar.
+  const [home, library, plan, captures] = NAV_ITEMS;
 
   const tab = (item: NavItem) => {
     const active = item.match(pathname);
@@ -218,8 +227,8 @@ function BottomTabBar({ pathname }: { pathname: string }) {
             <PlusIcon aria-hidden="true" className="size-7" strokeWidth={2.25} />
           </button>
         </div>
+        {tab(plan)}
         {tab(captures)}
-        {tab(household)}
       </div>
     </nav>
   );

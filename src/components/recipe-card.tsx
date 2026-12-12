@@ -1,6 +1,6 @@
 "use client";
 
-import { ClockIcon, HeartIcon } from "lucide-react";
+import { CalendarDaysIcon, ClockIcon, HeartIcon } from "lucide-react";
 import Link from "next/link";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,6 +10,7 @@ import { sourcePlatform } from "@/recipes/source-platform";
 
 import { useMe, useSetRecipeJudgment } from "./app-data";
 import { CookSoonCardButton } from "./cook-soon";
+import { plannedForLabel } from "./meal-plan";
 import { formatMinutes } from "./recipe-content-model";
 import { RecipeImage } from "./recipe-image";
 
@@ -115,6 +116,7 @@ export function RecipeCard({
   const { data: me } = useMe();
   const time = formatMinutes(recipe.totalTimeMinutes);
   const discarded = recipe.judgment === "discarded";
+  const planned = discarded ? null : plannedForLabel(recipe.plannedOn);
   const secondary =
     (meta === "cooked" ? cookedAgoLabel(recipe.lastCookedOn) : null) ??
     recipeSourceLabel(recipe);
@@ -178,9 +180,16 @@ export function RecipeCard({
           >
             {recipe.title}
           </h3>
-          <p className="truncate text-[13px] leading-[18px] text-muted-foreground">
-            {recipe.linkOnly ? `Link only · ${secondary}` : secondary}
-          </p>
+          {planned ? (
+            <p className="flex items-center gap-1 truncate text-[13px] leading-[18px] font-medium text-primary">
+              <CalendarDaysIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              Planned · {planned}
+            </p>
+          ) : (
+            <p className="truncate text-[13px] leading-[18px] text-muted-foreground">
+              {recipe.linkOnly ? `Link only · ${secondary}` : secondary}
+            </p>
+          )}
         </div>
       </Link>
       <FavoriteButton recipe={recipe} />

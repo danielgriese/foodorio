@@ -22,6 +22,7 @@ import {
   removeCookSoonVotes,
   setCookSoonVote,
 } from "./cook-soon-votes";
+import { loadNextPlannedDates, removeUncookedPlans } from "./meal-plan";
 import { withRecipeLifecycleTransaction } from "./transactions";
 
 export type RecipeJudgment = "discarded" | "favorite" | "neutral";
@@ -61,6 +62,7 @@ export async function setRecipeJudgment(
     });
     if (judgment === "discarded") {
       await removeCookSoonVotes(req, recipe.id);
+      await removeUncookedPlans(req, recipe.id);
     }
 
     const updated = await req.payload.update({
@@ -85,6 +87,7 @@ export type RecipeDetail = Recipe & {
   cookingCount: number;
   cookSoonVoters: string[];
   cookSoonVotedByMe: boolean;
+  plannedOn: string | null;
 };
 
 export async function getRecipe(
@@ -93,7 +96,7 @@ export async function getRecipe(
 ): Promise<RecipeDetail> {
   await requireActiveHouseholdMembership(req);
 
-  const [recipe, cookingStats, votes] = await Promise.all([
+  const [recipe, cookingStats, votes, planned] = await Promise.all([
     req.payload.findByID({
       collection: "recipes",
       id: recipeId,
@@ -103,12 +106,14 @@ export async function getRecipe(
     }),
     recipeCookingStats(req, recipeId),
     loadCookSoonVotes(req, recipeId),
+    loadNextPlannedDates(req, recipeId),
   ]);
 
   return {
     ...recipe,
     ...cookingStats,
     ...cookSoonFields(votes.get(String(recipe.id))),
+    plannedOn: planned.get(String(recipe.id)) ?? null,
   };
 }
 

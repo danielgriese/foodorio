@@ -11,6 +11,8 @@ import {
 } from "../access/household-access";
 import type { Cooking, Recipe } from "../payload-types";
 import { endCookSoonVotes, restoreCookSoonVotes } from "./cook-soon-votes";
+import { linkCookingToPlan, unlinkCookingFromPlan } from "./meal-plan";
+import { planDateToStored, todayInTimeZone } from "./plan-dates";
 import { withRecipeLifecycleTransaction } from "./transactions";
 
 const COOKING_UNDO_WINDOW_MS = 5 * 60 * 1000;
@@ -73,30 +75,24 @@ function parseCookingUndoToken(token: string): CookingUndoTokenPayload {
   }
 }
 
-function currentDateInTimeZone(timeZone: string): string {
-  let parts: Intl.DateTimeFormatPart[];
-
-  try {
-    parts = new Intl.DateTimeFormat("en-US", {
-      day: "2-digit",
-      month: "2-digit",
-      timeZone,
-      year: "numeric",
-    }).formatToParts(new Date());
-  } catch {
-    throw new Error("A valid time zone is required to confirm a Cooking.");
-  }
-
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value;
-
-  return `${value("year")}-${value("month")}-${value("day")}`;
-}
-
+/** Confirms a Cooking today, on the member's local date. */
 export async function confirmCooking(
   req: PayloadRequest,
   recipeId: number,
   timeZone: string,
+): Promise<ConfirmCookingResult> {
+  return recordCooking(req, recipeId, { cookedOn: todayInTimeZone(timeZone) });
+}
+
+/**
+ * Records a Cooking on a calendar date. It ends the Recipe's Cook-soon
+ * votes and marks a Planned Recipe as cooked: the given one, or the
+ * Recipe's uncooked Planned Recipe on that date.
+ */
+export async function recordCooking(
+  req: PayloadRequest,
+  recipeId: number,
+  { cookedOn, plannedRecipeId }: { cookedOn: string; plannedRecipeId?: number },
 ): Promise<ConfirmCookingResult> {
   const active = await requireActiveHouseholdMembership(req);
   return withRecipeLifecycleTransaction(req, recipeId, async () => {
@@ -116,7 +112,7 @@ export async function confirmCooking(
     const cooking = await req.payload.create({
       collection: "cookings",
       data: {
-        cookedOn: `${currentDateInTimeZone(timeZone)}T00:00:00.000Z`,
+        cookedOn: planDateToStored(cookedOn),
         household: Number(active.householdId),
         recipe: recipe.id,
       },
@@ -125,6 +121,11 @@ export async function confirmCooking(
       req,
     });
     await endCookSoonVotes(req, recipe.id, cooking.id);
+    await linkCookingToPlan(
+      req,
+      { id: cooking.id, recipe: recipe.id, cookedOn: cooking.cookedOn },
+      plannedRecipeId,
+    );
 
     const undoToken = createCookingUndoToken(
       cooking.id,
@@ -193,6 +194,7 @@ export async function undoCooking(
     }
 
     await restoreCookSoonVotes(req, cooking.id);
+    await unlinkCookingFromPlan(req, cooking.id);
     await req.payload.delete({
       collection: "cookings",
       id: cooking.id,

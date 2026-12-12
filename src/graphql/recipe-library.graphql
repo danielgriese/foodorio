@@ -32,6 +32,7 @@ fragment RecipeCardFields on Recipe {
   cookingCount
   cookSoonVoters
   cookSoonVotedByMe
+  plannedOn
   image {
     id
     url
@@ -203,6 +204,7 @@ query RecipeDetail($id: Int!) {
     cookingCount
     cookSoonVoters
     cookSoonVotedByMe
+    plannedOn
     ...RecipeContentFields
     source {
       id

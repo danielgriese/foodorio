@@ -11,6 +11,7 @@ import { Cookings } from "./collections/Cookings";
 import { HouseholdMemberships } from "./collections/HouseholdMemberships";
 import { Households } from "./collections/Households";
 import { Ingredients } from "./collections/Ingredients";
+import { PlannedRecipes } from "./collections/PlannedRecipes";
 import { ProductAccesses } from "./collections/ProductAccesses";
 import { mediaStoragePlugin } from "./media/media-storage";
 import { Recipes } from "./collections/Recipes";
@@ -30,6 +31,7 @@ import {
   type RecipeJudgment,
   type RecipeLibraryView,
 } from "./recipes/recipe-library";
+import { mealPlanMutations } from "./graphql/meal-plan-mutations";
 import { recipeLibrarySearchQuery } from "./graphql/recipe-library-search-query";
 import { startTryQueueVisit } from "./recipes/try-queue-visits";
 
@@ -55,6 +57,7 @@ export default buildConfig({
     CaptureDrafts,
     Cookings,
     CookSoonVotes,
+    PlannedRecipes,
     Ingredients,
   ],
   db: databaseAdapter,
@@ -132,6 +135,10 @@ export default buildConfig({
           captureDraft: collections["capture-drafts"].graphQL!.type,
         }),
         ...householdMemberMutations(GraphQL),
+        ...mealPlanMutations(GraphQL, {
+          plannedRecipe: collections["planned-recipes"].graphQL!.type,
+          cookingConfirmation,
+        }),
         confirmCooking: {
           type: new GraphQL.GraphQLNonNull(cookingConfirmation),
           args: {
