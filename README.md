@@ -1,76 +1,92 @@
 # Foodorio
 
-A mobile-responsive Next.js application with an embedded Payload CMS.
+A private, image-led recipe library for one Household. Members capture recipes
+from recipe websites, Instagram, Cookidoo, photos of book or magazine pages,
+and pasted text, or write their own. Each Capture is read into ingredients,
+steps, times, and yield, reviewed as a Capture draft, and saved to the shared
+Recipe library and Try queue. Members search and filter the library, cook from
+a large-text cook mode, confirm Cookings, and judge Recipes (Favorite, Keep,
+Discard).
 
-## Local development
+Next.js 16 with embedded Payload 3 (Postgres), the AI SDK with OpenAI for
+model-assisted reading, and the Vercel Workflow SDK for the Capture pipeline.
+Domain terms are defined in [CONTEXT.md](CONTEXT.md).
 
-1. Copy `.env.example` to `.env.local`.
-2. Replace `PAYLOAD_SECRET` with a long random value.
-3. Install dependencies with `npm install`.
-4. Start the app with `npm run dev`.
+## Run it locally
 
-The application runs at [http://localhost:3000](http://localhost:3000). Payload's
-admin panel runs at [http://localhost:3000/admin](http://localhost:3000/admin);
-the first visit creates the initial administrator.
+1. Create a local Postgres database, for example `createdb foodorio`.
+2. Copy `.env.example` to `.env`. Fill in the values (see the table below).
+   Set `APP_ORIGIN` and `NEXT_PUBLIC_APP_URL` to the origin you will use,
+   including the port.
+3. Install dependencies: `npm install`.
+4. Start the app on any port: `npx next dev -p 3100` (or `npm run dev` for port 3000).
+   Outside production, Payload pushes the schema to the database on start.
+5. Open `http://localhost:3100/admin` once and create the first operator user.
+6. In a second terminal, seed the Household and the Ingredient catalog:
 
-## Database
+   ```bash
+   npm run provision:trial      # prints one access URL per member
+   npm run ingredients:sync     # loads the Ingredient catalog
+   npm run ingredients:backfill # maps existing Recipe lines; safe to rerun
+   ```
 
-Payload uses PostgreSQL locally and in production. Create a local `foodorio`
-database and configure its connection URL:
+7. Open a printed access URL. It signs that member in for 30 days.
 
-```env
-DATABASE_URL=postgresql://postgres:your-local-password@localhost:5432/foodorio
-```
+## Environment variables
 
-Production uses a managed PostgreSQL database. Vercel runtime traffic should use
-the provider's pooled URL; schema migrations should use its direct URL.
+| Name | Needed | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | Postgres connection URL. |
+| `PAYLOAD_SECRET` | yes | Long random string. Signs sessions. |
+| `APP_ORIGIN` | yes | Public origin, used in the printed access URLs. |
+| `NEXT_PUBLIC_APP_URL` | yes | Same value as `APP_ORIGIN`. |
+| `TRIAL_MEMBER_ALEX_ACCESS_KEY` | yes | Access key of the first member. A credential. |
+| `TRIAL_MEMBER_SAM_ACCESS_KEY` | yes | Access key of the second member. A credential. |
+| `OPENAI_API_KEY` | for full Capture | Model-assisted reading of Instagram captions, photos, pasted text, and pages without recipe data. Without it these Captures fall back to basic page data. |
+| `OPENAI_EXTRACTION_MODEL` | no | Overrides the extraction model id (see `src/extraction/llm/index.ts`). |
+| `BLOB_READ_WRITE_TOKEN` | production | Vercel Blob store for Media. Unset locally: Media is written to `media/`. |
+| `DATABASE_URL_UNPOOLED` | production | Direct Neon URL for migrations. |
 
-Payload pushes schema changes automatically outside production. Before a
-production deployment, generate and commit a migration, verify it against an
-empty local database, and apply it to production as a separate controlled step.
+## How Capture works
 
-The Home POC stores explicit Household-owned `sources` and `recipes` alongside
-the provisioned Household membership records. Product reads and writes go
-through the Household access module; Payload's `users` collection remains an
-operator-only administration identity.
+Every way in creates a Capture draft at once; a durable Workflow run
+(`src/workflows/capture-extraction.ts`) reads it in the background:
+fetch → adapter → cache the image → draft ready or failed.
 
-## Capture (recipes from links)
+| Source | How it is read |
+| --- | --- |
+| Recipe website | schema.org JSON-LD or Microdata; otherwise the model reads the page text. |
+| Sites that block Foodorio (Chefkoch, Allrecipes, Serious Eats) | The "Save to Foodorio" bookmarklet (Household page) sends the page and its image from the member's own browser. |
+| Instagram post or reel | The public embed caption, read by the model. A recipe link in the caption is followed. |
+| Cookidoo | The public page: title, image, times, ingredients. The steps stay at Cookidoo ("Open in Cookidoo"). |
+| Photos of pages | Shrunk in the browser to fit one 4 MB upload, then read by the vision model. The Recipe starts without an image; the member may pick a page photo. |
+| Pasted text, Write a recipe | Pasted text is read by the model; a written recipe skips the draft. |
 
-Members paste a recipe link; Foodorio creates a Capture draft at once and reads
-the page in the background. The pipeline is a durable
-[Workflow SDK](https://workflow-sdk.dev) run
-(`src/workflows/capture-extraction.ts`): fetch → structured data (JSON-LD,
-microdata, page metadata) → model-assisted fallback → cache the main image →
-mark the draft ready or failed. Members review the draft, then save it to the
-Try queue or the library.
+Ingredient lines keep their original wording. A deterministic German/English
+parser (`src/recipes/ingredient-parser.ts`) splits quantity, unit, name, and
+qualifiers, and `src/ingredients/` maps names to the Ingredient catalog.
 
-- `OPENAI_API_KEY` enables model-assisted extraction for pages without
-  structured recipe data. `OPENAI_EXTRACTION_MODEL` overrides the model id.
-  Without a key, such pages produce a draft with a warning to complete it by hand.
-- Locally, Workflow runs store their state in `.workflow-data/`, and cached
-  images are written to `media/`. Both folders are gitignored. Inspect runs with
-  `npx workflow web`.
-- New extraction adapters go in `src/extraction/adapters/` (see the seam
-  comment in `src/extraction/types.ts`).
-
-## Home POC trial
-
-Follow the [Home POC trial handoff](docs/specs/2026-08-13-home-poc-trial-handoff.md)
-to provision the fixed two-member Household, distribute its distinct product
-access paths, and record the separate two-week validation evidence.
+Locally, Workflow state lives in `.workflow-data/` and Media in `media/`
+(both gitignored). Inspect runs with `npx workflow web`. New Source adapters go
+in `src/extraction/adapters/` (see `src/extraction/types.ts`).
 
 ## Commands
 
 ```bash
-npm run dev
-npm run lint
+npm run dev                  # dev server on port 3000
 npm run typecheck
-npm test
+npx eslint src tests
+npm run test:integration     # Vitest against scratch Postgres databases
+npm run test:browser         # Playwright smoke journey (starts its own server on port 3000)
 npm run build
-npm run generate:graphql
-npm run generate:types
-npm run generate:importmap
-npm run migrate:create
+npm run generate:graphql     # after schema or .graphql changes
+npm run generate:types       # after collection changes
+npm run migrate:create       # new Payload migration
+npm run migrate              # apply migrations (production uses this, never push)
 npm run migrate:status
-npm run migrate
 ```
+
+## Deploy
+
+See [docs/deploy-private-release.md](docs/deploy-private-release.md) (Vercel,
+Neon, Blob, Workflow, migrations, seeding).

@@ -281,7 +281,9 @@ function CookBar({ recipe }: { recipe: DetailRecipe }) {
   const error = confirmCooking.error ?? undoCooking.error;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/92 pb-safe shadow-bar backdrop-blur-xl lg:sticky lg:bottom-0 lg:mt-8 lg:rounded-t-2xl lg:border-x">
+    // Phones: a bar fixed to the bottom, in reach while cooking. Desktop: a
+    // card after the instructions, so it never covers the Recipe's meta row.
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/92 pb-safe shadow-bar backdrop-blur-xl lg:static lg:mt-10 lg:rounded-2xl lg:border lg:bg-card lg:pb-0 lg:shadow-card lg:backdrop-blur-none">
       <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-3">
         {askJudgment ? (
           <div className="flex flex-col gap-2" aria-labelledby="cooking-judgment-title">

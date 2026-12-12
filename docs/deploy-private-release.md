@@ -59,7 +59,7 @@ Set these under Settings, Environment Variables for Production. Mark secrets Sen
 
 Generate a random value: `openssl rand -base64 48`.
 
-## 6. Run migrations (once, before the first real use)
+## 6. Run migrations (before the first real use, and after every deploy that adds one)
 
 Warning: the app does not migrate on start. Production does not use Payload `push`.
 
@@ -70,6 +70,8 @@ Warning: the app does not migrate on start. Production does not use Payload `pus
 5. Keep the same shell for section 7. Delete `.env.vercel.production` at the end (it holds secrets).
 
 The Blob plugin adds no database column in this setup, so no extra migration is needed for it.
+
+The chain is `20260908_162748_baseline_postgres` → `20261212_093201_structured_recipes_capture` → the private-release migration (Ingredient catalog, Recipe search fields, Capture inputs). It was verified against a fresh empty database with `NODE_ENV=production npm run migrate`.
 
 ## 7. Deploy, then seed
 
@@ -86,13 +88,14 @@ Later runbook: `docs/specs/2026-08-13-home-poc-trial-handoff.md`.
 ## 8. Limits to know
 
 - **Function duration.** Extraction runs inside Vercel Functions (steps and the fetch/model call). Each invocation is bounded by the project's max function duration. Current defaults and maximums depend on plan and Fluid Compute: check https://vercel.com/docs/functions/limitations **(unverified)**. Model extraction retries up to 2 times per step. If a step times out, raise `maxDuration` on the Workflow routes or retry the Capture.
-- **Photo upload size.** Photos upload through a Next route as multipart. Vercel Functions reject request bodies over about 4.5 MB (HTTP 413) **(unverified for this project)**. The app allows 25 MB per photo and 8 photos, so large originals can fail on Vercel. Until the client downsizes photos, advise members to use photos under about 4 MB in total per upload, or upload one photo at a time. This is a known gap, not solved by the Blob plugin (Blob client uploads are not enabled).
+- **Photo upload size.** Photos upload through a Next route as one multipart request. Vercel Functions reject request bodies over 4.5 MB (HTTP 413). The browser therefore re-encodes photos as JPEG (2000 px, then 1600 px, then 1280 px) until the whole upload fits 4 MB, and refuses with "Send fewer pages" if it still does not. A text page is about 0.3 to 0.8 MB at 2000 px, so 4 to 8 pages fit. A photo the browser cannot decode (for example HEIC in Chrome) is sent as is and may exceed the limit: take photos as JPEG or use Safari on the iPhone.
+- **Bookmarklet size.** The bookmarklet posts the page (at most about 1.9 MB of HTML) and a 1600 px JPEG of the recipe image to `/captures/from-page`, then the same data again to `/api/graphql`. Both stay under 4.5 MB for normal recipe pages **(unverified on Vercel)**.
 - **Blob.** Hobby and Pro include a storage and transfer allowance. Check https://vercel.com/docs/vercel-blob/usage-and-pricing **(unverified)**.
 - **Neon Free.** Compute sleeps after 5 minutes idle. The first request after idle is slower.
 
 ## 9. Verify
 
 1. Sign in as Alex. Capture a recipe from a link. Wait for the draft to become ready.
-2. Capture a recipe from one small photo. Confirm the image shows in the draft.
+2. Capture a recipe from one photo. Confirm the page photo shows in the draft's "Photographed pages" panel. (The Recipe starts without an image unless you tap the photo.)
 3. In the Vercel dashboard, Storage, Blob, confirm the photo and its `card`/`hero` sizes exist.
 4. If a Capture stays "extracting", check Workflow runs and the function logs. The most common cause is the system-environment-variable checkbox in section 4.

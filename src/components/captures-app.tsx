@@ -75,7 +75,7 @@ export function CapturesApp() {
                           {draft.title || draft.sourceUrl}
                         </span>
                         <span className="truncate text-[13px] text-muted-foreground">
-                          {sourcePlatform(draft.normalizedUrl).label}
+                          {sourcePlatform(draft.normalizedUrl, null, draft.kind).label}
                         </span>
                         <span
                           className={cn(

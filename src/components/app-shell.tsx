@@ -33,13 +33,15 @@ const NAV_ITEMS: NavItem[] = [
     href: "/library",
     label: "Recipe library",
     icon: BookOpenIcon,
-    match: (path) => path.startsWith("/library") || path.startsWith("/recipes"),
+    match: (path) =>
+      path.startsWith("/library") || (path.startsWith("/recipes") && path !== "/recipes/new"),
   },
   {
     href: "/captures",
     label: "Captures",
     icon: InboxIcon,
-    match: (path) => path.startsWith("/captures"),
+    // Writing a recipe is one of the Capture ways in.
+    match: (path) => path.startsWith("/captures") || path === "/recipes/new",
   },
   {
     href: "/household",

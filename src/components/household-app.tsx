@@ -90,11 +90,7 @@ export function HouseholdApp() {
           <h2 id="capture-help-title" className="font-heading text-xl font-semibold">
             Capture from your browser
           </h2>
-          <p className="text-sm text-muted-foreground">
-            For sites that block Foodorio, or Cookidoo recipes you see only when
-            signed in.
-          </p>
-          <BookmarkletInstall />
+          <BookmarkletInstall inline className="rounded-2xl bg-card p-4 shadow-card" />
         </section>
 
         <section className="flex items-start gap-3 rounded-2xl bg-secondary p-4 text-sm">
