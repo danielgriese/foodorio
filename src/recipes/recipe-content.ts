@@ -2,8 +2,10 @@ import { canonicalUnit, parseIngredientLine } from "./ingredient-parser";
 import {
   courseFromText,
   cuisineFromText,
+  occasionFromText,
   type RecipeCourse,
   type RecipeCuisine,
+  type RecipeOccasion,
 } from "./recipe-classification";
 
 /**
@@ -63,6 +65,8 @@ export type RecipeContent = {
   course: RecipeCourse | null;
   /** A preset from ./recipe-classification.ts, or null. */
   cuisine: RecipeCuisine | null;
+  /** A preset from ./recipe-classification.ts, or null. */
+  occasion: RecipeOccasion | null;
   diets: RecipeDiet[];
   difficulty: RecipeDifficulty | null;
   notes: string | null;
@@ -73,7 +77,7 @@ export type RecipeContent = {
 };
 
 export type PartialRecipeContent = {
-  [Key in Exclude<keyof RecipeContent, "course" | "cuisine">]?:
+  [Key in Exclude<keyof RecipeContent, "course" | "cuisine" | "occasion">]?:
     | RecipeContent[Key]
     | null
     | undefined;
@@ -82,6 +86,8 @@ export type PartialRecipeContent = {
   course?: string | null;
   /** Free text is mapped to a preset cuisine (or null) on normalization. */
   cuisine?: string | null;
+  /** Free text is mapped to a preset Occasion (or null) on normalization. */
+  occasion?: string | null;
 };
 
 export const EMPTY_RECIPE_CONTENT: RecipeContent = {
@@ -98,6 +104,7 @@ export const EMPTY_RECIPE_CONTENT: RecipeContent = {
   tags: [],
   course: null,
   cuisine: null,
+  occasion: null,
   diets: [],
   difficulty: null,
   notes: null,
@@ -241,6 +248,7 @@ export function normalizeRecipeContent(
     tags,
     course: courseFromText(content.course),
     cuisine: cuisineFromText(content.cuisine),
+    occasion: occasionFromText(content.occasion),
     diets,
     difficulty,
     notes: cleanMultilineText(content.notes),

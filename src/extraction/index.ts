@@ -6,6 +6,11 @@ import {
   hasRecipeContent,
   recipeContentGapWarnings,
 } from "../recipes/recipe-savability";
+import {
+  applyEstimates,
+  type EstimableField,
+  type RecipeEstimates,
+} from "../recipes/recipe-estimates";
 import { extractionAdapters } from "./adapters";
 import { readRecipeWebPage, recipeWebsiteAdapter, type RecipeWebPage } from "./adapters/recipe-website";
 import { classifyWithModel } from "./llm";
@@ -22,7 +27,10 @@ export type { ExtractionAdapter, ExtractionResult, FollowUp, SourceInput } from 
 
 export type RecipeExtraction = {
   adapter: string;
+  /** Source values, with estimates filled in where the Source is silent. */
   content: RecipeContent;
+  /** The fields of `content` that hold estimates. */
+  estimated: EstimableField[];
   method: ExtractionMethod;
   warnings: string[];
   /** Set when the Source page is paywalled; content holds no ingredients or steps. */
@@ -37,21 +45,21 @@ export type ClassifyRecipe = (
 ) => Promise<RecipeClassification | null>;
 
 /**
- * Suggestions fill what the Source did not state: a course, cuisine, or
- * diets the Source names win; suggested tags replace the Source's keyword
- * lists, which are often long and noisy.
+ * Suggested tags replace the Source's keyword lists, which are often long
+ * and noisy. Course, cuisine, diets, occasion, servings, times, and
+ * difficulty are estimates: they fill only what the Source did not state.
  */
 function withClassification(
   content: RecipeContent,
   suggestion: RecipeClassification,
-): RecipeContent {
-  return normalizeRecipeContent({
-    ...content,
-    course: content.course ?? suggestion.course,
-    cuisine: content.cuisine ?? suggestion.cuisine,
-    diets: content.diets.length > 0 ? content.diets : suggestion.diets,
-    tags: suggestion.tags.length > 0 ? suggestion.tags : content.tags,
-  });
+): { content: RecipeContent; estimates: RecipeEstimates } {
+  return {
+    content: normalizeRecipeContent({
+      ...content,
+      tags: suggestion.tags.length > 0 ? suggestion.tags : content.tags,
+    }),
+    estimates: suggestion.estimates,
+  };
 }
 
 /**
@@ -97,21 +105,31 @@ async function finishExtraction(
   classify: ClassifyRecipe,
 ): Promise<RecipeExtraction> {
   let content = normalizeRecipeContent(result.content);
+  let estimates = result.estimates ?? null;
   const warnings = [...result.warnings];
 
   if (!result.classified && hasRecipeContent(content)) {
     try {
       const suggestion = await classify(content);
-      content = suggestion ? withClassification(content, suggestion) : content;
+
+      if (suggestion) {
+        ({ content, estimates } = withClassification(content, suggestion));
+      }
     } catch {
       // Classification is a suggestion; the Capture works without it.
-      warnings.push("Diet, course, and cuisine could not be suggested. Set them yourself.");
+      warnings.push(
+        "Diet, course, cuisine, occasion, and missing times could not be suggested. Set them yourself.",
+      );
     }
   }
 
+  // Stated values win; content without ingredients and steps gets none.
+  const filled = applyEstimates(content, estimates);
+
   return {
     adapter: adapterName,
-    content,
+    content: filled.content,
+    estimated: filled.estimated,
     method: result.method,
     // A paywall message already says why nothing was read and what to do.
     warnings: [

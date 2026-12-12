@@ -1,4 +1,5 @@
-import type { PartialRecipeContent, RecipeContent } from "../recipes/recipe-content";
+import type { PartialRecipeContent } from "../recipes/recipe-content";
+import type { RecipeEstimates } from "../recipes/recipe-estimates";
 
 /**
  * Source-processing seam
@@ -20,7 +21,11 @@ import type { PartialRecipeContent, RecipeContent } from "../recipes/recipe-cont
  *     failing; `extractRecipe` adds warnings that name what is missing.
  *   - Report other partial results as `warnings` (shown to the member).
  *   - Set `classified` when the model already inferred diets, course,
- *     cuisine, and tags; otherwise `extractRecipe` classifies the content.
+ *     cuisine, occasion, tags, and estimates; otherwise `extractRecipe`
+ *     classifies the content.
+ *   - Put only values the Source states in `content`. Inferred values go
+ *     in `estimates`; `extractRecipe` fills only what the Source left
+ *     empty and lists those fields (src/recipes/recipe-estimates.ts).
  *   - Throw an Error only when nothing usable came back; its message is
  *     shown on the failed Capture draft.
  *   - Never bypass logins, paywalls, or crawler restrictions.
@@ -58,10 +63,13 @@ export type ExtractionResult = {
   warnings: string[];
   method: ExtractionMethod;
   /**
-   * True when the model already inferred diets, course, cuisine, and tags.
-   * Otherwise `extractRecipe` runs one small classification call.
+   * True when the model already inferred diets, course, cuisine, occasion,
+   * tags, and estimates. Otherwise `extractRecipe` runs one small
+   * classification call.
    */
   classified?: boolean;
+  /** Model-inferred values for what the Source does not state. */
+  estimates?: RecipeEstimates;
   /**
    * "paywalled": a server-fetched page marked as not free. The result keeps
    * only title, image, description, and site name; no ingredients or steps.
@@ -92,11 +100,14 @@ export type FollowUp = {
   dishName: string | null;
 };
 
-/** Model-inferred classification suggestions for a Capture draft. */
-export type RecipeClassification = Pick<
-  RecipeContent,
-  "diets" | "course" | "cuisine" | "tags"
->;
+/**
+ * Model-inferred suggestions for a Capture draft: tags, plus classification
+ * (diets, course, cuisine, occasion) and estimates as RecipeEstimates.
+ */
+export type RecipeClassification = {
+  tags: string[];
+  estimates: RecipeEstimates;
+};
 
 export interface ExtractionAdapter {
   /** Stable identifier stored on the Capture draft for diagnostics. */

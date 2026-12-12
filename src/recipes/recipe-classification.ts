@@ -1,11 +1,11 @@
 /**
- * The classification vocabulary of a Recipe: the preset course and cuisine
- * options, their labels, and the mapping of free text (schema.org data,
- * older stored values, German or English words) onto a preset. Payload
- * fields, the model output schema, GraphQL, the review/edit form, and the
- * Recipe library facets all read the lists from here.
+ * The classification vocabulary of a Recipe: the preset course, cuisine,
+ * and occasion options, their labels, and the mapping of free text
+ * (schema.org data, older stored values, German or English words) onto a
+ * preset. Payload fields, the model output schema, GraphQL, the review/edit
+ * form, and the Recipe library facets all read the lists from here.
  *
- * Both values are optional. Text that matches no preset maps to null.
+ * All values are optional. Text that matches no preset maps to null.
  */
 export const RECIPE_COURSES = [
   "breakfast",
@@ -310,6 +310,43 @@ export function courseFromText(input: unknown): RecipeCourse | null {
 /** Maps a preset value, label, or synonym (or the first of a list) to a cuisine. */
 export function cuisineFromText(input: unknown): RecipeCuisine | null {
   return presetFrom(CUISINE_LOOKUP, input);
+}
+
+/**
+ * The Occasion of a Recipe: when it suits the Household's week. The model
+ * infers it at Capture; a Household member may change it.
+ */
+export const RECIPE_OCCASIONS = ["weekday", "weekend", "dinnerParty"] as const;
+export type RecipeOccasion = (typeof RECIPE_OCCASIONS)[number];
+
+export const OCCASION_LABELS: Record<RecipeOccasion, string> = {
+  weekday: "Weekday",
+  weekend: "Weekend",
+  dinnerParty: "Dinner party",
+};
+
+/** What each Occasion means; the model prompt and the form read these. */
+export const OCCASION_DESCRIPTIONS: Record<RecipeOccasion, string> = {
+  weekday: "quick and easy, for when time is short",
+  weekend: "takes time, for example a four-hour stew",
+  dinnerParty: "menu-worthy, for guests",
+};
+
+const OCCASION_SYNONYMS: Record<RecipeOccasion, string[]> = {
+  weekday: ["weekday", "weeknight", "everyday", "alltag", "feierabend", "unter der woche", "schnell"],
+  weekend: ["weekend", "wochenende", "sunday", "sonntag", "slow", "slow cooking"],
+  dinnerParty: ["dinner party", "dinnerparty", "guests", "gäste", "festlich", "festive", "party", "menü", "menu"],
+};
+
+const OCCASION_LOOKUP = lookup(RECIPE_OCCASIONS, OCCASION_SYNONYMS, OCCASION_LABELS);
+
+/** Maps a preset value, label, or synonym to an Occasion. */
+export function occasionFromText(input: unknown): RecipeOccasion | null {
+  return presetFrom(OCCASION_LOOKUP, input);
+}
+
+export function occasionLabel(value: string | null | undefined): string | null {
+  return value && value in OCCASION_LABELS ? OCCASION_LABELS[value as RecipeOccasion] : null;
 }
 
 export function courseLabel(value: string | null | undefined): string | null {

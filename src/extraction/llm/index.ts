@@ -4,14 +4,17 @@ import { z } from "zod";
 
 import {
   MAX_SUGGESTED_TAGS,
+  OCCASION_DESCRIPTIONS,
   RECIPE_COURSES,
   RECIPE_CUISINES,
+  RECIPE_OCCASIONS,
 } from "../../recipes/recipe-classification";
 import {
   RECIPE_DIETS,
   RECIPE_DIFFICULTIES,
   type RecipeContent,
 } from "../../recipes/recipe-content";
+import { normalizeEstimates } from "../../recipes/recipe-estimates";
 import type { ExtractionImage, ExtractionResult, RecipeClassification } from "../types";
 
 /**
@@ -42,14 +45,45 @@ const classificationFields = {
     .enum(RECIPE_CUISINES)
     .nullable()
     .describe("The best-fitting cuisine; 'other' if none fits; null if unclear."),
+  occasion: z
+    .enum(RECIPE_OCCASIONS)
+    .nullable()
+    .describe("When the recipe suits the household's week; null without ingredients and steps."),
   tags: z
     .array(z.string())
     .describe(`At most ${MAX_SUGGESTED_TAGS} short lower-case tags in English, e.g. "pasta", "one-pot", "quick".`),
+  estimates: z
+    .object({
+      servings: nullableNumber,
+      prepTimeMinutes: nullableNumber,
+      cookTimeMinutes: nullableNumber,
+      totalTimeMinutes: nullableNumber,
+      difficulty: z.enum(RECIPE_DIFFICULTIES).nullable(),
+    })
+    .describe("Good-sense estimates for the values the source does not state; null where the source states the value or nothing sensible follows."),
 };
+
+const OCCASION_RULE = RECIPE_OCCASIONS.map(
+  (occasion) => `${occasion} (${OCCASION_DESCRIPTIONS[occasion]})`,
+).join(", ");
+
+/**
+ * The estimate rule (owner decision, issue #49): a real good-sense guess,
+ * no hallucination. Stated values win in code as well (applyEstimates).
+ */
+export const ESTIMATE_RULES = `Estimates: Instagram posts and many other sources state no times or servings. In "estimates", give a good-sense guess for each of servings, prepTimeMinutes, cookTimeMinutes, totalTimeMinutes, and difficulty that the source does not state, as an experienced home cook would judge it:
+- Base every estimate only on the ingredients, their amounts, and the method in the input, plus general cooking knowledge (for example, 500 g pasta serves about 4; a braise simmers for hours; dough needs time to rise).
+- servings: from the total amounts of the main ingredients.
+- prepTimeMinutes: hands-on preparation before cooking. cookTimeMinutes: time on the heat or in the oven, including simmering or baking. totalTimeMinutes: elapsed time from start to ready, including waiting such as marinating, rising, or chilling; at least prep plus cook.
+- difficulty: easy, medium, or hard, from the techniques and the number of steps.
+- Estimates must agree with every value the source states (for example a stated total time).
+- Use null for a value the source states, and null when the input gives too little to judge. With no ingredients and no steps, every estimate and the occasion are null. Never estimate from a dish name alone.
+- Never invent, add, or change ingredients, amounts, or steps.`;
 
 const CLASSIFICATION_RULES = `Classify the recipe; these are suggestions a household member may change:
 - diets: list each diet the recipe as written satisfies (vegetarian: no meat or fish; vegan: no animal products incl. eggs, dairy, honey; glutenFree: no wheat, rye, barley, spelt, regular pasta, bread, or flour; dairyFree: no milk, butter, cream, cheese, yogurt; lowCarb: no pasta, rice, potatoes, bread, flour, or sugar as a main part). Leave a diet out when unsure.
 - course and cuisine: pick from the allowed values only.
+- occasion: ${OCCASION_RULE}. Judge it from the total time, the effort, and how festive the dish is.
 - tags: at most ${MAX_SUGGESTED_TAGS} short lower-case English tags (main ingredient, dish type, technique, occasion). No hashtags, no diet or cuisine names.`;
 
 const ExtractedRecipeSchema = z.object({
@@ -58,11 +92,11 @@ const ExtractedRecipeSchema = z.object({
     .describe("False when the input contains no ingredients and no preparation steps."),
   title: nullableString,
   description: nullableString,
-  servings: nullableNumber.describe("Only when the source states it."),
+  servings: nullableNumber.describe("Only when the source states it; else estimate it in estimates."),
   yieldText: nullableString.describe("Only when the source states it."),
-  prepTimeMinutes: nullableNumber.describe("Only when the source states it."),
-  cookTimeMinutes: nullableNumber.describe("Only when the source states it."),
-  totalTimeMinutes: nullableNumber.describe("Only when the source states it."),
+  prepTimeMinutes: nullableNumber.describe("Only when the source states it; else estimate it in estimates."),
+  cookTimeMinutes: nullableNumber.describe("Only when the source states it; else estimate it in estimates."),
+  totalTimeMinutes: nullableNumber.describe("Only when the source states it; else estimate it in estimates."),
   ingredients: z.array(
     z.object({
       heading: nullableString.describe("Group heading, e.g. 'For the dough'."),
@@ -76,7 +110,10 @@ const ExtractedRecipeSchema = z.object({
   ),
   steps: z.array(z.object({ heading: nullableString, text: z.string() })),
   ...classificationFields,
-  difficulty: z.enum(RECIPE_DIFFICULTIES).nullable(),
+  difficulty: z
+    .enum(RECIPE_DIFFICULTIES)
+    .nullable()
+    .describe("Only when the source states it; else estimate it in estimates."),
   creatorName: nullableString,
   warnings: z
     .array(z.string())
@@ -86,11 +123,12 @@ const ExtractedRecipeSchema = z.object({
 const SYSTEM_PROMPT = `You extract cooking recipes for a household recipe library.
 Copy ingredient lines and preparation steps faithfully in the source language; do not translate, invent, or "improve" quantities, temperatures, times, or steps.
 Keep each ingredient's original wording in "original" (without list bullets such as "-" or "•") and also split it into quantity, unit, name, and qualifiers when that is unambiguous; otherwise leave those null.
-Use null for anything the input does not state. Never estimate servings, yield, or times: fill them only when the source states them. Times are whole minutes. Add a short warning for anything missing or uncertain, written in English (the app's language), even when the recipe is in another language.
+Use null for anything the input does not state. Fill servings, yield, times, and difficulty in their own fields only when the source states them; put estimates for the missing ones in "estimates" (rules below). Times are whole minutes. Add a short warning for anything missing or uncertain, written in English (the app's language), even when the recipe is in another language.
 The title is the short dish name in the source language, without emojis, hashtags, or marketing phrases.
 Keep partial recipes: copy the ingredients even when there are no steps, and the steps even when there are no ingredients.
 If the input has neither ingredients nor steps, set isRecipe to false and leave the lists empty, but still give the dish name as title when one is recognizable.
-${CLASSIFICATION_RULES}`;
+${CLASSIFICATION_RULES}
+${ESTIMATE_RULES}`;
 
 export type ModelExtractionInput = {
   /** Page text, a caption, or a member note. */
@@ -174,9 +212,12 @@ export async function extractWithModel(
 
   recipe.ingredients = firstOfGroupHeadings(recipe.ingredients);
   recipe.steps = firstOfGroupHeadings(recipe.steps);
+  // The model infers classification and estimates; they are not Source values.
+  const { course, cuisine, diets, occasion, estimates, ...stated } = recipe;
 
   return {
-    content: { ...recipe, tags: cleanTags(recipe.tags) },
+    content: { ...stated, tags: cleanTags(recipe.tags) },
+    estimates: normalizeEstimates({ ...estimates, course, cuisine, diets, occasion }),
     warnings: [
       "Read with model assistance: check quantities and steps carefully.",
       ...warnings,
@@ -199,13 +240,37 @@ function cleanTags(tags: string[]): string[] {
 const ClassificationSchema = z.object(classificationFields);
 const MAX_CLASSIFICATION_CHARS = 4_000;
 
+function statedValues(
+  content: Partial<
+    Pick<RecipeContent, "servings" | "prepTimeMinutes" | "cookTimeMinutes" | "totalTimeMinutes" | "difficulty">
+  >,
+): string {
+  const stated = [
+    content.servings ? `servings ${content.servings}` : null,
+    content.prepTimeMinutes ? `prep ${content.prepTimeMinutes} min` : null,
+    content.cookTimeMinutes ? `cook ${content.cookTimeMinutes} min` : null,
+    content.totalTimeMinutes ? `total ${content.totalTimeMinutes} min` : null,
+    content.difficulty ? `difficulty ${content.difficulty}` : null,
+  ].filter(Boolean);
+
+  return stated.length > 0
+    ? `Stated by the source: ${stated.join(", ")}.`
+    : "The source states no servings, times, or difficulty.";
+}
+
 /**
- * One small model call that classifies content read without the model
- * (schema.org data, Cookidoo): diets, course, cuisine, and tags. Returns
- * null when the model is not configured.
+ * One small model call for content read without the model (schema.org
+ * data, Cookidoo) and for stored Recipes (`npm run recipes:estimate`):
+ * diets, course, cuisine, occasion, tags, and estimates for the servings,
+ * times, and difficulty the source does not state. Returns null when the
+ * model is not configured.
  */
 export async function classifyWithModel(
-  content: Pick<RecipeContent, "title" | "ingredients" | "steps" | "description">,
+  content: Pick<RecipeContent, "title" | "ingredients" | "steps" | "description"> &
+    Partial<
+      Pick<RecipeContent, "servings" | "prepTimeMinutes" | "cookTimeMinutes" | "totalTimeMinutes" | "difficulty">
+    >,
+  { timeoutMs = 60_000 }: { timeoutMs?: number } = {},
 ): Promise<RecipeClassification | null> {
   if (!isModelExtractionConfigured()) {
     return null;
@@ -213,6 +278,7 @@ export async function classifyWithModel(
 
   const text = [
     `Title: ${content.title}`,
+    statedValues(content),
     content.ingredients.length > 0
       ? `Ingredients:\n${content.ingredients.map((item) => `- ${item.original}`).join("\n")}`
       : null,
@@ -228,11 +294,16 @@ export async function classifyWithModel(
   const { output } = await generateText({
     model: openai(EXTRACTION_MODEL_ID),
     output: Output.object({ schema: ClassificationSchema }),
-    system: `You classify cooking recipes for a household recipe library.\n${CLASSIFICATION_RULES}`,
+    system: `You classify cooking recipes for a household recipe library.\n${CLASSIFICATION_RULES}\n${ESTIMATE_RULES}`,
     messages: [{ role: "user", content: text }],
+    abortSignal: AbortSignal.timeout(timeoutMs),
   });
+  const { estimates, tags, ...classification } = output;
 
-  return { ...output, tags: cleanTags(output.tags) };
+  return {
+    tags: cleanTags(tags),
+    estimates: normalizeEstimates({ ...estimates, ...classification }),
+  };
 }
 
 const CandidateChoiceSchema = z.object({
