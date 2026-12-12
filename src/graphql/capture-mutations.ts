@@ -44,6 +44,10 @@ export function captureMutations(
       RECIPE_DIFFICULTIES.map((difficulty) => [difficulty, { value: difficulty }]),
     ),
   });
+  const ingredientSourceInput = new GraphQLEnumType({
+    name: "RecipeIngredientSourceInput",
+    values: { MEMBER: { value: "member" } },
+  });
   const ingredientInput = new GraphQLInputObjectType({
     name: "RecipeIngredientInput",
     description:
@@ -56,6 +60,12 @@ export function captureMutations(
       unit: { type: GraphQLString },
       name: { type: GraphQLString },
       qualifiers: { type: GraphQLString },
+      ingredient: {
+        type: GraphQLInt,
+        description:
+          "A Household member's chosen Ingredient id. Only used with ingredientSource MEMBER; null clears the mapping.",
+      },
+      ingredientSource: { type: ingredientSourceInput },
     },
   });
   const stepInput = new GraphQLInputObjectType({

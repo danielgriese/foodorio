@@ -26,6 +26,7 @@ export type ContentSource = {
       unit?: Maybe<string>;
       name?: Maybe<string>;
       qualifiers?: Maybe<string>;
+      ingredient?: Maybe<{ id: number; label?: Maybe<string> }>;
     }[]
   >;
   steps?: Maybe<{ heading?: Maybe<string>; text?: Maybe<string> }[]>;
@@ -40,7 +41,12 @@ export type ContentSource = {
   instructionsHandoff?: Maybe<boolean>;
 };
 
+/** A Household member's mapping choice for one ingredient line (null id clears). */
+export type IngredientChoice = { id: number | null; label: string | null };
+
 export type RecipeFormState = {
+  /** Member mapping choices keyed by the ingredient line as written. */
+  ingredientChoices: Record<string, IngredientChoice>;
   title: string;
   description: string;
   imageUrl: string;
@@ -114,6 +120,7 @@ const numberText = (value: Maybe<number>) =>
 
 export function toFormState(source: ContentSource): RecipeFormState {
   return {
+    ingredientChoices: {},
     title: source.title ?? "",
     description: source.description ?? "",
     imageUrl: source.imageUrl ?? "",
@@ -144,6 +151,11 @@ export function toFormState(source: ContentSource): RecipeFormState {
     creatorName: source.creatorName ?? "",
     instructionsHandoff: source.instructionsHandoff === true,
   };
+}
+
+/** The ingredient lines (without group headings) of the form text. */
+export function ingredientLines(form: RecipeFormState): string[] {
+  return parseLinesWithHeadings(form.ingredientsText).map(({ text }) => text);
 }
 
 function optionalText(value: string): string | null {
@@ -180,9 +192,14 @@ export function toContentInput(
     totalTimeMinutes: optionalInt(form.totalTimeMinutes),
     ingredients: parseLinesWithHeadings(form.ingredientsText).map(({ heading, text }) => {
       const parsed = previousParse.get(text);
+      const choice = form.ingredientChoices[text];
+      const memberChoice = choice
+        ? { ingredient: choice.id, ingredientSource: "MEMBER" as const }
+        : {};
 
       return parsed
         ? {
+            ...memberChoice,
             heading,
             original: text,
             quantity: parsed.quantity ?? null,
@@ -191,7 +208,7 @@ export function toContentInput(
             name: parsed.name ?? null,
             qualifiers: parsed.qualifiers ?? null,
           }
-        : { heading, original: text };
+        : { ...memberChoice, heading, original: text };
     }),
     steps: parseLinesWithHeadings(form.stepsText).map(({ heading, text }) => ({
       heading,

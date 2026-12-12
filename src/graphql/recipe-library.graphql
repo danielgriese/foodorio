@@ -115,6 +115,11 @@ fragment RecipeContentFields on Recipe {
     unit
     name
     qualifiers
+    ingredient {
+      id
+      label
+    }
+    ingredientSource
   }
   steps {
     id
