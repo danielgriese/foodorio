@@ -279,8 +279,11 @@ export interface ProductAccess {
 export interface Source {
   id: number;
   household: number | Household;
-  url: string;
-  normalizedUrl: string;
+  kind?: ('url' | 'photo' | 'text' | 'manual') | null;
+  page?: string | null;
+  photos?: (number | Media)[] | null;
+  url?: string | null;
+  normalizedUrl?: string | null;
   identityKey: string;
   updatedAt: string;
   createdAt: string;
@@ -386,6 +389,11 @@ export interface CaptureDraft {
   recipe?: (number | null) | Recipe;
   createdBy: number | HouseholdMembership;
   status: 'processing' | 'ready' | 'failed';
+  kind?: ('url' | 'text' | 'photo' | 'page') | null;
+  pageHtml?: string | null;
+  pastedText?: string | null;
+  photos?: (number | Media)[] | null;
+  sourcePage?: string | null;
   /**
    * Submitted Source URL; empty for photo Captures.
    */
@@ -713,6 +721,9 @@ export interface ProductAccessesSelect<T extends boolean = true> {
  */
 export interface SourcesSelect<T extends boolean = true> {
   household?: T;
+  kind?: T;
+  page?: T;
+  photos?: T;
   url?: T;
   normalizedUrl?: T;
   identityKey?: T;
@@ -797,6 +808,11 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
   recipe?: T;
   createdBy?: T;
   status?: T;
+  kind?: T;
+  pageHtml?: T;
+  pastedText?: T;
+  photos?: T;
+  sourcePage?: T;
   sourceUrl?: T;
   normalizedUrl?: T;
   identityKey?: T;

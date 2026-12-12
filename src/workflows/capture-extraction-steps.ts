@@ -5,8 +5,8 @@ import {
   completeDraftExtraction,
   loadDraftForExtraction,
 } from "../capture/capture-drafts";
-import { extractRecipe, type RecipeExtraction } from "../extraction";
-import { cacheRemoteImage } from "../media/media-storage";
+import { extractRecipe, type RecipeExtraction, type SourceInput } from "../extraction";
+import { cacheRemoteImage, readImageForModel } from "../media/media-storage";
 
 /**
  * Durable steps of the Capture extraction workflow. Each step is retried
@@ -18,21 +18,93 @@ async function trustedReq() {
   return createLocalReq({}, payload);
 }
 
-export type DraftSource = { normalizedUrl: string; url: string } | null;
+/** What to read for one draft attempt; photos travel as Media ids. */
+export type DraftSource =
+  | { kind: "url"; normalizedUrl: string; url: string }
+  | { kind: "text"; text: string; url: string | null }
+  | { kind: "photos"; mediaIds: number[] }
+  /** Page HTML from the member's browser; loaded inside the extract step. */
+  | { kind: "page"; draftId: number; normalizedUrl: string; url: string };
 
 export async function loadDraftSource(
   draftId: number,
   attempt: number,
-): Promise<DraftSource> {
+): Promise<DraftSource | null> {
   "use step";
   const req = await trustedReq();
   const draft = await loadDraftForExtraction(req, draftId, attempt);
 
-  if (!draft?.normalizedUrl) {
+  if (!draft) {
     return null;
   }
 
-  return { normalizedUrl: draft.normalizedUrl, url: draft.sourceUrl ?? draft.normalizedUrl };
+  if (draft.kind === "photo") {
+    const mediaIds = (draft.photos ?? []).map((photo) =>
+      typeof photo === "object" ? photo.id : photo,
+    );
+    return mediaIds.length > 0 ? { kind: "photos", mediaIds } : null;
+  }
+
+  if (draft.kind === "page" && draft.normalizedUrl) {
+    return {
+      kind: "page",
+      draftId: draft.id,
+      normalizedUrl: draft.normalizedUrl,
+      url: draft.sourceUrl ?? draft.normalizedUrl,
+    };
+  }
+
+  if (draft.kind === "text" && draft.pastedText) {
+    return { kind: "text", text: draft.pastedText, url: draft.sourceUrl ?? null };
+  }
+
+  return draft.normalizedUrl
+    ? {
+        kind: "url",
+        normalizedUrl: draft.normalizedUrl,
+        url: draft.sourceUrl ?? draft.normalizedUrl,
+      }
+    : null;
+}
+
+async function toSourceInput(source: DraftSource): Promise<SourceInput> {
+  if (source.kind === "url" || source.kind === "text") {
+    return source;
+  }
+
+  const req = await trustedReq();
+
+  if (source.kind === "page") {
+    const draft = await req.payload.findByID({
+      collection: "capture-drafts",
+      id: source.draftId,
+      depth: 0,
+      overrideAccess: true,
+      showHiddenFields: true,
+      req,
+    });
+    return {
+      kind: "page",
+      url: source.url,
+      normalizedUrl: source.normalizedUrl,
+      html: draft.pageHtml ?? "",
+    };
+  }
+
+  const images = [];
+  for (const mediaId of source.mediaIds) {
+    images.push(await readImageForModel(req, mediaId));
+  }
+  return { kind: "images", images };
+}
+
+const PERMANENT_FAILURE =
+  /HTTP 4\d\d|non-public|not a web page|No recipe|cannot read|Paste|signed-in|not an? (Instagram|Cookidoo)|at least one photo/i;
+
+function memberMessage(message: string): string {
+  return /HTTP (401|403|429|451)/.test(message)
+    ? `This site blocks automated reading (${message.match(/HTTP \d+/)?.[0]}). Open the page and use the "Save to Foodorio" bookmarklet, paste the recipe text, or add a photo.`
+    : message;
 }
 
 export type SourceExtraction =
@@ -45,19 +117,16 @@ export type SourceExtraction =
  * not thrown, so the member-readable message reaches the draft intact.
  * Other errors are thrown and retried by the step runtime.
  */
-export async function extractSource(source: {
-  normalizedUrl: string;
-  url: string;
-}): Promise<SourceExtraction> {
+export async function extractSource(source: DraftSource): Promise<SourceExtraction> {
   "use step";
 
   try {
-    return { ok: true, extraction: await extractRecipe({ kind: "url", ...source }) };
+    return { ok: true, extraction: await extractRecipe(await toSourceInput(source)) };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 
-    if (/HTTP 4\d\d|non-public|not a web page|No recipe could be read|cannot read/i.test(message)) {
-      return { ok: false, errorMessage: message };
+    if (PERMANENT_FAILURE.test(message)) {
+      return { ok: false, errorMessage: memberMessage(message) };
     }
 
     throw error;

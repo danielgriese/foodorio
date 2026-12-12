@@ -13,6 +13,8 @@ import {
   relationshipId,
   requireActiveHouseholdMembership,
 } from "../access/household-access";
+import { randomUUID } from "node:crypto";
+
 import { normalizeSourceUrl } from "../sources/source-url";
 
 const prepareSource: CollectionBeforeValidateHook = async ({
@@ -50,8 +52,22 @@ const prepareSource: CollectionBeforeValidateHook = async ({
 
   if (operation === "create") {
     const originalUrl = String(data.url ?? "").trim();
+
+    if (!originalUrl) {
+      // A Source without a URL (photos, pasted text, written by hand) is
+      // unique by construction: each such Capture is its own Source.
+      if (!data.kind || data.kind === "url") {
+        throw new Error("A URL Source requires a URL.");
+      }
+      data.url = null;
+      data.normalizedUrl = null;
+      data.identityKey = `${householdId}:${data.kind}:${randomUUID()}`;
+      return data;
+    }
+
     const normalizedUrl = normalizeSourceUrl(originalUrl);
 
+    data.kind = "url";
     data.url = originalUrl;
     data.normalizedUrl = normalizedUrl;
     data.identityKey = `${householdId}:${normalizedUrl}`;
@@ -109,9 +125,34 @@ export const Sources: CollectionConfig = {
       },
     },
     {
+      // How the Source is identified: by URL, or as its own unique Capture.
+      name: "kind",
+      type: "select",
+      defaultValue: "url",
+      options: [
+        { label: "Web link", value: "url" },
+        { label: "Photographed pages", value: "photo" },
+        { label: "Pasted text", value: "text" },
+        { label: "Written by hand", value: "manual" },
+      ],
+      access: { update: operatorOnlyField },
+    },
+    {
+      // Book or magazine page(s) for photographed Sources, e.g. "42–43".
+      name: "page",
+      type: "text",
+    },
+    {
+      // Member photos of the printed pages (photo Sources only).
+      name: "photos",
+      type: "upload",
+      relationTo: "media",
+      hasMany: true,
+      access: { update: operatorOnlyField },
+    },
+    {
       name: "url",
       type: "text",
-      required: true,
       access: {
         update: operatorOnlyField,
       },
@@ -119,7 +160,6 @@ export const Sources: CollectionConfig = {
     {
       name: "normalizedUrl",
       type: "text",
-      required: true,
       index: true,
       access: {
         create: operatorOnlyField,

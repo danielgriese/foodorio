@@ -52,6 +52,7 @@ query PendingCaptures {
       title
       sourceUrl
       normalizedUrl
+      kind
       errorMessage
       createdAt
       image {
@@ -82,6 +83,21 @@ query CaptureDraftDetail($id: Int!) {
     extractionMethod
     warnings
     errorMessage
+    kind
+    sourcePage
+    photos {
+      id
+      url
+      alt
+      sizes {
+        card {
+          url
+        }
+        hero {
+          url
+        }
+      }
+    }
     ...CaptureDraftContentFields
   }
 }
@@ -115,12 +131,43 @@ mutation ConfirmCapture(
   $draftId: Int!
   $content: RecipeContentInput!
   $addToTryQueue: Boolean!
+  $heroPhotoId: Int
+  $sourcePage: String
 ) {
   confirmCapture(
     draftId: $draftId
     content: $content
     addToTryQueue: $addToTryQueue
+    heroPhotoId: $heroPhotoId
+    sourcePage: $sourcePage
   ) {
     id
+  }
+}
+
+mutation SubmitTextCapture($text: String!, $url: String) {
+  submitTextCapture(text: $text, url: $url) {
+    draftId
+    recipeId
+  }
+}
+
+mutation ProvidePastedText($draftId: Int!, $text: String!) {
+  providePastedText(draftId: $draftId, text: $text) {
+    id
+    status
+  }
+}
+
+mutation CreateRecipe($content: RecipeContentInput!, $addToTryQueue: Boolean!) {
+  createRecipe(content: $content, addToTryQueue: $addToTryQueue) {
+    id
+  }
+}
+
+mutation SubmitPageCapture($url: String!, $html: String!) {
+  submitPageCapture(url: $url, html: $html) {
+    draftId
+    recipeId
   }
 }
