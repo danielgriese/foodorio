@@ -155,16 +155,38 @@ function MetaRow({ recipe }: { recipe: DetailRecipe }) {
     return null;
   }
 
+  // One or two values do not fill a full-width row: the card then hugs its
+  // content, and each cell puts the icon beside the value.
+  const compact = cells.length <= 2;
+
   return (
     <div className="flex flex-col gap-1.5">
     <dl
-      className="grid divide-x divide-border rounded-2xl bg-card py-3 shadow-card"
-      style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}
+      className={cn(
+        "divide-x divide-border rounded-2xl bg-card py-3 shadow-card",
+        compact ? "flex w-fit max-w-full self-start" : "grid",
+      )}
+      style={
+        compact
+          ? undefined
+          : { gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }
+      }
       data-testid="recipe-meta"
     >
       {cells.map(({ icon: Icon, label, value, estimated }) => (
-        <div key={label} className="flex min-w-0 flex-col items-center gap-1 px-1 text-center">
-          <Icon aria-hidden="true" className="size-[18px] text-primary" />
+        <div
+          key={label}
+          className={cn(
+            "min-w-0",
+            compact
+              ? "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 px-4 text-left"
+              : "flex flex-col items-center gap-1 px-1 text-center",
+          )}
+        >
+          <Icon
+            aria-hidden="true"
+            className={cn("size-[18px] text-primary", compact && "row-span-2 size-5")}
+          />
           <dd
             className="truncate text-sm font-semibold sm:text-base"
             data-estimated={estimated || undefined}

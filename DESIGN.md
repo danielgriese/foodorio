@@ -337,6 +337,13 @@ A 56px Olive circle with a white plus icon. It sits in the center of the tab bar
 - **Sidebar** (from 1024px): items are 44px high with a 22.4px radius. The active item uses Olive Tint.
 - **Page header:** glass background, Headline title, optional uppercase eyebrow, actions on the right.
 
+### Stat row
+
+A Card White card on the Recipe screen with the times, the yield, and the difficulty (`MetaRow` in `src/components/recipe-detail-app.tsx`). Cells with no value do not render.
+
+- **Three to five values:** a full-width row of equal cells. Each cell stacks the icon, the value, and an uppercase label.
+- **One or two values:** the card hugs its content and aligns left. Each cell puts the icon beside the value and the label. A full-width card with one small cell looks empty.
+
 ### Back link
 
 A text link in the accent color with a Lucide arrow icon, 14px medium, and a 44px touch target (`BackLink` in `src/components/page-layout.tsx`). Use it on screens that have no page header. Never type an arrow character as the icon.
