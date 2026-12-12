@@ -16,12 +16,15 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
   QuickPicksDocument,
+  type QuickPicksQuery,
   type RecipeCardFieldsFragment,
 } from "@/graphql/generated/graphql";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
+import { firstInstagramEmbed } from "@/sources/instagram-embed";
 
 import { useMe } from "./app-data";
+import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
 import { MATCH_VOTE_COUNT, useSetCookSoonVote } from "./cook-soon";
 import { PlanRecipeButton } from "./meal-plan";
 import { PAGE_X, PageHeader } from "./page-layout";
@@ -64,6 +67,7 @@ function notNowStore(memberId: number | undefined) {
 }
 
 type Pick = RecipeCardFieldsFragment;
+type DeckCard = QuickPicksQuery["quickPicks"][number];
 
 function namesText(names: string[]): string {
   return names.length <= 1
@@ -71,10 +75,16 @@ function namesText(names: string[]): string {
     : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
-function PickCard({ recipe, match }: { recipe: Pick; match: boolean }) {
+/**
+ * One card of the deck. The parent keys it by Recipe id, so moving to the
+ * next card unmounts it and stops an Instagram video that plays on it.
+ */
+function PickCard({ recipe, match }: { recipe: DeckCard; match: boolean }) {
+  const [playing, setPlaying] = useState(false);
   const voters = recipe.cookSoonVoters ?? [];
   const meta = [recipe.course, recipeSourceLabel(recipe)].filter(Boolean).join(" · ");
   const time = formatMinutes(recipe.totalTimeMinutes);
+  const embed = firstInstagramEmbed([recipe.source, ...(recipe.alsoSeenOn ?? [])]);
 
   return (
     <article
@@ -103,6 +113,25 @@ function PickCard({ recipe, match }: { recipe: Pick; match: boolean }) {
             <UtensilsIcon aria-hidden="true" className="size-4" />
             {namesText(voters)} {voters.length === 1 ? "wants" : "want"} this
           </span>
+        ) : null}
+        {embed && !match ? (
+          <InstagramPlayButton
+            embed={embed}
+            size="icon"
+            onPlay={() => setPlaying(true)}
+            className="absolute right-3 bottom-3"
+          />
+        ) : null}
+        {embed && playing && !match ? (
+          // Plays over the photo, inside the card; "Cook soon" and "Not now"
+          // stay below and untouched.
+          <InstagramPlayer
+            embed={embed}
+            title={recipe.title}
+            fill
+            onClose={() => setPlaying(false)}
+            className="absolute inset-0 bg-card p-2 pb-0"
+          />
         ) : null}
         {match ? (
           <div

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangleIcon, ExternalLinkIcon, RotateCwIcon, TrashIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -17,9 +18,11 @@ import {
 } from "@/graphql/generated/graphql";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
+import { instagramEmbed } from "@/sources/instagram-embed";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { CaptureLinkSearch } from "./capture-link-search";
+import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
 import { PasteTextInstead, usePhotoCaptureChoice } from "./capture-review-extras";
 import { useLinkOnlyConfirmation } from "./link-only-confirmation";
 import { BackLink, PageBody } from "./page-layout";
@@ -83,6 +86,9 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
   });
 
   const draft = data?.CaptureDraft;
+  const [playing, setPlaying] = useState(false);
+  // The member can watch the post while checking the ingredients.
+  const embed = instagramEmbed(draft?.normalizedUrl ?? draft?.sourceUrl);
   const busy = confirm.isPending || retry.isPending || remove.isPending;
   const linkOnly = useLinkOnlyConfirmation({
     hasSourceLink: Boolean(draft?.normalizedUrl ?? draft?.sourceUrl),
@@ -110,14 +116,24 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
               Captures
             </BackLink>
             <div className="flex items-center gap-4">
-              <RecipeImage
-                src={draft.image?.sizes?.hero?.url ?? draft.image?.url ?? draft.imageUrl}
-                alt=""
-                seed={draft.id}
-                title={draft.title}
-                sizes="96px"
-                className="size-20 shrink-0 rounded-2xl shadow-card sm:size-24"
-              />
+              <div className="relative shrink-0">
+                <RecipeImage
+                  src={draft.image?.sizes?.hero?.url ?? draft.image?.url ?? draft.imageUrl}
+                  alt=""
+                  seed={draft.id}
+                  title={draft.title}
+                  sizes="96px"
+                  className="size-20 rounded-2xl shadow-card sm:size-24"
+                />
+                {embed && !playing ? (
+                  <InstagramPlayButton
+                    embed={embed}
+                    size="icon"
+                    onPlay={() => setPlaying(true)}
+                    className="absolute inset-0 m-auto"
+                  />
+                ) : null}
+              </div>
               <div className="flex min-w-0 flex-col gap-1">
               <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 Review Capture
@@ -152,6 +168,15 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
               ) : null}
               </div>
             </div>
+
+            {embed && playing ? (
+              <InstagramPlayer
+                embed={embed}
+                title={draft.title || "Capture draft"}
+                onClose={() => setPlaying(false)}
+                className="w-full max-w-[420px] self-center sm:self-start"
+              />
+            ) : null}
 
             {draft.status === "processing" ? (
               <div

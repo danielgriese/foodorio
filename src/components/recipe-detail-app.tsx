@@ -36,6 +36,7 @@ import { courseLabel, cuisineLabel, occasionLabel } from "@/recipes/recipe-class
 import type { EstimableField } from "@/recipes/recipe-estimates";
 import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
 import { sourcePlatform } from "@/recipes/source-platform";
+import { firstInstagramEmbed } from "@/sources/instagram-embed";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +52,7 @@ import {
   heroImageUrl,
   isEstimated,
 } from "./recipe-content-model";
+import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
 import { IngredientList } from "./recipe-detail/ingredient-list";
 import { useWakeLock } from "./recipe-detail/use-wake-lock";
 import { RecipeImage } from "./recipe-image";
@@ -443,6 +445,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [cookMode, setCookMode] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const { supported: wakeLockSupported } = useWakeLock(cookMode);
   const setJudgment = useSetRecipeJudgment();
   const { data: me } = useMe();
@@ -531,24 +534,49 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   );
   const dietsEstimated = isEstimated(recipe, "diets");
   const openOriginalLabel = openSourceLabel(source);
+  // The Recipe's Source first, then a Discovery Source ("Seen on Instagram").
+  const embed = firstInstagramEmbed([source, ...discoverySources]);
 
   return (
     <main className={cn("flex flex-1 flex-col pb-40 lg:pb-0", cookMode && "cook-mode")}>
       <div className="relative lg:px-10">
-        <RecipeImage
-          src={image}
-          alt={recipe.image?.alt ?? recipe.title}
-          seed={recipe.id}
-          title={recipe.title}
-          hint={recipe.course}
-          priority
-          sizes="100vw"
-          className={cn(
-            "w-full lg:mx-auto lg:mt-6 lg:max-w-5xl lg:rounded-3xl",
-            image ? "aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]" : "aspect-[5/2] lg:aspect-[21/6]",
-          )}
-        />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent lg:hidden" />
+        {embed && playing ? (
+          // The player takes the hero's place; the content sheet still
+          // overlaps its bottom edge by 24px, hence the bottom padding.
+          <div className="bg-muted px-4 pt-[calc(max(0.75rem,env(safe-area-inset-top))+3.5rem)] pb-9 lg:mx-auto lg:mt-6 lg:max-w-5xl lg:rounded-3xl lg:pb-6">
+            <InstagramPlayer
+              embed={embed}
+              title={recipe.title}
+              onClose={() => setPlaying(false)}
+              className="mx-auto w-full max-w-[420px]"
+            />
+          </div>
+        ) : (
+          <>
+            <RecipeImage
+              src={image}
+              alt={recipe.image?.alt ?? recipe.title}
+              seed={recipe.id}
+              title={recipe.title}
+              hint={recipe.course}
+              priority
+              sizes="100vw"
+              className={cn(
+                "w-full lg:mx-auto lg:mt-6 lg:max-w-5xl lg:rounded-3xl",
+                image ? "aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]" : "aspect-[5/2] lg:aspect-[21/6]",
+              )}
+            />
+            {embed ? (
+              // Centered in the part of the photo the content sheet leaves visible.
+              <div className="absolute inset-x-0 top-0 bottom-6 flex items-center justify-center lg:bottom-0">
+                <InstagramPlayButton embed={embed} onPlay={() => setPlaying(true)} />
+              </div>
+            ) : null}
+          </>
+        )}
+        {embed && playing ? null : (
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent lg:hidden" />
+        )}
         <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:inset-x-10 lg:mx-auto lg:mt-6 lg:max-w-5xl lg:px-4">
           <button type="button" onClick={goBack} aria-label="Back" className={GLASS_BUTTON}>
             <ArrowLeftIcon aria-hidden="true" className="size-5" />
