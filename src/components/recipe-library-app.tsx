@@ -28,7 +28,7 @@ import { useRecipeLibrarySearch } from "./app-data";
 import { useCaptureSheet } from "./capture-sheet";
 import { ActiveFilterChips } from "./library/active-filter-chips";
 import { FilterSheet } from "./library/filter-sheet";
-import { QuickFilterRow } from "./library/quick-filter-row";
+import { filterChipClass, QuickFilterRow } from "./library/quick-filter-row";
 import {
   activeFilterCount,
   defaultSort,
@@ -226,25 +226,6 @@ export function RecipeLibraryApp() {
             aria-label="Recipe views"
             className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10"
           >
-            <button
-              type="button"
-              aria-pressed={state.cookSoon}
-              onClick={() => setState({ cookSoon: !state.cookSoon, sort: null })}
-              className={cn(
-                "flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                state.cookSoon
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-primary/40 bg-card text-primary hover:bg-accent",
-              )}
-            >
-              <UtensilsIcon aria-hidden="true" className="size-4" />
-              Cook soon
-              {result ? (
-                <span className="text-xs tabular-nums opacity-70">
-                  {result.facets.cookSoon}
-                </span>
-              ) : null}
-            </button>
             {VIEW_ORDER.map((view) => {
               const active = state.view === view;
               const count = viewCounts.get(VIEW_FACET_VALUES[view]);
@@ -277,6 +258,27 @@ export function RecipeLibraryApp() {
             facets={result?.facets}
             totalCount={result?.totalCount ?? 0}
             onChange={(next) => setState(next)}
+            leading={
+              <button
+                type="button"
+                aria-pressed={state.cookSoon}
+                aria-label={
+                  result
+                    ? `Cook soon, ${result.facets.cookSoon} ${result.facets.cookSoon === 1 ? "Recipe" : "Recipes"}`
+                    : "Cook soon"
+                }
+                onClick={() => setState({ cookSoon: !state.cookSoon, sort: null })}
+                className={filterChipClass(state.cookSoon)}
+              >
+                <UtensilsIcon aria-hidden="true" className="size-4 text-primary" />
+                Cook soon
+                {result ? (
+                  <span aria-hidden="true" className="text-xs tabular-nums text-muted-foreground">
+                    {result.facets.cookSoon}
+                  </span>
+                ) : null}
+              </button>
+            }
           />
           <ActiveFilterChips
             state={state}

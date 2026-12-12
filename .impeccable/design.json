@@ -364,7 +364,7 @@
       "refersTo": "chip",
       "description": "A one-tap filter with a count. Active chips use Olive Tint.",
       "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">Vegetarian <span>12</span></button><button class=\"ds-chip\" aria-pressed=\"false\">Up to 30 min <span>8</span></button></div>",
-      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid oklch(0.905 0.014 75);border-radius:9999px;background:oklch(1 0 0);color:oklch(0.23 0.022 50);font:500 14px/20px Inter,sans-serif;cursor:pointer;transition:background .15s}.ds-chip span{font-size:12px;color:oklch(0.48 0.025 55);font-variant-numeric:tabular-nums}.ds-chip:hover{background:oklch(0.948 0.014 78)}.ds-chip[aria-pressed=true]{border-color:transparent;background:oklch(0.93 0.035 105);color:oklch(0.33 0.06 115)}.ds-chip:active{opacity:.9}.ds-chip:focus-visible{outline:none;box-shadow:0 0 0 3px oklch(0.52 0.08 115 / 50%)}"
+      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid oklch(0.905 0.014 75);border-radius:9999px;background:oklch(1 0 0);color:oklch(0.23 0.022 50);font:500 14px/20px Inter,sans-serif;cursor:pointer;transition:background .15s}.ds-chip span{font-size:12px;color:oklch(0.48 0.025 55);font-variant-numeric:tabular-nums}.ds-chip:hover{background:oklch(0.948 0.014 78)}.ds-chip[aria-pressed=true]{border-color:oklch(0.43 0.075 115 / 45%);background:oklch(0.93 0.035 105);color:oklch(0.33 0.06 115)}.ds-chip:active{opacity:.9}.ds-chip:focus-visible{outline:none;box-shadow:0 0 0 3px oklch(0.52 0.08 115 / 50%)}"
     },
     {
       "name": "Recipe Card",
@@ -436,6 +436,7 @@
       "**Do** check every accent change in the tint and in the dark theme, not only on the dark button. Light versions of a hue can change its character."
     ],
     "donts": [
+      "**Don't** invent a third chip style. A chip is a view chip (one choice) or a filter chip (toggle).",
       "**Don't** use pink, magenta, or purple tints. The owner rejected them as toy-like.",
       "**Don't** use blue as the accent (it reads as SaaS) or terracotta and orange (they read as an AI default).",
       "**Don't** copy the look of Cookidoo: its green, its card styling, or its brand feel. A similar flow is fine.",

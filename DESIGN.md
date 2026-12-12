@@ -308,7 +308,8 @@ A 56px Olive circle with a white plus icon. It sits in the center of the tab bar
 
 ### Chips
 
-- **Quick filter chip:** 36px high pill, 14px horizontal padding, 14px medium text, with a count in Driftwood. Inactive: Card White with a Linen Line border. Active: Olive Tint with no border. The row scrolls sideways and never wraps.
+- **View chip** (single choice, "which list"): 36px high pill, 14px medium text, with a count. Inactive: Oat. Active: Espresso with Warm Paper text. Only the lifecycle views of the library use it.
+- **Filter chip** (toggle, many can be on): 36px high pill, 14px horizontal padding, 14px medium text, with a count in Driftwood. Inactive: Card White with a Linen Line border. Active: Olive Tint with an Olive border at 45% opacity. Quick filters and the Cook soon toggle share this style through `filterChipClass` in `src/components/library/quick-filter-row.tsx`. The row scrolls sideways and never wraps.
 - **Tag:** 28px high pill, 12px semibold. Neutral tags use Oat. Diet tags use Herb Green text on a 12% Herb Green background.
 - **Badge:** 20px high pill, 12px medium (the shadcn `Badge`).
 - **Count badge:** a Olive pill with white tabular numbers, min 20px.
@@ -370,6 +371,7 @@ On the Recipe detail screen, a glass bar fixed to the bottom holds the full-widt
 
 ### Don't:
 
+- **Don't** invent a third chip style. A chip is a view chip (one choice) or a filter chip (toggle).
 - **Don't** use pink, magenta, or purple tints. The owner rejected them as toy-like.
 - **Don't** use blue as the accent (it reads as SaaS) or terracotta and orange (they read as an AI default).
 - **Don't** copy the look of Cookidoo: its green, its card styling, or its brand feel. A similar flow is fine.
