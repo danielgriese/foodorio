@@ -1,3 +1,6 @@
+import { ArrowLeftIcon } from "lucide-react";
+import Link from "next/link";
+
 import { cn } from "@/lib/utils";
 
 /** Page gutters and width shared by every screen. */
@@ -38,7 +41,7 @@ export function PageHeader({
               {eyebrow}
             </p>
           ) : null}
-          <h1 className="truncate font-heading text-[26px] leading-8 font-semibold tracking-tight lg:text-4xl lg:leading-tight">
+          <h1 className="truncate font-heading text-[clamp(1.25rem,6.2vw,1.625rem)] leading-8 font-semibold tracking-tight lg:text-4xl lg:leading-tight">
             {title}
           </h1>
         </div>
@@ -57,4 +60,28 @@ export function PageBody({
   children: React.ReactNode;
 }) {
   return <main className={cn(PAGE_WIDTH, PAGE_X, "flex flex-1 flex-col", className)}>{children}</main>;
+}
+
+/** Text link back to the parent screen, with a 44px touch target. */
+export function BackLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "-ml-0.5 flex min-h-11 w-fit items-center gap-1 rounded-lg text-sm font-medium text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        className,
+      )}
+    >
+      <ArrowLeftIcon aria-hidden="true" className="size-4" />
+      {children}
+    </Link>
+  );
 }

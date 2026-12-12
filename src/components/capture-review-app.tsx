@@ -22,7 +22,7 @@ import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { CaptureLinkSearch } from "./capture-link-search";
 import { PasteTextInstead, usePhotoCaptureChoice } from "./capture-review-extras";
 import { useLinkOnlyConfirmation } from "./link-only-confirmation";
-import { PageBody } from "./page-layout";
+import { BackLink, PageBody } from "./page-layout";
 import { RecipeImage } from "./recipe-image";
 import { RecipeContentForm } from "./recipe-content-form";
 
@@ -106,12 +106,9 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
           </div>
         ) : (
           <>
-            <Link
-              href="/captures"
-              className="-mb-2 flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary"
-            >
-              ← Captures
-            </Link>
+            <BackLink href="/captures" className="-mb-2">
+              Captures
+            </BackLink>
             <div className="flex items-center gap-4">
               <RecipeImage
                 src={draft.image?.sizes?.hero?.url ?? draft.image?.url ?? draft.imageUrl}

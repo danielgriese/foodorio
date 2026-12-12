@@ -59,7 +59,7 @@
 }
 
 /*
- * Foodorio design tokens: warm paper neutrals, a terracotta primary, and a
+ * Foodorio design tokens: warm paper neutrals, an olive primary, and a
  * herb-green success colour. The UI stays quiet so food photos carry colour.
  */
 :root {
@@ -69,26 +69,26 @@
   --card-foreground: oklch(0.23 0.022 50);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.23 0.022 50);
-  --primary: oklch(0.55 0.155 37);
+  --primary: oklch(0.43 0.075 115);
   --primary-foreground: oklch(0.99 0.006 80);
   --secondary: oklch(0.948 0.014 78);
   --secondary-foreground: oklch(0.3 0.03 50);
   --muted: oklch(0.948 0.014 78);
   --muted-foreground: oklch(0.48 0.025 55);
-  --accent: oklch(0.925 0.045 70);
-  --accent-foreground: oklch(0.32 0.06 45);
+  --accent: oklch(0.93 0.035 105);
+  --accent-foreground: oklch(0.33 0.06 115);
   --destructive: oklch(0.53 0.2 27);
-  --success: oklch(0.52 0.11 150);
+  --success: oklch(0.52 0.13 150);
   --success-foreground: oklch(0.99 0.006 80);
   --highlight: oklch(0.84 0.13 85);
   --highlight-foreground: oklch(0.28 0.05 60);
   --border: oklch(0.905 0.014 75);
   --input: oklch(0.88 0.016 75);
-  --ring: oklch(0.6 0.15 37);
-  --chart-1: oklch(0.55 0.155 37);
+  --ring: oklch(0.52 0.08 115);
+  --chart-1: oklch(0.43 0.075 115);
   --chart-2: oklch(0.84 0.13 85);
   --chart-3: oklch(0.65 0.07 145);
-  --chart-4: oklch(0.45 0.09 340);
+  --chart-4: oklch(0.55 0.155 37);
   --chart-5: oklch(0.5 0.03 250);
   --radius: 1rem;
   --shadow-card: 0 1px 2px oklch(0.3 0.03 50 / 7%), 0 2px 8px -4px oklch(0.3 0.03 50 / 10%);
@@ -96,12 +96,12 @@
   --shadow-bar: 0 -10px 30px -16px oklch(0.3 0.03 50 / 30%);
   --sidebar: oklch(0.965 0.011 78);
   --sidebar-foreground: oklch(0.23 0.022 50);
-  --sidebar-primary: oklch(0.55 0.155 37);
+  --sidebar-primary: oklch(0.43 0.075 115);
   --sidebar-primary-foreground: oklch(0.99 0.006 80);
-  --sidebar-accent: oklch(0.925 0.045 70);
-  --sidebar-accent-foreground: oklch(0.32 0.06 45);
+  --sidebar-accent: oklch(0.93 0.035 105);
+  --sidebar-accent-foreground: oklch(0.33 0.06 115);
   --sidebar-border: oklch(0.905 0.014 75);
-  --sidebar-ring: oklch(0.6 0.15 37);
+  --sidebar-ring: oklch(0.52 0.08 115);
 }
 
 .dark {
@@ -111,38 +111,38 @@
   --card-foreground: oklch(0.95 0.01 78);
   --popover: oklch(0.235 0.015 50);
   --popover-foreground: oklch(0.95 0.01 78);
-  --primary: oklch(0.72 0.14 40);
-  --primary-foreground: oklch(0.2 0.03 40);
+  --primary: oklch(0.72 0.09 115);
+  --primary-foreground: oklch(0.22 0.04 115);
   --secondary: oklch(0.27 0.015 50);
   --secondary-foreground: oklch(0.95 0.01 78);
   --muted: oklch(0.255 0.014 50);
   --muted-foreground: oklch(0.73 0.02 70);
-  --accent: oklch(0.33 0.045 55);
-  --accent-foreground: oklch(0.95 0.02 78);
+  --accent: oklch(0.32 0.035 115);
+  --accent-foreground: oklch(0.93 0.03 110);
   --destructive: oklch(0.68 0.19 25);
-  --success: oklch(0.72 0.12 150);
+  --success: oklch(0.74 0.15 150);
   --success-foreground: oklch(0.2 0.03 150);
   --highlight: oklch(0.82 0.13 85);
   --highlight-foreground: oklch(0.25 0.05 60);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.72 0.14 40);
-  --chart-1: oklch(0.72 0.14 40);
+  --ring: oklch(0.72 0.09 115);
+  --chart-1: oklch(0.72 0.09 115);
   --chart-2: oklch(0.82 0.13 85);
   --chart-3: oklch(0.7 0.08 145);
-  --chart-4: oklch(0.65 0.1 340);
+  --chart-4: oklch(0.72 0.14 40);
   --chart-5: oklch(0.65 0.03 250);
   --shadow-card: 0 0 0 1px oklch(1 0 0 / 6%);
   --shadow-raised: 0 0 0 1px oklch(1 0 0 / 8%), 0 12px 30px -12px oklch(0 0 0 / 60%);
   --shadow-bar: 0 -1px 0 oklch(1 0 0 / 8%);
   --sidebar: oklch(0.2 0.013 50);
   --sidebar-foreground: oklch(0.95 0.01 78);
-  --sidebar-primary: oklch(0.72 0.14 40);
-  --sidebar-primary-foreground: oklch(0.2 0.03 40);
-  --sidebar-accent: oklch(0.3 0.03 50);
-  --sidebar-accent-foreground: oklch(0.95 0.02 78);
+  --sidebar-primary: oklch(0.72 0.09 115);
+  --sidebar-primary-foreground: oklch(0.22 0.04 115);
+  --sidebar-accent: oklch(0.3 0.03 115);
+  --sidebar-accent-foreground: oklch(0.93 0.03 110);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.72 0.14 40);
+  --sidebar-ring: oklch(0.72 0.09 115);
 }
 
 @layer base {
@@ -159,6 +159,13 @@
   }
   html.dark {
     color-scheme: dark;
+  }
+  html {
+    accent-color: var(--primary);
+    caret-color: var(--primary);
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 24%, transparent);
   }
   h1,
   h2,
