@@ -388,6 +388,7 @@ export function FilterPanel({
       ) : null}
 
       {list("courses", "Course", ChefHatIcon, facets.courses, 10)}
+      {list("dishTypes", "Dish type", UtensilsIcon, facets.dishTypes)}
       {list("diets", "Diet", LeafIcon, facets.diets)}
       {list("cuisines", "Cuisine", GlobeIcon, facets.cuisines, 10)}
       {list("difficulties", "Difficulty", GaugeIcon, facets.difficulties)}

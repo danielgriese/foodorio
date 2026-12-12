@@ -72,6 +72,12 @@ fragment RecipeLibraryFacetsFields on RecipeLibraryFacets {
   cuisines {
     ...FacetOptionFields
   }
+  dishTypes {
+    ...FacetOptionFields
+  }
+  mainIngredients {
+    ...FacetOptionFields
+  }
   diets {
     ...FacetOptionFields
   }

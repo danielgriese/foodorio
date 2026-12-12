@@ -27,6 +27,7 @@ import { useRecipeLibrarySearch } from "./app-data";
 import { useCaptureSheet } from "./capture-sheet";
 import { ActiveFilterChips } from "./library/active-filter-chips";
 import { FilterSheet } from "./library/filter-sheet";
+import { QuickFilterRow } from "./library/quick-filter-row";
 import {
   activeFilterCount,
   defaultSort,
@@ -251,6 +252,12 @@ export function RecipeLibraryApp() {
               );
             })}
           </nav>
+          <QuickFilterRow
+            state={state}
+            facets={result?.facets}
+            totalCount={result?.totalCount ?? 0}
+            onChange={(next) => setState(next)}
+          />
           <ActiveFilterChips
             state={state}
             facets={result?.facets}
