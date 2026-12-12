@@ -120,6 +120,23 @@ const ExtractedRecipeSchema = z.object({
     .describe("Short notes about anything missing, unclear, or guessed."),
 });
 
+/**
+ * Photo input only: which photo mainly shows the finished dish. One small
+ * nullable field, so text extraction keeps its schema unchanged.
+ */
+const DishPhotoSchema = ExtractedRecipeSchema.extend({
+  dishPhoto: z
+    .number()
+    .int()
+    .nullable()
+    .describe(
+      "1-based number of the photo that mainly shows the finished dish (a food picture with little or no text), or null. Never a photo that is mostly printed text.",
+    ),
+});
+
+const DISH_PHOTO_RULES = `Some photos may show only the finished dish (a food picture with no recipe text). Do not read such a photo as a page, and do not add a warning about it.
+Set dishPhoto to the number of the photo that is mainly a picture of the finished dish, or null when no photo is. A page that is mostly text is never the dish photo, even when it has a small picture.`;
+
 const SYSTEM_PROMPT = `You extract cooking recipes for a household recipe library.
 Copy ingredient lines and preparation steps faithfully in the source language; do not translate, invent, or "improve" quantities, temperatures, times, or steps.
 Keep each ingredient's original wording in "original" (without list bullets such as "-" or "•") and also split it into quantity, unit, name, and qualifiers when that is unambiguous; otherwise leave those null.
@@ -180,13 +197,16 @@ export async function extractWithModel(
     },
   ];
 
-  let parsed: z.infer<typeof ExtractedRecipeSchema>;
+  const imageCount = input.images?.length ?? 0;
+  let parsed: z.infer<typeof ExtractedRecipeSchema> & { dishPhoto?: number | null };
 
   try {
     const { output } = await generateText({
       model: openai(EXTRACTION_MODEL_ID),
-      output: Output.object({ schema: ExtractedRecipeSchema }),
-      system: SYSTEM_PROMPT,
+      output: Output.object({
+        schema: imageCount > 0 ? DishPhotoSchema : ExtractedRecipeSchema,
+      }),
+      system: imageCount > 0 ? `${SYSTEM_PROMPT}\n${DISH_PHOTO_RULES}` : SYSTEM_PROMPT,
       messages: [{ role: "user", content }],
     });
     parsed = output;
@@ -197,8 +217,11 @@ export async function extractWithModel(
     throw error;
   }
 
-  const { isRecipe, warnings, ...recipe } = parsed;
+  const { isRecipe, warnings, dishPhoto, ...recipe } = parsed;
   void isRecipe;
+  // The model counts photos from 1; anything outside the photos is ignored.
+  const dishPhotoIndex =
+    dishPhoto != null && dishPhoto >= 1 && dishPhoto <= imageCount ? dishPhoto - 1 : null;
 
   // Partial content is kept: the model may flag an ingredients-only caption
   // as "not a recipe", but its ingredients are still worth saving.
@@ -207,6 +230,7 @@ export async function extractWithModel(
       content: { title: recipe.title },
       warnings: ["No recipe was recognized in this Source.", ...warnings],
       method: "model-assisted",
+      dishPhotoIndex,
     };
   }
 
@@ -224,6 +248,7 @@ export async function extractWithModel(
     ],
     method: "model-assisted",
     classified: true,
+    dishPhotoIndex,
   };
 }
 

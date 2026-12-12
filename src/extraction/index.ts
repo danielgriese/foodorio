@@ -38,6 +38,8 @@ export type RecipeExtraction = {
   linkedPage?: { url: string; contentRead: boolean };
   sourceCreator?: string | null;
   followUp?: FollowUp;
+  /** Photo Captures: index of the photo that mainly shows the dish. */
+  dishPhotoIndex?: number | null;
 };
 
 export type ClassifyRecipe = (
@@ -142,5 +144,6 @@ async function finishExtraction(
     ...(result.linkedPage ? { linkedPage: result.linkedPage } : {}),
     ...(result.sourceCreator ? { sourceCreator: result.sourceCreator } : {}),
     ...(result.followUp ? { followUp: result.followUp } : {}),
+    dishPhotoIndex: result.dishPhotoIndex ?? null,
   };
 }

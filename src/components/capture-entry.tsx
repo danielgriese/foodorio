@@ -2,6 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   CameraIcon,
   ClipboardPasteIcon,
   ImagesIcon,
@@ -20,6 +22,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { SubmitTextCaptureDocument } from "@/graphql/generated/graphql";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { jpegName, shrinkForUpload } from "@/lib/photo-upload";
 import { cn } from "@/lib/utils";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
@@ -40,35 +43,6 @@ const MODES: { mode: Mode; label: string; icon: typeof LinkIcon }[] = [
 ];
 
 const MAX_PHOTOS = 8;
-/**
- * Hosted functions reject request bodies over about 4.5 MB, so one upload
- * stays under this budget: photos shrink further until they fit.
- */
-const UPLOAD_BUDGET_BYTES = 4_000_000;
-const UPLOAD_STEPS = [
-  { edge: 2000, quality: 0.82 },
-  { edge: 1600, quality: 0.75 },
-  { edge: 1280, quality: 0.7 },
-];
-
-/** Shrinks a phone photo before upload (keeps requests small); falls back to the original. */
-async function downscale(file: File, edge: number, quality: number): Promise<Blob> {
-  try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", quality),
-    );
-    return blob ?? file;
-  } catch {
-    return file;
-  }
-}
 
 function useOpenSubmission(onCaptured?: () => void) {
   const router = useRouter();
@@ -82,34 +56,48 @@ function useOpenSubmission(onCaptured?: () => void) {
 }
 
 const TILE =
-  "flex min-h-24 flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed bg-card px-3 py-4 text-sm font-medium transition-colors hover:border-primary/50 hover:bg-accent focus-within:ring-3 focus-within:ring-ring/40";
+  "flex min-h-20 w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed bg-card px-3 py-4 text-sm font-medium transition-colors hover:border-primary/50 hover:bg-accent focus-within:ring-3 focus-within:ring-ring/40";
 
+type ChosenPhoto = { file: File; preview: string };
+
+function PhotoThumb({ preview }: { preview: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- local blob preview
+    <img src={preview} alt="" className="size-16 shrink-0 rounded-xl bg-muted object-cover shadow-card" />
+  );
+}
+
+/**
+ * Photo Capture: the recipe pages (read in page order) and an optional dish
+ * photo (the picture in the book, or the cooked dish) that becomes the
+ * Recipe image and is not read as a page. The file inputs have no `capture`
+ * attribute, so iPhone offers the camera and the photo library.
+ */
 function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
   const open = useOpenSubmission(onCaptured);
   // Each chosen photo keeps a blob URL for its preview; revoked on removal.
-  const [files, setFiles] = useState<{ file: File; preview: string }[]>([]);
+  const [pages, setPages] = useState<ChosenPhoto[]>([]);
+  const [dish, setDish] = useState<ChosenPhoto | null>(null);
   const upload = useMutation({
-    mutationFn: async (photos: File[]) => {
-      let blobs: Blob[] = [];
-      for (const { edge, quality } of UPLOAD_STEPS) {
-        blobs = await Promise.all(photos.map((photo) => downscale(photo, edge, quality)));
-        if (blobs.reduce((sum, blob) => sum + blob.size, 0) <= UPLOAD_BUDGET_BYTES) {
-          break;
-        }
-      }
-      if (blobs.reduce((sum, blob) => sum + blob.size, 0) > UPLOAD_BUDGET_BYTES) {
-        throw new Error("These photos are too large to send at once. Send fewer pages.");
-      }
+    mutationFn: async ({ pages, dish }: { pages: File[]; dish: File | null }) => {
+      // Pages and dish photo share one request, so they shrink together.
+      const blobs = await shrinkForUpload(dish ? [...pages, dish] : pages);
       const body = new FormData();
-      blobs.forEach((blob, index) => {
-        body.append("photos", blob, photos[index].name.replace(/\.\w+$/, ".jpg"));
+      pages.forEach((page, index) => {
+        body.append("photos", blobs[index], jpegName(page.name, `page-${index + 1}`));
       });
+      if (dish) {
+        body.append("dishPhoto", blobs[pages.length], jpegName(dish.name, "dish"));
+      }
       const response = await fetch("/captures/photos", {
         method: "POST",
         body,
         credentials: "include",
       });
-      const result = (await response.json()) as { draftId?: number; error?: string };
+      const result = (await response.json().catch(() => ({}))) as {
+        draftId?: number;
+        error?: string;
+      };
       if (!response.ok || !result.draftId) {
         throw new Error(result.error ?? "The photos could not be uploaded.");
       }
@@ -117,98 +105,155 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
     },
     onSuccess: ({ draftId }) => open({ draftId }),
   });
-  const addFiles = (list: FileList | null) => {
-    const room = MAX_PHOTOS - files.length;
+  const addPages = (list: FileList | null) => {
+    const room = MAX_PHOTOS - pages.length;
     const added = Array.from(list ?? [])
       .slice(0, Math.max(0, room))
       .map((file) => ({ file, preview: URL.createObjectURL(file) }));
-    setFiles((current) => [...current, ...added]);
+    setPages((current) => [...current, ...added]);
   };
-  const removeFile = (index: number) => {
-    URL.revokeObjectURL(files[index].preview);
-    setFiles((current) => current.filter((_, i) => i !== index));
+  const removePage = (index: number) => {
+    URL.revokeObjectURL(pages[index].preview);
+    setPages((current) => current.filter((_, i) => i !== index));
+  };
+  const movePage = (index: number, by: -1 | 1) => {
+    setPages((current) => {
+      const next = [...current];
+      [next[index], next[index + by]] = [next[index + by], next[index]];
+      return next;
+    });
+  };
+  const chooseDish = (file: File | undefined) => {
+    if (dish) URL.revokeObjectURL(dish.preview);
+    setDish(file ? { file, preview: URL.createObjectURL(file) } : null);
   };
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        upload.mutate(files.map(({ file }) => file));
+        upload.mutate({ pages: pages.map(({ file }) => file), dish: dish?.file ?? null });
       }}
     >
-      <Field data-invalid={Boolean(upload.error)}>
-        <FieldLabel className="text-[15px]">Photograph a cookbook or magazine page</FieldLabel>
+      <Field>
+        <FieldLabel className="text-[15px]">Recipe pages</FieldLabel>
         <FieldDescription>
-          Add one photo per page, in page order (up to {MAX_PHOTOS}).
+          Photos or screenshots of the cookbook or magazine pages, in page order (up to{" "}
+          {MAX_PHOTOS}).
         </FieldDescription>
-        <div className="flex gap-2">
-          <label className={TILE}>
-            <CameraIcon aria-hidden="true" className="size-6 text-primary" />
-            Take photo
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="sr-only"
-              data-testid="photo-camera-input"
-              onChange={(event) => {
-                addFiles(event.target.files);
-                event.target.value = "";
-              }}
-            />
-          </label>
+        {pages.length > 0 ? (
+          <ol className="flex flex-col gap-2" aria-label="Recipe pages">
+            {pages.map(({ file, preview }, index) => (
+              <li
+                key={preview}
+                className="flex items-center gap-3 rounded-2xl bg-card p-2 shadow-card"
+              >
+                <PhotoThumb preview={preview} />
+                <span className="flex-1 text-sm font-medium">Page {index + 1}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-touch"
+                  aria-label={`Move page ${index + 1} up`}
+                  disabled={index === 0}
+                  onClick={() => movePage(index, -1)}
+                >
+                  <ArrowUpIcon aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-touch"
+                  aria-label={`Move page ${index + 1} down`}
+                  disabled={index === pages.length - 1}
+                  onClick={() => movePage(index, 1)}
+                >
+                  <ArrowDownIcon aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-touch"
+                  aria-label={`Remove page ${index + 1} (${file.name})`}
+                  onClick={() => removePage(index)}
+                >
+                  <XIcon aria-hidden="true" />
+                </Button>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        {pages.length < MAX_PHOTOS ? (
           <label className={TILE}>
             <ImagesIcon aria-hidden="true" className="size-6 text-primary" />
-            Choose from gallery
+            {pages.length === 0 ? "Add page photos" : "Add more pages"}
             <input
               type="file"
               accept="image/*"
               multiple
               className="sr-only"
-              data-testid="photo-gallery-input"
+              data-testid="photo-pages-input"
               onChange={(event) => {
-                addFiles(event.target.files);
+                addPages(event.target.files);
                 event.target.value = "";
               }}
             />
           </label>
-        </div>
-        {files.length > 0 ? (
-          <ul className="flex flex-wrap gap-2 text-sm" aria-label="Selected photos">
-            {files.map(({ file, preview }, index) => (
-              <li
-                key={preview}
-                className="relative size-20 overflow-hidden rounded-xl bg-muted shadow-card"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
-                <img src={preview} alt="" className="size-full object-cover" />
-                <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-1.5 text-xs font-semibold text-white tabular-nums">
-                  {index + 1}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Remove photo ${index + 1} (${file.name})`}
-                  className="absolute top-1 right-1 flex size-7 items-center justify-center rounded-full bg-black/60 text-white"
-                  onClick={() => removeFile(index)}
-                >
-                  <XIcon aria-hidden="true" className="size-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
         ) : null}
-        <FieldError>{upload.error?.message}</FieldError>
       </Field>
-      <Button
-        type="submit"
-        size="xl"
-        className="sm:self-start"
-        disabled={files.length === 0 || upload.isPending}
-      >
-        {upload.isPending ? <Spinner data-icon="inline-start" /> : null}
-        Read {files.length === 1 ? "photo" : `${files.length || ""} photos`.trim()}
-      </Button>
+
+      <Field>
+        <FieldLabel className="text-[15px]">Dish photo (optional)</FieldLabel>
+        <FieldDescription>
+          The picture of the dish in the book, or your own photo of it. It becomes the Recipe
+          image and is not read as a page. Without one, Foodorio suggests a page photo that
+          shows the dish.
+        </FieldDescription>
+        {dish ? (
+          <div className="flex items-center gap-3 rounded-2xl bg-card p-2 shadow-card">
+            <PhotoThumb preview={dish.preview} />
+            <span className="flex-1 text-sm font-medium">Dish photo</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-touch"
+              aria-label={`Remove dish photo (${dish.file.name})`}
+              onClick={() => chooseDish(undefined)}
+            >
+              <XIcon aria-hidden="true" />
+            </Button>
+          </div>
+        ) : (
+          <label className={TILE}>
+            <CameraIcon aria-hidden="true" className="size-6 text-primary" />
+            Add dish photo
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              data-testid="photo-dish-input"
+              onChange={(event) => {
+                chooseDish(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+          </label>
+        )}
+      </Field>
+
+      <Field data-invalid={Boolean(upload.error)}>
+        <FieldError>{upload.error?.message}</FieldError>
+        <Button
+          type="submit"
+          size="xl"
+          className="sm:self-start"
+          disabled={pages.length === 0 || upload.isPending}
+        >
+          {upload.isPending ? <Spinner data-icon="inline-start" /> : null}
+          Read {pages.length === 1 ? "page" : `${pages.length || ""} pages`.trim()}
+        </Button>
+      </Field>
     </form>
   );
 }
