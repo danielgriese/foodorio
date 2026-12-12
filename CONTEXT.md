@@ -27,7 +27,7 @@ The household's curated collection of recipes it cares about, regardless of whet
 _Avoid_: Collection, archive, recipe database
 
 **Recipe**:
-A household's current, freely editable copy of cooking instructions initialized from one uniquely identifying Source. It must be workable when captured, but may later become incomplete if externally hosted instructions become unavailable; the household can repair its editable copy.
+A household's current, freely editable copy of cooking instructions initialized from one uniquely identifying Source. It needs a title and either ingredients, steps, or a Source link; a Recipe with neither ingredients nor steps is kept as only a link to its Source until a later Capture or an edit fills it. It may also become incomplete if externally hosted instructions become unavailable; the household can repair its editable copy.
 
 **Recipe yield**:
 The number of servings or portions represented by a Recipe's current ingredient quantities. A Household member may choose another target yield when evaluating or cooking it; scaled ingredient quantities are estimates and do not imply that instructions, temperatures, vessel sizes, or cooking times scale with them.
@@ -78,7 +78,7 @@ Optional externally sourced imagery or video shown through a source-supported re
 _Avoid_: Household photo, member upload
 
 **Capture**:
-An attempt to create a Source snapshot and initialize a Recipe from it through a Capture draft. It succeeds only when a Household member confirms the draft is workable; an unfinished or failed draft is not a Recipe.
+An attempt to create a Source snapshot and initialize a Recipe from it through a Capture draft. It succeeds only when a Household member confirms the draft; an unfinished or failed draft is not a Recipe. Partial content (ingredients only, steps only) is kept with a warning that names what is missing, and a draft with no content can be confirmed as a link to its Source.
 _Avoid_: Import
 
 **Capture draft**:

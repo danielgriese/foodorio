@@ -1,4 +1,6 @@
 import type { RecipeContentInput } from "@/graphql/generated/graphql";
+import type { RecipeCourse, RecipeCuisine } from "@/recipes/recipe-classification";
+import { courseFromText, cuisineFromText } from "@/recipes/recipe-classification";
 import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
 
 /**
@@ -60,8 +62,8 @@ export type RecipeFormState = {
   /** One step per line; "# Heading" lines start a section. */
   stepsText: string;
   tags: string;
-  course: string;
-  cuisine: string;
+  course: RecipeCourse | "";
+  cuisine: RecipeCuisine | "";
   diets: RecipeDiet[];
   difficulty: RecipeDifficulty | "";
   notes: string;
@@ -142,8 +144,8 @@ export function toFormState(source: ContentSource): RecipeFormState {
       })),
     ),
     tags: (source.tags ?? []).join(", "),
-    course: source.course ?? "",
-    cuisine: source.cuisine ?? "",
+    course: courseFromText(source.course) ?? "",
+    cuisine: cuisineFromText(source.cuisine) ?? "",
     diets: (source.diets ?? []) as RecipeDiet[],
     difficulty: (source.difficulty ?? "") as RecipeDifficulty | "",
     notes: source.notes ?? "",
@@ -218,8 +220,8 @@ export function toContentInput(
       .split(",")
       .map((tag) => tag.trim())
       .filter(Boolean),
-    course: optionalText(form.course),
-    cuisine: optionalText(form.cuisine),
+    course: form.course || null,
+    cuisine: form.cuisine || null,
     diets: form.diets,
     difficulty: form.difficulty || null,
     notes: optionalText(form.notes),

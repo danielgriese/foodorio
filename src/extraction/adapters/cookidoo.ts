@@ -105,7 +105,7 @@ export const cookidooAdapter: ExtractionAdapter = {
 
     if (ingredients.length === 0) {
       warnings.push(
-        "Cookidoo showed no ingredients without a login. Add them manually.",
+        "Cookidoo shows the ingredients only to signed-in members.",
       );
     }
 

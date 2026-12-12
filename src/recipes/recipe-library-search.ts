@@ -12,6 +12,7 @@ import {
   recipeHasIngredient,
   recipeIngredientOptions,
 } from "./ingredient-filter";
+import { courseLabel, cuisineLabel } from "./recipe-classification";
 import { sourcePlatform, type SourcePlatform } from "./source-platform";
 import { getTryQueueVisit } from "./try-queue-visits";
 
@@ -437,10 +438,10 @@ function computeFacets(
   return {
     views,
     courses: facet(library, query, "courses", (entry) =>
-      labelled(entry.recipe.course, entry.courseKey),
+      labelled(courseLabel(entry.recipe.course), entry.courseKey),
     ),
     cuisines: facet(library, query, "cuisines", (entry) =>
-      labelled(entry.recipe.cuisine, entry.cuisineKey),
+      labelled(cuisineLabel(entry.recipe.cuisine), entry.cuisineKey),
     ),
     diets: facet(library, query, "diets", (entry) =>
       (entry.recipe.diets ?? []).map((diet) => ({
