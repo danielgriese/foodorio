@@ -5329,6 +5329,7 @@ type CaptureDraft {
   pageHtml: String
   pastedText: String
   photos: [Media!]
+  suppliedImage: Media
   sourcePage: String
   sourceUrl: String
   normalizedUrl: String
@@ -5435,6 +5436,7 @@ input CaptureDraft_where {
   kind: CaptureDraft_kind_operator
   pastedText: CaptureDraft_pastedText_operator
   photos: CaptureDraft_photos_operator
+  suppliedImage: CaptureDraft_suppliedImage_operator
   sourcePage: CaptureDraft_sourcePage_operator
   sourceUrl: CaptureDraft_sourceUrl_operator
   normalizedUrl: CaptureDraft_normalizedUrl_operator
@@ -5544,6 +5546,15 @@ input CaptureDraft_pastedText_operator {
 }
 
 input CaptureDraft_photos_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+  exists: Boolean
+}
+
+input CaptureDraft_suppliedImage_operator {
   equals: JSON
   not_equals: JSON
   in: [JSON]
@@ -5995,6 +6006,7 @@ input CaptureDraft_where_and {
   kind: CaptureDraft_kind_operator
   pastedText: CaptureDraft_pastedText_operator
   photos: CaptureDraft_photos_operator
+  suppliedImage: CaptureDraft_suppliedImage_operator
   sourcePage: CaptureDraft_sourcePage_operator
   sourceUrl: CaptureDraft_sourceUrl_operator
   normalizedUrl: CaptureDraft_normalizedUrl_operator
@@ -6048,6 +6060,7 @@ input CaptureDraft_where_or {
   kind: CaptureDraft_kind_operator
   pastedText: CaptureDraft_pastedText_operator
   photos: CaptureDraft_photos_operator
+  suppliedImage: CaptureDraft_suppliedImage_operator
   sourcePage: CaptureDraft_sourcePage_operator
   sourceUrl: CaptureDraft_sourceUrl_operator
   normalizedUrl: CaptureDraft_normalizedUrl_operator
@@ -6113,6 +6126,7 @@ type CaptureDraftsDocAccessFields {
   kind: CaptureDraftsDocAccessFields_kind
   pastedText: CaptureDraftsDocAccessFields_pastedText
   photos: CaptureDraftsDocAccessFields_photos
+  suppliedImage: CaptureDraftsDocAccessFields_suppliedImage
   sourcePage: CaptureDraftsDocAccessFields_sourcePage
   sourceUrl: CaptureDraftsDocAccessFields_sourceUrl
   normalizedUrl: CaptureDraftsDocAccessFields_normalizedUrl
@@ -6302,6 +6316,29 @@ type CaptureDraftsDocAccessFields_photos_Update {
 }
 
 type CaptureDraftsDocAccessFields_photos_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_suppliedImage {
+  create: CaptureDraftsDocAccessFields_suppliedImage_Create
+  read: CaptureDraftsDocAccessFields_suppliedImage_Read
+  update: CaptureDraftsDocAccessFields_suppliedImage_Update
+  delete: CaptureDraftsDocAccessFields_suppliedImage_Delete
+}
+
+type CaptureDraftsDocAccessFields_suppliedImage_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_suppliedImage_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_suppliedImage_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_suppliedImage_Delete {
   permission: Boolean!
 }
 
@@ -12297,6 +12334,7 @@ type CaptureDraftsFields {
   kind: CaptureDraftsFields_kind
   pastedText: CaptureDraftsFields_pastedText
   photos: CaptureDraftsFields_photos
+  suppliedImage: CaptureDraftsFields_suppliedImage
   sourcePage: CaptureDraftsFields_sourcePage
   sourceUrl: CaptureDraftsFields_sourceUrl
   normalizedUrl: CaptureDraftsFields_normalizedUrl
@@ -12486,6 +12524,29 @@ type CaptureDraftsFields_photos_Update {
 }
 
 type CaptureDraftsFields_photos_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_suppliedImage {
+  create: CaptureDraftsFields_suppliedImage_Create
+  read: CaptureDraftsFields_suppliedImage_Read
+  update: CaptureDraftsFields_suppliedImage_Update
+  delete: CaptureDraftsFields_suppliedImage_Delete
+}
+
+type CaptureDraftsFields_suppliedImage_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_suppliedImage_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_suppliedImage_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_suppliedImage_Delete {
   permission: Boolean!
 }
 
@@ -14691,7 +14752,16 @@ type Mutation {
   submitTextCapture(text: String!, url: String): CaptureSubmission!
 
   """A recipe page sent by the member's own browser (bookmarklet)."""
-  submitPageCapture(url: String!, html: String!): CaptureSubmission!
+  submitPageCapture(
+    url: String!
+    html: String!
+
+    """The recipe image as a data: URL, read by the member's browser."""
+    image: String
+
+    """Where `image` was read from."""
+    imageUrl: String
+  ): CaptureSubmission!
 
   """Reads a draft again from pasted text (e.g. when its link was blocked)."""
   providePastedText(draftId: Int!, text: String!): CaptureDraft!

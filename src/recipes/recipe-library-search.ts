@@ -172,6 +172,8 @@ export type Candidate = {
   tagKeys: string[];
   hasImage: boolean;
   lastCookedOn: string | null;
+  /** When the latest Cooking was recorded; orders Cookings on the same day. */
+  lastCookingAt?: string | null;
   cookingCount: number;
 };
 
@@ -209,9 +211,11 @@ function filterIngredients(
   });
 }
 
+type CookingStats = { lastCookedOn: string; lastCookingAt: string; count: number };
+
 function toCandidate(
   recipe: Recipe,
-  cookingStats: Map<string, { lastCookedOn: string; count: number }>,
+  cookingStats: Map<string, CookingStats>,
   catalog: Pick<IngredientCatalog, "resolve" | "byId"> | null = null,
 ): Candidate {
   const source =
@@ -238,6 +242,7 @@ function toCandidate(
     tagKeys: (recipe.tags ?? []).flatMap((tag) => keyOf(tag) ?? []),
     hasImage: Boolean(recipe.image || recipe.imageUrl),
     lastCookedOn: stats?.lastCookedOn ?? null,
+    lastCookingAt: stats?.lastCookingAt ?? null,
     cookingCount: stats?.count ?? 0,
   };
 }
@@ -516,7 +521,11 @@ function sortCandidates(
     recentlyCooked: (a, b) =>
       compareNullsLast(a.lastCookedOn, b.lastCookedOn, (x, y) =>
         y.localeCompare(x),
-      ) || newest(a, b),
+      ) ||
+      compareNullsLast(a.lastCookingAt ?? null, b.lastCookingAt ?? null, (x, y) =>
+        y.localeCompare(x),
+      ) ||
+      newest(a, b),
     shortestTime: (a, b) =>
       compareNullsLast(
         a.recipe.totalTimeMinutes,
@@ -556,16 +565,16 @@ export function searchCandidates(
 
 async function loadCookingStats(
   req: PayloadRequest,
-): Promise<Map<string, { lastCookedOn: string; count: number }>> {
+): Promise<Map<string, CookingStats>> {
   const cookings = await req.payload.find({
     collection: "cookings",
-    sort: "-cookedOn",
+    sort: ["-cookedOn", "-createdAt"],
     pagination: false,
     depth: 0,
     overrideAccess: false,
     req,
   });
-  const stats = new Map<string, { lastCookedOn: string; count: number }>();
+  const stats = new Map<string, CookingStats>();
 
   for (const cooking of cookings.docs) {
     const key = String(relationshipId(cooking.recipe));
@@ -574,7 +583,11 @@ async function loadCookingStats(
     if (current) {
       current.count += 1;
     } else {
-      stats.set(key, { lastCookedOn: cooking.cookedOn, count: 1 });
+      stats.set(key, {
+        lastCookedOn: cooking.cookedOn,
+        lastCookingAt: cooking.createdAt,
+        count: 1,
+      });
     }
   }
 
