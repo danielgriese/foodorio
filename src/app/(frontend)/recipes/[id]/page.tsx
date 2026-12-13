@@ -1,4 +1,5 @@
 import { RecipeDetailApp } from "@/components/recipe-detail-app";
+import { isVideoReadConfigured } from "@/extraction/video-read-rule";
 import { videoDownloaderConfigFromEnv } from "@/media/video-downloader";
 
 export default async function RecipePage({
@@ -12,6 +13,7 @@ export default async function RecipePage({
     <RecipeDetailApp
       recipeId={Number(id)}
       videoDownloader={Boolean(videoDownloaderConfigFromEnv())}
+      videoReader={isVideoReadConfigured()}
     />
   );
 }

@@ -228,6 +228,8 @@ query RecipeDetail($id: Int!) {
       creatorHandle
       videoUrl
       videoDurationSeconds
+      videoBytes
+      videoReadAt
       instagramPlayback
     }
     alsoSeenOn {
@@ -238,6 +240,8 @@ query RecipeDetail($id: Int!) {
       creatorHandle
       videoUrl
       videoDurationSeconds
+      videoBytes
+      videoReadAt
       instagramPlayback
     }
   }

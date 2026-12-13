@@ -88,6 +88,8 @@ It never creates the trial or isolation Households.
 | `GCS_CLIENT_EMAIL` | with `GCS_BUCKET` | Service account email. |
 | `GCS_PRIVATE_KEY` | with `GCS_BUCKET` | Service account private key (PEM, `\n` escapes allowed). A credential. |
 | `VIDEO_DOWNLOADER_URL` | no | URL of the video download service (`https://foodorio-video-downloader-x74ph32sda-ey.a.run.app`), no path. Needs the `GCS_*` values: the service writes into that bucket, and `GCS_CLIENT_EMAIL` signs the ID token it requires. Unset: Foodorio uses only the direct video link, as before. Not a secret. |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | no | Gemini API key for "Read from video" (see below). Use a paid-tier key only: on the free tier Google may use the videos to improve its products. Unset: no video is read, and Capture works as before. A credential. |
+| `GEMINI_VIDEO_MODEL` | no | Overrides the video model id. Default `gemini-3.5-flash-lite` (`VIDEO_MODEL_ID` in `src/extraction/video-reader.ts`). |
 | `DATABASE_POOL_MAX` | no | Maximum open Postgres connections per process. Default 10. The integration suite sets 3. |
 
 ## How Capture works
@@ -166,7 +168,43 @@ the Recipe image.
 - **Cost:** a 720p reel is about 15 MB per minute. 100 reels of 90 s are about
   2.3 GB.
 - Later options, not built: server-side frames with ffmpeg, a model-picked
-  cover, a transcript.
+  cover.
+
+### Read from video
+
+When the caption gives no ingredients or no steps, Foodorio reads the Recipe
+from the Stored video with Gemini (picture, on-screen text, and sound in one
+call). Code: `src/extraction/video-reader.ts` (model call, merge) and
+`src/capture/capture-video-read.ts` (Capture step, Recipe action).
+
+- **When it runs:** one function decides, `videoReadDecision` in
+  `src/extraction/video-read-rule.ts`. All must hold: the key is set, the
+  Source has a Stored video, the video is at most 3 minutes (an unknown
+  duration counts as too long above 45 MB), the draft has no ingredients or
+  no steps, and this Source was not read before (`videoReadAt`).
+- **At Capture:** an optional Workflow step after the Stored video step and
+  before the draft is ready. It never fails the Capture and is not retried.
+  A failed call leaves the caption result and clears the read mark.
+- **On an existing Recipe:** "Read from video" on Recipe detail starts a
+  Capture of the Instagram post; its step reads the video into a review
+  draft. The Recipe changes only when the member confirms the draft.
+- **Merge:** the caption result wins. The video fills only what is missing:
+  ingredients or steps when there are none, the title only when it is a
+  placeholder, other values only when empty.
+- **Marking:** extraction method `video-assisted` and the first review
+  warning "Read from the video. Check amounts and steps …". An amount is
+  kept only when the video says or shows it; an ingredient that is only
+  seen gets no amount. Times and servings the video does not state are
+  estimates, marked as usual.
+- **Input:** the MP4 is uploaded through the Gemini Files API (2 GB per
+  file, deleted by Google after 48 hours), because a URL input takes only
+  15 MB. High media resolution, so overlay text is readable; at most the
+  first 3 minutes are sent.
+- **Cost** (calculated from published prices, not measured): about $0.007
+  for a 30 s reel and $0.02 for a 3 minute reel with `gemini-3.5-flash-lite`.
+- **Log:** one line per read: `[video-read] model=… seconds=… bytes=… ms=…
+  result=found|nothingFound|failed inputTokens=… outputTokens=…`. No key, no
+  content.
 
 ### Share from iPhone (Apple Shortcut)
 

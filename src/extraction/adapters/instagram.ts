@@ -29,6 +29,9 @@ const MAX_PAGE_BYTES = 3_000_000;
 export const INSTAGRAM_BLOCKED_MESSAGE =
   "Instagram did not share this post without a login (it may be private, deleted, or blocked for automated reading). Paste the caption text instead.";
 
+export const CAPTION_HOLDS_NO_RECIPE_WARNING =
+  "The caption holds no recipe (it may be in the video or behind the link in bio).";
+
 type InstagramPost = {
   shortcode: string;
   kind: "post" | "reel";
@@ -369,7 +372,7 @@ export const instagramAdapter: ExtractionAdapter = {
         : undefined;
 
     if (!hasRecipe) {
-      warnings.push("The caption holds no recipe (it may be in the video or behind the link in bio).");
+      warnings.push(CAPTION_HOLDS_NO_RECIPE_WARNING);
     }
 
     return {

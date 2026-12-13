@@ -5,6 +5,7 @@ import {
   loadDraftSource,
   markDraftFailed,
   markDraftReady,
+  readDraftVideo,
   rerunLinkSearch,
   storeDraftVideo,
   type FollowedExtraction,
@@ -15,7 +16,8 @@ import {
  * load draft → fetch + extract (adapter, model fallback) → follow the link
  * to the creator's website when the caption points there (own bounded
  * step) → cache image → store the post's video (optional, own bounded
- * step) → mark the draft ready, or failed with a
+ * step) → read the Recipe from the Stored video when the caption gave
+ * little (optional, own step) → mark the draft ready, or failed with a
  * member-readable message. A member's pick or website entry reruns only
  * the follow-the-link step.
  * Started by src/capture/capture-drafts.ts through `startCaptureExtraction`.
@@ -101,6 +103,14 @@ export async function captureExtractionWorkflow(
       await storeDraftVideo(draftId, attempt, video, playback);
     } catch {
       // The step never throws on its own; the Capture goes on without video.
+    }
+
+    // With a Stored video and little content: read the Recipe from the
+    // video (optional; skipped by its own rule, never fails the Capture).
+    try {
+      extraction = await readDraftVideo(draftId, attempt, extraction);
+    } catch {
+      // The step never throws on its own; the caption result stays.
     }
   }
 

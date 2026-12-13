@@ -234,10 +234,15 @@ export async function submitCapture(
   return { draftId, recipeId };
 }
 
-/** "Capture again" for an existing Recipe (link-only or partial): same Capture flow. */
+/**
+ * "Capture again" for an existing Recipe (link-only or partial): same
+ * Capture flow. `sourceId` captures one of its Discovery Sources instead
+ * of its Source ("Read from video" on the Instagram post).
+ */
 export async function captureRecipeSource(
   req: PayloadRequest,
   recipeId: number,
+  { sourceId }: { sourceId?: number } = {},
 ): Promise<CaptureSubmission> {
   const active = await requireActiveHouseholdMembership(req);
   const recipe = await req.payload.findByID({
@@ -247,9 +252,17 @@ export async function captureRecipeSource(
     overrideAccess: false,
     req,
   });
+  const recipeSources = [recipe.source, ...(recipe.alsoSeenOn ?? [])].map((value) =>
+    Number(relationshipId(value)),
+  );
+
+  if (sourceId != null && !recipeSources.includes(sourceId)) {
+    throw new Error("This Source does not belong to the Recipe.");
+  }
+
   const source = await req.payload.findByID({
     collection: "sources",
-    id: relationshipId(recipe.source),
+    id: sourceId ?? relationshipId(recipe.source),
     depth: 0,
     overrideAccess: false,
     req,

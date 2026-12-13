@@ -355,6 +355,13 @@ export type CaptureRecipeSourceMutationVariables = Exact<{
 
 export type CaptureRecipeSourceMutation = { captureRecipeSource: { draftId: number | null, recipeId: number | null } };
 
+export type ReadRecipeVideoMutationVariables = Exact<{
+  recipeId: number;
+}>;
+
+
+export type ReadRecipeVideoMutation = { readRecipeVideo: { draftId: number | null, recipeId: number | null } };
+
 export type FetchRecipeVideoMutationVariables = Exact<{
   recipeId: number;
 }>;
@@ -593,7 +600,7 @@ export type RecipeDetailQueryVariables = Exact<{
 }>;
 
 
-export type RecipeDetailQuery = { recipe: { id: number, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, title: string, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: Recipe_Course | null, cuisine: Recipe_Cuisine | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, difficulty: Recipe_Difficulty | null, estimatedFields: Array<Recipe_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, source: { id: number, kind: Source_Kind | null, page: string | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, videoDurationSeconds: number | null, instagramPlayback: Source_InstagramPlayback | null } | null, alsoSeenOn: Array<{ id: number, kind: Source_Kind | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, videoDurationSeconds: number | null, instagramPlayback: Source_InstagramPlayback | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null, ingredientSource: Recipe_Ingredients_IngredientSource | null, ingredient: { id: number, label: string | null } | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } };
+export type RecipeDetailQuery = { recipe: { id: number, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, title: string, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: Recipe_Course | null, cuisine: Recipe_Cuisine | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, difficulty: Recipe_Difficulty | null, estimatedFields: Array<Recipe_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, source: { id: number, kind: Source_Kind | null, page: string | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, videoDurationSeconds: number | null, videoBytes: number | null, videoReadAt: unknown, instagramPlayback: Source_InstagramPlayback | null } | null, alsoSeenOn: Array<{ id: number, kind: Source_Kind | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, videoDurationSeconds: number | null, videoBytes: number | null, videoReadAt: unknown, instagramPlayback: Source_InstagramPlayback | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null, ingredientSource: Recipe_Ingredients_IngredientSource | null, ingredient: { id: number, label: string | null } | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } };
 
 export type UpdateRecipeMutationVariables = Exact<{
   recipeId: number;
@@ -999,6 +1006,14 @@ export const CaptureRecipeSourceDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CaptureRecipeSourceMutation, CaptureRecipeSourceMutationVariables>;
+export const ReadRecipeVideoDocument = new TypedDocumentString(`
+    mutation ReadRecipeVideo($recipeId: Int!) {
+  readRecipeVideo(recipeId: $recipeId) {
+    draftId
+    recipeId
+  }
+}
+    `) as unknown as TypedDocumentString<ReadRecipeVideoMutation, ReadRecipeVideoMutationVariables>;
 export const FetchRecipeVideoDocument = new TypedDocumentString(`
     mutation FetchRecipeVideo($recipeId: Int!) {
   fetchRecipeVideo(recipeId: $recipeId) {
@@ -1451,6 +1466,8 @@ export const RecipeDetailDocument = new TypedDocumentString(`
       creatorHandle
       videoUrl
       videoDurationSeconds
+      videoBytes
+      videoReadAt
       instagramPlayback
     }
     alsoSeenOn {
@@ -1461,6 +1478,8 @@ export const RecipeDetailDocument = new TypedDocumentString(`
       creatorHandle
       videoUrl
       videoDurationSeconds
+      videoBytes
+      videoReadAt
       instagramPlayback
     }
   }

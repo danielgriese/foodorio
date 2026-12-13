@@ -136,6 +136,13 @@ mutation CaptureRecipeSource($recipeId: Int!) {
   }
 }
 
+mutation ReadRecipeVideo($recipeId: Int!) {
+  readRecipeVideo(recipeId: $recipeId) {
+    draftId
+    recipeId
+  }
+}
+
 mutation FetchRecipeVideo($recipeId: Int!) {
   fetchRecipeVideo(recipeId: $recipeId) {
     id

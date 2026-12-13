@@ -58,10 +58,11 @@ export const instagramPlaybackField: Field = {
 
 /**
  * When the Recipe was read from this Stored video with the video model
- * (src/extraction/video-reader.ts); empty while it was never read. Set on
- * every read, also on "nothing found" or a failed call, so one Source is
- * read at most once. A Capture draft carries it until confirm moves it to
- * its Source. Kept when the Stored video is released.
+ * (src/extraction/video-reader.ts); empty while it was never read. Set
+ * before the model call and kept on "found" and "nothing found", so one
+ * Source is read at most once; a failed call clears it again. A Capture
+ * draft carries it until confirm moves it to its Source. Kept when the
+ * Stored video is released.
  */
 export const videoReadAtField: Field = {
   name: "videoReadAt",

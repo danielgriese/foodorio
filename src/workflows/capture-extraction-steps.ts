@@ -5,6 +5,7 @@ import {
   completeDraftExtraction,
   loadDraftForExtraction,
 } from "../capture/capture-drafts";
+import { readCaptureVideo } from "../capture/capture-video-read";
 import {
   LINK_SEARCH_FAILED_MESSAGE,
   searchCreatorRecipe,
@@ -211,6 +212,25 @@ export async function storeDraftVideo(
   return storeCaptureVideo(req, draftId, attempt, video);
 }
 storeDraftVideo.maxRetries = 1;
+
+/**
+ * Optional: read the Recipe from the Stored video with the video model,
+ * when the caption gave no ingredients or no steps (rule:
+ * `videoReadDecision`). Never retried, so one Capture makes at most one
+ * model call; never throws to the workflow. Returns the extraction to mark
+ * ready: the caption result, or the caption result filled from the video.
+ */
+export async function readDraftVideo(
+  draftId: number,
+  attempt: number,
+  extraction: RecipeExtraction,
+): Promise<RecipeExtraction> {
+  "use step";
+  const req = await trustedReq();
+  const result = await readCaptureVideo(req, draftId, attempt, extraction);
+  return result.extraction;
+}
+readDraftVideo.maxRetries = 0;
 
 export type FollowedExtraction = {
   extraction: RecipeExtraction;

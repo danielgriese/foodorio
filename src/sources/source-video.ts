@@ -221,8 +221,8 @@ export type SourceVideoResult =
  * and `needsVideoDownloader` says the page qualifies. A failed direct
  * download does not fall back to the service. Never throws.
  *
- * Later: reading ingredients and steps from the video attaches after this
- * call returns a video, for a Recipe with no ingredients or no steps.
+ * Reading ingredients and steps from the video runs after this, in its own
+ * step (src/capture/capture-video-read.ts).
  */
 export async function getSourceVideo(
   req: PayloadRequest,
@@ -489,15 +489,28 @@ async function writeSourceVideo(req: PayloadRequest, sourceId: number, video: St
  * Confirm: the draft's video goes to the submitted Source (the Instagram
  * post), unless that Source has one already. The draft's own file is then
  * released when the draft is deleted. The draft's playback fact is newer
- * than the Source's, so it replaces it.
+ * than the Source's, so it replaces it. A video read on the draft marks
+ * the Source as read.
  */
 export async function handDraftVideoToSource(
   req: PayloadRequest,
-  draft: Partial<StoredVideoFields> & Pick<Source, "instagramPlayback">,
-  source: Pick<Source, "id" | "videoStorageKey" | "instagramPlayback">,
+  draft: Partial<StoredVideoFields> & Pick<Source, "instagramPlayback" | "videoReadAt">,
+  source: Pick<Source, "id" | "videoStorageKey" | "instagramPlayback" | "videoReadAt">,
 ): Promise<void> {
   if (draft.instagramPlayback && draft.instagramPlayback !== source.instagramPlayback) {
     await writeSourcePlayback(req, source.id, draft.instagramPlayback);
+  }
+
+  // The video was read on the draft: the Source counts as read.
+  if (draft.videoReadAt && !source.videoReadAt) {
+    await req.payload.update({
+      collection: "sources",
+      id: source.id,
+      data: { videoReadAt: draft.videoReadAt },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    });
   }
 
   if (!draft.videoStorageKey || source.videoStorageKey) {

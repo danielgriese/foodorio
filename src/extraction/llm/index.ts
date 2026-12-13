@@ -22,6 +22,8 @@ import type { ExtractionImage, ExtractionResult, RecipeClassification } from "..
  * text and/or images and returns the same draft shape as the structured-data
  * adapters. Without OPENAI_API_KEY it returns a warning instead of failing.
  */
+export const NO_RECIPE_RECOGNIZED_WARNING = "No recipe was recognized in this Source.";
+
 export const MODEL_NOT_CONFIGURED_WARNING =
   "Model-assisted extraction is not configured, so only basic page data was read.";
 
@@ -36,7 +38,7 @@ const nullableNumber = z.number().nullable();
  * Inferred classification: suggestions the member can change in review.
  * Shared by full extraction and the small classification call.
  */
-const classificationFields = {
+export const classificationFields = {
   diets: z
     .array(z.enum(RECIPE_DIETS))
     .describe("Every diet the recipe as written satisfies, judged from its ingredients."),
@@ -81,7 +83,7 @@ export const ESTIMATE_RULES = `Estimates: Instagram posts and many other sources
 - Use null for a value the source states. With no ingredients and no steps, every estimate and the occasion are null; never estimate from a dish name alone. Otherwise give every estimate unless nothing sensible follows from the input.
 - Never invent, add, or change ingredients, amounts, or steps.`;
 
-const CLASSIFICATION_RULES = `Classify the recipe; these are suggestions a household member may change:
+export const CLASSIFICATION_RULES = `Classify the recipe; these are suggestions a household member may change:
 - diets: list each diet the recipe as written satisfies (vegetarian: no meat or fish; vegan: no animal products incl. eggs, dairy, honey; glutenFree: no wheat, rye, barley, spelt, regular pasta, bread, or flour; dairyFree: no milk, butter, cream, cheese, yogurt; lowCarb: no pasta, rice, potatoes, bread, flour, or sugar as a main part). Leave a diet out when unsure.
 - course and cuisine: pick from the allowed values only.
 - occasion: ${OCCASION_RULE}. Judge it from the total time, the effort, and how festive the dish is. Set it whenever there are ingredients or steps.
@@ -159,7 +161,7 @@ export type ModelExtractionInput = {
 };
 
 /** Recipe content marks a group heading on its first item only. */
-function firstOfGroupHeadings<Item extends { heading: string | null }>(items: Item[]): Item[] {
+export function firstOfGroupHeadings<Item extends { heading: string | null }>(items: Item[]): Item[] {
   return items.map((item, index) =>
     index > 0 && item.heading && item.heading === items[index - 1].heading
       ? { ...item, heading: null }
@@ -231,7 +233,7 @@ export async function extractWithModel(
   if (recipe.ingredients.length === 0 && recipe.steps.length === 0) {
     return {
       content: { title: recipe.title },
-      warnings: ["No recipe was recognized in this Source.", ...warnings],
+      warnings: [NO_RECIPE_RECOGNIZED_WARNING, ...warnings],
       method: "model-assisted",
       dishPhotoIndex,
     };
@@ -255,7 +257,7 @@ export async function extractWithModel(
   };
 }
 
-function cleanTags(tags: string[]): string[] {
+export function cleanTags(tags: string[]): string[] {
   return [
     ...new Set(
       tags

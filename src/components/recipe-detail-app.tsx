@@ -13,6 +13,7 @@ import {
   GaugeIcon,
   HeartIcon,
   PencilIcon,
+  ScanTextIcon,
   SparklesIcon,
   ThumbsDownIcon,
   TimerIcon,
@@ -30,11 +31,13 @@ import {
   ConfirmCookingDocument,
   CheckInstagramPlaybackDocument,
   FetchRecipeVideoDocument,
+  ReadRecipeVideoDocument,
   type RecipeDetailQuery,
   type RecipeJudgmentInput,
   RecipeDetailDocument,
   UndoCookingDocument,
 } from "@/graphql/generated/graphql";
+import { videoReadDecision } from "@/extraction/video-read-rule";
 import { courseLabel, cuisineLabel, occasionLabel } from "@/recipes/recipe-classification";
 import type { EstimableField } from "@/recipes/recipe-estimates";
 import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
@@ -500,6 +503,57 @@ function GetVideoPanel({
   );
 }
 
+/**
+ * A Recipe with a Stored video and no ingredients or no steps: "Read from
+ * video" reads them from the video into a Capture draft for review. The
+ * Recipe changes only when the member confirms that draft.
+ */
+function ReadFromVideoPanel({
+  pending,
+  error,
+  onRead,
+}: {
+  pending: boolean;
+  error: string | null;
+  onRead: () => void;
+}) {
+  return (
+    <section
+      className="flex flex-col gap-3 rounded-2xl bg-secondary p-4 sm:flex-row sm:items-center sm:justify-between"
+      aria-labelledby="read-video-title"
+      data-testid="read-from-video"
+    >
+      <div className="flex flex-col gap-0.5">
+        <h2 id="read-video-title" className="font-semibold">
+          Read the Recipe from the video
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Foodorio reads what the video says and shows. You check the result before it is saved.
+        </p>
+        {error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+      <Button
+        variant="outline"
+        size="touch"
+        className="shrink-0 bg-card"
+        disabled={pending}
+        onClick={onRead}
+      >
+        {pending ? (
+          <Spinner data-icon="inline-start" />
+        ) : (
+          <ScanTextIcon data-icon="inline-start" aria-hidden="true" />
+        )}
+        Read from video
+      </Button>
+    </section>
+  );
+}
+
 /** Recipes whose playback was checked in this page session: one check each. */
 const checkedPlayback = new Set<number>();
 
@@ -533,6 +587,7 @@ function useInstagramPlaybackCheck(recipeId: number, needed: boolean) {
 export function RecipeDetailApp({
   recipeId,
   videoDownloader = false,
+  videoReader = false,
 }: {
   recipeId: number;
   /**
@@ -540,6 +595,8 @@ export function RecipeDetailApp({
    * post whose embed has no video file ("linkOnly") too.
    */
   videoDownloader?: boolean;
+  /** Reading a Recipe from its Stored video is set up (Gemini key). */
+  videoReader?: boolean;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -577,6 +634,16 @@ export function RecipeDetailApp({
     onSuccess: async ({ captureRecipeSource }) => {
       await queryClient.invalidateQueries({ queryKey: PENDING_CAPTURES_QUERY_KEY });
       router.push(`/captures/${captureRecipeSource.draftId}`);
+    },
+  });
+
+  // "Read from video": a Capture draft read from the Stored video.
+  const readVideo = useMutation({
+    mutationFn: () =>
+      graphqlClient.request({ document: ReadRecipeVideoDocument, variables: { recipeId } }),
+    onSuccess: async ({ readRecipeVideo }) => {
+      await queryClient.invalidateQueries({ queryKey: PENDING_CAPTURES_QUERY_KEY });
+      router.push(`/captures/${readRecipeVideo.draftId}`);
     },
   });
 
@@ -672,6 +739,13 @@ export function RecipeDetailApp({
   // Instagram's embed has no video for this post: link to Instagram instead.
   const watchOnly = watchOnInstagramOnly(playback);
   const showPlayer = Boolean(embed && playing && !watchOnly);
+  const storedVideoSource = [source, ...discoverySources].find((item) => item.videoUrl) ?? null;
+  const canReadVideo = videoReadDecision({
+    configured: videoReader,
+    video: storedVideoSource,
+    content: { ingredients, steps },
+    readAt: storedVideoSource?.videoReadAt ? String(storedVideoSource.videoReadAt) : null,
+  }).read;
 
   return (
     <main className={cn("flex flex-1 flex-col pb-40 lg:pb-0", cookMode && "cook-mode")}>
@@ -979,6 +1053,14 @@ export function RecipeDetailApp({
                 ) : null}
               </div>
             </div>
+          ) : null}
+
+          {canReadVideo ? (
+            <ReadFromVideoPanel
+              pending={readVideo.isPending}
+              error={readVideo.error ? (graphqlErrorMessage(readVideo.error) ?? null) : null}
+              onRead={() => readVideo.mutate()}
+            />
           ) : null}
 
           {embed && !playback?.videoUrl && (!watchOnly || videoDownloader) ? (

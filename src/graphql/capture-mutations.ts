@@ -10,6 +10,7 @@ import {
   submitCapture,
   updateRecipeContent,
 } from "../capture/capture-drafts";
+import { readRecipeVideo } from "../capture/capture-video-read";
 import {
   createManualRecipe,
   providePastedText,
@@ -151,6 +152,14 @@ export function captureMutations(
       args: { recipeId: { type: nonNull(GraphQLInt) } },
       resolve: (_: unknown, { recipeId }: { recipeId: number }, { req }: Context) =>
         captureRecipeSource(req, recipeId),
+    },
+    readRecipeVideo: {
+      type: nonNull(captureSubmission),
+      description:
+        "Read from video: starts a Capture of the Recipe's Instagram post that reads the Recipe from its Stored video into a review draft. Once per Source.",
+      args: { recipeId: { type: nonNull(GraphQLInt) } },
+      resolve: (_: unknown, { recipeId }: { recipeId: number }, { req }: Context) =>
+        readRecipeVideo(req, recipeId),
     },
     fetchRecipeVideo: {
       type: nonNull(types.recipe),

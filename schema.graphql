@@ -2764,6 +2764,7 @@ type Source {
   videoDurationSeconds: Float
   videoFetchedAt: DateTime
   instagramPlayback: Source_instagramPlayback
+  videoReadAt: DateTime
   updatedAt: DateTime
   createdAt: DateTime
 }
@@ -2809,6 +2810,7 @@ input Source_where {
   videoDurationSeconds: Source_videoDurationSeconds_operator
   videoFetchedAt: Source_videoFetchedAt_operator
   instagramPlayback: Source_instagramPlayback_operator
+  videoReadAt: Source_videoReadAt_operator
   updatedAt: Source_updatedAt_operator
   createdAt: Source_createdAt_operator
   id: Source_id_operator
@@ -2961,6 +2963,17 @@ enum Source_instagramPlayback_Input {
   notVideo
 }
 
+input Source_videoReadAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
 input Source_updatedAt_operator {
   equals: DateTime
   not_equals: DateTime
@@ -3007,6 +3020,7 @@ input Source_where_and {
   videoDurationSeconds: Source_videoDurationSeconds_operator
   videoFetchedAt: Source_videoFetchedAt_operator
   instagramPlayback: Source_instagramPlayback_operator
+  videoReadAt: Source_videoReadAt_operator
   updatedAt: Source_updatedAt_operator
   createdAt: Source_createdAt_operator
   id: Source_id_operator
@@ -3028,6 +3042,7 @@ input Source_where_or {
   videoDurationSeconds: Source_videoDurationSeconds_operator
   videoFetchedAt: Source_videoFetchedAt_operator
   instagramPlayback: Source_instagramPlayback_operator
+  videoReadAt: Source_videoReadAt_operator
   updatedAt: Source_updatedAt_operator
   createdAt: Source_createdAt_operator
   id: Source_id_operator
@@ -3061,6 +3076,7 @@ type SourcesDocAccessFields {
   videoDurationSeconds: SourcesDocAccessFields_videoDurationSeconds
   videoFetchedAt: SourcesDocAccessFields_videoFetchedAt
   instagramPlayback: SourcesDocAccessFields_instagramPlayback
+  videoReadAt: SourcesDocAccessFields_videoReadAt
   updatedAt: SourcesDocAccessFields_updatedAt
   createdAt: SourcesDocAccessFields_createdAt
 }
@@ -3361,6 +3377,29 @@ type SourcesDocAccessFields_instagramPlayback_Update {
 }
 
 type SourcesDocAccessFields_instagramPlayback_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoReadAt {
+  create: SourcesDocAccessFields_videoReadAt_Create
+  read: SourcesDocAccessFields_videoReadAt_Read
+  update: SourcesDocAccessFields_videoReadAt_Update
+  delete: SourcesDocAccessFields_videoReadAt_Delete
+}
+
+type SourcesDocAccessFields_videoReadAt_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoReadAt_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoReadAt_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoReadAt_Delete {
   permission: Boolean!
 }
 
@@ -6082,6 +6121,7 @@ type CaptureDraft {
   videoDurationSeconds: Float
   videoFetchedAt: DateTime
   instagramPlayback: CaptureDraft_instagramPlayback
+  videoReadAt: DateTime
   updatedAt: DateTime
   createdAt: DateTime
 }
@@ -6323,6 +6363,7 @@ input CaptureDraft_where {
   videoDurationSeconds: CaptureDraft_videoDurationSeconds_operator
   videoFetchedAt: CaptureDraft_videoFetchedAt_operator
   instagramPlayback: CaptureDraft_instagramPlayback_operator
+  videoReadAt: CaptureDraft_videoReadAt_operator
   updatedAt: CaptureDraft_updatedAt_operator
   createdAt: CaptureDraft_createdAt_operator
   id: CaptureDraft_id_operator
@@ -7142,6 +7183,17 @@ enum CaptureDraft_instagramPlayback_Input {
   notVideo
 }
 
+input CaptureDraft_videoReadAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
 input CaptureDraft_updatedAt_operator {
   equals: DateTime
   not_equals: DateTime
@@ -7246,6 +7298,7 @@ input CaptureDraft_where_and {
   videoDurationSeconds: CaptureDraft_videoDurationSeconds_operator
   videoFetchedAt: CaptureDraft_videoFetchedAt_operator
   instagramPlayback: CaptureDraft_instagramPlayback_operator
+  videoReadAt: CaptureDraft_videoReadAt_operator
   updatedAt: CaptureDraft_updatedAt_operator
   createdAt: CaptureDraft_createdAt_operator
   id: CaptureDraft_id_operator
@@ -7325,6 +7378,7 @@ input CaptureDraft_where_or {
   videoDurationSeconds: CaptureDraft_videoDurationSeconds_operator
   videoFetchedAt: CaptureDraft_videoFetchedAt_operator
   instagramPlayback: CaptureDraft_instagramPlayback_operator
+  videoReadAt: CaptureDraft_videoReadAt_operator
   updatedAt: CaptureDraft_updatedAt_operator
   createdAt: CaptureDraft_createdAt_operator
   id: CaptureDraft_id_operator
@@ -7393,6 +7447,7 @@ type CaptureDraftsDocAccessFields {
   videoDurationSeconds: CaptureDraftsDocAccessFields_videoDurationSeconds
   videoFetchedAt: CaptureDraftsDocAccessFields_videoFetchedAt
   instagramPlayback: CaptureDraftsDocAccessFields_instagramPlayback
+  videoReadAt: CaptureDraftsDocAccessFields_videoReadAt
   updatedAt: CaptureDraftsDocAccessFields_updatedAt
   createdAt: CaptureDraftsDocAccessFields_createdAt
 }
@@ -9162,6 +9217,29 @@ type CaptureDraftsDocAccessFields_instagramPlayback_Update {
 }
 
 type CaptureDraftsDocAccessFields_instagramPlayback_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoReadAt {
+  create: CaptureDraftsDocAccessFields_videoReadAt_Create
+  read: CaptureDraftsDocAccessFields_videoReadAt_Read
+  update: CaptureDraftsDocAccessFields_videoReadAt_Update
+  delete: CaptureDraftsDocAccessFields_videoReadAt_Delete
+}
+
+type CaptureDraftsDocAccessFields_videoReadAt_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoReadAt_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoReadAt_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoReadAt_Delete {
   permission: Boolean!
 }
 
@@ -13017,6 +13095,7 @@ type SourcesFields {
   videoDurationSeconds: SourcesFields_videoDurationSeconds
   videoFetchedAt: SourcesFields_videoFetchedAt
   instagramPlayback: SourcesFields_instagramPlayback
+  videoReadAt: SourcesFields_videoReadAt
   updatedAt: SourcesFields_updatedAt
   createdAt: SourcesFields_createdAt
 }
@@ -13317,6 +13396,29 @@ type SourcesFields_instagramPlayback_Update {
 }
 
 type SourcesFields_instagramPlayback_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_videoReadAt {
+  create: SourcesFields_videoReadAt_Create
+  read: SourcesFields_videoReadAt_Read
+  update: SourcesFields_videoReadAt_Update
+  delete: SourcesFields_videoReadAt_Delete
+}
+
+type SourcesFields_videoReadAt_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_videoReadAt_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_videoReadAt_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_videoReadAt_Delete {
   permission: Boolean!
 }
 
@@ -14929,6 +15031,7 @@ type CaptureDraftsFields {
   videoDurationSeconds: CaptureDraftsFields_videoDurationSeconds
   videoFetchedAt: CaptureDraftsFields_videoFetchedAt
   instagramPlayback: CaptureDraftsFields_instagramPlayback
+  videoReadAt: CaptureDraftsFields_videoReadAt
   updatedAt: CaptureDraftsFields_updatedAt
   createdAt: CaptureDraftsFields_createdAt
 }
@@ -16701,6 +16804,29 @@ type CaptureDraftsFields_instagramPlayback_Delete {
   permission: Boolean!
 }
 
+type CaptureDraftsFields_videoReadAt {
+  create: CaptureDraftsFields_videoReadAt_Create
+  read: CaptureDraftsFields_videoReadAt_Read
+  update: CaptureDraftsFields_videoReadAt_Update
+  delete: CaptureDraftsFields_videoReadAt_Delete
+}
+
+type CaptureDraftsFields_videoReadAt_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoReadAt_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoReadAt_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoReadAt_Delete {
+  permission: Boolean!
+}
+
 type CaptureDraftsFields_updatedAt {
   create: CaptureDraftsFields_updatedAt_Create
   read: CaptureDraftsFields_updatedAt_Read
@@ -18133,6 +18259,11 @@ type Mutation {
   duplicatePayloadPreference(id: Int!, data: mutationPayloadPreferenceInput!): PayloadPreference
   submitCapture(url: String!): CaptureSubmission!
   captureRecipeSource(recipeId: Int!): CaptureSubmission!
+
+  """
+  Read from video: starts a Capture of the Recipe's Instagram post that reads the Recipe from its Stored video into a review draft. Once per Source.
+  """
+  readRecipeVideo(recipeId: Int!): CaptureSubmission!
 
   """
   Keeps the video file of the Recipe's Instagram post (a Stored video), once per Source.
