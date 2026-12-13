@@ -87,6 +87,7 @@ It never creates the trial or isolation Households.
 | `GCS_PROJECT_ID` | with `GCS_BUCKET` | Google Cloud project id. |
 | `GCS_CLIENT_EMAIL` | with `GCS_BUCKET` | Service account email. |
 | `GCS_PRIVATE_KEY` | with `GCS_BUCKET` | Service account private key (PEM, `\n` escapes allowed). A credential. |
+| `VIDEO_DOWNLOADER_URL` | no | URL of the video download service (`https://foodorio-video-downloader-x74ph32sda-ey.a.run.app`), no path. Needs the `GCS_*` values: the service writes into that bucket, and `GCS_CLIENT_EMAIL` signs the ID token it requires. Unset: Foodorio uses only the direct video link, as before. Not a secret. |
 | `DATABASE_POOL_MAX` | no | Maximum open Postgres connections per process. Default 10. The integration suite sets 3. |
 
 ## How Capture works
@@ -111,20 +112,49 @@ The Household keeps the video file of a public Instagram post for its own
 use. Foodorio plays it in its own player and a member can take a frame as
 the Recipe image.
 
-- **Where the file comes from:** only the signed `video_url` in the public
-  embed page that the Capture already reads, fetched with Foodorio's normal
-  User-Agent. No login, cookies, proxy, or downloader. A carousel keeps its
-  first video slide only.
-- **When:** an optional Workflow step after the image step
-  (`src/sources/source-video.ts`). It streams the MP4 into video storage,
-  checks `video/mp4`, stops at 80 MB or 90 s, and never fails the Capture.
-  A Source that has a Stored video is never downloaded again.
+- **Where the file comes from**, in this order (`getSourceVideo` in
+  `src/sources/source-video.ts`, one path for the Capture and "Get video"):
+  1. **Direct:** the signed `video_url` in the public embed page that the
+     Capture already reads, fetched with Foodorio's normal User-Agent. Free
+     and fast. A carousel keeps its first video slide only.
+  2. **The video download service**, only when the direct path has no video
+     link. This is a Cloud Run service with yt-dlp
+     (`danielgriese/foodorio-video-downloader`, contract in its
+     `docs/INTEGRATION.md`). Foodorio sends it the page URL with a Google ID
+     token; the service writes the MP4 into the same bucket
+     (`videos/<32 hex>.mp4`) and answers with the key, bytes, and duration.
+     Foodorio records that object as the Stored video without downloading
+     it again. Client: `src/media/video-downloader.ts`, 130 s timeout, one
+     retry after 30 s when the service is busy (HTTP 429), one log line per
+     call. Off when `VIDEO_DOWNLOADER_URL` is unset.
+  No login, cookies, or proxy on either path. A failed direct download does
+  not fall back to the service.
+- **Which pages go to the service:** exactly one function decides,
+  `needsVideoDownloader` in `src/sources/source-video.ts`. Today it is an
+  Instagram post whose embed gave no video link ("linkOnly", or unknown).
+  yt-dlp supports many more sites. Later the service can serve other Sources
+  too, for example recipe websites with an embedded video, YouTube, or
+  TikTok: widen the service's allow-list and this one function, after a
+  check of each site's terms and of the size and length limits. Nothing else
+  in the client or the Capture assumes Instagram.
+- **When:** an optional Workflow step after the image step. The direct path
+  streams the MP4 into video storage, checks `video/mp4`, and stops at
+  80 MB or 90 s. The service path waits up to 130 s (about 10 to 30 s,
+  plus a cold start), so a "linkOnly" Capture becomes ready later. Neither
+  fails the Capture. A Source that has a Stored video is never downloaded
+  again.
 - **Older Recipes:** "Get video" on the Recipe screen fetches the video once.
+  With the service configured, it is offered for "linkOnly" Recipes too. A
+  failure shows one short sentence per kind (login required, over 80 MB,
+  over 6 minutes, post gone, service busy, other) and keeps "Watch on
+  Instagram". The GraphQL route allows 300 s for it (`maxDuration`).
 - **Player:** a native `<video playsinline controls>` on Recipe detail, Quick
   picks, and Capture review. Without a Stored video, Instagram's embed plays
   as before.
 - **Which reels play:** reels with the creator's own audio play in the embed and can be stored. Reels with
   licensed music do not: the embed page has no video file, only a link, so Foodorio shows "Watch on Instagram" (`instagramPlayback` on the Source).
+  With `VIDEO_DOWNLOADER_URL` set, the service gets their video; they then play in Foodorio's own player
+  with "Use this frame". `instagramPlayback` stays "linkOnly", a fact about the embed.
 - **Frame as image:** "Use this frame as Recipe image" draws the paused frame
   to a canvas, opens the crop step ("Full frame" preselected), and uploads it
   like a photo. It needs CORS on the video store; without it the button is
