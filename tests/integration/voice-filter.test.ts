@@ -6,6 +6,7 @@ import { createPostgresTestDatabase } from "../helpers/postgres-test-database";
 import { seedVoiceFilterLibrary } from "../helpers/voice-filter-library";
 
 import { provisionTrialHousehold } from "../../src/provisioning/provision-trial-household";
+import { createRecipeFolder } from "../../src/recipes/recipe-folders";
 import {
   type VoiceAnswer,
   type VoiceFilterDeps,
@@ -270,6 +271,57 @@ describe("Voice filter: mapping the model answer to the library filters", () => 
       /^\[voice-filter\] model=gemini-test bytes=\d+ ms=\d+ result=applied dropped=0 inputTokens=812 outputTokens=64$/,
     );
     expect(logs[0]).not.toContain("indische");
+  });
+});
+
+describe("Voice filter: the Recipe folder", () => {
+  let kids: number;
+
+  beforeAll(async () => {
+    kids = (await createRecipeFolder(await asAlex(), "Kids")).id;
+    await createRecipeFolder(await asAlex(), "Party");
+  });
+
+  it("lists the Household's folders and sets one ('zeig mir den Kinder-Ordner')", async () => {
+    const { result, calls } = await ask(
+      answer({ heard: "Zeig mir den Kinder-Ordner", filters: { folder: String(kids) } }),
+    );
+
+    expect(calls[0]!.prompt).toContain(`folder: ${kids} = Kids; `);
+    expect(calls[0]!.prompt).toContain("= Party");
+    expect(result).toEqual({
+      status: "applied",
+      heard: "Zeig mir den Kinder-Ordner",
+      filters: `folder=${kids}`,
+    });
+  });
+
+  it("accepts the folder name for the value ('show the Kids folder')", async () => {
+    const { result } = await ask(
+      answer({ heard: "Show the Kids folder", filters: { folder: "kids", cuisines: ["indian"] } }),
+    );
+
+    expect(result.filters).toBe(`cuisine=indian&folder=${kids}`);
+  });
+
+  it("removes the folder and keeps the other filters ('remove the folder')", async () => {
+    const { result, calls } = await ask(
+      answer({ heard: "Remove the folder", filters: { folder: null, cuisines: ["indian"] } }),
+      `cuisine=indian&folder=${kids}`,
+    );
+
+    expect(calls[0]!.prompt).toContain(`"folder":"${kids}"`);
+    expect(result.filters).toBe("cuisine=indian");
+  });
+
+  it("drops a folder the Household does not have", async () => {
+    const { result, logs } = await ask(
+      answer({ heard: "Show the Grandma folder", filters: { folder: "Grandma" } }),
+      `folder=${kids}`,
+    );
+
+    expect(result.status).toBe("nothingUnderstood");
+    expect(logs[0]).toContain("dropped=1");
   });
 });
 

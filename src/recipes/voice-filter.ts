@@ -16,6 +16,7 @@ import {
 } from "../components/library/library-state";
 import { isModelConfigured, MODEL_MAX_RETRIES, modelId } from "../extraction/models";
 import { foldText } from "./ingredient-filter";
+import { listRecipeFolders } from "./recipe-folders";
 import { type RecipeLibraryFacets, searchRecipeLibrary } from "./recipe-library-search";
 import { VOICE_MAX_AUDIO_BYTES, voiceAudioType } from "./voice-filter-limits";
 import { takeVoiceFilterRequest } from "./voice-filter-rate-limit";
@@ -36,9 +37,10 @@ import { takeVoiceFilterRequest } from "./voice-filter-rate-limit";
  *   answer to the library filter state. Drops every value not in the
  *   allowed lists.
  *
- * Filter kinds are entries of `VOICE_FACETS`. A new kind (for example the
- * Recipe folder) is one more entry there; the prompt, the answer schema and
- * the mapping follow from the list.
+ * Filter kinds are entries of `VOICE_FACETS`. A new kind is one more entry
+ * there; the prompt, the answer schema and the mapping follow from the
+ * list. The Recipe folder is a single-value kind: its values are the
+ * Household's folder ids, its labels the folder names.
  *
  * Off when GOOGLE_GENERATIVE_AI_API_KEY is unset. The model is
  * `modelId("voice")` (GEMINI_VOICE_MODEL).
@@ -51,14 +53,26 @@ type ListKey = {
   [K in keyof LibraryState]: LibraryState[K] extends string[] ? K : never;
 }[keyof LibraryState];
 
+/** What the voice filter offers the model: library facets and Recipe folders. */
+export type VoiceFilterSources = {
+  facets: RecipeLibraryFacets;
+  folders: { id: number; name: string }[];
+};
+
 type VoiceFacet = {
   /** Description for the model: what the filter means and how it combines. */
   meaning: string;
-  options: (facets: RecipeLibraryFacets) => VoiceOption[];
+  options: (sources: VoiceFilterSources) => VoiceOption[];
 } & (
   | { key: ListKey; many: true }
   | { key: "view" | "totalTime"; many: false; empty: string | null }
+  | { key: "folder"; many: false; empty: null }
 );
+
+/** A single-value kind's state value: the folder id is a number. */
+function singleValue(key: VoiceFacet["key"], value: string): unknown {
+  return key === "folder" ? Number(value) : value;
+}
 
 const facetOptions = (options: { value: string; label: string }[]): VoiceOption[] =>
   options.map(({ value, label }) => ({ value, label }));
@@ -92,46 +106,55 @@ export const VOICE_FACETS: VoiceFacet[] = [
     key: "cuisines",
     many: true,
     meaning: "Cuisines; a Recipe matches any selected cuisine.",
-    options: (facets) => facetOptions(facets.cuisines),
+    options: ({ facets }) => facetOptions(facets.cuisines),
   },
   {
     key: "courses",
     many: true,
     meaning: "Courses such as main course or dessert; a Recipe matches any selected course.",
-    options: (facets) => facetOptions(facets.courses),
+    options: ({ facets }) => facetOptions(facets.courses),
   },
   {
     key: "occasions",
     many: true,
     meaning: "Occasions in the household's week (weekday, weekend, dinner party); a Recipe matches any selected Occasion.",
-    options: (facets) => facetOptions(facets.occasions),
+    options: ({ facets }) => facetOptions(facets.occasions),
   },
   {
     key: "diets",
     many: true,
     meaning: "Diets such as vegetarian or vegan; a Recipe must carry every selected diet.",
-    options: (facets) => facetOptions(facets.diets),
+    options: ({ facets }) => facetOptions(facets.diets),
   },
   {
     key: "sources",
     many: true,
     meaning:
       "Source kinds: where the recipe comes from (Cookidoo is the Thermomix platform, Instagram, a website, a photo or book). A Recipe matches any selected Source kind.",
-    options: (facets) => facetOptions(facets.sources),
+    options: ({ facets }) => facetOptions(facets.sources),
   },
   {
     key: "tags",
     many: true,
     meaning: "Tags; a Recipe must carry every selected tag. Use a tag only when the member names it or a clear translation of it.",
-    options: (facets) => facetOptions(facets.tags),
+    options: ({ facets }) => facetOptions(facets.tags),
+  },
+  {
+    key: "folder",
+    many: false,
+    empty: null,
+    meaning:
+      "One Recipe folder of the household, such as Kids ('zeig mir den Kinder-Ordner', 'show the Kids folder'). Match the spoken name to a listed folder name, also across German and English ('Kinder' → Kids). null means no folder ('remove the folder', 'Ordner entfernen').",
+    options: ({ folders }) =>
+      folders.map((folder) => ({ value: String(folder.id), label: folder.name })),
   },
 ];
 
 /** Allowed values per filter kind, as the Household's library offers them. */
 export type VoiceFilterOptions = Partial<Record<VoiceFacet["key"], VoiceOption[]>>;
 
-export function voiceFilterOptions(facets: RecipeLibraryFacets): VoiceFilterOptions {
-  return Object.fromEntries(VOICE_FACETS.map((facet) => [facet.key, facet.options(facets)]));
+export function voiceFilterOptions(sources: VoiceFilterSources): VoiceFilterOptions {
+  return Object.fromEntries(VOICE_FACETS.map((facet) => [facet.key, facet.options(sources)]));
 }
 
 /** The model's answer: the complete new filter set, not a change list. */
@@ -184,7 +207,11 @@ function promptText(active: LibraryState, options: VoiceFilterOptions): string {
   const current = Object.fromEntries([
     ...VOICE_FACETS.map((facet) => [
       facet.key,
-      facet.many ? active[facet.key] : active[facet.key] === facet.empty ? null : active[facet.key],
+      facet.many
+        ? active[facet.key]
+        : active[facet.key] === facet.empty || active[facet.key] === null
+          ? null
+          : String(active[facet.key]),
     ]),
     ["text", active.text],
   ]);
@@ -272,7 +299,7 @@ export function applyVoiceAnswer(
 
     const value = typeof raw === "string" ? matchOption(raw, allowed) : null;
     if (value) {
-      writable[facet.key] = value;
+      writable[facet.key] = singleValue(facet.key, value);
     } else {
       dropped += 1;
     }
@@ -487,9 +514,12 @@ export async function voiceFilterRequest(
   }
 
   const active = parseLibraryState(new URLSearchParams(args.filters));
-  const { facets } = await searchRecipeLibrary(req, { view: "all" }, { limit: 0 });
+  const [{ facets }, folders] = await Promise.all([
+    searchRecipeLibrary(req, { view: "all" }, { limit: 0 }),
+    listRecipeFolders(req),
+  ]);
   const read = await readVoiceFilter(
-    { audio, mimeType: args.mimeType, active, options: voiceFilterOptions(facets) },
+    { audio, mimeType: args.mimeType, active, options: voiceFilterOptions({ facets, folders }) },
     deps,
   );
 
