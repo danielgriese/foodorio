@@ -54,7 +54,7 @@ A form, preparation, or state attached to a Recipe ingredient without changing t
 _Avoid_: Ingredient, substitute
 
 **Recipe ingredient**:
-An ingredient entry in a Recipe that preserves its original wording, quantity, unit, and qualifiers while referencing an Ingredient when the identity can be established confidently. An uncertain or unknown identity remains unmapped; a Household member may confirm its mapping for that entry without changing the shared catalog.
+An ingredient entry in a Recipe that preserves its original wording, quantity, unit, and qualifiers while referencing an Ingredient when the identity can be established confidently: by an approved Ingredient alias, or by a confident model pick from the catalog. An uncertain identity remains unmapped and may be shown as a suggestion, and an unknown one remains unmapped; a Household member may confirm or change its mapping for that entry without changing the shared catalog.
 _Avoid_: Ingredient, Pantry staple
 
 **Preparation time**:

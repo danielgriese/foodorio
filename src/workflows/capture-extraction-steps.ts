@@ -5,6 +5,7 @@ import {
   completeDraftExtraction,
   loadDraftForExtraction,
 } from "../capture/capture-drafts";
+import { pickCaptureIngredients } from "../capture/capture-ingredient-pick";
 import { readCaptureVideo } from "../capture/capture-video-read";
 import {
   LINK_SEARCH_FAILED_MESSAGE,
@@ -231,6 +232,21 @@ export async function readDraftVideo(
   return result.extraction;
 }
 readDraftVideo.maxRetries = 0;
+
+/**
+ * Optional: map the draft's ingredient lines (exact mapping, then one
+ * model call for the rest). Never retried, so one Capture makes at most
+ * one pick call; never throws to the workflow. Returns the extraction with
+ * the confident picks on its rows, or unchanged.
+ */
+export async function pickDraftIngredients(
+  extraction: RecipeExtraction,
+): Promise<RecipeExtraction> {
+  "use step";
+  const req = await trustedReq();
+  return pickCaptureIngredients(req, extraction);
+}
+pickDraftIngredients.maxRetries = 0;
 
 export type FollowedExtraction = {
   extraction: RecipeExtraction;

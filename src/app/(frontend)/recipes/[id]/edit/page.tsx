@@ -1,4 +1,5 @@
 import { RecipeEditApp } from "@/components/recipe-edit-app";
+import { isModelConfigured } from "@/extraction/models";
 
 export default async function RecipeEditPage({
   params,
@@ -7,5 +8,5 @@ export default async function RecipeEditPage({
 }) {
   const { id } = await params;
 
-  return <RecipeEditApp recipeId={Number(id)} />;
+  return <RecipeEditApp recipeId={Number(id)} ingredientSuggestions={isModelConfigured()} />;
 }

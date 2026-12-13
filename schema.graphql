@@ -18637,6 +18637,7 @@ type Mutation {
   """
   removeShareToken: Boolean!
   voiceFilter(audio: String!, mimeType: String!, filters: String!): VoiceFilterResult!
+  suggestRecipeIngredients(recipeId: Int!): RecipeIngredientSuggestions!
   planRecipe(recipeId: Int!, date: String!): PlannedRecipe!
   movePlannedRecipe(plannedRecipeId: Int!, date: String!): PlannedRecipe!
   removePlannedRecipe(plannedRecipeId: Int!): Boolean!
@@ -19187,6 +19188,20 @@ type VoiceFilterResult {
 enum VoiceFilterStatus {
   APPLIED
   NOTHING_UNDERSTOOD
+}
+
+type RecipeIngredientSuggestions {
+  """Lines mapped and saved now (approved alias or a confident model pick)."""
+  mapped: Int!
+  suggestions: [IngredientSuggestion!]!
+}
+
+"""
+An unsure model pick for one Recipe ingredient line; a member confirms or rejects it.
+"""
+type IngredientSuggestion {
+  original: String!
+  ingredient: IngredientSummary!
 }
 
 type CookingConfirmation {

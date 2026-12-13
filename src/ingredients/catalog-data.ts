@@ -9,10 +9,15 @@
  * state ("gehackt", "frozen", "fresh") are Ingredient qualifiers, not
  * Ingredients, and are stripped by the mapping instead.
  *
+ * Italian names live in ITALIAN_TEXT below (`key | Italian names`). The
+ * alias `language` field holds only `de` and `en` today, so Italian names
+ * are not written as alias rows: `loadIngredientCatalog` adds them to the
+ * mapping index from this file. They reach production with the code.
+ *
  * Bump CATALOG_VERSION when this data changes. `npm run ingredients:sync`
  * upserts by key and only ever adds; it never deletes.
  */
-export const CATALOG_VERSION = 3;
+export const CATALOG_VERSION = 4;
 
 export const INGREDIENT_CATEGORIES = [
   "vegetable",
@@ -40,6 +45,8 @@ export type CatalogEntry = {
   category: IngredientCategory;
   de: string[];
   en: string[];
+  /** Italian names; mapping aliases from code (see ITALIAN_TEXT). */
+  it: string[];
 };
 
 const CATALOG_TEXT = `
@@ -443,12 +450,217 @@ currants | fruit | Johannisbeeren; rote Johannisbeeren; schwarze Johannisbeeren;
 nutritional-yeast | other | Hefeflocken; Edelhefeflocken; Nährhefe | nutritional yeast; yeast flakes
 `;
 
+/**
+ * Italian names of common foods, one line per Ingredient: `key | names`.
+ * Every name is an approved Ingredient alias for the exact mapping. Left
+ * out on purpose: names that another Ingredient already holds in German
+ * or English ("peperoni" is chili in German). "X di Y" phrases are listed
+ * whole ("passata di pomodoro"): the mapping has no rule that drops
+ * "di Y", because the head word often names a different food
+ * ("farina di mandorle" is ground almonds, not flour; "latte di cocco" is
+ * not milk).
+ */
+const ITALIAN_TEXT = `
+onion | cipolla; cipolle; cipolla bianca; cipolle bianche; cipolla dorata; cipolle dorate
+red-onion | cipolla rossa; cipolle rosse; cipolla di Tropea; cipolle di Tropea
+spring-onion | cipollotto; cipollotti; cipollina; cipolline fresche
+shallot | scalogno; scalogni
+garlic | aglio; spicchio d'aglio; spicchi d'aglio; spicchio di aglio; spicchi di aglio
+leek | porro; porri
+carrot | carota; carote
+potato | patata; patate
+sweet-potato | patata dolce; patate dolci; patata americana; patate americane
+tomato | pomodoro; pomodori; pomodorino; pomodorini; pomodori ciliegini; pomodori datterini; datterini; ciliegini; pomodori ramati
+canned-tomatoes | pomodori pelati; pelati; polpa di pomodoro; pomodori in scatola; pomodori a pezzetti
+passata | passata di pomodoro; salsa di pomodoro passata; passato di pomodoro
+tomato-paste | concentrato di pomodoro; doppio concentrato di pomodoro; triplo concentrato di pomodoro
+tomato-sauce | salsa di pomodoro; sugo di pomodoro
+sun-dried-tomatoes | pomodori secchi; pomodori secchi sott'olio
+cucumber | cetriolo; cetrioli
+zucchini | zucchina; zucchine
+eggplant | melanzana; melanzane
+bell-pepper | peperone; peperone rosso; peperone giallo; peperone verde; peperoni rossi; peperoni gialli; peperoni verdi
+chili | peperoncino fresco; peperoncini freschi
+chili-flakes | peperoncino secco; peperoncino in scaglie; peperoncino tritato
+chili-powder | peperoncino in polvere
+cauliflower | cavolfiore
+spinach | spinaci; spinaci freschi; spinacini
+lettuce | lattuga; insalata verde
+rocket | rucola
+cabbage | cavolo; cavolo cappuccio; verza
+kale | cavolo nero
+celery | sedano; costa di sedano; coste di sedano; gambo di sedano
+fennel | finocchio; finocchi
+asparagus | asparagi; asparago
+green-beans | fagiolini
+peas | piselli
+corn | mais dolce; mais in scatola
+mushroom | fungo; funghi; funghi champignon; champignon
+porcini | funghi porcini; porcini secchi; funghi porcini secchi
+pumpkin | zucca
+ginger | zenzero; zenzero fresco
+capers | capperi; capperi sotto sale
+artichoke | carciofo; carciofi
+lemon | limone; limoni
+lemon-juice | succo di limone
+orange | arancia; arance
+orange-juice | succo d'arancia; succo di arancia
+apple | mela; mele
+pear | pera; pere
+strawberry | fragola; fragole
+raspberry | lamponi
+blueberry | mirtilli
+cherry | ciliegie
+grapes | uva
+peach | pesca; pesche
+plum | prugne; susine
+pineapple | ananas
+fig | fico; fichi
+raisins | uvetta; uva passa; uvetta sultanina
+coconut-milk | latte di cocco
+parsley | prezzemolo; prezzemolo tritato
+basil | basilico; foglie di basilico; basilico fresco
+dill | aneto
+chives | erba cipollina
+thyme | timo
+rosemary | rosmarino; rametto di rosmarino
+sage | salvia; foglie di salvia
+oregano | origano
+mint | menta; foglie di menta
+bay-leaf | alloro; foglia di alloro; foglie di alloro
+marjoram | maggiorana
+salt | sale; sale fino; sale grosso; sale marino
+black-pepper | pepe; pepe nero; pepe nero macinato
+white-pepper | pepe bianco
+smoked-paprika | paprika affumicata
+cumin | cumino
+cinnamon | cannella; cannella in polvere
+nutmeg | noce moscata
+cloves | chiodi di garofano
+cardamom | cardamomo
+turmeric | curcuma
+saffron | zafferano; pistilli di zafferano
+vanilla | vaniglia; bacca di vaniglia; baccello di vaniglia
+sugar | zucchero; zucchero semolato
+brown-sugar | zucchero di canna
+icing-sugar | zucchero a velo
+honey | miele
+butter | burro
+olive-oil | olio d'oliva; olio di oliva; olio extravergine di oliva; olio extravergine d'oliva; olio extra vergine di oliva; olio extra vergine d'oliva; olio evo; olio extravergine
+vegetable-oil | olio di semi
+sunflower-oil | olio di semi di girasole; olio di girasole
+sesame-oil | olio di sesamo
+coconut-oil | olio di cocco
+lard | strutto
+egg | uovo; uova
+egg-yolk | tuorlo; tuorli
+egg-white | albume; albumi
+milk | latte; latte intero; latte parzialmente scremato
+cream | panna; panna fresca; panna da cucina; panna liquida; panna fresca liquida
+sour-cream | panna acida
+greek-yogurt | yogurt greco
+cheese | formaggio
+parmesan | parmigiano grattugiato; Parmigiano Reggiano grattugiato
+pecorino | pecorino romano; pecorino grattugiato
+chicken-breast | petto di pollo
+chicken-thigh | cosce di pollo; sovracosce di pollo; sovracoscia di pollo
+chicken | pollo
+beef | manzo; carne di manzo
+ground-beef | macinato di manzo; carne macinata di manzo
+minced-meat | carne macinata; macinato misto
+pork | maiale; carne di maiale; lonza di maiale
+lamb | agnello
+turkey | tacchino
+duck | anatra
+prosciutto | prosciutto crudo
+ham | prosciutto cotto
+sausage | salsiccia; salsicce
+salmon | salmone
+smoked-salmon | salmone affumicato
+tuna | tonno; tonno sott'olio
+anchovy | acciuga; acciughe; alici; filetti di acciuga
+sardines | sardine
+shrimp | gamberi; gamberetti
+mussels | cozze
+squid | calamari; calamaro
+cod | merluzzo; baccalà
+soy-sauce | salsa di soia
+mustard | senape
+mayonnaise | maionese
+vinegar | aceto
+balsamic-vinegar | aceto balsamico
+white-wine-vinegar | aceto di vino bianco
+red-wine-vinegar | aceto di vino rosso
+apple-cider-vinegar | aceto di mele
+water | acqua
+white-wine | vino bianco; vino bianco secco
+red-wine | vino rosso
+beer | birra
+coffee | caffè; caffè espresso
+vegetable-stock | brodo vegetale; brodo di verdure
+chicken-stock | brodo di pollo
+beef-stock | brodo di carne; brodo di manzo
+stock | brodo; dado; dado da brodo
+wheat-flour | farina; farina bianca
+flour-00 | farina 00; farina tipo 00
+cornstarch | amido di mais; maizena
+potato-starch | fecola di patate
+baking-powder | lievito per dolci; lievito vanigliato
+baking-soda | bicarbonato; bicarbonato di sodio
+yeast | lievito di birra; lievito di birra fresco; lievito di birra secco
+cocoa-powder | cacao amaro; cacao in polvere
+dark-chocolate | cioccolato fondente
+milk-chocolate | cioccolato al latte
+white-chocolate | cioccolato bianco
+chocolate | cioccolato
+breadcrumbs | pangrattato; pan grattato
+oats | fiocchi d'avena; fiocchi di avena
+cornmeal | farina di mais; farina per polenta
+semolina | semola; semola di grano duro
+rice | riso
+risotto-rice | riso Carnaroli; riso Arborio; riso Vialone Nano
+bread | pane
+puff-pastry | pasta sfoglia
+shortcrust-pastry | pasta brisée; pasta frolla
+lentils | lenticchie
+chickpeas | ceci
+beans | fagioli; fagioli borlotti
+white-beans | fagioli cannellini; cannellini
+kidney-beans | fagioli rossi
+black-beans | fagioli neri
+almonds | mandorle
+ground-almonds | farina di mandorle
+walnuts | noci; gherigli di noce
+hazelnuts | nocciole
+cashews | anacardi
+peanuts | arachidi
+pistachios | pistacchi
+pine-nuts | pinoli
+sesame-seeds | semi di sesamo
+sunflower-seeds | semi di girasole
+pumpkin-seeds | semi di zucca
+poppy-seeds | semi di papavero
+ladyfingers | savoiardi
+biscuits | biscotti secchi
+pesto | pesto alla genovese; pesto di basilico
+`;
+
 function parseNames(text: string): string[] {
   return text
     .split(";")
     .map((name) => name.trim())
     .filter(Boolean);
 }
+
+const ITALIAN_NAMES = new Map(
+  ITALIAN_TEXT.split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [key, names] = line.split("|").map((part) => part.trim());
+      return [key, parseNames(names ?? "")] as const;
+    }),
+);
 
 export const CATALOG: CatalogEntry[] = CATALOG_TEXT.split("\n")
   .map((line) => line.trim())
@@ -463,5 +675,11 @@ export const CATALOG: CatalogEntry[] = CATALOG_TEXT.split("\n")
       en: parseNames(en ?? "").map((name, position) =>
         position === 0 ? name.charAt(0).toUpperCase() + name.slice(1) : name,
       ),
+      it: ITALIAN_NAMES.get(key) ?? [],
     };
   });
+
+/** Italian keys that name no catalog Ingredient (a typo in ITALIAN_TEXT). */
+export const UNKNOWN_ITALIAN_KEYS = [...ITALIAN_NAMES.keys()].filter(
+  (key) => !CATALOG.some((entry) => entry.key === key),
+);

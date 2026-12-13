@@ -1,5 +1,5 @@
 /**
- * Parses one German or English ingredient line into quantity, unit, name,
+ * Parses one German, English, or Italian ingredient line into quantity, unit, name,
  * and qualifiers. The caller always keeps the original wording; a line that
  * cannot be parsed returns nulls rather than a guess.
  */
@@ -39,13 +39,13 @@ function addUnit(canonical: string, ...aliases: string[]) {
 }
 
 // Metric and German kitchen units.
-addUnit("g", "gr", "gr.", "gramm", "gram", "grams", "gramme");
-addUnit("kg", "kilo", "kilogramm", "kilogram", "kilograms");
+addUnit("g", "gr", "gr.", "gramm", "gram", "grams", "gramme", "grammi", "grammo");
+addUnit("kg", "kilo", "kilogramm", "kilogram", "kilograms", "chilogrammi", "chilogrammo");
 addUnit("mg", "milligramm", "milligram", "milligrams");
-addUnit("ml", "milliliter", "millilitre", "milliliters", "millilitres");
+addUnit("ml", "milliliter", "millilitre", "milliliters", "millilitres", "millilitri", "millilitro");
 addUnit("cl", "zentiliter", "centiliter", "centilitre");
 addUnit("dl", "deziliter", "deciliter", "decilitre");
-addUnit("l", "liter", "litre", "liters", "litres", "ltr");
+addUnit("l", "liter", "litre", "liters", "litres", "ltr", "litro", "litri");
 addUnit("EL", "el.", "essl.", "esslöffel", "eßlöffel");
 addUnit("TL", "tl.", "teel.", "teelöffel");
 addUnit("Prise", "prisen", "prise(n)");
@@ -97,6 +97,26 @@ addUnit("head", "heads");
 addUnit("stalk", "stalks");
 addUnit("jar", "jars");
 addUnit("bottle", "bottles");
+// Italian units.
+addUnit("cucchiaio", "cucchiai");
+addUnit("cucchiaino", "cucchiaini");
+addUnit("spicchio", "spicchi");
+addUnit("bicchiere", "bicchieri");
+addUnit("pizzico", "pizzichi");
+addUnit("tazza", "tazze", "tazzina", "tazzine");
+addUnit("mazzetto", "mazzetti", "mazzo", "mazzi");
+addUnit("rametto", "rametti");
+addUnit("ciuffo", "ciuffi");
+addUnit("foglia", "foglie");
+addUnit("fetta", "fette", "fettina", "fettine");
+addUnit("scatola", "scatole", "lattina", "lattine");
+addUnit("barattolo", "barattoli", "vasetto", "vasetti");
+addUnit("bustina", "bustine");
+addUnit("confezione", "confezioni");
+addUnit("manciata", "manciate");
+addUnit("goccio", "gocci", "goccia", "gocce");
+addUnit("pezzo", "pezzi");
+addUnit("cubetto", "cubetti");
 
 const UNIT_PATTERN = Object.keys(UNIT_ALIASES)
   .sort((a, b) => b.length - a.length)
@@ -127,7 +147,7 @@ const LEADING_VAGUE_AMOUNT =
   /^(?<vague>etwas|ein wenig|wenig|ein paar|einige|reichlich|evtl\.|ggf\.|some|a little|a bit of|a few|a couple of|a splash of|a drizzle of)\s+/iu;
 /** What an ingredient is for: "Mehl für die Arbeitsfläche", "lemon wedges to serve". */
 const TRAILING_PURPOSE =
-  /\s+(?<purpose>(?:für|zum|zur|nach)\s+(?:die|den|das|dem|Belieben|Geschmack|\p{L}+en\b|\p{L}+n\b).*|to (?:serve|taste|garnish|decorate)\b.*|for (?:dusting|frying|greasing|serving|garnish(?:ing)?|decorating|brushing|drizzling|sprinkling|topping|the \p{L}+)\b.*|plus (?:extra|more|a little)\b.*)$/iu;
+  /\s+(?<purpose>(?:für|zum|zur|nach)\s+(?:die|den|das|dem|Belieben|Geschmack|\p{L}+en\b|\p{L}+n\b).*|to (?:serve|taste|garnish|decorate)\b.*|for (?:dusting|frying|greasing|serving|garnish(?:ing)?|decorating|brushing|drizzling|sprinkling|topping|the \p{L}+)\b.*|plus (?:extra|more|a little)\b.*|q\.\s?b\.?|qb|quanto basta\b.*|a piacere\b.*|per (?:servire|guarnire|decorare|spolverare|ungere)\b.*)$/iu;
 /** Price notes some blogs add: "($0.18*)", "$2.57**". */
 const PRICE_NOTE = /^\$\d+(?:\.\d+)?\**$/;
 
@@ -155,6 +175,9 @@ addModifier("small");
 addModifier("groß", "große", "großer", "großes", "großen");
 addModifier("mittelgroß", "mittelgroße", "mittelgroßer", "mittelgroßes", "mittelgroßen");
 addModifier("klein", "kleine", "kleiner", "kleines", "kleinen");
+addModifier("raso", "rasi", "rasa", "rase");
+addModifier("colmo", "colmi", "colma", "colme");
+addModifier("abbondante", "abbondanti");
 
 const MODIFIER_PATTERN = Object.keys(UNIT_MODIFIERS)
   .sort((a, b) => b.length - a.length)
@@ -191,7 +214,20 @@ const QUANTITYLESS_UNITS = new Set([
   "pinch",
   "dash",
   "handful",
+  "pizzico",
+  "manciata",
+  "goccio",
 ]);
+
+/** Italian "un cucchiaio", "mezzo bicchiere": a word for the quantity before a unit. */
+const ITALIAN_AMOUNT_WORDS: Record<string, number> = {
+  un: 1,
+  uno: 1,
+  una: 1,
+  mezzo: 0.5,
+  mezza: 0.5,
+};
+const LEADING_AMOUNT_WORD = /^(?<word>un|uno|una|mezzo|mezza)\s+/iu;
 
 function parseAmount(value: string): number | null {
   const text = value.replace(/\s+/g, " ").trim();
@@ -330,7 +366,19 @@ export function parseIngredientLine(line: string): ParsedIngredient {
     rest = leading.rest;
   }
 
-  const quantityMatch = rest.match(LEADING_QUANTITY);
+  const amountWord = rest.match(LEADING_AMOUNT_WORD);
+  // "un pizzico di sale": the word counts only when a unit follows.
+  const wordAmount =
+    amountWord?.groups && LEADING_UNIT.test(rest.slice(amountWord[0].length))
+      ? ITALIAN_AMOUNT_WORDS[amountWord.groups.word.toLowerCase()]
+      : undefined;
+
+  if (wordAmount !== undefined && amountWord) {
+    quantity = wordAmount;
+    rest = rest.slice(amountWord[0].length);
+  }
+
+  const quantityMatch = quantity === null ? rest.match(LEADING_QUANTITY) : null;
 
   if (quantityMatch?.groups) {
     quantity = parseAmount(quantityMatch.groups.amount);
@@ -376,6 +424,13 @@ export function parseIngredientLine(line: string): ParsedIngredient {
         qualifiers.push(...trailing.modifiers);
         rest = trailing.rest;
       }
+
+      // Italian writes it after the unit too: "1 cucchiaino raso di zucchero".
+      const italian = takeModifiers(rest);
+      if (italian.modifiers.length > 0 && /^(?:di\s|d['’])/i.test(italian.rest)) {
+        qualifiers.push(...italian.modifiers);
+        rest = italian.rest;
+      }
     }
   }
 
@@ -396,13 +451,18 @@ export function parseIngredientLine(line: string): ParsedIngredient {
   }
 
   rest = rest.replace(/^of\s+/i, "");
+  // Italian "3 cucchiai di olio", "2 spicchi d'aglio": after a unit only.
+  if (unit !== null) {
+    rest = rest.replace(/^(?:di\s+|d['’]\s*)/i, "");
+  }
   const split = splitQualifiers(rest);
   let name = split.name.replace(/[.;:]$/, "").trim();
   const purpose = name.match(TRAILING_PURPOSE);
 
   if (purpose?.groups && purpose.index && purpose.index > 0) {
     name = name.slice(0, purpose.index).trim();
-    qualifiers.push(purpose.groups.purpose.trim());
+    const text = purpose.groups.purpose.trim();
+    qualifiers.push(/^q\.?\s?b\.?$/i.test(text) ? "q.b." : text);
   }
 
   qualifiers.push(...split.qualifiers);

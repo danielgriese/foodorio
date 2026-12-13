@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/spinner";
 import {
   type RecipeContentInput,
   RecipeDetailDocument,
+  SuggestRecipeIngredientsDocument,
   UpdateRecipeDocument,
 } from "@/graphql/generated/graphql";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
@@ -18,7 +19,14 @@ import { useLinkOnlyConfirmation } from "./link-only-confirmation";
 import { BackLink, PageBody } from "./page-layout";
 import { RecipeContentForm } from "./recipe-content-form";
 
-export function RecipeEditApp({ recipeId }: { recipeId: number }) {
+export function RecipeEditApp({
+  recipeId,
+  ingredientSuggestions = false,
+}: {
+  recipeId: number;
+  /** "Suggest Ingredients" in the mapping panel (the model is configured). */
+  ingredientSuggestions?: boolean;
+}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data, error, isPending } = useQuery({
@@ -41,6 +49,20 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
     },
   });
 
+  // Confident picks are saved by the server; reload the Recipe to show them.
+  const suggest = useMutation({
+    mutationFn: () =>
+      graphqlClient.request({
+        document: SuggestRecipeIngredientsDocument,
+        variables: { recipeId },
+      }),
+    onSuccess: async ({ suggestRecipeIngredients }) => {
+      if (suggestRecipeIngredients.mapped > 0) {
+        await queryClient.invalidateQueries({ queryKey: ["recipe", recipeId] });
+      }
+    },
+  });
+
   const linkOnly = useLinkOnlyConfirmation({
     hasSourceLink: Boolean(data?.recipe.source?.normalizedUrl),
   });
@@ -59,6 +81,11 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
           <RecipeContentForm
             source={data.recipe}
             showIngredientMapping
+            suggestIngredients={
+              ingredientSuggestions
+                ? async () => (await suggest.mutateAsync()).suggestRecipeIngredients
+                : undefined
+            }
             recipePhoto={{
               recipeId,
               onChanged: async () => {
