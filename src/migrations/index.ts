@@ -6,7 +6,8 @@ import * as migration_20261212_200347_course_cuisine_presets from './20261212_20
 import * as migration_20261212_204501_cook_soon_votes_and_meal_plan from './20261212_204501_cook_soon_votes_and_meal_plan';
 import * as migration_20261212_205044_discovery_sources_creator_websites from './20261212_205044_discovery_sources_creator_websites';
 import * as migration_20261212_210148_estimates_and_occasion from './20261212_210148_estimates_and_occasion';
-import * as migration_20261213_100647_stored_video from './20261213_100647_stored_video';
+import * as migration_20261213_100609_share_tokens from './20261213_100609_share_tokens';
+import * as migration_20261213_102017_stored_video from './20261213_102017_stored_video';
 
 export const migrations = [
   {
@@ -50,8 +51,13 @@ export const migrations = [
     name: '20261212_210148_estimates_and_occasion',
   },
   {
-    up: migration_20261213_100647_stored_video.up,
-    down: migration_20261213_100647_stored_video.down,
-    name: '20261213_100647_stored_video'
+    up: migration_20261213_100609_share_tokens.up,
+    down: migration_20261213_100609_share_tokens.down,
+    name: '20261213_100609_share_tokens',
+  },
+  {
+    up: migration_20261213_102017_stored_video.up,
+    down: migration_20261213_102017_stored_video.down,
+    name: '20261213_102017_stored_video'
   },
 ];

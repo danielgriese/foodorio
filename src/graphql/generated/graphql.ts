@@ -586,6 +586,21 @@ export type UpdateRecipeMutationVariables = Exact<{
 
 export type UpdateRecipeMutation = { updateRecipe: { id: number } };
 
+export type MyShareTokenQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MyShareTokenQuery = { myShareToken: { createdAt: string, lastUsedAt: string | null } | null };
+
+export type CreateShareTokenMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type CreateShareTokenMutation = { createShareToken: { token: string, createdAt: string, lastUsedAt: string | null } };
+
+export type RemoveShareTokenMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type RemoveShareTokenMutation = { removeShareToken: boolean };
+
 export class TypedDocumentString<TResult, TVariables>
   extends String
   implements DocumentTypeDecoration<TResult, TVariables>
@@ -1471,3 +1486,25 @@ export const UpdateRecipeDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<UpdateRecipeMutation, UpdateRecipeMutationVariables>;
+export const MyShareTokenDocument = new TypedDocumentString(`
+    query MyShareToken {
+  myShareToken {
+    createdAt
+    lastUsedAt
+  }
+}
+    `) as unknown as TypedDocumentString<MyShareTokenQuery, MyShareTokenQueryVariables>;
+export const CreateShareTokenDocument = new TypedDocumentString(`
+    mutation CreateShareToken {
+  createShareToken {
+    token
+    createdAt
+    lastUsedAt
+  }
+}
+    `) as unknown as TypedDocumentString<CreateShareTokenMutation, CreateShareTokenMutationVariables>;
+export const RemoveShareTokenDocument = new TypedDocumentString(`
+    mutation RemoveShareToken {
+  removeShareToken
+}
+    `) as unknown as TypedDocumentString<RemoveShareTokenMutation, RemoveShareTokenMutationVariables>;

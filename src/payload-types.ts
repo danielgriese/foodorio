@@ -73,6 +73,7 @@ export interface Config {
     households: Household;
     'household-memberships': HouseholdMembership;
     'product-accesses': ProductAccess;
+    'share-tokens': ShareToken;
     sources: Source;
     'source-snapshots': SourceSnapshot;
     recipes: Recipe;
@@ -94,6 +95,7 @@ export interface Config {
     households: HouseholdsSelect<false> | HouseholdsSelect<true>;
     'household-memberships': HouseholdMembershipsSelect<false> | HouseholdMembershipsSelect<true>;
     'product-accesses': ProductAccessesSelect<false> | ProductAccessesSelect<true>;
+    'share-tokens': ShareTokensSelect<false> | ShareTokensSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     'source-snapshots': SourceSnapshotsSelect<false> | SourceSnapshotsSelect<true>;
     recipes: RecipesSelect<false> | RecipesSelect<true>;
@@ -280,6 +282,18 @@ export interface ProductAccess {
     | null;
   password?: string | null;
   collection: 'product-accesses';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "share-tokens".
+ */
+export interface ShareToken {
+  id: number;
+  membership: number | HouseholdMembership;
+  tokenHash: string;
+  lastUsedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -818,6 +832,10 @@ export interface PayloadLockedDocument {
         value: number | ProductAccess;
       } | null)
     | ({
+        relationTo: 'share-tokens';
+        value: number | ShareToken;
+      } | null)
+    | ({
         relationTo: 'sources';
         value: number | Source;
       } | null)
@@ -1021,6 +1039,17 @@ export interface ProductAccessesSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "share-tokens_select".
+ */
+export interface ShareTokensSelect<T extends boolean = true> {
+  membership?: T;
+  tokenHash?: T;
+  lastUsedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

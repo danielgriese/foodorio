@@ -84,7 +84,7 @@ Warning: the app does not migrate on start. Production does not use Payload `pus
 
 The Blob storage adapter adds no database column in this setup, so no extra migration is needed for it.
 
-The chain is `20260908_162748_baseline_postgres` → `20261212_093201_structured_recipes_capture` → `20261212_104146_private_release` (Ingredient catalog and Recipe ingredient mapping, Source kinds, Capture draft inputs including the bookmarklet's supplied image) → `20261212_194156_member_access_key_source` (records whether an access key comes from the environment or from the app). It was verified against a fresh empty database with `NODE_ENV=production npm run migrate`.
+The chain is `20260908_162748_baseline_postgres` → `20261212_093201_structured_recipes_capture` → `20261212_104146_private_release` (Ingredient catalog and Recipe ingredient mapping, Source kinds, Capture draft inputs including the bookmarklet's supplied image) → `20261212_194156_member_access_key_source` (records whether an access key comes from the environment or from the app) → … → `20261213_100609_share_tokens` (share-token hashes for the iPhone Shortcut). It was verified against a fresh empty database with `NODE_ENV=production npm run migrate`.
 
 ## 7. Deploy, get the first links, then manage members in the app
 
@@ -105,6 +105,10 @@ Open the **Household** screen as any member.
 - **Remove from Household** (the member's "…" menu): ends the membership at once and revokes the link and sessions. Recipes and Cookings stay with the Household. You cannot remove yourself, so one member always stays.
 
 Foodorio does not show an existing link again. A Household has at most 6 members.
+
+### Share from iPhone: no setup on Vercel
+
+Each member creates their own share token on the **Household** screen (**Share from iPhone**) and builds the Shortcut with the steps at `/household/share-setup`. The Shortcut posts to `https://<your-domain>/api/captures/share`. No environment variable is needed. The rate limit (30 requests per token per minute) is in memory per function instance, so the real ceiling on Vercel is a small multiple of 30.
 
 ### What the build still does
 
@@ -138,4 +142,5 @@ Later runbook: `docs/specs/2026-08-13-home-poc-trial-handoff.md`.
 1. Sign in as a member. Capture a recipe from a link. Wait for the draft to become ready.
 2. Capture a recipe from one photo. Confirm the page photo shows in the draft's "Photographed pages" panel. (The Recipe starts without an image unless you tap the photo.)
 3. In the Vercel dashboard, Storage, Blob, confirm the photo and its `card`/`hero` sizes exist.
-4. If a Capture stays "extracting", check Workflow runs and the function logs. The most common cause is the system-environment-variable checkbox in section 4.
+4. Share from iPhone: create a share token on the Household screen, then run `curl -s -X POST https://<your-domain>/api/captures/share -H "Authorization: Bearer <token>" -H "Content-Type: application/json" -d '{"text":"https://www.instagram.com/p/<post>/"}'`. Expect `"ok":true` and a new Capture draft. Remove the token afterwards if it was only a test.
+5. If a Capture stays "extracting", check Workflow runs and the function logs. The most common cause is the system-environment-variable checkbox in section 4.

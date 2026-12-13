@@ -67,6 +67,9 @@ type Query {
   recipeLibrarySearch(query: RecipeLibraryQueryInput!, visitId: String, limit: Int): RecipeLibrarySearchResult!
   ingredientSearch(query: String!, limit: Int): [IngredientSummary!]!
   householdIngredients: [HouseholdIngredient!]!
+
+  """The signed-in member's share token, without the token; null if none."""
+  myShareToken: ShareTokenStatus
   quickPicks(limit: Int, exclude: [Int!]): [Recipe!]!
   recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
   recipe(id: Int!): Recipe!
@@ -10768,6 +10771,7 @@ enum PayloadLockedDocument_document_Relation_RelationTo {
   households
   household_memberships
   product_accesses
+  share_tokens
   sources
   source_snapshots
   recipes
@@ -17930,6 +17934,12 @@ type HouseholdIngredient {
   recipeCount: Int!
 }
 
+"""When the member's share token was created and last used."""
+type ShareTokenStatus {
+  createdAt: String!
+  lastUsedAt: String
+}
+
 type Mutation {
   createUser(data: mutationUserInput!, draft: Boolean): User
   updateUser(id: Int!, autosave: Boolean, data: mutationUserUpdateInput!, draft: Boolean, trash: Boolean): User
@@ -18040,6 +18050,16 @@ type Mutation {
   Ends another member's Household membership. Their Recipes and Cookings stay.
   """
   removeHouseholdMember(membershipId: Int!): Boolean!
+
+  """
+  Creates the signed-in member's share token. An existing token stops working.
+  """
+  createShareToken: NewShareToken!
+
+  """
+  Removes the signed-in member's share token. The Shortcut stops working.
+  """
+  removeShareToken: Boolean!
   planRecipe(recipeId: Int!, date: String!): PlannedRecipe!
   movePlannedRecipe(plannedRecipeId: Int!, date: String!): PlannedRecipe!
   removePlannedRecipe(plannedRecipeId: Int!): Boolean!
@@ -18343,6 +18363,7 @@ enum PayloadLockedDocument_DocumentRelationshipInputRelationTo {
   households
   household_memberships
   product_accesses
+  share_tokens
   sources
   source_snapshots
   recipes
@@ -18383,6 +18404,7 @@ enum PayloadLockedDocumentUpdate_DocumentRelationshipInputRelationTo {
   households
   household_memberships
   product_accesses
+  share_tokens
   sources
   source_snapshots
   recipes
@@ -18568,6 +18590,13 @@ type MemberAccessLink {
 
   """Path of the link on this app's origin: /enter/<access key>."""
   accessPath: String!
+}
+
+"""A new share token. Returned once; Foodorio keeps only its hash."""
+type NewShareToken {
+  createdAt: String!
+  lastUsedAt: String
+  token: String!
 }
 
 type CookingConfirmation {

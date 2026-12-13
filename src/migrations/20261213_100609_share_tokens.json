@@ -1032,6 +1032,132 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.share_tokens": {
+      "name": "share_tokens",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "membership_id": {
+          "name": "membership_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "share_tokens_membership_idx": {
+          "name": "share_tokens_membership_idx",
+          "columns": [
+            {
+              "expression": "membership_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "share_tokens_token_hash_idx": {
+          "name": "share_tokens_token_hash_idx",
+          "columns": [
+            {
+              "expression": "token_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "share_tokens_updated_at_idx": {
+          "name": "share_tokens_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "share_tokens_created_at_idx": {
+          "name": "share_tokens_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "share_tokens_membership_id_household_memberships_id_fk": {
+          "name": "share_tokens_membership_id_household_memberships_id_fk",
+          "tableFrom": "share_tokens",
+          "tableTo": "household_memberships",
+          "columnsFrom": [
+            "membership_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.sources": {
       "name": "sources",
       "schema": "",
@@ -1085,36 +1211,6 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": true
-        },
-        "video_url": {
-          "name": "video_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "video_storage_key": {
-          "name": "video_storage_key",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "video_bytes": {
-          "name": "video_bytes",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "video_duration_seconds": {
-          "name": "video_duration_seconds",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "video_fetched_at": {
-          "name": "video_fetched_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -1173,21 +1269,6 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sources_video_storage_key_idx": {
-          "name": "sources_video_storage_key_idx",
-          "columns": [
-            {
-              "expression": "video_storage_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3431,36 +3512,6 @@
           "notNull": false,
           "default": false
         },
-        "video_url": {
-          "name": "video_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "video_storage_key": {
-          "name": "video_storage_key",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "video_bytes": {
-          "name": "video_bytes",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "video_duration_seconds": {
-          "name": "video_duration_seconds",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "video_fetched_at": {
-          "name": "video_fetched_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -3677,21 +3728,6 @@
           "columns": [
             {
               "expression": "occasion",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "capture_drafts_video_storage_key_idx": {
-          "name": "capture_drafts_video_storage_key_idx",
-          "columns": [
-            {
-              "expression": "video_storage_key",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5252,6 +5288,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "share_tokens_id": {
+          "name": "share_tokens_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sources_id": {
           "name": "sources_id",
           "type": "integer",
@@ -5418,6 +5460,21 @@
           "columns": [
             {
               "expression": "product_accesses_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_share_tokens_id_idx": {
+          "name": "payload_locked_documents_rels_share_tokens_id_idx",
+          "columns": [
+            {
+              "expression": "share_tokens_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5636,6 +5693,19 @@
           "tableTo": "product_accesses",
           "columnsFrom": [
             "product_accesses_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_share_tokens_fk": {
+          "name": "payload_locked_documents_rels_share_tokens_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "share_tokens",
+          "columnsFrom": [
+            "share_tokens_id"
           ],
           "columnsTo": [
             "id"
@@ -6431,6 +6501,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "e893fac1-0a6e-4857-bd41-2801ddf4c592",
+  "id": "ca4c5657-14af-4e7b-b659-73685f808744",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -46,6 +46,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
+import { copyText } from "@/lib/copy-text";
 import { graphqlErrorMessage } from "@/lib/graphql-client";
 
 import {
@@ -72,22 +73,6 @@ type Task =
 
 function accessUrl(accessPath: string): string {
   return new URL(accessPath, window.location.origin).toString();
-}
-
-/** Copies with the Clipboard API; falls back to copying the selected input. */
-async function copyText(text: string, input: HTMLInputElement | null) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    input?.focus();
-    input?.select();
-    try {
-      return document.execCommand("copy");
-    } catch {
-      return false;
-    }
-  }
 }
 
 function AddMemberForm({ onAdded }: { onAdded: (link: AccessLink) => void }) {
