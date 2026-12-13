@@ -1,6 +1,7 @@
 "use client";
 
 import { HomeIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { useMe, useRecipeLibrarySearch } from "./app-data";
 import { BookmarkletInstall } from "./bookmarklet-install";
@@ -21,6 +22,7 @@ function Stat({ label, value }: { label: string; value: number | undefined }) {
 
 /** The Household screen: its members, the Recipe library counts, Share from iPhone, and Capture help. */
 export function HouseholdApp() {
+  const { t } = useTranslation("household");
   const { data } = useMe();
   const { data: library } = useRecipeLibrarySearch({ view: "ALL" }, { limit: 0 });
   const current = data?.meProductAccess?.user?.membership;
@@ -33,7 +35,7 @@ export function HouseholdApp() {
 
   return (
     <>
-      <PageHeader title="Household" />
+      <PageHeader title={t("title")} />
       <PageBody className="max-w-3xl gap-8 pt-2 pb-10 lg:mx-0">
         <HouseholdMembers
           members={members}
@@ -42,13 +44,13 @@ export function HouseholdApp() {
 
         <section className="flex flex-col gap-3" aria-labelledby="library-title">
           <h2 id="library-title" className="font-heading text-xl font-semibold">
-            Your Recipe library
+            {t("library.title")}
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat label="Recipes" value={views.get("all")} />
-            <Stat label="In the Try queue" value={views.get("try")} />
-            <Stat label="Favorites" value={views.get("favorites")} />
-            <Stat label="Cooked" value={views.get("cookedRecently")} />
+            <Stat label={t("library.recipes")} value={views.get("all")} />
+            <Stat label={t("library.tryQueue")} value={views.get("try")} />
+            <Stat label={t("library.favorites")} value={views.get("favorites")} />
+            <Stat label={t("library.cooked")} value={views.get("cookedRecently")} />
           </div>
         </section>
 
@@ -56,17 +58,14 @@ export function HouseholdApp() {
 
         <section className="flex flex-col gap-3" aria-labelledby="capture-help-title">
           <h2 id="capture-help-title" className="font-heading text-xl font-semibold">
-            Capture from your browser
+            {t("captureHelp.title")}
           </h2>
           <BookmarkletInstall inline className="rounded-2xl bg-card p-4 shadow-card" />
         </section>
 
         <section className="flex items-start gap-3 rounded-2xl bg-secondary p-4 text-sm">
           <HomeIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-          <p className="text-secondary-foreground">
-            Add Foodorio to your phone&apos;s home screen: open the browser&apos;s
-            share or menu button and choose &quot;Add to Home Screen&quot;.
-          </p>
+          <p className="text-secondary-foreground">{t("homeScreen")}</p>
         </section>
       </PageBody>
     </>

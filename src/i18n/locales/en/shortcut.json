@@ -1,1 +1,86 @@
-{}
+{
+  "page": {
+    "metaTitle": "Set up Share from iPhone",
+    "title": "Share from iPhone",
+    "eyebrow": "Setup",
+    "back": "Household",
+    "intro": "First, create your share token in Household → Share from iPhone and copy it. Then follow these steps in the Shortcuts app."
+  },
+  "guide": {
+    "intro": "You build the Shortcut once on each iPhone, in about 10 minutes. After that, you share an Instagram post to \"Save to Foodorio\" and Foodorio starts the Capture. You do not need to open Foodorio.",
+    "values": {
+      "tokenPlaceholder": "your share token",
+      "shortcutInput": "Shortcut Input"
+    },
+    "paste": {
+      "title": "You paste these three things into the Shortcut:",
+      "address": "1. Foodorio address",
+      "header": "2. Authorization header value",
+      "copyTemplate": "Copy template",
+      "replacePlaceholder": "Replace <placeholder/> with the share token you copied on the Household screen.",
+      "body": "3. Request body (JSON) for reference"
+    },
+    "checkOnPhone": {
+      "label": "Check on your phone:",
+      "default": "Apple's guide does not show this exact screen."
+    },
+    "create": {
+      "title": "A. Create the Shortcut",
+      "openApp": "Open the Shortcuts app.",
+      "tapPlus": "Tap the + button at the top right.",
+      "rename": "Tap the name \"New Shortcut\" at the top, then tap Rename. Type <code>Save to Foodorio</code> and tap Done.",
+      "renameNote": "on some iOS versions the name sits in a menu under the small arrow next to it.",
+      "shareSheet": "Tap the ⓘ (Details) button. Turn on \"Show in Share Sheet\". Tap Done.",
+      "inputTypes": "The Shortcut now starts with \"Receive … from Share Sheet\". Tap the blue word for the input types. Select only URLs and Text. Tap Done.",
+      "noInput": "In the same action, tap \"Continue\" next to \"If there's no input\". Choose \"Get Clipboard\"."
+    },
+    "send": {
+      "title": "B. Send the link to Foodorio",
+      "addAction": "Tap the search field at the bottom. Type <code>Get Contents of URL</code> and tap that action.",
+      "pasteAddress": "Tap \"URL\" in the new action and paste the Foodorio address (1).",
+      "moreOptions": "Tap the small arrow in the action to show more options.",
+      "method": "Tap Method and choose <method/>.",
+      "header": "Under Headers, tap \"Add new header\". For Key, type <headerName/>. For Text, paste the header value (2).",
+      "headerNote": "the Headers setting is not in Apple's guide. If Foodorio answers \"did not accept this share token\" although you pasted it, use the variant below.",
+      "requestBody": "Tap Request Body and choose JSON.",
+      "addField": "Tap \"Add new field\" and choose Text. For Key, type <textKey/>.",
+      "shortcutInput": "Tap the value field next to it. Above the keyboard, tap \"Shortcut Input\".",
+      "shortcutInputNote": "if you do not see it, tap \"Select Variable\" and then \"Shortcut Input\"."
+    },
+    "answer": {
+      "title": "C. Show Foodorio's answer",
+      "dictionaryValue": "Search for <code>Get Dictionary Value</code> and tap it. It reads \"Get Value for Key in Contents of URL\".",
+      "key": "Tap \"Key\" and type <messageKey/>.",
+      "notification": "Search for <code>Show Notification</code> and tap it.",
+      "notificationText": "Delete the text \"Hello World!\" in that action. Above the keyboard, tap \"Dictionary Value\".",
+      "done": "Tap Done at the top right."
+    },
+    "top": {
+      "title": "D. Put it at the top of the share sheet",
+      "openSafari": "Open a web page in Safari and tap the Share button.",
+      "editActions": "Scroll to the end of the list and tap \"Edit Actions…\".",
+      "favorite": "Tap the green + next to \"Save to Foodorio\" to add it to Favorites. Drag it to the top. Tap Done."
+    },
+    "save": {
+      "title": "E. Save an Instagram post",
+      "shareButton": "In Instagram, tap the Share button (the paper plane) under the post.",
+      "shareTo": "In the row at the bottom, tap \"Share to…\" (or \"More\"). The iPhone share sheet opens.",
+      "shareToNote": "Instagram names this button differently between versions. If it shows no iPhone share sheet, tap \"Copy link\", then run \"Save to Foodorio\" from the Shortcuts app: it reads the copied link.",
+      "tapShortcut": "Tap \"Save to Foodorio\".",
+      "allow": "The first time, your iPhone asks if the Shortcut may connect to {{host}}. Tap Allow.",
+      "notification": "A notification says \"Saved to Foodorio: capturing…\". Open Foodorio later to review the Capture."
+    },
+    "headerFallback": {
+      "title": "If the header does not work",
+      "text": "Put the token in the body instead. In step 11, add no header. In step 13, add a second Text field: Key <tokenKey/>, Text: your share token.",
+      "bodyLabel": "Request body with the token"
+    },
+    "simple": {
+      "title": "No Shortcut yet? A simpler one works today",
+      "actions": "A Shortcut with three actions: \"URL Encode\" the Shortcut Input, then \"URL\" <url/> followed by the encoded text, then \"Open URLs\".",
+      "safari": "It opens Foodorio in Safari, so you must be signed in to Foodorio in Safari (open your access link there once).",
+      "captureThis": "Foodorio shows the link: tap \"Capture this\" for each Recipe."
+    },
+    "private": "Keep the share token private. It can only start Captures for your Household; it cannot read your Recipes or sign anyone in. If your phone gets lost, remove the token on the Household screen."
+  }
+}

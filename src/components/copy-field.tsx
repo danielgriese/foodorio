@@ -2,6 +2,7 @@
 
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/lib/copy-text";
@@ -15,7 +16,7 @@ import { cn } from "@/lib/utils";
 export function CopyField({
   label,
   value,
-  copyLabel = "Copy",
+  copyLabel,
   className,
 }: {
   label: string;
@@ -23,6 +24,7 @@ export function CopyField({
   copyLabel?: string;
   className?: string;
 }) {
+  const { t } = useTranslation("household");
   const id = useId();
   const valueRef = useRef<HTMLPreElement>(null);
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
@@ -58,11 +60,15 @@ export function CopyField({
         ) : (
           <CopyIcon data-icon="inline-start" aria-hidden="true" />
         )}
-        <span aria-live="polite">{state === "copied" ? "Copied" : copyLabel}</span>
+        <span aria-live="polite">
+          {state === "copied"
+            ? t("actions.copied", { ns: "common" })
+            : (copyLabel ?? t("actions.copy", { ns: "common" }))}
+        </span>
       </Button>
       {state === "failed" ? (
         <p role="status" className="text-sm text-muted-foreground">
-          This browser did not allow copying. Select the text and copy it yourself.
+          {t("copy.failed")}
         </p>
       ) : null}
     </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
+
 import { BackLink, PageBody, PageHeader } from "./page-layout";
 import { ShortcutSetupGuide } from "./shortcut-setup-guide";
 
@@ -9,14 +11,15 @@ import { ShortcutSetupGuide } from "./shortcut-setup-guide";
  * itself is created and copied on the Household screen.
  */
 export function ShareSetupApp() {
+  const { t } = useTranslation("shortcut");
+
   return (
     <>
-      <PageHeader title="Share from iPhone" eyebrow="Setup" />
+      <PageHeader title={t("page.title")} eyebrow={t("page.eyebrow")} />
       <PageBody className="max-w-2xl gap-4 pt-2 pb-12 lg:mx-0">
-        <BackLink href="/household">Household</BackLink>
+        <BackLink href="/household">{t("page.back")}</BackLink>
         <p className="rounded-2xl bg-secondary p-4 text-secondary-foreground">
-          First, create your share token in Household → Share from iPhone and copy it.
-          Then follow these steps in the Shortcuts app.
+          {t("page.intro")}
         </p>
         <ShortcutSetupGuide />
       </PageBody>

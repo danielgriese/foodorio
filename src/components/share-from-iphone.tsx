@@ -3,6 +3,7 @@
 import { ArrowRightIcon, KeyRoundIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   AlertDialog,
@@ -17,22 +18,13 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { graphqlErrorMessage } from "@/lib/graphql-client";
+import { formatDate, useUiLanguage } from "@/i18n/format";
+import { useServerMessage } from "@/i18n/use-server-message";
 import { cn } from "@/lib/utils";
 
 import { useCreateShareToken, useMyShareToken, useRemoveShareToken } from "./app-data";
 import { CopyField } from "./copy-field";
 import { ShortcutSetupGuide } from "./shortcut-setup-guide";
-
-function formatTime(value: string | null | undefined): string {
-  if (!value) {
-    return "never";
-  }
-  return new Date(value).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
 
 function ConfirmDialog({
   title,
@@ -53,6 +45,8 @@ function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("common");
+
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
@@ -66,7 +60,7 @@ function ConfirmDialog({
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel size="touch">Cancel</AlertDialogCancel>
+          <AlertDialogCancel size="touch">{t("actions.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             size="touch"
             variant={destructive ? "destructive" : "default"}
@@ -88,12 +82,19 @@ function ConfirmDialog({
  * after it is created; afterwards only its created and last-used times show.
  */
 export function ShareFromIphone() {
+  const { t } = useTranslation("household");
+  const language = useUiLanguage();
+  const { errorMessage } = useServerMessage();
   const status = useMyShareToken();
   const create = useCreateShareToken();
   const remove = useRemoveShareToken();
   const [newToken, setNewToken] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"replace" | "remove" | null>(null);
   const token = status.data;
+  const formatTime = (value: string | null | undefined): string =>
+    value
+      ? formatDate(value, language, { dateStyle: "medium", timeStyle: "short" })
+      : t("share.never");
 
   const createToken = (onDone?: () => void) =>
     create.mutate(undefined, {
@@ -106,27 +107,20 @@ export function ShareFromIphone() {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="share-iphone-title">
       <h2 id="share-iphone-title" className="font-heading text-xl font-semibold">
-        Share from iPhone
+        {t("share.title")}
       </h2>
       <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-card">
-        <p className="text-muted-foreground">
-          Send Instagram posts and recipe links to Foodorio from your iPhone&apos;s
-          share sheet, in one tap. An Apple Shortcut does it with your personal share
-          token.
-        </p>
+        <p className="text-muted-foreground">{t("share.intro")}</p>
 
         {status.isPending ? (
           <Skeleton className="h-12 w-full rounded-xl" />
         ) : newToken ? (
           <div className="flex flex-col gap-3" data-testid="new-share-token">
-            <CopyField label="Your share token" value={newToken} copyLabel="Copy" />
+            <CopyField label={t("share.tokenLabel")} value={newToken} />
             <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
-              <li>Foodorio shows this token only now. Copy it into the Shortcut.</li>
-              <li>
-                It can only start Captures for this Household. It cannot read Recipes
-                or sign anyone in.
-              </li>
-              <li>If it gets lost, replace it here and paste the new one.</li>
+              <li>{t("share.shownOnce")}</li>
+              <li>{t("share.scope")}</li>
+              <li>{t("share.lost")}</li>
             </ul>
             <Button
               type="button"
@@ -135,23 +129,23 @@ export function ShareFromIphone() {
               className="bg-card"
               onClick={() => setNewToken(null)}
             >
-              I copied it, hide the token
+              {t("share.hide")}
             </Button>
           </div>
         ) : token ? (
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm" data-testid="share-token-status">
-            <dt className="text-muted-foreground">Created</dt>
+            <dt className="text-muted-foreground">{t("share.created")}</dt>
             <dd>{formatTime(token.createdAt)}</dd>
-            <dt className="text-muted-foreground">Last used</dt>
+            <dt className="text-muted-foreground">{t("share.lastUsed")}</dt>
             <dd>{formatTime(token.lastUsedAt)}</dd>
           </dl>
         ) : (
-          <p className="text-sm">You have no share token yet.</p>
+          <p className="text-sm">{t("share.none")}</p>
         )}
 
         {create.error && !confirm ? (
           <p role="alert" className="text-sm text-destructive">
-            {graphqlErrorMessage(create.error)}
+            {errorMessage(create.error)}
           </p>
         ) : null}
 
@@ -164,7 +158,7 @@ export function ShareFromIphone() {
               onClick={() => setConfirm("replace")}
             >
               <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-              Replace token
+              {t("share.replace")}
             </Button>
             <Button
               type="button"
@@ -174,7 +168,7 @@ export function ShareFromIphone() {
               onClick={() => setConfirm("remove")}
             >
               <Trash2Icon data-icon="inline-start" aria-hidden="true" />
-              Remove token
+              {t("share.remove")}
             </Button>
           </div>
         ) : (
@@ -190,7 +184,7 @@ export function ShareFromIphone() {
             ) : (
               <KeyRoundIcon data-icon="inline-start" aria-hidden="true" />
             )}
-            Create share token
+            {t("share.create")}
           </Button>
         )}
 
@@ -201,13 +195,13 @@ export function ShareFromIphone() {
             "self-start px-0 text-primary",
           )}
         >
-          Set up the Shortcut, step by step
+          {t("share.setupLink")}
           <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
         </Link>
 
         <details className="group rounded-xl border bg-background p-3" open={Boolean(newToken)}>
           <summary className="min-h-11 cursor-pointer content-center font-medium">
-            Show the setup steps here
+            {t("share.showSteps")}
           </summary>
           <ShortcutSetupGuide token={newToken ?? undefined} className="mt-3" />
         </details>
@@ -215,23 +209,23 @@ export function ShareFromIphone() {
 
       {confirm === "replace" ? (
         <ConfirmDialog
-          title="Replace your share token?"
-          description="Your current token stops working at once. Paste the new token into the Shortcut on your iPhone."
-          action="Replace token"
+          title={t("share.replaceDialog.title")}
+          description={t("share.replaceDialog.description")}
+          action={t("share.replace")}
           pending={create.isPending}
-          error={graphqlErrorMessage(create.error)}
+          error={errorMessage(create.error)}
           onConfirm={() => createToken(() => setConfirm(null))}
           onClose={() => setConfirm(null)}
         />
       ) : null}
       {confirm === "remove" ? (
         <ConfirmDialog
-          title="Remove your share token?"
-          description="The Shortcut on your iPhone stops working at once. You can create a new token later."
-          action="Remove token"
+          title={t("share.removeDialog.title")}
+          description={t("share.removeDialog.description")}
+          action={t("share.remove")}
           destructive
           pending={remove.isPending}
-          error={graphqlErrorMessage(remove.error)}
+          error={errorMessage(remove.error)}
           onConfirm={() =>
             remove.mutate(undefined, {
               onSuccess: () => setConfirm(null),

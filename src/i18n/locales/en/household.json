@@ -1,1 +1,89 @@
-{}
+{
+  "title": "Household",
+  "library": {
+    "title": "Your Recipe library",
+    "recipes": "Recipes",
+    "tryQueue": "In the Try queue",
+    "favorites": "Favorites",
+    "cooked": "Cooked"
+  },
+  "captureHelp": {
+    "title": "Capture from your browser"
+  },
+  "homeScreen": "Add Foodorio to your phone's home screen: open the browser's share or menu button and choose \"Add to Home Screen\".",
+  "copy": {
+    "failed": "This browser did not allow copying. Select the text and copy it yourself."
+  },
+  "members": {
+    "title": "Members",
+    "you": "You",
+    "memberSince": "Member since {{date}}",
+    "manage": "Manage {{name}}",
+    "newAccessLink": "New access link",
+    "removeFromHousehold": "Remove from Household",
+    "addMember": "Add member",
+    "equalSay": "Every member has the same say over the shared Recipe library, the Try queue, Cookings, and the members of this Household. Recipes stay with the Household.",
+    "maxMembers": "A Household can have at most {{max}} members.",
+    "add": {
+      "title": "Add a Household member",
+      "description": "The new member gets a personal access link and the same say as every other member.",
+      "nameLabel": "Name",
+      "namePlaceholder": "For example Kim",
+      "nameHint": "The other Household members see this name."
+    },
+    "link": {
+      "titleOwn": "Your new access link",
+      "titleOther": "Access link for {{name}}",
+      "descriptionOwn": "Open it on your other devices to sign in there.",
+      "descriptionOther": "Send this link to {{name}}. It opens this Household's Foodorio.",
+      "label": "Access link",
+      "copyFailed": "This browser did not allow copying. Select the link and copy it yourself.",
+      "copy": "Copy link",
+      "share": "Share",
+      "shareText": "Foodorio access link for {{name}}",
+      "signsInOwn": "Open this link once on each device. It signs you in for 30 days.",
+      "signsInOther": "Open this link once on each device. It signs {{name}} in for 30 days.",
+      "sendOnlyOwn": "Send it only to you. Anyone with the link can use the Household's Recipe library.",
+      "sendOnlyOther": "Send it only to {{name}}. Anyone with the link can use the Household's Recipe library.",
+      "shownOnce": "Foodorio shows this link only now. If it gets lost, create a new access link from the member's menu."
+    },
+    "regenerate": {
+      "titleOwn": "Create a new access link for yourself?",
+      "titleOther": "Create a new access link for {{name}}?",
+      "descriptionOwn": "Your current link stops working and your other devices are signed out. This device stays signed in.",
+      "descriptionOther": "{{name}}'s current link stops working and their devices are signed out. {{name}} needs the new link to come back.",
+      "confirm": "Create new link"
+    },
+    "remove": {
+      "title": "Remove {{name}} from the Household?",
+      "description": "{{name}} loses access at once, on every device. All Recipes and Cookings stay with the Household.",
+      "confirm": "Remove {{name}}"
+    }
+  },
+  "share": {
+    "title": "Share from iPhone",
+    "intro": "Send Instagram posts and recipe links to Foodorio from your iPhone's share sheet, in one tap. An Apple Shortcut does it with your personal share token.",
+    "tokenLabel": "Your share token",
+    "shownOnce": "Foodorio shows this token only now. Copy it into the Shortcut.",
+    "scope": "It can only start Captures for this Household. It cannot read Recipes or sign anyone in.",
+    "lost": "If it gets lost, replace it here and paste the new one.",
+    "hide": "I copied it, hide the token",
+    "created": "Created",
+    "lastUsed": "Last used",
+    "never": "never",
+    "none": "You have no share token yet.",
+    "replace": "Replace token",
+    "remove": "Remove token",
+    "create": "Create share token",
+    "setupLink": "Set up the Shortcut, step by step",
+    "showSteps": "Show the setup steps here",
+    "replaceDialog": {
+      "title": "Replace your share token?",
+      "description": "Your current token stops working at once. Paste the new token into the Shortcut on your iPhone."
+    },
+    "removeDialog": {
+      "title": "Remove your share token?",
+      "description": "The Shortcut on your iPhone stops working at once. You can create a new token later."
+    }
+  }
+}

@@ -1,1 +1,89 @@
-{}
+{
+  "title": "Haushalt",
+  "library": {
+    "title": "Eure Rezeptsammlung",
+    "recipes": "Rezepte",
+    "tryQueue": "Auf der Probierliste",
+    "favorites": "Favoriten",
+    "cooked": "Gekocht"
+  },
+  "captureHelp": {
+    "title": "Im Browser erfassen"
+  },
+  "homeScreen": "Lege Foodorio auf den Home-Bildschirm deines Handys: Öffne im Browser „Teilen“ oder das Menü und wähle „Zum Home-Bildschirm“.",
+  "copy": {
+    "failed": "Dieser Browser hat das Kopieren nicht erlaubt. Markiere den Text und kopiere ihn selbst."
+  },
+  "members": {
+    "title": "Mitglieder",
+    "you": "Du",
+    "memberSince": "Mitglied seit {{date}}",
+    "manage": "{{name}} verwalten",
+    "newAccessLink": "Neuer Zugangslink",
+    "removeFromHousehold": "Aus dem Haushalt entfernen",
+    "addMember": "Mitglied hinzufügen",
+    "equalSay": "Alle Mitglieder bestimmen gleichberechtigt über die gemeinsame Rezeptsammlung, die Probierliste, das Kochen und die Mitglieder dieses Haushalts. Rezepte bleiben beim Haushalt.",
+    "maxMembers": "Ein Haushalt kann höchstens {{max}} Mitglieder haben.",
+    "add": {
+      "title": "Haushaltsmitglied hinzufügen",
+      "description": "Das neue Mitglied bekommt einen persönlichen Zugangslink und bestimmt genauso mit wie alle anderen.",
+      "nameLabel": "Name",
+      "namePlaceholder": "Zum Beispiel Kim",
+      "nameHint": "Die anderen Haushaltsmitglieder sehen diesen Namen."
+    },
+    "link": {
+      "titleOwn": "Dein neuer Zugangslink",
+      "titleOther": "Zugangslink für {{name}}",
+      "descriptionOwn": "Öffne ihn auf deinen anderen Geräten, um dich dort anzumelden.",
+      "descriptionOther": "Schick diesen Link an {{name}}. Er öffnet das Foodorio dieses Haushalts.",
+      "label": "Zugangslink",
+      "copyFailed": "Dieser Browser hat das Kopieren nicht erlaubt. Markiere den Link und kopiere ihn selbst.",
+      "copy": "Link kopieren",
+      "share": "Teilen",
+      "shareText": "Foodorio-Zugangslink für {{name}}",
+      "signsInOwn": "Öffne diesen Link einmal auf jedem Gerät. Er meldet dich für 30 Tage an.",
+      "signsInOther": "Öffne diesen Link einmal auf jedem Gerät. Er meldet {{name}} für 30 Tage an.",
+      "sendOnlyOwn": "Behalte ihn für dich. Wer den Link hat, kann die Rezeptsammlung des Haushalts nutzen.",
+      "sendOnlyOther": "Schick ihn nur an {{name}}. Wer den Link hat, kann die Rezeptsammlung des Haushalts nutzen.",
+      "shownOnce": "Foodorio zeigt diesen Link nur jetzt. Geht er verloren, erstelle im Menü des Mitglieds einen neuen Zugangslink."
+    },
+    "regenerate": {
+      "titleOwn": "Neuen Zugangslink für dich erstellen?",
+      "titleOther": "Neuen Zugangslink für {{name}} erstellen?",
+      "descriptionOwn": "Dein aktueller Link funktioniert dann nicht mehr und deine anderen Geräte werden abgemeldet. Dieses Gerät bleibt angemeldet.",
+      "descriptionOther": "Der aktuelle Link von {{name}} funktioniert dann nicht mehr und die zugehörigen Geräte werden abgemeldet. {{name}} braucht den neuen Link, um wieder hineinzukommen.",
+      "confirm": "Neuen Link erstellen"
+    },
+    "remove": {
+      "title": "{{name}} aus dem Haushalt entfernen?",
+      "description": "{{name}} verliert den Zugang sofort, auf jedem Gerät. Alle Rezepte und alles Gekochte bleiben beim Haushalt.",
+      "confirm": "{{name}} entfernen"
+    }
+  },
+  "share": {
+    "title": "Vom iPhone teilen",
+    "intro": "Schick Instagram-Beiträge und Rezeptlinks mit einem Tipp aus dem Teilen-Menü deines iPhones an Foodorio. Das erledigt ein Apple-Kurzbefehl mit deinem persönlichen Teilen-Token.",
+    "tokenLabel": "Dein Teilen-Token",
+    "shownOnce": "Foodorio zeigt dieses Token nur jetzt. Kopiere es in den Kurzbefehl.",
+    "scope": "Es kann nur Erfassungen für diesen Haushalt starten. Es kann keine Rezepte lesen und niemanden anmelden.",
+    "lost": "Geht es verloren, ersetze es hier und füge das neue ein.",
+    "hide": "Kopiert, Token ausblenden",
+    "created": "Erstellt",
+    "lastUsed": "Zuletzt benutzt",
+    "never": "nie",
+    "none": "Du hast noch kein Teilen-Token.",
+    "replace": "Token ersetzen",
+    "remove": "Token entfernen",
+    "create": "Teilen-Token erstellen",
+    "setupLink": "Kurzbefehl Schritt für Schritt einrichten",
+    "showSteps": "Schritte hier anzeigen",
+    "replaceDialog": {
+      "title": "Dein Teilen-Token ersetzen?",
+      "description": "Dein aktuelles Token funktioniert sofort nicht mehr. Füge das neue Token in den Kurzbefehl auf deinem iPhone ein."
+    },
+    "removeDialog": {
+      "title": "Dein Teilen-Token entfernen?",
+      "description": "Der Kurzbefehl auf deinem iPhone funktioniert sofort nicht mehr. Du kannst später ein neues Token erstellen."
+    }
+  }
+}

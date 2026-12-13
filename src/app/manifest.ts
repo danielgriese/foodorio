@@ -1,10 +1,14 @@
 import type { MetadataRoute } from "next";
 
-export default function manifest(): MetadataRoute.Manifest {
+import { getT } from "@/i18n/server";
+
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const t = await getT("nav");
+
   return {
     name: "Foodorio",
     short_name: "Foodorio",
-    description: "Your Household's Recipe library and Try queue.",
+    description: t("appDescription"),
     start_url: "/",
     scope: "/",
     display: "standalone",

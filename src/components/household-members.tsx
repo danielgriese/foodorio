@@ -11,6 +11,7 @@ import {
   UserPlusIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   AlertDialog,
@@ -46,8 +47,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
+import { formatDate, useUiLanguage } from "@/i18n/format";
+import { useServerMessage } from "@/i18n/use-server-message";
 import { copyText } from "@/lib/copy-text";
-import { graphqlErrorMessage } from "@/lib/graphql-client";
 
 import {
   useAddHouseholdMember,
@@ -76,8 +78,10 @@ function accessUrl(accessPath: string): string {
 }
 
 function AddMemberForm({ onAdded }: { onAdded: (link: AccessLink) => void }) {
+  const { t } = useTranslation("household");
+  const { errorMessage } = useServerMessage();
   const add = useAddHouseholdMember();
-  const error = graphqlErrorMessage(add.error);
+  const error = errorMessage(add.error);
 
   return (
     <form
@@ -92,7 +96,7 @@ function AddMemberForm({ onAdded }: { onAdded: (link: AccessLink) => void }) {
       }}
     >
       <Field data-invalid={Boolean(error) || undefined}>
-        <FieldLabel htmlFor="member-name">Name</FieldLabel>
+        <FieldLabel htmlFor="member-name">{t("members.add.nameLabel")}</FieldLabel>
         <Input
           id="member-name"
           name="displayName"
@@ -100,34 +104,33 @@ function AddMemberForm({ onAdded }: { onAdded: (link: AccessLink) => void }) {
           autoComplete="off"
           required
           maxLength={MAX_MEMBER_NAME_LENGTH}
-          placeholder="For example Kim"
+          placeholder={t("members.add.namePlaceholder")}
           aria-invalid={Boolean(error)}
           className="h-12 rounded-xl bg-background px-3.5 text-base"
         />
-        <FieldDescription>
-          The other Household members see this name.
-        </FieldDescription>
+        <FieldDescription>{t("members.add.nameHint")}</FieldDescription>
         <FieldError>{error}</FieldError>
       </Field>
       <Button type="submit" size="xl" disabled={add.isPending}>
         {add.isPending ? <Spinner data-icon="inline-start" /> : null}
-        Add member
+        {t("members.addMember")}
       </Button>
     </form>
   );
 }
 
 function AccessLinkPanel({ link, onDone }: { link: AccessLink; onDone: () => void }) {
+  const { t } = useTranslation("household");
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const canShare = typeof navigator.share === "function";
-  const who = link.isOwn ? "you" : link.displayName;
+  const name = link.displayName;
 
   return (
     <div className="flex flex-col gap-4">
       <Field>
-        <FieldLabel htmlFor="access-link">Access link</FieldLabel>
+        <FieldLabel htmlFor="access-link">{t("members.link.label")}</FieldLabel>
         <Input
           id="access-link"
           ref={inputRef}
@@ -137,10 +140,7 @@ function AccessLinkPanel({ link, onDone }: { link: AccessLink; onDone: () => voi
           className="h-12 rounded-xl bg-background px-3.5 font-mono text-sm"
         />
         {copyFailed ? (
-          <FieldDescription role="status">
-            This browser did not allow copying. Select the link and copy it
-            yourself.
-          </FieldDescription>
+          <FieldDescription role="status">{t("members.link.copyFailed")}</FieldDescription>
         ) : null}
       </Field>
       <div className="flex gap-2">
@@ -163,7 +163,9 @@ function AccessLinkPanel({ link, onDone }: { link: AccessLink; onDone: () => voi
           ) : (
             <CopyIcon data-icon="inline-start" aria-hidden="true" />
           )}
-          <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
+          <span aria-live="polite">
+            {copied ? t("actions.copied", { ns: "common" }) : t("members.link.copy")}
+          </span>
         </Button>
         {canShare ? (
           <Button
@@ -176,32 +178,28 @@ function AccessLinkPanel({ link, onDone }: { link: AccessLink; onDone: () => voi
               navigator
                 .share({
                   title: "Foodorio",
-                  text: `Foodorio access link for ${link.displayName}`,
+                  text: t("members.link.shareText", { name }),
                   url: link.url,
                 })
                 .catch(() => undefined);
             }}
           >
             <ShareIcon data-icon="inline-start" aria-hidden="true" />
-            Share
+            {t("members.link.share")}
           </Button>
         ) : null}
       </div>
       <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
         <li>
-          Open this link once on each device. It signs {who} in for 30 days.
+          {link.isOwn ? t("members.link.signsInOwn") : t("members.link.signsInOther", { name })}
         </li>
         <li>
-          Send it only to {who}. Anyone with the link can use the Household&apos;s
-          Recipe library.
+          {link.isOwn ? t("members.link.sendOnlyOwn") : t("members.link.sendOnlyOther", { name })}
         </li>
-        <li>
-          Foodorio shows this link only now. If it gets lost, create a new
-          access link from the member&apos;s menu.
-        </li>
+        <li>{t("members.link.shownOnce")}</li>
       </ul>
       <Button type="button" size="xl" variant="outline" onClick={onDone}>
-        Done
+        {t("actions.done", { ns: "common" })}
       </Button>
     </div>
   );
@@ -218,8 +216,11 @@ function RegenerateLinkDialog({
   onClose: () => void;
   onRegenerated: (link: AccessLink) => void;
 }) {
+  const { t } = useTranslation("household");
+  const { errorMessage } = useServerMessage();
   const regenerate = useRegenerateMemberAccessLink();
-  const error = graphqlErrorMessage(regenerate.error);
+  const error = errorMessage(regenerate.error);
+  const name = member.displayName;
 
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
@@ -227,13 +228,13 @@ function RegenerateLinkDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>
             {isOwn
-              ? "Create a new access link for yourself?"
-              : `Create a new access link for ${member.displayName}?`}
+              ? t("members.regenerate.titleOwn")
+              : t("members.regenerate.titleOther", { name })}
           </AlertDialogTitle>
           <AlertDialogDescription>
             {isOwn
-              ? "Your current link stops working and your other devices are signed out. This device stays signed in."
-              : `${member.displayName}'s current link stops working and their devices are signed out. ${member.displayName} needs the new link to come back.`}
+              ? t("members.regenerate.descriptionOwn")
+              : t("members.regenerate.descriptionOther", { name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? (
@@ -242,7 +243,9 @@ function RegenerateLinkDialog({
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel size="touch">Cancel</AlertDialogCancel>
+          <AlertDialogCancel size="touch">
+            {t("actions.cancel", { ns: "common" })}
+          </AlertDialogCancel>
           <AlertDialogAction
             size="touch"
             disabled={regenerate.isPending}
@@ -254,7 +257,7 @@ function RegenerateLinkDialog({
             }
           >
             {regenerate.isPending ? <Spinner data-icon="inline-start" /> : null}
-            Create new link
+            {t("members.regenerate.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -269,19 +272,21 @@ function RemoveMemberDialog({
   member: Member;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("household");
+  const { errorMessage } = useServerMessage();
   const remove = useRemoveHouseholdMember();
-  const error = graphqlErrorMessage(remove.error);
+  const error = errorMessage(remove.error);
+  const name = member.displayName;
 
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            Remove {member.displayName} from the Household?
+            {t("members.remove.title", { name })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {member.displayName} loses access at once, on every device. All
-            Recipes and Cookings stay with the Household.
+            {t("members.remove.description", { name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? (
@@ -290,7 +295,9 @@ function RemoveMemberDialog({
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel size="touch">Cancel</AlertDialogCancel>
+          <AlertDialogCancel size="touch">
+            {t("actions.cancel", { ns: "common" })}
+          </AlertDialogCancel>
           <AlertDialogAction
             size="touch"
             variant="destructive"
@@ -298,7 +305,7 @@ function RemoveMemberDialog({
             onClick={() => remove.mutate(member.id, { onSuccess: onClose })}
           >
             {remove.isPending ? <Spinner data-icon="inline-start" /> : null}
-            Remove {member.displayName}
+            {t("members.remove.confirm", { name })}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -317,6 +324,8 @@ export function HouseholdMembers({
   members: Member[];
   currentMembershipId: number | undefined;
 }) {
+  const { t } = useTranslation("household");
+  const language = useUiLanguage();
   const [task, setTask] = useState<Task | null>(null);
   const close = () => setTask(null);
   const isFull = members.length >= MAX_HOUSEHOLD_MEMBERS;
@@ -330,7 +339,7 @@ export function HouseholdMembers({
   return (
     <section className="flex flex-col gap-3" aria-labelledby="members-title">
       <h2 id="members-title" className="font-heading text-xl font-semibold">
-        Members
+        {t("members.title")}
       </h2>
       <ul className="flex flex-col overflow-hidden rounded-2xl bg-card shadow-card">
         {members.map((member) => {
@@ -345,13 +354,14 @@ export function HouseholdMembers({
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="flex items-center gap-2">
                   <span className="truncate font-semibold">{member.displayName}</span>
-                  {isCurrent ? <Badge variant="secondary">You</Badge> : null}
+                  {isCurrent ? <Badge variant="secondary">{t("members.you")}</Badge> : null}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  Member since{" "}
-                  {new Date(String(member.createdAt)).toLocaleDateString(undefined, {
-                    month: "long",
-                    year: "numeric",
+                  {t("members.memberSince", {
+                    date: formatDate(String(member.createdAt), language, {
+                      month: "long",
+                      year: "numeric",
+                    }),
                   })}
                 </span>
               </div>
@@ -362,7 +372,7 @@ export function HouseholdMembers({
                       variant="ghost"
                       size="icon-touch"
                       className="text-muted-foreground"
-                      aria-label={`Manage ${member.displayName}`}
+                      aria-label={t("members.manage", { name: member.displayName })}
                     />
                   }
                 >
@@ -375,7 +385,7 @@ export function HouseholdMembers({
                       onClick={() => setTask({ kind: "regenerate", member })}
                     >
                       <LinkIcon aria-hidden="true" />
-                      New access link
+                      {t("members.newAccessLink")}
                     </DropdownMenuItem>
                     {isCurrent ? null : (
                       <DropdownMenuItem
@@ -384,7 +394,7 @@ export function HouseholdMembers({
                         onClick={() => setTask({ kind: "remove", member })}
                       >
                         <UserMinusIcon aria-hidden="true" />
-                        Remove from Household
+                        {t("members.removeFromHousehold")}
                       </DropdownMenuItem>
                     )}
                   </DropdownMenuGroup>
@@ -403,17 +413,13 @@ export function HouseholdMembers({
         onClick={() => setTask({ kind: "add" })}
       >
         <UserPlusIcon data-icon="inline-start" aria-hidden="true" />
-        Add member
+        {t("members.addMember")}
       </Button>
       <p className="flex items-start gap-2 text-sm text-muted-foreground">
         <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         <span>
-          Every member has the same say over the shared Recipe library, the
-          Try queue, Cookings, and the members of this Household. Recipes stay
-          with the Household.
-          {isFull
-            ? ` A Household can have at most ${MAX_HOUSEHOLD_MEMBERS} members.`
-            : null}
+          {t("members.equalSay")}
+          {isFull ? ` ${t("members.maxMembers", { max: MAX_HOUSEHOLD_MEMBERS })}` : null}
         </span>
       </p>
 
@@ -428,13 +434,15 @@ export function HouseholdMembers({
               <SheetHeader className="px-5 pt-4 pb-2">
                 <SheetTitle className="text-2xl font-semibold">
                   {sheetContent.link.isOwn
-                    ? "Your new access link"
-                    : `Access link for ${sheetContent.link.displayName}`}
+                    ? t("members.link.titleOwn")
+                    : t("members.link.titleOther", { name: sheetContent.link.displayName })}
                 </SheetTitle>
                 <SheetDescription>
                   {sheetContent.link.isOwn
-                    ? "Open it on your other devices to sign in there."
-                    : `Send this link to ${sheetContent.link.displayName}. It opens this Household's Foodorio.`}
+                    ? t("members.link.descriptionOwn")
+                    : t("members.link.descriptionOther", {
+                        name: sheetContent.link.displayName,
+                      })}
                 </SheetDescription>
               </SheetHeader>
               <div className="px-5 pt-3 pb-2">
@@ -445,12 +453,9 @@ export function HouseholdMembers({
             <>
               <SheetHeader className="px-5 pt-4 pb-2">
                 <SheetTitle className="text-2xl font-semibold">
-                  Add a Household member
+                  {t("members.add.title")}
                 </SheetTitle>
-                <SheetDescription>
-                  The new member gets a personal access link and the same say
-                  as every other member.
-                </SheetDescription>
+                <SheetDescription>{t("members.add.description")}</SheetDescription>
               </SheetHeader>
               <div className="px-5 pt-3 pb-2">
                 <AddMemberForm onAdded={(link) => setTask({ kind: "link", link })} />

@@ -1,1 +1,86 @@
-{}
+{
+  "page": {
+    "metaTitle": "„Vom iPhone teilen“ einrichten",
+    "title": "Vom iPhone teilen",
+    "eyebrow": "Einrichtung",
+    "back": "Haushalt",
+    "intro": "Erstelle zuerst dein Teilen-Token unter Haushalt → Vom iPhone teilen und kopiere es. Folge dann diesen Schritten in der App „Kurzbefehle“."
+  },
+  "guide": {
+    "intro": "Du baust den Kurzbefehl einmal auf jedem iPhone, in etwa 10 Minuten. Danach teilst du einen Instagram-Beitrag an „Save to Foodorio“ und Foodorio startet die Erfassung. Du musst Foodorio nicht öffnen.",
+    "values": {
+      "tokenPlaceholder": "dein Teilen-Token",
+      "shortcutInput": "Kurzbefehleingabe"
+    },
+    "paste": {
+      "title": "Diese drei Dinge fügst du in den Kurzbefehl ein:",
+      "address": "1. Foodorio-Adresse",
+      "header": "2. Wert für den Authorization-Header",
+      "copyTemplate": "Vorlage kopieren",
+      "replacePlaceholder": "Ersetze <placeholder/> durch das Teilen-Token, das du im Bereich „Haushalt“ kopiert hast.",
+      "body": "3. Anfragetext (JSON) zum Nachschlagen"
+    },
+    "checkOnPhone": {
+      "label": "Prüfe es auf deinem iPhone:",
+      "default": "Apples Handbuch zeigt genau diesen Bildschirm nicht."
+    },
+    "create": {
+      "title": "A. Kurzbefehl erstellen",
+      "openApp": "Öffne die App „Kurzbefehle“.",
+      "tapPlus": "Tippe oben rechts auf +.",
+      "rename": "Tippe oben auf den Namen „Neuer Kurzbefehl“ und dann auf „Umbenennen“. Gib <code>Save to Foodorio</code> ein und tippe auf „Fertig“.",
+      "renameNote": "In manchen iOS-Versionen steht der Name in einem Menü unter dem kleinen Pfeil daneben.",
+      "shareSheet": "Tippe auf ⓘ (Details). Schalte „Im Share-Sheet anzeigen“ ein. Tippe auf „Fertig“.",
+      "inputTypes": "Der Kurzbefehl beginnt jetzt mit „… Eingabe von Share-Sheet empfangen“. Tippe auf das blaue Wort für die Eingabetypen. Wähle nur „URLs“ und „Text“. Tippe auf „Fertig“.",
+      "noInput": "Tippe in derselben Aktion auf „Fortfahren“ neben „Wenn keine Eingabe vorhanden ist“. Wähle „Zwischenablage abrufen“."
+    },
+    "send": {
+      "title": "B. Link an Foodorio senden",
+      "addAction": "Tippe unten auf das Suchfeld. Gib <code>Inhalte von URL abrufen</code> ein und tippe auf diese Aktion.",
+      "pasteAddress": "Tippe in der neuen Aktion auf „URL“ und füge die Foodorio-Adresse (1) ein.",
+      "moreOptions": "Tippe in der Aktion auf den kleinen Pfeil, um mehr Optionen zu sehen.",
+      "method": "Tippe auf „Methode“ und wähle <method/>.",
+      "header": "Tippe unter „Header“ auf „Neuen Header hinzufügen“. Gib bei „Schlüssel“ <headerName/> ein. Füge bei „Text“ den Wert für den Header (2) ein.",
+      "headerNote": "Die Einstellung „Header“ steht nicht in Apples Handbuch. Wenn Foodorio antwortet, dass es das Teilen-Token nicht akzeptiert hat, obwohl du es eingefügt hast, nimm die Variante unten.",
+      "requestBody": "Tippe auf „Haupttext anfordern“ und wähle „JSON“.",
+      "addField": "Tippe auf „Neues Feld hinzufügen“ und wähle „Text“. Gib bei „Schlüssel“ <textKey/> ein.",
+      "shortcutInput": "Tippe auf das Wertfeld daneben. Tippe über der Tastatur auf „Kurzbefehleingabe“.",
+      "shortcutInputNote": "Wenn du sie nicht siehst, tippe auf „Variable auswählen“ und dann auf „Kurzbefehleingabe“."
+    },
+    "answer": {
+      "title": "C. Antwort von Foodorio anzeigen",
+      "dictionaryValue": "Suche nach <code>Wörterbuchwert abrufen</code> und tippe darauf. Dort steht „Wert für Schlüssel in Inhalt der URL abrufen“.",
+      "key": "Tippe auf „Schlüssel“ und gib <messageKey/> ein.",
+      "notification": "Suche nach <code>Mitteilung anzeigen</code> und tippe darauf.",
+      "notificationText": "Lösche in dieser Aktion den Text „Hallo Welt!“. Tippe über der Tastatur auf „Wörterbuchwert“.",
+      "done": "Tippe oben rechts auf „Fertig“."
+    },
+    "top": {
+      "title": "D. Im Teilen-Menü nach oben legen",
+      "openSafari": "Öffne eine Webseite in Safari und tippe auf „Teilen“.",
+      "editActions": "Scrolle ans Ende der Liste und tippe auf „Aktionen bearbeiten …“.",
+      "favorite": "Tippe auf das grüne + neben „Save to Foodorio“, um ihn zu den Favoriten hinzuzufügen. Zieh ihn nach oben. Tippe auf „Fertig“."
+    },
+    "save": {
+      "title": "E. Instagram-Beitrag sichern",
+      "shareButton": "Tippe in Instagram unter dem Beitrag auf „Teilen“ (den Papierflieger).",
+      "shareTo": "Tippe in der Reihe unten auf „Teilen …“ (oder „Mehr“). Das Teilen-Menü des iPhones öffnet sich.",
+      "shareToNote": "Instagram nennt diese Taste je nach Version anders. Wenn kein Teilen-Menü des iPhones erscheint, tippe auf „Link kopieren“ und starte „Save to Foodorio“ in der App „Kurzbefehle“: Der Kurzbefehl liest den kopierten Link.",
+      "tapShortcut": "Tippe auf „Save to Foodorio“.",
+      "allow": "Beim ersten Mal fragt dein iPhone, ob der Kurzbefehl sich mit {{host}} verbinden darf. Tippe auf „Erlauben“.",
+      "notification": "Eine Mitteilung meldet, dass Foodorio den Link gespeichert hat und das Rezept erfasst. Öffne Foodorio später, um die Erfassung zu prüfen."
+    },
+    "headerFallback": {
+      "title": "Wenn der Header nicht funktioniert",
+      "text": "Setz das Token stattdessen in den Anfragetext. Füge in Schritt 11 keinen Header hinzu. Füge in Schritt 13 ein zweites Feld vom Typ „Text“ hinzu: Schlüssel <tokenKey/>, Text: dein Teilen-Token.",
+      "bodyLabel": "Anfragetext mit dem Token"
+    },
+    "simple": {
+      "title": "Noch kein Kurzbefehl? Ein einfacherer geht schon heute",
+      "actions": "Ein Kurzbefehl mit drei Aktionen: „URL-Codierung“ für die Kurzbefehleingabe, dann „URL“ <url/> gefolgt vom codierten Text, dann „URLs öffnen“.",
+      "safari": "Er öffnet Foodorio in Safari. Du musst deshalb in Safari bei Foodorio angemeldet sein (öffne dort einmal deinen Zugangslink).",
+      "captureThis": "Foodorio zeigt den Link: Bestätige dort für jedes Rezept die Erfassung."
+    },
+    "private": "Halte das Teilen-Token geheim. Es kann nur Erfassungen für deinen Haushalt starten; es kann deine Rezepte nicht lesen und niemanden anmelden. Wenn dein iPhone verloren geht, entferne das Token im Bereich „Haushalt“."
+  }
+}
