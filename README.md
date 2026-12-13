@@ -94,11 +94,33 @@ fetch → adapter → cache the image → draft ready or failed.
 | Source | How it is read |
 | --- | --- |
 | Recipe website | schema.org JSON-LD or Microdata; otherwise the model reads the page text. |
+| Shared from the iPhone share sheet | The "Save to Foodorio" Shortcut posts the shared text to `POST /api/captures/share` with the member's share token; the link in it starts a Capture as in the Link tab. |
 | Sites that block Foodorio (Chefkoch, Allrecipes, Serious Eats) | The "Save to Foodorio" bookmarklet (Household page) sends the page and its image from the member's own browser. |
 | Instagram post or reel | The public embed caption, read by the model. A recipe link in the caption is followed. |
 | Cookidoo | The public page: title, image, times, ingredients. The steps stay at Cookidoo ("Open in Cookidoo"). |
 | Photos of pages | 1 to 8 page photos plus an optional dish photo, shrunk in the browser to fit one 4 MB upload. The vision model reads the pages only. The dish photo becomes the Recipe image; without one, the model suggests a page photo that shows the dish. In review the member can pick another photo, add a dish photo, or crop one. |
 | Pasted text, Write a recipe | Pasted text is read by the model; a written recipe skips the draft. |
+
+### Share from iPhone (Apple Shortcut)
+
+iOS Safari has no Web Share Target, so an Apple Shortcut sends shared links
+([research](docs/research/share-to-foodorio.md), ticket #48).
+
+1. On the **Household** screen, **Share from iPhone → Create share token**.
+   The token shows once. **Replace token** ends the old one; **Remove token**
+   ends it. Removing a member ends their token too.
+2. Build the Shortcut with the steps at `/household/share-setup`.
+3. The Shortcut posts `{"text": "<shared text>"}` to `/api/captures/share`
+   with `Authorization: Bearer <token>` (or a `token` field in the body). JSON,
+   form, and plain-text bodies work. The answer is JSON with a `message` for a
+   notification: `started`, `already-saved`, or `already-in-progress`; 401 for
+   a wrong or removed token, 422 without a link, 429 over 30 requests per
+   token per minute (in memory, per server instance), 405 for GET.
+
+Foodorio stores only the SHA-256 hash of a token (`share-tokens` collection,
+`src/capture/share-tokens.ts`). The token cannot sign in or read Recipes. The
+endpoint reads no cookies, sends no CORS headers, refuses a foreign `Origin`,
+and never logs the token (`src/capture/share-endpoint.ts`).
 
 On Recipe edit, "Take or choose a photo" (with a crop step) adds or replaces
 the Recipe image at once, for example after cooking; "Remove image" clears it.

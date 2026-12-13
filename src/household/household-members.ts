@@ -9,6 +9,7 @@ import {
 } from "payload";
 
 import { requireActiveHouseholdMembership } from "../access/household-access";
+import { removeShareTokensOf } from "../capture/share-tokens";
 import type { HouseholdMembership, ProductAccess } from "../payload-types";
 import {
   MAX_HOUSEHOLD_MEMBERS,
@@ -337,6 +338,8 @@ export async function removeHouseholdMember(
       data: { endedAt: new Date().toISOString() },
       req,
     });
+    // Their iPhone Shortcut stops working too.
+    await removeShareTokensOf(req, membership.id);
     for (const access of await accessesOf(req, membership.id)) {
       // Nobody knows this random key: the link stops working.
       await replaceAccessKey(req.payload, access.id, {
