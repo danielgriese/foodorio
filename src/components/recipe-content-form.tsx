@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -18,11 +19,8 @@ import {
 } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { RecipeContentInput } from "@/graphql/generated/graphql";
+import { useEnumLabel } from "@/i18n/enum-labels";
 import {
-  COURSE_LABELS,
-  CUISINE_LABELS,
-  OCCASION_DESCRIPTIONS,
-  OCCASION_LABELS,
   RECIPE_COURSES,
   RECIPE_CUISINES,
   RECIPE_OCCASIONS,
@@ -39,8 +37,6 @@ import {
 
 import {
   type ContentSource,
-  DIET_LABELS,
-  DIFFICULTY_LABELS,
   ingredientLines,
   type RecipeFormState,
   showsEstimate,
@@ -53,12 +49,14 @@ import { RecipePhotoActions } from "./recipe-photo-actions";
 
 /** Quiet marker on a label whose value the model estimated. */
 function EstimateMark() {
+  const { t } = useTranslation("recipeForm");
+
   return (
     <span
       data-testid="estimate-mark"
       className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground"
     >
-      estimated
+      {t("fields.estimated")}
     </span>
   );
 }
@@ -86,6 +84,8 @@ export function RecipeContentForm({
   afterClassification?: React.ReactNode;
   actions: (getInput: () => RecipeContentInput) => React.ReactNode;
 }) {
+  const { t } = useTranslation("recipeForm");
+  const label = useEnumLabel();
   const [form, setForm] = useState<RecipeFormState>(() => toFormState(source));
   // The marker goes away as soon as the member changes the value.
   const mark = (field: EstimableField) =>
@@ -112,13 +112,13 @@ export function RecipeContentForm({
     >
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="recipe-title">Title</FieldLabel>
+          <FieldLabel htmlFor="recipe-title">{t("fields.title")}</FieldLabel>
           <Input id="recipe-title" required {...text("title")} />
         </Field>
 
         <Field>
           <FieldLabel htmlFor="recipe-image-url">
-            {recipePhoto ? "Recipe image or image URL" : "Image URL"}
+            {recipePhoto ? t("fields.imageOrUrl") : t("fields.imageUrl")}
           </FieldLabel>
           {imagePreview ? (
             <RecipeImage
@@ -141,25 +141,23 @@ export function RecipeContentForm({
           <Input
             id="recipe-image-url"
             type="url"
-            placeholder={recipePhoto ? "Or paste an image URL" : undefined}
+            placeholder={recipePhoto ? t("fields.imageUrlPlaceholder") : undefined}
             {...text("imageUrl")}
           />
           <FieldDescription>
-            {recipePhoto
-              ? "A photo is saved to the Recipe at once. Or paste an image URL: it is downloaded on save."
-              : "Clear it to remove the image. A new URL is downloaded on save."}
+            {recipePhoto ? t("fields.imageHintPhoto") : t("fields.imageHintUrl")}
           </FieldDescription>
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="recipe-description">Description</FieldLabel>
+          <FieldLabel htmlFor="recipe-description">{t("fields.description")}</FieldLabel>
           <Textarea id="recipe-description" rows={3} {...text("description")} />
         </Field>
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Field>
             <FieldLabel htmlFor="recipe-servings">
-              Servings
+              {label("estimableField", "servings")}
               {mark("servings")}
             </FieldLabel>
             <Input
@@ -170,7 +168,7 @@ export function RecipeContentForm({
           </Field>
           <Field>
             <FieldLabel htmlFor="recipe-prep">
-              Prep (min)
+              {t("fields.prep")}
               {mark("prepTimeMinutes")}
             </FieldLabel>
             <Input
@@ -181,7 +179,7 @@ export function RecipeContentForm({
           </Field>
           <Field>
             <FieldLabel htmlFor="recipe-cook">
-              Cook (min)
+              {t("fields.cook")}
               {mark("cookTimeMinutes")}
             </FieldLabel>
             <Input
@@ -192,7 +190,7 @@ export function RecipeContentForm({
           </Field>
           <Field>
             <FieldLabel htmlFor="recipe-total">
-              Total (min)
+              {t("fields.total")}
               {mark("totalTimeMinutes")}
             </FieldLabel>
             <Input
@@ -204,22 +202,19 @@ export function RecipeContentForm({
         </div>
 
         <Field>
-          <FieldLabel htmlFor="recipe-yield">Yield note</FieldLabel>
-          <Input id="recipe-yield" placeholder="e.g. 1 loaf" {...text("yieldText")} />
+          <FieldLabel htmlFor="recipe-yield">{t("fields.yieldNote")}</FieldLabel>
+          <Input id="recipe-yield" placeholder={t("fields.yieldPlaceholder")} {...text("yieldText")} />
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="recipe-ingredients">Ingredients</FieldLabel>
+          <FieldLabel htmlFor="recipe-ingredients">{t("fields.ingredients")}</FieldLabel>
           <Textarea
             id="recipe-ingredients"
             rows={10}
             className="font-mono text-sm"
             {...text("ingredientsText")}
           />
-          <FieldDescription>
-            One ingredient per line, as written. Start a line with # for a
-            group heading, e.g. &quot;# For the sauce&quot;.
-          </FieldDescription>
+          <FieldDescription>{t("fields.ingredientsHint")}</FieldDescription>
           {showIngredientMapping ? (
             <IngredientMappingPanel
               lines={ingredientLines(form)}
@@ -252,15 +247,13 @@ export function RecipeContentForm({
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="recipe-steps">Preparation steps</FieldLabel>
+          <FieldLabel htmlFor="recipe-steps">{t("fields.steps")}</FieldLabel>
           <Textarea
             id="recipe-steps"
             rows={10}
             {...text("stepsText")}
           />
-          <FieldDescription>
-            One step per line. Start a line with # for a section heading.
-          </FieldDescription>
+          <FieldDescription>{t("fields.stepsHint")}</FieldDescription>
         </Field>
 
         <Field orientation="horizontal">
@@ -269,21 +262,19 @@ export function RecipeContentForm({
             checked={form.instructionsHandoff}
             onCheckedChange={(checked) => set("instructionsHandoff", checked === true)}
           />
-          <FieldLabel htmlFor="recipe-handoff">
-            Instructions stay at the Source (Open original to cook)
-          </FieldLabel>
+          <FieldLabel htmlFor="recipe-handoff">{t("fields.handoff")}</FieldLabel>
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="recipe-tags">Tags</FieldLabel>
-          <Input id="recipe-tags" placeholder="pasta, quick" {...text("tags")} />
-          <FieldDescription>Separate tags with commas.</FieldDescription>
+          <FieldLabel htmlFor="recipe-tags">{t("fields.tags")}</FieldLabel>
+          <Input id="recipe-tags" placeholder={t("fields.tagsPlaceholder")} {...text("tags")} />
+          <FieldDescription>{t("fields.tagsHint")}</FieldDescription>
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="recipe-course">
-              Course
+              {label("estimableField", "course")}
               {mark("course")}
             </FieldLabel>
             <NativeSelect
@@ -291,17 +282,17 @@ export function RecipeContentForm({
               value={form.course}
               onChange={(event) => set("course", event.target.value as RecipeCourse | "")}
             >
-              <NativeSelectOption value="">Not set</NativeSelectOption>
+              <NativeSelectOption value="">{t("fields.notSet")}</NativeSelectOption>
               {RECIPE_COURSES.map((course) => (
                 <NativeSelectOption key={course} value={course}>
-                  {COURSE_LABELS[course]}
+                  {label("course", course)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
           </Field>
           <Field>
             <FieldLabel htmlFor="recipe-cuisine">
-              Cuisine
+              {label("estimableField", "cuisine")}
               {mark("cuisine")}
             </FieldLabel>
             <NativeSelect
@@ -309,17 +300,17 @@ export function RecipeContentForm({
               value={form.cuisine}
               onChange={(event) => set("cuisine", event.target.value as RecipeCuisine | "")}
             >
-              <NativeSelectOption value="">Not set</NativeSelectOption>
+              <NativeSelectOption value="">{t("fields.notSet")}</NativeSelectOption>
               {RECIPE_CUISINES.map((cuisine) => (
                 <NativeSelectOption key={cuisine} value={cuisine}>
-                  {CUISINE_LABELS[cuisine]}
+                  {label("cuisine", cuisine)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
           </Field>
           <Field>
             <FieldLabel htmlFor="recipe-difficulty">
-              Difficulty
+              {label("estimableField", "difficulty")}
               {mark("difficulty")}
             </FieldLabel>
             <NativeSelect
@@ -329,17 +320,17 @@ export function RecipeContentForm({
                 set("difficulty", event.target.value as RecipeDifficulty | "")
               }
             >
-              <NativeSelectOption value="">Not set</NativeSelectOption>
+              <NativeSelectOption value="">{t("fields.notSet")}</NativeSelectOption>
               {RECIPE_DIFFICULTIES.map((difficulty) => (
                 <NativeSelectOption key={difficulty} value={difficulty}>
-                  {DIFFICULTY_LABELS[difficulty]}
+                  {label("difficulty", difficulty)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
           </Field>
           <Field>
             <FieldLabel htmlFor="recipe-occasion">
-              Occasion
+              {label("estimableField", "occasion")}
               {mark("occasion")}
             </FieldLabel>
             <NativeSelect
@@ -347,10 +338,13 @@ export function RecipeContentForm({
               value={form.occasion}
               onChange={(event) => set("occasion", event.target.value as RecipeOccasion | "")}
             >
-              <NativeSelectOption value="">Not set</NativeSelectOption>
+              <NativeSelectOption value="">{t("fields.notSet")}</NativeSelectOption>
               {RECIPE_OCCASIONS.map((occasion) => (
                 <NativeSelectOption key={occasion} value={occasion}>
-                  {OCCASION_LABELS[occasion]}: {OCCASION_DESCRIPTIONS[occasion]}
+                  {t("fields.occasionOption", {
+                    label: label("occasion", occasion),
+                    description: label("occasionDescription", occasion),
+                  })}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
@@ -359,7 +353,7 @@ export function RecipeContentForm({
 
         <FieldSet>
           <FieldLegend variant="label">
-            Diet
+            {t("fields.diet")}
             {mark("diets")}
           </FieldLegend>
           <div className="flex flex-wrap gap-x-6 gap-y-3">
@@ -378,7 +372,7 @@ export function RecipeContentForm({
                   }
                 />
                 <FieldLabel htmlFor={`recipe-diet-${diet}`}>
-                  {DIET_LABELS[diet]}
+                  {label("diet", diet)}
                 </FieldLabel>
               </Field>
             ))}
@@ -389,17 +383,17 @@ export function RecipeContentForm({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor="recipe-publisher">Publisher / platform</FieldLabel>
+            <FieldLabel htmlFor="recipe-publisher">{t("fields.publisher")}</FieldLabel>
             <Input id="recipe-publisher" {...text("publisher")} />
           </Field>
           <Field>
-            <FieldLabel htmlFor="recipe-creator">Creator</FieldLabel>
+            <FieldLabel htmlFor="recipe-creator">{t("fields.creator")}</FieldLabel>
             <Input id="recipe-creator" {...text("creatorName")} />
           </Field>
         </div>
 
         <Field>
-          <FieldLabel htmlFor="recipe-notes">Notes</FieldLabel>
+          <FieldLabel htmlFor="recipe-notes">{t("fields.notes")}</FieldLabel>
           <Textarea id="recipe-notes" rows={3} {...text("notes")} />
         </Field>
       </FieldGroup>

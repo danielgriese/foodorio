@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLinkIcon, GlobeIcon, SearchIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,8 @@ import {
   PickCaptureCandidateDocument,
   SearchCreatorWebsiteDocument,
 } from "@/graphql/generated/graphql";
-import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { graphqlClient } from "@/lib/graphql-client";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { pasteLinkOnly } from "./link-input";
@@ -25,16 +27,20 @@ import { pasteLinkOnly } from "./link-input";
  */
 type Draft = NonNullable<CaptureDraftDetailQuery["CaptureDraft"]>;
 
-const TITLES: Record<string, string> = {
-  found: "Recipe found on the creator's website",
-  paywalled: "Behind a paywall",
-  gated: "Behind a newsletter sign-up",
-  blocked: "The website blocks Foodorio",
-  notFound: "Recipe not found on the website",
-  noWebsite: "No recipe website found",
-  candidates: "Is one of these the Recipe?",
-  failed: "The website search stopped",
-};
+const TITLES = {
+  found: "linkSearch.titles.found",
+  paywalled: "linkSearch.titles.paywalled",
+  gated: "linkSearch.titles.gated",
+  blocked: "linkSearch.titles.blocked",
+  notFound: "linkSearch.titles.notFound",
+  noWebsite: "linkSearch.titles.noWebsite",
+  candidates: "linkSearch.titles.candidates",
+  failed: "linkSearch.titles.failed",
+} as const;
+
+function isKnownState(state: string): state is keyof typeof TITLES {
+  return state in TITLES;
+}
 
 function hostOf(url: string): string {
   try {
@@ -45,6 +51,8 @@ function hostOf(url: string): string {
 }
 
 export function CaptureLinkSearch({ draft }: { draft: Draft }) {
+  const { t } = useTranslation("capture");
+  const { errorMessage, message } = useServerMessage();
   const queryClient = useQueryClient();
   const search = draft.linkSearch;
   const refresh = () =>
@@ -84,8 +92,10 @@ export function CaptureLinkSearch({ draft }: { draft: Draft }) {
     <section className="flex flex-col gap-3" data-testid="capture-link-search" data-state={search.state}>
       <Alert>
         <GlobeIcon />
-        <AlertTitle>{TITLES[search.state] ?? "Creator website"}</AlertTitle>
-        <AlertDescription>{search.message}</AlertDescription>
+        <AlertTitle>
+          {t(isKnownState(search.state) ? TITLES[search.state] : "linkSearch.titles.fallback")}
+        </AlertTitle>
+        <AlertDescription>{message(search.message)}</AlertDescription>
       </Alert>
 
       {search.state === "candidates" && candidates.length > 0 ? (
@@ -118,7 +128,7 @@ export function CaptureLinkSearch({ draft }: { draft: Draft }) {
                 {pick.isPending && pick.variables === candidate.url ? (
                   <Spinner data-icon="inline-start" />
                 ) : null}
-                Use this page
+                {t("linkSearch.usePage")}
               </Button>
             </li>
           ))}
@@ -126,7 +136,7 @@ export function CaptureLinkSearch({ draft }: { draft: Draft }) {
       ) : null}
       {pick.error ? (
         <p className="text-sm text-destructive" role="alert">
-          {graphqlErrorMessage(pick.error)}
+          {errorMessage(pick.error)}
         </p>
       ) : null}
 
@@ -141,24 +151,21 @@ export function CaptureLinkSearch({ draft }: { draft: Draft }) {
         >
           <Field data-invalid={Boolean(website.error)}>
             <FieldLabel htmlFor="creator-website" className="text-[15px]">
-              Where does @{search.handle} publish recipes?
+              {t("linkSearch.websiteLabel", { handle: search.handle })}
             </FieldLabel>
-            <FieldDescription>
-              Enter the website or the recipe link. Foodorio remembers the website for this
-              creator and searches there.
-            </FieldDescription>
+            <FieldDescription>{t("linkSearch.websiteHint")}</FieldDescription>
             <Input
               id="creator-website"
               name="website"
               inputMode="url"
               autoComplete="url"
               onPaste={pasteLinkOnly}
-              placeholder="example.com"
+              placeholder={t("linkSearch.websitePlaceholder")}
               required
               defaultValue={search.state === "notFound" && search.site ? search.site : undefined}
               className="h-11 rounded-xl bg-background text-base"
             />
-            <FieldError>{graphqlErrorMessage(website.error)}</FieldError>
+            <FieldError>{errorMessage(website.error)}</FieldError>
           </Field>
           <Button type="submit" size="xl" className="self-start" disabled={busy}>
             {website.isPending ? (
@@ -166,7 +173,7 @@ export function CaptureLinkSearch({ draft }: { draft: Draft }) {
             ) : (
               <SearchIcon data-icon="inline-start" aria-hidden="true" />
             )}
-            Search this website
+            {t("linkSearch.search")}
           </Button>
         </form>
       ) : null}

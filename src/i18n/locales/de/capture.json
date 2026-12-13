@@ -1,1 +1,182 @@
-{}
+{
+  "entry": {
+    "label": "Rezept hinzufügen",
+    "modesLabel": "Art, ein Rezept hinzuzufügen",
+    "modes": {
+      "link": "Link",
+      "photo": "Foto",
+      "text": "Text",
+      "write": "Schreiben"
+    },
+    "link": {
+      "label": "Rezeptlink einfügen",
+      "paste": "Link einfügen",
+      "submit": "Erfassen",
+      "noLink": "Füge einen Link ein, der mit http:// oder https:// beginnt. Foodorio hat in dem Text keinen Link gefunden."
+    },
+    "photo": {
+      "pagesLabel": "Rezeptseiten",
+      "pagesHint": "Fotos oder Screenshots der Seiten aus Kochbuch oder Zeitschrift, in Seitenreihenfolge (höchstens {{max}}).",
+      "page": "Seite {{number}}",
+      "movePageUp": "Seite {{number}} nach oben",
+      "movePageDown": "Seite {{number}} nach unten",
+      "removePage": "Seite {{number}} entfernen ({{name}})",
+      "addPages": "Seitenfotos hinzufügen",
+      "addMorePages": "Weitere Seiten hinzufügen",
+      "dishLabel": "Foto des Gerichts (optional)",
+      "dishHint": "Das Bild des Gerichts im Buch oder dein eigenes Foto davon. Es wird das Rezeptbild und wird nicht als Seite gelesen. Ohne Foto schlägt Foodorio ein Seitenfoto vor, das das Gericht zeigt.",
+      "dishPhoto": "Foto des Gerichts",
+      "removeDish": "Foto des Gerichts entfernen ({{name}})",
+      "addDish": "Foto des Gerichts hinzufügen",
+      "readNone": "Seiten lesen",
+      "read_one": "Seite lesen",
+      "read_other": "{{count}} Seiten lesen",
+      "uploadFailed": "Die Fotos konnten nicht hochgeladen werden."
+    },
+    "text": {
+      "label": "Rezepttext einfügen",
+      "placeholder": "Zutaten und Schritte, zum Beispiel eine kopierte Bildunterschrift oder Webseite",
+      "sourceLabel": "Link zur Quelle (optional)",
+      "sourceHint": "Woher der Text stammt, damit das Rezept darauf verweist.",
+      "submit": "Rezept lesen"
+    },
+    "write": {
+      "intro": "Tippe ein Familienrezept oder eines, das du auswendig kennst.",
+      "action": "Rezept schreiben"
+    }
+  },
+  "sheet": {
+    "title": "Rezept hinzufügen",
+    "description": "Erfasse ein Rezept von seiner Quelle. Foodorio liest es, dann prüfst du den Entwurf, bevor er in die Rezeptsammlung kommt."
+  },
+  "list": {
+    "title": "Erfassungen",
+    "draftsTitle": "Entwürfe",
+    "loading": "Erfassungen laden …",
+    "emptyTitle": "Nichts zu prüfen",
+    "emptyHint": "Füge oben einen Rezeptlink ein. Er erscheint hier, während Foodorio ihn liest.",
+    "status": {
+      "processing": "Liest …",
+      "ready": "Bereit zum Prüfen",
+      "failed": "Braucht Hilfe"
+    }
+  },
+  "share": {
+    "metaTitle": "Geteilten Link erfassen",
+    "title": "Geteilter Link",
+    "question": "Diesen Link als Rezept erfassen?",
+    "capture": "Erfassen",
+    "notNow": "Jetzt nicht",
+    "noLink": "Foodorio hat in dem, was du geteilt hast, keinen Weblink gefunden. Kopiere den Link und füge ihn unter „Erfassungen“ ein.",
+    "openCapture": "Erfassungen öffnen"
+  },
+  "review": {
+    "loading": "Erfassung lädt …",
+    "unavailableTitle": "Erfassung nicht verfügbar",
+    "unavailableText": "Diese Erfassung wurde bestätigt oder gelöscht.",
+    "allCaptures": "Alle Erfassungen",
+    "back": "Erfassungen",
+    "eyebrow": "Erfassung prüfen",
+    "untitled": "Rezept ohne Titel",
+    "seenOn": "Gesehen auf {{host}}",
+    "seenOnCreator": "Gesehen auf {{host}} · {{creator}}",
+    "recipeFrom": "Rezept von {{host}}",
+    "playerTitle": "Entwurf",
+    "processingTitle": "Rezept wird gelesen …",
+    "processingHint": "Du kannst diese Seite verlassen. Die Erfassung läuft weiter und wartet unter „Erfassungen“ auf dich.",
+    "failedTitle": "Das Rezept konnte nicht gelesen werden",
+    "failedText": "{{error}} Versuch es noch einmal oder ergänze das Rezept unten von Hand.",
+    "unknownError": "Unbekannter Fehler.",
+    "warningsTitle": "Vor dem Speichern prüfen",
+    "foldersLabel": "Ordner",
+    "foldersNone": "Keine",
+    "updateHint": "Beim Speichern wird „{{title}}“ aktualisiert. Probierliste, Kochen-Einträge und Bewertung bleiben, wie sie sind.",
+    "update": "Rezept aktualisieren",
+    "retry": "Erneut lesen",
+    "deleteConfirm": "Diesen Entwurf löschen?",
+    "delete": "Entwurf löschen",
+    "openOriginal": "Original öffnen"
+  },
+  "linkSearch": {
+    "titles": {
+      "found": "Rezept auf der Website des Creators gefunden",
+      "paywalled": "Hinter einer Bezahlschranke",
+      "gated": "Hinter einer Newsletter-Anmeldung",
+      "blocked": "Die Website blockiert Foodorio",
+      "notFound": "Rezept auf der Website nicht gefunden",
+      "noWebsite": "Keine Rezept-Website gefunden",
+      "candidates": "Ist eines davon das Rezept?",
+      "failed": "Die Suche auf der Website wurde abgebrochen",
+      "fallback": "Website des Creators"
+    },
+    "usePage": "Diese Seite nehmen",
+    "websiteLabel": "Wo veröffentlicht @{{handle}} Rezepte?",
+    "websiteHint": "Gib die Website oder den Rezeptlink ein. Foodorio merkt sich die Website für diesen Creator und sucht dort.",
+    "websitePlaceholder": "beispiel.de",
+    "search": "Diese Website durchsuchen"
+  },
+  "fallbacks": {
+    "title": "Drei andere Wege, dieses Rezept zu erfassen",
+    "bookmarklet": "Öffne die Rezeptseite in deinem Browser und starte dort das Bookmarklet „In Foodorio speichern“ (es funktioniert auch, wenn du angemeldet bist, z. B. bei Cookidoo).",
+    "paste": "Füge den Rezepttext unten ein.",
+    "photo": "Mach ein Foto oder einen Screenshot des Rezepts und nutze „Foto“ unter „Erfassungen“."
+  },
+  "pasteInstead": {
+    "label": "Stattdessen Rezepttext einfügen",
+    "hint": "Kopiere Zutaten und Schritte aus dem Original (Bildunterschrift oder Seite) und füge sie hier ein. Das Rezept behält seinen Link.",
+    "submit": "Eingefügten Text lesen"
+  },
+  "photos": {
+    "title": "Seiten und Rezeptbild",
+    "hint": "Vergleiche die Felder unten mit den Fotos. Tippe auf ein Foto, um es als Rezeptbild zu nehmen. Mit „Zuschneiden“ schneidest du das Bild des Gerichts aus einer Seite aus.",
+    "dishPhoto": "Foto des Gerichts",
+    "page": "Seite {{number}}",
+    "useAsImage": "{{label}}: als Rezeptbild nehmen",
+    "recipeImage": "Rezeptbild",
+    "fullSize": "Volle Größe",
+    "addDish": "Foto des Gerichts hinzufügen",
+    "cropDishTitle": "Foto des Gerichts zuschneiden",
+    "cropDish": "Foto des Gerichts zuschneiden",
+    "cropPage": "Seite {{number}} zuschneiden",
+    "cropPhoto": "Foto zuschneiden",
+    "noImage": "Kein Rezeptbild",
+    "publication": "Buch oder Zeitschrift",
+    "publicationPlaceholder": "z. B. Ottolenghi Simple",
+    "pageNumber": "Seite (optional)"
+  },
+  "crop": {
+    "hint": "Ziehe, um das Foto zu verschieben. Zoome mit zwei Fingern oder dem Regler.",
+    "zoom": "Zoom",
+    "shape": "Format",
+    "square": "Quadrat",
+    "useCrop": "Zuschnitt nehmen",
+    "useWhole": "Ganzes Foto nehmen"
+  },
+  "photoError": {
+    "tooLarge": "Diese Fotos sind zu groß, um sie auf einmal zu senden. Sende weniger Fotos.",
+    "cropFailed": "Das Foto konnte nicht zugeschnitten werden.",
+    "cropLoadFailed": "Das Foto konnte nicht zum Zuschneiden geladen werden.",
+    "uploadFailed": "Das Foto konnte nicht hochgeladen werden.",
+    "saveFailed": "Das Foto konnte nicht gespeichert werden."
+  },
+  "bookmarklet": {
+    "summary": "Website blockiert Foodorio? Erfasse das Rezept aus deinem Browser",
+    "intro": "Manche Websites (zum Beispiel Chefkoch) lassen Foodorio nicht mitlesen, und Cookidoo zeigt ganze Rezepte nur, wenn du angemeldet bist. Das Bookmarklet sendet stattdessen die Seite, die du geöffnet hast, an Foodorio.",
+    "name": "In Foodorio speichern",
+    "copy": "Bookmarklet kopieren",
+    "stepComputer": "Computer: Ziehe „In Foodorio speichern“ in deine Lesezeichenleiste.",
+    "stepPhone": "iPhone oder iPad: Tippe auf „Bookmarklet kopieren“, lege für eine beliebige Seite ein Lesezeichen an, bearbeite es und füge den kopierten Text als Adresse ein.",
+    "stepUse": "Öffne auf einer Rezeptseite das Lesezeichen. Foodorio öffnet sich: Tippe auf „Rezept erfassen“."
+  },
+  "fromPage": {
+    "metaTitle": "Rezept erfassen · Foodorio",
+    "noPage": "Foodorio hat keine Seite erhalten. Starte das Bookmarklet auf einer Rezeptseite.",
+    "noAddress": "Das Bookmarklet hat keine Webadresse gesendet.",
+    "heading": "Dieses Rezept erfassen?",
+    "untitled": "Seite ohne Titel",
+    "capture": "Rezept erfassen",
+    "sending": "Seite wird an Foodorio gesendet …",
+    "signedOut": "Öffne Foodorio zuerst in diesem Browser mit deinem Zugangslink und starte das Bookmarklet dann noch einmal.",
+    "failed": "Die Seite konnte nicht erfasst werden."
+  }
+}

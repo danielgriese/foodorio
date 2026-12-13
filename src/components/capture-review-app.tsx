@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -23,7 +24,8 @@ import {
   type RecipeContentInput,
   RetryCaptureDocument,
 } from "@/graphql/generated/graphql";
-import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 import { instagramEmbed, watchOnInstagramOnly } from "@/sources/instagram-embed";
 
@@ -43,6 +45,8 @@ import { RecipeContentForm } from "./recipe-content-form";
 const POLL_INTERVAL_MS = 1500;
 
 export function CaptureReviewApp({ draftId }: { draftId: number }) {
+  const { t } = useTranslation("capture");
+  const { errorMessage, message } = useServerMessage();
   const router = useRouter();
   const queryClient = useQueryClient();
   const queryKey = ["capture-draft", draftId];
@@ -125,21 +129,21 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
   return (
     <PageBody className="max-w-3xl gap-6 pt-[max(1rem,env(safe-area-inset-top))] pb-10 lg:mx-0 lg:pt-8">
         {isPending ? (
-          <p className="text-sm text-muted-foreground">Loading Capture…</p>
+          <p className="text-sm text-muted-foreground">{t("review.loading")}</p>
         ) : error || !draft ? (
           <div className="flex flex-col gap-3">
-            <h1 className="font-heading text-3xl font-semibold">Capture unavailable</h1>
+            <h1 className="font-heading text-3xl font-semibold">{t("review.unavailableTitle")}</h1>
             <p className="text-sm text-muted-foreground">
-              {graphqlErrorMessage(error) ?? "This Capture was confirmed or deleted."}
+              {errorMessage(error) ?? t("review.unavailableText")}
             </p>
             <Link href="/captures" className="text-sm underline underline-offset-4">
-              All Captures
+              {t("review.allCaptures")}
             </Link>
           </div>
         ) : (
           <>
             <BackLink href="/captures" className="-mb-2">
-              Captures
+              {t("review.back")}
             </BackLink>
             <div className="flex items-center gap-4">
               <div className="relative shrink-0">
@@ -169,10 +173,10 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
               </div>
               <div className="flex min-w-0 flex-col gap-1">
               <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                Review Capture
+                {t("review.eyebrow")}
               </p>
               <h1 className="font-heading text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
-                {draft.title || "Untitled recipe"}
+                {draft.title || t("review.untitled")}
               </h1>
               {draft.sourceUrl ? (
                 <a
@@ -182,7 +186,14 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   className="flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4"
                 >
                   {draft.linkedUrl
-                    ? `Seen on ${new URL(draft.sourceUrl).hostname.replace(/^www\./, "")}${draft.creatorHandle ? ` · ${draft.creatorHandle}` : ""}`
+                    ? draft.creatorHandle
+                      ? t("review.seenOnCreator", {
+                          host: new URL(draft.sourceUrl).hostname.replace(/^www\./, ""),
+                          creator: draft.creatorHandle,
+                        })
+                      : t("review.seenOn", {
+                          host: new URL(draft.sourceUrl).hostname.replace(/^www\./, ""),
+                        })
                     : new URL(draft.sourceUrl).hostname}
                   <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
                 </a>
@@ -195,7 +206,9 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   data-testid="capture-linked-page"
                   className="flex items-center gap-1 text-sm font-medium text-primary underline underline-offset-4"
                 >
-                  Recipe from {new URL(draft.linkedUrl).hostname.replace(/^www\./, "")}
+                  {t("review.recipeFrom", {
+                    host: new URL(draft.linkedUrl).hostname.replace(/^www\./, ""),
+                  })}
                   <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
                 </a>
               ) : null}
@@ -207,7 +220,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                 <StoredVideoPlayer
                   src={draft.videoUrl}
                   poster={draft.image?.sizes?.hero?.url ?? draft.image?.url ?? draft.imageUrl}
-                  title={draft.title || "Capture draft"}
+                  title={draft.title || t("review.playerTitle")}
                   postUrl={embed.postUrl}
                   onClose={() => setPlaying(false)}
                   onFrame={draft.status === "processing" ? undefined : frameImage.onFrame}
@@ -216,7 +229,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
               ) : (
                 <InstagramPlayer
                   embed={embed}
-                  title={draft.title || "Capture draft"}
+                  title={draft.title || t("review.playerTitle")}
                   onClose={() => setPlaying(false)}
                   className="w-full max-w-[420px] self-center sm:self-start"
                 />
@@ -231,10 +244,9 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
               >
                 <Spinner />
                 <div className="flex flex-col">
-                  <span className="font-medium">Reading the recipe…</span>
+                  <span className="font-medium">{t("review.processingTitle")}</span>
                   <span className="text-sm text-muted-foreground">
-                    You can leave this page. The Capture keeps going and waits
-                    for you under Captures.
+                    {t("review.processingHint")}
                   </span>
                 </div>
               </div>
@@ -243,21 +255,24 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                 {draft.status === "failed" ? (
                   <Alert variant="destructive">
                     <AlertTriangleIcon />
-                    <AlertTitle>The recipe could not be read</AlertTitle>
+                    <AlertTitle>{t("review.failedTitle")}</AlertTitle>
                     <AlertDescription>
-                      {draft.errorMessage ?? "Unknown error."} Retry, or complete
-                      the recipe manually below.
+                      {t("review.failedText", {
+                        error: draft.errorMessage
+                          ? message(draft.errorMessage)
+                          : t("review.unknownError"),
+                      })}
                     </AlertDescription>
                   </Alert>
                 ) : null}
                 {(draft.warnings ?? []).length > 0 ? (
                   <Alert data-testid="capture-warnings">
                     <AlertTriangleIcon />
-                    <AlertTitle>Check before saving</AlertTitle>
+                    <AlertTitle>{t("review.warningsTitle")}</AlertTitle>
                     <AlertDescription>
                       <ul className="list-disc pl-4">
                         {(draft.warnings ?? []).map((warning) => (
-                          <li key={warning}>{warning}</li>
+                          <li key={warning}>{message(warning)}</li>
                         ))}
                       </ul>
                     </AlertDescription>
@@ -275,7 +290,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   afterClassification={
                     <div className="flex flex-col gap-2">
                       <span id="capture-folders-label" className="text-sm font-medium">
-                        Folders
+                        {t("review.foldersLabel")}
                       </span>
                       <button
                         type="button"
@@ -298,7 +313,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                         >
                           {folders.length > 0
                             ? folders.map(({ name }) => name).join(", ")
-                            : "None"}
+                            : t("review.foldersNone")}
                         </span>
                         <ChevronRightIcon
                           aria-hidden="true"
@@ -311,14 +326,13 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                     <div className="flex flex-col gap-3 rounded-3xl bg-secondary p-4 sm:p-5">
                       {confirm.error ? (
                         <p className="text-sm text-destructive" role="alert">
-                          {graphqlErrorMessage(confirm.error)}
+                          {errorMessage(confirm.error)}
                         </p>
                       ) : null}
                       {draft.recipe ? (
                         <div className="flex flex-col gap-2">
                           <p className="text-sm text-muted-foreground">
-                            Saving updates &quot;{draft.recipe.title}&quot; in place. Its
-                            Try queue state, Cookings, and judgment stay as they are.
+                            {t("review.updateHint", { title: draft.recipe.title })}
                           </p>
                           <Button
                             type="button"
@@ -328,7 +342,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                             onClick={() => save(getInput(), false)}
                           >
                             {confirm.isPending ? <Spinner data-icon="inline-start" /> : null}
-                            Update Recipe
+                            {t("review.update")}
                           </Button>
                         </div>
                       ) : (
@@ -340,7 +354,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                             onClick={() => save(getInput(), true)}
                           >
                             {confirm.isPending ? <Spinner data-icon="inline-start" /> : null}
-                            Save to Try queue
+                            {t("actions.saveToTryQueue", { ns: "recipeForm" })}
                           </Button>
                           <Button
                             type="button"
@@ -349,7 +363,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                             disabled={busy}
                             onClick={() => save(getInput(), false)}
                           >
-                            Save without queueing
+                            {t("actions.saveWithoutQueueing", { ns: "recipeForm" })}
                           </Button>
                         </div>
                       )}
@@ -363,7 +377,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                             onClick={() => retry.mutate()}
                           >
                             <RotateCwIcon data-icon="inline-start" aria-hidden="true" />
-                            Retry extraction
+                            {t("review.retry")}
                           </Button>
                         ) : null}
                         <Button
@@ -372,13 +386,13 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                           className="min-h-11"
                           disabled={busy}
                           onClick={() => {
-                            if (window.confirm("Delete this Capture draft?")) {
+                            if (window.confirm(t("review.deleteConfirm"))) {
                               remove.mutate();
                             }
                           }}
                         >
                           <TrashIcon data-icon="inline-start" aria-hidden="true" />
-                          Delete draft
+                          {t("review.delete")}
                         </Button>
                         {draft.sourceUrl ? (
                           <a
@@ -387,14 +401,14 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                             rel="noreferrer"
                             className={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}
                           >
-                            Open original
+                            {t("review.openOriginal")}
                             <ExternalLinkIcon data-icon="inline-end" aria-hidden="true" />
                           </a>
                         ) : null}
                       </div>
                       {retry.error || remove.error ? (
                         <p className="text-sm text-destructive" role="alert">
-                          {graphqlErrorMessage(retry.error ?? remove.error)}
+                          {errorMessage(retry.error ?? remove.error)}
                         </p>
                       ) : null}
                     </div>
@@ -413,7 +427,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
         }}
         selected={folders.map(({ id }) => id)}
         onChange={(folderIds) => setFolders.mutate(folderIds)}
-        error={setFolders.error ? graphqlErrorMessage(setFolders.error) : undefined}
+        error={setFolders.error ? errorMessage(setFolders.error) : undefined}
       />
     </PageBody>
   );

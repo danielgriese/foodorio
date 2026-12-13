@@ -2,6 +2,7 @@
 
 import { LinkIcon } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   AlertDialog,
@@ -15,7 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { RecipeContentInput } from "@/graphql/generated/graphql";
-import { assessRecipeSavability, LINK_ONLY_WARNING } from "@/recipes/recipe-savability";
+import { assessRecipeSavability } from "@/recipes/recipe-savability";
 
 /**
  * Asks before saving a Recipe without ingredients and steps: it is kept as
@@ -23,6 +24,7 @@ import { assessRecipeSavability, LINK_ONLY_WARNING } from "@/recipes/recipe-sava
  * the same rule (src/recipes/recipe-savability.ts) and reports problems.
  */
 export function useLinkOnlyConfirmation({ hasSourceLink }: { hasSourceLink: boolean }) {
+  const { t } = useTranslation("recipeForm");
   const [pendingSave, setPendingSave] = useState<(() => void) | null>(null);
 
   function confirmSave(content: RecipeContentInput, save: () => void) {
@@ -48,13 +50,11 @@ export function useLinkOnlyConfirmation({ hasSourceLink }: { hasSourceLink: bool
           <AlertDialogMedia>
             <LinkIcon />
           </AlertDialogMedia>
-          <AlertDialogTitle>Save as a link?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {LINK_ONLY_WARNING} You can capture it again later from the Recipe.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t("linkOnly.title")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("linkOnly.description")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel size="touch">Go back</AlertDialogCancel>
+          <AlertDialogCancel size="touch">{t("linkOnly.back")}</AlertDialogCancel>
           <AlertDialogAction
             size="touch"
             onClick={() => {
@@ -63,7 +63,7 @@ export function useLinkOnlyConfirmation({ hasSourceLink }: { hasSourceLink: bool
               save?.();
             }}
           >
-            Save as link
+            {t("linkOnly.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -1,1 +1,182 @@
-{}
+{
+  "entry": {
+    "label": "Add a recipe",
+    "modesLabel": "How to add a recipe",
+    "modes": {
+      "link": "Link",
+      "photo": "Photo",
+      "text": "Text",
+      "write": "Write"
+    },
+    "link": {
+      "label": "Paste a recipe link",
+      "paste": "Paste link",
+      "submit": "Capture",
+      "noLink": "Paste a link that starts with http:// or https://. Foodorio found no link in that text."
+    },
+    "photo": {
+      "pagesLabel": "Recipe pages",
+      "pagesHint": "Photos or screenshots of the cookbook or magazine pages, in page order (up to {{max}}).",
+      "page": "Page {{number}}",
+      "movePageUp": "Move page {{number}} up",
+      "movePageDown": "Move page {{number}} down",
+      "removePage": "Remove page {{number}} ({{name}})",
+      "addPages": "Add page photos",
+      "addMorePages": "Add more pages",
+      "dishLabel": "Dish photo (optional)",
+      "dishHint": "The picture of the dish in the book, or your own photo of it. It becomes the Recipe image and is not read as a page. Without one, Foodorio suggests a page photo that shows the dish.",
+      "dishPhoto": "Dish photo",
+      "removeDish": "Remove dish photo ({{name}})",
+      "addDish": "Add dish photo",
+      "readNone": "Read pages",
+      "read_one": "Read page",
+      "read_other": "Read {{count}} pages",
+      "uploadFailed": "The photos could not be uploaded."
+    },
+    "text": {
+      "label": "Paste the recipe text",
+      "placeholder": "Ingredients and steps, for example a copied caption or web page",
+      "sourceLabel": "Source link (optional)",
+      "sourceHint": "Where the text comes from, so the Recipe links back to it.",
+      "submit": "Read recipe"
+    },
+    "write": {
+      "intro": "Type a family recipe or one you know by heart.",
+      "action": "Write a recipe"
+    }
+  },
+  "sheet": {
+    "title": "Add a recipe",
+    "description": "Capture a recipe from its Source. Foodorio reads it, then you review the Capture draft before it joins the Recipe library."
+  },
+  "list": {
+    "title": "Captures",
+    "draftsTitle": "Capture drafts",
+    "loading": "Loading Captures…",
+    "emptyTitle": "Nothing waiting for review",
+    "emptyHint": "Paste a recipe link above. It appears here while Foodorio reads it.",
+    "status": {
+      "processing": "Reading…",
+      "ready": "Ready for review",
+      "failed": "Needs attention"
+    }
+  },
+  "share": {
+    "metaTitle": "Capture a shared link",
+    "title": "Shared link",
+    "question": "Capture this link as a recipe?",
+    "capture": "Capture this",
+    "notNow": "Not now",
+    "noLink": "Foodorio found no web link in what you shared. Copy the link and paste it on the Capture screen.",
+    "openCapture": "Open the Capture screen"
+  },
+  "review": {
+    "loading": "Loading Capture…",
+    "unavailableTitle": "Capture unavailable",
+    "unavailableText": "This Capture was confirmed or deleted.",
+    "allCaptures": "All Captures",
+    "back": "Captures",
+    "eyebrow": "Review Capture",
+    "untitled": "Untitled recipe",
+    "seenOn": "Seen on {{host}}",
+    "seenOnCreator": "Seen on {{host}} · {{creator}}",
+    "recipeFrom": "Recipe from {{host}}",
+    "playerTitle": "Capture draft",
+    "processingTitle": "Reading the recipe…",
+    "processingHint": "You can leave this page. The Capture keeps going and waits for you under Captures.",
+    "failedTitle": "The recipe could not be read",
+    "failedText": "{{error}} Retry, or complete the recipe manually below.",
+    "unknownError": "Unknown error.",
+    "warningsTitle": "Check before saving",
+    "foldersLabel": "Folders",
+    "foldersNone": "None",
+    "updateHint": "Saving updates \"{{title}}\" in place. Its Try queue state, Cookings, and judgment stay as they are.",
+    "update": "Update Recipe",
+    "retry": "Retry extraction",
+    "deleteConfirm": "Delete this Capture draft?",
+    "delete": "Delete draft",
+    "openOriginal": "Open original"
+  },
+  "linkSearch": {
+    "titles": {
+      "found": "Recipe found on the creator's website",
+      "paywalled": "Behind a paywall",
+      "gated": "Behind a newsletter sign-up",
+      "blocked": "The website blocks Foodorio",
+      "notFound": "Recipe not found on the website",
+      "noWebsite": "No recipe website found",
+      "candidates": "Is one of these the Recipe?",
+      "failed": "The website search stopped",
+      "fallback": "Creator website"
+    },
+    "usePage": "Use this page",
+    "websiteLabel": "Where does @{{handle}} publish recipes?",
+    "websiteHint": "Enter the website or the recipe link. Foodorio remembers the website for this creator and searches there.",
+    "websitePlaceholder": "example.com",
+    "search": "Search this website"
+  },
+  "fallbacks": {
+    "title": "Three other ways to capture this recipe",
+    "bookmarklet": "Open the recipe page in your browser and run the \"Save to Foodorio\" bookmarklet there (it also works when you are signed in, e.g. Cookidoo).",
+    "paste": "Paste the recipe text below.",
+    "photo": "Take a photo or screenshot of the recipe and use Photo under Captures."
+  },
+  "pasteInstead": {
+    "label": "Paste the recipe text instead",
+    "hint": "Copy the ingredients and steps from the original (caption or page) and paste them here. The Recipe keeps its link.",
+    "submit": "Read pasted text"
+  },
+  "photos": {
+    "title": "Pages and Recipe image",
+    "hint": "Compare the fields below with the photos. Tap a photo to make it the Recipe image. Use Crop to cut the dish picture out of a page.",
+    "dishPhoto": "Dish photo",
+    "page": "Page {{number}}",
+    "useAsImage": "{{label}}: use as Recipe image",
+    "recipeImage": "Recipe image",
+    "fullSize": "Full size",
+    "addDish": "Add a dish photo",
+    "cropDishTitle": "Crop the dish photo",
+    "cropDish": "Crop dish photo",
+    "cropPage": "Crop page {{number}}",
+    "cropPhoto": "Crop photo",
+    "noImage": "No Recipe image",
+    "publication": "Book or magazine",
+    "publicationPlaceholder": "e.g. Ottolenghi Simple",
+    "pageNumber": "Page (optional)"
+  },
+  "crop": {
+    "hint": "Drag to move the photo. Pinch or use the slider to zoom.",
+    "zoom": "Zoom",
+    "shape": "Shape",
+    "square": "Square",
+    "useCrop": "Use crop",
+    "useWhole": "Use whole photo"
+  },
+  "photoError": {
+    "tooLarge": "These photos are too large to send at once. Send fewer photos.",
+    "cropFailed": "The photo could not be cropped.",
+    "cropLoadFailed": "The photo could not be loaded for cropping.",
+    "uploadFailed": "The photo could not be uploaded.",
+    "saveFailed": "The photo could not be saved."
+  },
+  "bookmarklet": {
+    "summary": "Site blocks Foodorio? Capture it from your browser",
+    "intro": "Some sites (for example Chefkoch) block Foodorio from reading them, and Cookidoo shows full recipes only when you are signed in. The bookmarklet sends the page you have open to Foodorio instead.",
+    "name": "Save to Foodorio",
+    "copy": "Copy bookmarklet",
+    "stepComputer": "Computer: drag \"Save to Foodorio\" to your bookmarks bar.",
+    "stepPhone": "iPhone or iPad: tap \"Copy bookmarklet\", bookmark any page, edit that bookmark, and paste the copied text as its address.",
+    "stepUse": "On a recipe page, open the bookmark. Foodorio opens: tap \"Capture recipe\"."
+  },
+  "fromPage": {
+    "metaTitle": "Capture recipe · Foodorio",
+    "noPage": "Foodorio received no page. Run the bookmarklet on a recipe page.",
+    "noAddress": "The bookmarklet sent no web page address.",
+    "heading": "Capture this recipe?",
+    "untitled": "Untitled page",
+    "capture": "Capture recipe",
+    "sending": "Sending the page to Foodorio…",
+    "signedOut": "Open Foodorio with your access link in this browser first, then run the bookmarklet again.",
+    "failed": "The page could not be captured."
+  }
+}

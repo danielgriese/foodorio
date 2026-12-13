@@ -4,14 +4,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClipboardPasteIcon, LinkIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
 
-import { extractLinkFromText, NO_LINK_MESSAGE } from "@/capture/shared-url";
+import { extractLinkFromText } from "@/capture/shared-url";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { SubmitCaptureDocument } from "@/graphql/generated/graphql";
-import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { graphqlClient } from "@/lib/graphql-client";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { pasteLinkOnly } from "./link-input";
@@ -47,6 +49,8 @@ export function CaptureForm({
   onCaptured?: () => void;
   autoFocus?: boolean;
 }) {
+  const { t } = useTranslation("capture");
+  const { errorMessage } = useServerMessage();
   const inputRef = useRef<HTMLInputElement>(null);
   const submit = useSubmitCapture(onCaptured);
   const [noLink, setNoLink] = useState(false);
@@ -90,7 +94,7 @@ export function CaptureForm({
     >
       <Field data-invalid={noLink || Boolean(submit.error)}>
         <FieldLabel htmlFor="source-url" className="text-[15px]">
-          Paste a recipe link
+          {t("entry.link.label")}
         </FieldLabel>
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
@@ -119,15 +123,15 @@ export function CaptureForm({
           {canPaste ? (
             <Button type="button" variant="outline" size="xl" onClick={pasteLink}>
               <ClipboardPasteIcon aria-hidden="true" data-icon="inline-start" />
-              Paste link
+              {t("entry.link.paste")}
             </Button>
           ) : null}
           <Button type="submit" size="xl" disabled={submit.isPending}>
             {submit.isPending ? <Spinner data-icon="inline-start" /> : null}
-            Capture
+            {t("entry.link.submit")}
           </Button>
         </div>
-        <FieldError>{noLink ? NO_LINK_MESSAGE : graphqlErrorMessage(submit.error)}</FieldError>
+        <FieldError>{noLink ? t("entry.link.noLink") : errorMessage(submit.error)}</FieldError>
       </Field>
     </form>
   );

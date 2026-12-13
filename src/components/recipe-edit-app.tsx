@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "react-i18next";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -11,7 +12,8 @@ import {
   RecipeDetailDocument,
   UpdateRecipeDocument,
 } from "@/graphql/generated/graphql";
-import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
 import { useLinkOnlyConfirmation } from "./link-only-confirmation";
@@ -19,6 +21,8 @@ import { BackLink, PageBody } from "./page-layout";
 import { RecipeContentForm } from "./recipe-content-form";
 
 export function RecipeEditApp({ recipeId }: { recipeId: number }) {
+  const { t } = useTranslation("recipeForm");
+  const { errorMessage } = useServerMessage();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data, error, isPending } = useQuery({
@@ -48,13 +52,13 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
   return (
     <PageBody className="max-w-3xl gap-6 pt-[max(1rem,env(safe-area-inset-top))] pb-10 lg:mx-0 lg:pt-8">
         <div className="flex flex-col gap-1">
-          <BackLink href={`/recipes/${recipeId}`}>Recipe</BackLink>
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Edit Recipe</h1>
+          <BackLink href={`/recipes/${recipeId}`}>{t("edit.back")}</BackLink>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">{t("edit.title")}</h1>
         </div>
         {isPending ? (
-          <p className="text-sm text-muted-foreground">Loading Recipe…</p>
+          <p className="text-sm text-muted-foreground">{t("edit.loading")}</p>
         ) : error || !data ? (
-          <p className="text-sm text-destructive">{graphqlErrorMessage(error)}</p>
+          <p className="text-sm text-destructive">{errorMessage(error)}</p>
         ) : (
           <RecipeContentForm
             source={data.recipe}
@@ -72,7 +76,7 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
               <div className="flex flex-col gap-3 rounded-3xl bg-secondary p-4 sm:p-5">
                 {save.error ? (
                   <p className="text-sm text-destructive" role="alert">
-                    {graphqlErrorMessage(save.error)}
+                    {errorMessage(save.error)}
                   </p>
                 ) : null}
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -86,13 +90,13 @@ export function RecipeEditApp({ recipeId }: { recipeId: number }) {
                     }}
                   >
                     {save.isPending ? <Spinner data-icon="inline-start" /> : null}
-                    Save changes
+                    {t("actions.saveChanges")}
                   </Button>
                   <Link
                     href={`/recipes/${recipeId}`}
                     className={cn(buttonVariants({ variant: "ghost", size: "xl" }))}
                   >
-                    Cancel
+                    {t("actions.cancel", { ns: "common" })}
                   </Link>
                 </div>
               </div>

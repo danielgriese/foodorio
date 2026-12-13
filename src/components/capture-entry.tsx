@@ -14,15 +14,17 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
-import { extractLinkFromText, NO_LINK_MESSAGE } from "@/capture/shared-url";
+import { extractLinkFromText } from "@/capture/shared-url";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { SubmitTextCaptureDocument } from "@/graphql/generated/graphql";
-import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { graphqlClient } from "@/lib/graphql-client";
 import { jpegName, shrinkForUpload } from "@/lib/photo-upload";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +32,7 @@ import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { BookmarkletInstall } from "./bookmarklet-install";
 import { CaptureForm } from "./capture-form";
 import { pasteLinkOnly } from "./link-input";
+import { usePhotoErrorMessage } from "./photo-crop-sheet";
 
 /**
  * Every way to add a Recipe: paste a link, photograph printed pages, paste
@@ -37,12 +40,12 @@ import { pasteLinkOnly } from "./link-input";
  */
 type Mode = "link" | "photo" | "text" | "write";
 
-const MODES: { mode: Mode; label: string; icon: typeof LinkIcon }[] = [
-  { mode: "link", label: "Link", icon: LinkIcon },
-  { mode: "photo", label: "Photo", icon: CameraIcon },
-  { mode: "text", label: "Text", icon: ClipboardPasteIcon },
-  { mode: "write", label: "Write", icon: PencilLineIcon },
-];
+const MODES = [
+  { mode: "link", label: "entry.modes.link", icon: LinkIcon },
+  { mode: "photo", label: "entry.modes.photo", icon: CameraIcon },
+  { mode: "text", label: "entry.modes.text", icon: ClipboardPasteIcon },
+  { mode: "write", label: "entry.modes.write", icon: PencilLineIcon },
+] as const satisfies readonly { mode: Mode; label: string; icon: typeof LinkIcon }[];
 
 const MAX_PHOTOS = 8;
 
@@ -76,6 +79,8 @@ function PhotoThumb({ preview }: { preview: string }) {
  * attribute, so iPhone offers the camera and the photo library.
  */
 function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
+  const { t } = useTranslation("capture");
+  const photoErrorMessage = usePhotoErrorMessage();
   const open = useOpenSubmission(onCaptured);
   // Each chosen photo keeps a blob URL for its preview; revoked on removal.
   const [pages, setPages] = useState<ChosenPhoto[]>([]);
@@ -101,7 +106,8 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
         error?: string;
       };
       if (!response.ok || !result.draftId) {
-        throw new Error(result.error ?? "The photos could not be uploaded.");
+        // A text from the upload route is a server message, translated at display.
+        throw new Error(result.error ?? t("entry.photo.uploadFailed"));
       }
       return result;
     },
@@ -139,25 +145,22 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
       }}
     >
       <Field>
-        <FieldLabel className="text-[15px]">Recipe pages</FieldLabel>
-        <FieldDescription>
-          Photos or screenshots of the cookbook or magazine pages, in page order (up to{" "}
-          {MAX_PHOTOS}).
-        </FieldDescription>
+        <FieldLabel className="text-[15px]">{t("entry.photo.pagesLabel")}</FieldLabel>
+        <FieldDescription>{t("entry.photo.pagesHint", { max: MAX_PHOTOS })}</FieldDescription>
         {pages.length > 0 ? (
-          <ol className="flex flex-col gap-2" aria-label="Recipe pages">
+          <ol className="flex flex-col gap-2" aria-label={t("entry.photo.pagesLabel")}>
             {pages.map(({ file, preview }, index) => (
               <li
                 key={preview}
                 className="flex items-center gap-3 rounded-2xl bg-card p-2 shadow-card"
               >
                 <PhotoThumb preview={preview} />
-                <span className="flex-1 text-sm font-medium">Page {index + 1}</span>
+                <span className="flex-1 text-sm font-medium">{t("entry.photo.page", { number: index + 1 })}</span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-touch"
-                  aria-label={`Move page ${index + 1} up`}
+                  aria-label={t("entry.photo.movePageUp", { number: index + 1 })}
                   disabled={index === 0}
                   onClick={() => movePage(index, -1)}
                 >
@@ -167,7 +170,7 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
                   type="button"
                   variant="ghost"
                   size="icon-touch"
-                  aria-label={`Move page ${index + 1} down`}
+                  aria-label={t("entry.photo.movePageDown", { number: index + 1 })}
                   disabled={index === pages.length - 1}
                   onClick={() => movePage(index, 1)}
                 >
@@ -177,7 +180,7 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
                   type="button"
                   variant="ghost"
                   size="icon-touch"
-                  aria-label={`Remove page ${index + 1} (${file.name})`}
+                  aria-label={t("entry.photo.removePage", { number: index + 1, name: file.name })}
                   onClick={() => removePage(index)}
                 >
                   <XIcon aria-hidden="true" />
@@ -189,7 +192,7 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
         {pages.length < MAX_PHOTOS ? (
           <label className={TILE}>
             <ImagesIcon aria-hidden="true" className="size-6 text-primary" />
-            {pages.length === 0 ? "Add page photos" : "Add more pages"}
+            {pages.length === 0 ? t("entry.photo.addPages") : t("entry.photo.addMorePages")}
             <input
               type="file"
               accept="image/*"
@@ -206,21 +209,17 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
       </Field>
 
       <Field>
-        <FieldLabel className="text-[15px]">Dish photo (optional)</FieldLabel>
-        <FieldDescription>
-          The picture of the dish in the book, or your own photo of it. It becomes the Recipe
-          image and is not read as a page. Without one, Foodorio suggests a page photo that
-          shows the dish.
-        </FieldDescription>
+        <FieldLabel className="text-[15px]">{t("entry.photo.dishLabel")}</FieldLabel>
+        <FieldDescription>{t("entry.photo.dishHint")}</FieldDescription>
         {dish ? (
           <div className="flex items-center gap-3 rounded-2xl bg-card p-2 shadow-card">
             <PhotoThumb preview={dish.preview} />
-            <span className="flex-1 text-sm font-medium">Dish photo</span>
+            <span className="flex-1 text-sm font-medium">{t("entry.photo.dishPhoto")}</span>
             <Button
               type="button"
               variant="ghost"
               size="icon-touch"
-              aria-label={`Remove dish photo (${dish.file.name})`}
+              aria-label={t("entry.photo.removeDish", { name: dish.file.name })}
               onClick={() => chooseDish(undefined)}
             >
               <XIcon aria-hidden="true" />
@@ -229,7 +228,7 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
         ) : (
           <label className={TILE}>
             <CameraIcon aria-hidden="true" className="size-6 text-primary" />
-            Add dish photo
+            {t("entry.photo.addDish")}
             <input
               type="file"
               accept="image/*"
@@ -245,7 +244,7 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
       </Field>
 
       <Field data-invalid={Boolean(upload.error)}>
-        <FieldError>{upload.error?.message}</FieldError>
+        <FieldError>{upload.error ? photoErrorMessage(upload.error) : null}</FieldError>
         <Button
           type="submit"
           size="xl"
@@ -253,7 +252,9 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
           disabled={pages.length === 0 || upload.isPending}
         >
           {upload.isPending ? <Spinner data-icon="inline-start" /> : null}
-          Read {pages.length === 1 ? "page" : `${pages.length || ""} pages`.trim()}
+          {pages.length === 0
+            ? t("entry.photo.readNone")
+            : t("entry.photo.read", { count: pages.length })}
         </Button>
       </Field>
     </form>
@@ -261,6 +262,8 @@ function PhotoCapture({ onCaptured }: { onCaptured?: () => void }) {
 }
 
 function TextCapture({ onCaptured }: { onCaptured?: () => void }) {
+  const { t } = useTranslation("capture");
+  const { errorMessage } = useServerMessage();
   const open = useOpenSubmission(onCaptured);
   const submit = useMutation({
     mutationFn: (variables: { text: string; url: string | null }) =>
@@ -286,7 +289,7 @@ function TextCapture({ onCaptured }: { onCaptured?: () => void }) {
     >
       <Field data-invalid={Boolean(submit.error)}>
         <FieldLabel htmlFor="capture-text" className="text-[15px]">
-          Paste the recipe text
+          {t("entry.text.label")}
         </FieldLabel>
         <Textarea
           id="capture-text"
@@ -294,11 +297,11 @@ function TextCapture({ onCaptured }: { onCaptured?: () => void }) {
           rows={7}
           className="rounded-xl bg-background text-base"
           required
-          placeholder="Ingredients and steps, for example a copied caption or web page"
+          placeholder={t("entry.text.placeholder")}
         />
       </Field>
       <Field>
-        <FieldLabel htmlFor="capture-text-url">Source link (optional)</FieldLabel>
+        <FieldLabel htmlFor="capture-text-url">{t("entry.text.sourceLabel")}</FieldLabel>
         <Input
           id="capture-text-url"
           name="sourceUrl"
@@ -311,12 +314,12 @@ function TextCapture({ onCaptured }: { onCaptured?: () => void }) {
           placeholder="https://…"
           className="h-12 rounded-xl bg-background text-base"
         />
-        <FieldDescription>Where the text comes from, so the Recipe links back to it.</FieldDescription>
-        <FieldError>{noLink ? NO_LINK_MESSAGE : graphqlErrorMessage(submit.error)}</FieldError>
+        <FieldDescription>{t("entry.text.sourceHint")}</FieldDescription>
+        <FieldError>{noLink ? t("entry.link.noLink") : errorMessage(submit.error)}</FieldError>
       </Field>
       <Button type="submit" size="xl" className="sm:self-start" disabled={submit.isPending}>
         {submit.isPending ? <Spinner data-icon="inline-start" /> : null}
-        Read recipe
+        {t("entry.text.submit")}
       </Button>
     </form>
   );
@@ -333,14 +336,15 @@ export function CaptureEntry({
   onCaptured?: () => void;
   autoFocus?: boolean;
 } = {}) {
+  const { t } = useTranslation("capture");
   const [mode, setMode] = useState<Mode>("link");
 
   return (
-    <section className="flex flex-col gap-5" aria-label="Add a recipe">
+    <section className="flex flex-col gap-5" aria-label={t("entry.label")}>
       <div
         className="grid grid-cols-4 gap-1 rounded-2xl bg-muted p-1"
         role="group"
-        aria-label="How to add a recipe"
+        aria-label={t("entry.modesLabel")}
       >
         {MODES.map(({ mode: option, label, icon: Icon }) => (
           <button
@@ -356,7 +360,7 @@ export function CaptureEntry({
             )}
           >
             <Icon aria-hidden="true" className={cn("size-5 sm:size-4", mode === option && "text-primary")} />
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -371,15 +375,13 @@ export function CaptureEntry({
       {mode === "write" ? (
         <div className="flex flex-col gap-3 rounded-2xl bg-secondary p-5">
           <PencilLineIcon aria-hidden="true" className="size-6 text-primary" />
-          <p className="text-[15px]">
-            Type a family recipe or one you know by heart.
-          </p>
+          <p className="text-[15px]">{t("entry.write.intro")}</p>
           <Link
             href="/recipes/new"
             onClick={() => onCaptured?.()}
             className={cn(buttonVariants({ size: "xl" }), "sm:self-start")}
           >
-            Write a recipe
+            {t("entry.write.action")}
           </Link>
         </div>
       ) : null}

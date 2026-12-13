@@ -2,9 +2,11 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { TrashIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useServerMessage } from "@/i18n/use-server-message";
 
 import { TakeOrChoosePhoto } from "./take-or-choose-photo";
 
@@ -22,13 +24,16 @@ export function RecipePhotoActions({
   hasImage: boolean;
   onChanged: () => Promise<void>;
 }) {
+  const { t } = useTranslation("recipeForm");
+  const { message } = useServerMessage();
   const uploadUrl = `/recipes/${recipeId}/image`;
   const remove = useMutation({
     mutationFn: async () => {
       const response = await fetch(uploadUrl, { method: "DELETE", credentials: "include" });
       if (!response.ok) {
         const result = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(result.error ?? "The image could not be removed.");
+        // The route answers in English; `message` translates at display.
+        throw new Error(result.error ? message(result.error) : t("photo.removeFailed"));
       }
     },
     onSuccess: onChanged,
@@ -38,9 +43,9 @@ export function RecipePhotoActions({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
         <TakeOrChoosePhoto
-          label="Take or choose a photo"
+          label={t("photo.take")}
           uploadUrl={uploadUrl}
-          cropTitle="Crop the Recipe image"
+          cropTitle={t("photo.cropTitle")}
           testId="recipe-photo-input"
           onUploaded={onChanged}
         />
@@ -57,7 +62,7 @@ export function RecipePhotoActions({
             ) : (
               <TrashIcon data-icon="inline-start" aria-hidden="true" />
             )}
-            Remove image
+            {t("photo.remove")}
           </Button>
         ) : null}
       </div>

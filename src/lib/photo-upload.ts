@@ -6,6 +6,26 @@
  */
 export const UPLOAD_BUDGET_BYTES = 4_000_000;
 
+/** A key of the `capture` namespace that holds the text of a photo error. */
+export type PhotoErrorKey =
+  | "photoError.tooLarge"
+  | "photoError.cropFailed"
+  | "photoError.cropLoadFailed"
+  | "photoError.uploadFailed"
+  | "photoError.saveFailed";
+
+/**
+ * A photo failure the member sees. This module has no interface language,
+ * so the error carries the key; the component translates it
+ * (`usePhotoErrorMessage` in src/components/photo-crop-sheet.tsx).
+ */
+export class PhotoError extends Error {
+  constructor(readonly key: PhotoErrorKey) {
+    super(key);
+    this.name = "PhotoError";
+  }
+}
+
 const UPLOAD_STEPS = [
   { edge: 2000, quality: 0.82 },
   { edge: 1600, quality: 0.75 },
@@ -34,7 +54,7 @@ async function downscale(file: Blob, edge: number, quality: number): Promise<Blo
 
 /**
  * Shrinks all photos of one upload together until their total fits the
- * budget. Throws a member-readable error when they still do not fit.
+ * budget. Throws a `PhotoError` when they still do not fit.
  */
 export async function shrinkForUpload(photos: Blob[]): Promise<Blob[]> {
   let blobs: Blob[] = [];
@@ -44,7 +64,7 @@ export async function shrinkForUpload(photos: Blob[]): Promise<Blob[]> {
       return blobs;
     }
   }
-  throw new Error("These photos are too large to send at once. Send fewer photos.");
+  throw new PhotoError("photoError.tooLarge");
 }
 
 /** A JPEG file name for an upload, based on the original name. */
@@ -76,7 +96,7 @@ export async function cropToJpeg(src: string, area: CropArea): Promise<Blob> {
 
   const blob = await canvasToJpeg(canvas, 0.85);
   if (!blob) {
-    throw new Error("The photo could not be cropped.");
+    throw new PhotoError("photoError.cropFailed");
   }
   return blob;
 }
@@ -96,7 +116,8 @@ export async function uploadPhoto(url: string, photo: Blob, name: string): Promi
   };
 
   if (!response.ok || !result.mediaId) {
-    throw new Error(result.error ?? "The photo could not be uploaded.");
+    // A text from the upload route is a server message; the component translates it.
+    throw result.error ? new Error(result.error) : new PhotoError("photoError.uploadFailed");
   }
 
   return result.mediaId;

@@ -8,6 +8,7 @@
  * session, then opens the Capture draft.
  */
 import { PAGE_HTML_BUDGET_BYTES, PAGE_IMAGE_BUDGET_BYTES } from "@/capture/page-capture-budget";
+import { getT, requestLanguage } from "@/i18n/server";
 
 // Characters never exceed their UTF-8 bytes, so the byte budgets are safe caps.
 const MAX_HTML_CHARS = PAGE_HTML_BUDGET_BYTES;
@@ -25,19 +26,26 @@ function scriptJson(value: unknown): string {
     .replace(/\u2029/g, "\\u2029");
 }
 
-function page(body: string, status = 200): Response {
+function page(
+  { language, title }: { language: string; title: string },
+  body: string,
+  status = 200,
+): Response {
   return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Capture recipe · Foodorio</title><meta name="theme-color" content="#f8f4ec"><link rel="icon" href="/icons/favicon-32.png"><style>:root{color-scheme:light dark;--bg:#f8f4ec;--fg:#2a211b;--muted:#7a6c61;--card:#fff;--primary:#4f5420;--on-primary:#fff;--error:#c51e21}@media (prefers-color-scheme:dark){:root{--bg:#17120f;--fg:#f3ece4;--muted:#a89a8e;--card:#221b17;--primary:#a3ac69;--on-primary:#1a1d05;--error:#f75d59}}html{background:var(--bg)}body{font:16px/1.5 ui-sans-serif,system-ui,sans-serif;max-width:32rem;margin:2.5rem auto;padding:1.5rem;color:var(--fg);background:var(--card);border-radius:1.5rem;box-shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(0 0 0/.06)}h1{font:600 1.75rem/1.2 Georgia,"Times New Roman",serif;margin:0 0 .75rem}button{font:inherit;font-weight:600;width:100%;min-height:3rem;padding:0 1.25rem;border-radius:.75rem;border:0;background:var(--primary);color:var(--on-primary);cursor:pointer}button:disabled{opacity:.6}.muted{color:var(--muted);font-size:.875rem;word-break:break-all}.error{color:var(--error)}a{color:var(--primary)}</style></head><body>${body}</body></html>`,
+    `<!doctype html><html lang="${escapeHtml(language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><meta name="theme-color" content="#f8f4ec"><link rel="icon" href="/icons/favicon-32.png"><style>:root{color-scheme:light dark;--bg:#f8f4ec;--fg:#2a211b;--muted:#7a6c61;--card:#fff;--primary:#4f5420;--on-primary:#fff;--error:#c51e21}@media (prefers-color-scheme:dark){:root{--bg:#17120f;--fg:#f3ece4;--muted:#a89a8e;--card:#221b17;--primary:#a3ac69;--on-primary:#1a1d05;--error:#f75d59}}html{background:var(--bg)}body{font:16px/1.5 ui-sans-serif,system-ui,sans-serif;max-width:32rem;margin:2.5rem auto;padding:1.5rem;color:var(--fg);background:var(--card);border-radius:1.5rem;box-shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(0 0 0/.06)}h1{font:600 1.75rem/1.2 Georgia,"Times New Roman",serif;margin:0 0 .75rem}button{font:inherit;font-weight:600;width:100%;min-height:3rem;padding:0 1.25rem;border-radius:.75rem;border:0;background:var(--primary);color:var(--on-primary);cursor:pointer}button:disabled{opacity:.6}.muted{color:var(--muted);font-size:.875rem;word-break:break-all}.error{color:var(--error)}a{color:var(--primary)}</style></head><body>${body}</body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
   );
 }
 
 export async function POST(request: Request) {
+  const language = await requestLanguage();
+  const t = await getT("capture");
+  const frame = { language, title: t("fromPage.metaTitle") };
   let form: FormData;
   try {
     form = await request.formData();
   } catch {
-    return page(`<p class="error">Foodorio received no page. Run the bookmarklet on a recipe page.</p>`, 400);
+    return page(frame, `<p class="error">${escapeHtml(t("fromPage.noPage"))}</p>`, 400);
   }
 
   const url = String(form.get("url") ?? "");
@@ -54,34 +62,43 @@ export async function POST(request: Request) {
       throw new Error();
     }
   } catch {
-    return page(`<p class="error">The bookmarklet sent no web page address.</p>`, 400);
+    return page(frame, `<p class="error">${escapeHtml(t("fromPage.noAddress"))}</p>`, 400);
   }
 
-  return page(`
-<h1>Capture this recipe?</h1>
-<p><strong>${escapeHtml(title || "Untitled page")}</strong></p>
+  // The texts of the inline script, read as JSON (never joined into script code).
+  const texts = {
+    sending: t("fromPage.sending"),
+    signedOut: t("fromPage.signedOut"),
+    failed: t("fromPage.failed"),
+  };
+
+  return page(frame, `
+<h1>${escapeHtml(t("fromPage.heading"))}</h1>
+<p><strong>${escapeHtml(title || t("fromPage.untitled"))}</strong></p>
 <p class="muted">${escapeHtml(url)}</p>
-<p><button id="capture" type="button">Capture recipe</button></p>
+<p><button id="capture" type="button">${escapeHtml(t("fromPage.capture"))}</button></p>
 <p id="status" role="status"></p>
 ${image ? `<p><img id="preview" alt="" style="width:100%;max-height:14rem;object-fit:cover;border-radius:1rem"></p>` : ""}
 <script id="page-data" type="application/json">${scriptJson({ url, html, image, imageUrl })}</script>
+<script id="page-texts" type="application/json">${scriptJson(texts)}</script>
 <script>
 (function () {
   var button = document.getElementById("capture");
   var status = document.getElementById("status");
   var data = JSON.parse(document.getElementById("page-data").textContent);
+  var texts = JSON.parse(document.getElementById("page-texts").textContent);
   var preview = document.getElementById("preview");
   if (preview && data.image) { preview.src = data.image; }
   var query = "mutation SubmitPageCapture($url: String!, $html: String!, $image: String, $imageUrl: String) { submitPageCapture(url: $url, html: $html, image: $image, imageUrl: $imageUrl) { draftId recipeId } }";
   button.addEventListener("click", function () {
     button.disabled = true;
     status.className = "";
-    status.textContent = "Sending the page to Foodorio…";
+    status.textContent = texts.sending;
     fetch("/api/product-accesses/me", { credentials: "same-origin" })
       .then(function (response) { return response.json(); })
       .then(function (session) {
         if (!session || !session.user) {
-          throw new Error("Open Foodorio with your access link in this browser first, then run the bookmarklet again.");
+          throw new Error(texts.signedOut);
         }
         return fetch("/api/graphql", {
           method: "POST",
@@ -94,7 +111,7 @@ ${image ? `<p><img id="preview" alt="" style="width:100%;max-height:14rem;object
       .then(function (result) {
         var submission = result.data && result.data.submitPageCapture;
         if (!submission) {
-          var message = (result.errors && result.errors[0] && result.errors[0].message) || "The page could not be captured.";
+          var message = (result.errors && result.errors[0] && result.errors[0].message) || texts.failed;
           throw new Error(message);
         }
         window.location.replace(submission.recipeId ? "/recipes/" + submission.recipeId : "/captures/" + submission.draftId);

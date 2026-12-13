@@ -1,1 +1,58 @@
-{}
+{
+  "fields": {
+    "title": "Titel",
+    "imageOrUrl": "Rezeptbild oder Bild-URL",
+    "imageUrl": "Bild-URL",
+    "imageUrlPlaceholder": "Oder Bild-URL einfügen",
+    "imageHintPhoto": "Ein Foto wird sofort am Rezept gespeichert. Oder füge eine Bild-URL ein: Das Bild wird beim Speichern geladen.",
+    "imageHintUrl": "Leere das Feld, um das Bild zu entfernen. Eine neue URL wird beim Speichern geladen.",
+    "description": "Beschreibung",
+    "prep": "Vorbereitung (Min.)",
+    "cook": "Kochen (Min.)",
+    "total": "Gesamt (Min.)",
+    "yieldNote": "Hinweis zur Menge",
+    "yieldPlaceholder": "z. B. 1 Laib",
+    "ingredients": "Zutaten",
+    "ingredientsHint": "Eine Zutat pro Zeile, wie im Original. Beginne eine Zeile mit # für eine Gruppenüberschrift, z. B. „# Für die Sauce“.",
+    "steps": "Schritte",
+    "stepsHint": "Ein Schritt pro Zeile. Beginne eine Zeile mit # für eine Abschnittsüberschrift.",
+    "handoff": "Anleitung bleibt bei der Quelle (zum Kochen das Original öffnen)",
+    "tags": "Tags",
+    "tagsPlaceholder": "Pasta, schnell",
+    "tagsHint": "Trenne Tags mit Kommas.",
+    "notSet": "Nicht gesetzt",
+    "occasionOption": "{{label}}: {{description}}",
+    "diet": "Ernährungsweise",
+    "publisher": "Herausgeber / Plattform",
+    "creator": "Creator",
+    "notes": "Notizen",
+    "estimated": "geschätzt"
+  },
+  "actions": {
+    "saveToTryQueue": "Auf die Probierliste",
+    "saveWithoutQueueing": "Nur speichern",
+    "saveChanges": "Änderungen speichern"
+  },
+  "create": {
+    "back": "Erfassungen",
+    "title": "Rezept schreiben",
+    "intro": "Ein Familienrezept oder eines, das du auswendig kennst."
+  },
+  "edit": {
+    "back": "Rezept",
+    "title": "Rezept bearbeiten",
+    "loading": "Rezept lädt …"
+  },
+  "photo": {
+    "take": "Foto aufnehmen oder wählen",
+    "cropTitle": "Rezeptbild zuschneiden",
+    "remove": "Bild entfernen",
+    "removeFailed": "Das Bild konnte nicht entfernt werden."
+  },
+  "linkOnly": {
+    "title": "Als Link speichern?",
+    "description": "Dieses Rezept hat keine Zutaten und keine Schritte. Foodorio speichert es als Link zu seiner Quelle. Du kannst es später vom Rezept aus erneut erfassen.",
+    "back": "Zurück",
+    "confirm": "Als Link speichern"
+  }
+}

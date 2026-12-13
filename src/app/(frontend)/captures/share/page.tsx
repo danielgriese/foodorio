@@ -2,11 +2,16 @@ import type { Metadata } from "next";
 
 import { ShareApp } from "@/components/share-app";
 import { extractSharedUrl } from "@/capture/shared-url";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Capture a shared link",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT("capture");
+
+  return {
+    title: t("share.metaTitle"),
+    robots: { index: false, follow: false },
+  };
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

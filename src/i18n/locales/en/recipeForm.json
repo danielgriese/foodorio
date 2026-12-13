@@ -1,1 +1,58 @@
-{}
+{
+  "fields": {
+    "title": "Title",
+    "imageOrUrl": "Recipe image or image URL",
+    "imageUrl": "Image URL",
+    "imageUrlPlaceholder": "Or paste an image URL",
+    "imageHintPhoto": "A photo is saved to the Recipe at once. Or paste an image URL: it is downloaded on save.",
+    "imageHintUrl": "Clear it to remove the image. A new URL is downloaded on save.",
+    "description": "Description",
+    "prep": "Prep (min)",
+    "cook": "Cook (min)",
+    "total": "Total (min)",
+    "yieldNote": "Yield note",
+    "yieldPlaceholder": "e.g. 1 loaf",
+    "ingredients": "Ingredients",
+    "ingredientsHint": "One ingredient per line, as written. Start a line with # for a group heading, e.g. \"# For the sauce\".",
+    "steps": "Preparation steps",
+    "stepsHint": "One step per line. Start a line with # for a section heading.",
+    "handoff": "Instructions stay at the Source (Open original to cook)",
+    "tags": "Tags",
+    "tagsPlaceholder": "pasta, quick",
+    "tagsHint": "Separate tags with commas.",
+    "notSet": "Not set",
+    "occasionOption": "{{label}}: {{description}}",
+    "diet": "Diet",
+    "publisher": "Publisher / platform",
+    "creator": "Creator",
+    "notes": "Notes",
+    "estimated": "estimated"
+  },
+  "actions": {
+    "saveToTryQueue": "Save to Try queue",
+    "saveWithoutQueueing": "Save without queueing",
+    "saveChanges": "Save changes"
+  },
+  "create": {
+    "back": "Captures",
+    "title": "Write a recipe",
+    "intro": "A family recipe or one you know by heart."
+  },
+  "edit": {
+    "back": "Recipe",
+    "title": "Edit Recipe",
+    "loading": "Loading Recipe…"
+  },
+  "photo": {
+    "take": "Take or choose a photo",
+    "cropTitle": "Crop the Recipe image",
+    "remove": "Remove image",
+    "removeFailed": "The image could not be removed."
+  },
+  "linkOnly": {
+    "title": "Save as a link?",
+    "description": "This Recipe has no ingredients or steps. Foodorio saves it as a link to its Source. You can capture it again later from the Recipe.",
+    "back": "Go back",
+    "confirm": "Save as link"
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   Sheet,
@@ -24,6 +25,7 @@ export function useCaptureSheet(): CaptureSheetContext {
 }
 
 export function CaptureSheetProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation("capture");
   const [isOpen, setOpen] = useState(false);
   const value = useMemo(() => ({ open: () => setOpen(true) }), []);
 
@@ -37,11 +39,8 @@ export function CaptureSheetProvider({ children }: { children: React.ReactNode }
         >
           <div aria-hidden="true" className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-border" />
           <SheetHeader className="px-5 pt-4 pb-2">
-            <SheetTitle className="text-2xl font-semibold">Add a recipe</SheetTitle>
-            <SheetDescription>
-              Capture a recipe from its Source. Foodorio reads it, then you review
-              the Capture draft before it joins the Recipe library.
-            </SheetDescription>
+            <SheetTitle className="text-2xl font-semibold">{t("sheet.title")}</SheetTitle>
+            <SheetDescription>{t("sheet.description")}</SheetDescription>
           </SheetHeader>
           <div className="px-5 pt-3 pb-2">
             <CaptureEntry autoFocus onCaptured={() => setOpen(false)} />

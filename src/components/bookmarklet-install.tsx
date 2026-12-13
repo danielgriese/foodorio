@@ -2,6 +2,7 @@
 
 import { BookmarkPlusIcon, CopyIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { bookmarkletHref } from "@/capture/bookmarklet";
@@ -19,6 +20,7 @@ export function BookmarkletInstall({
   /** Show the help directly, under the caller's own heading. */
   inline?: boolean;
 }) {
+  const { t } = useTranslation("capture");
   const link = useRef<HTMLAnchorElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -29,11 +31,7 @@ export function BookmarkletInstall({
 
   const body = (
     <div className={cn("flex flex-col gap-3", !inline && "mt-3")}>
-      <p className="text-muted-foreground">
-        Some sites (for example Chefkoch) block Foodorio from reading them, and Cookidoo
-        shows full recipes only when you are signed in. The bookmarklet sends the page you
-        have open to Foodorio instead.
-      </p>
+      <p className="text-muted-foreground">{t("bookmarklet.intro")}</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <a
           ref={link}
@@ -42,7 +40,7 @@ export function BookmarkletInstall({
           draggable
         >
           <BookmarkPlusIcon data-icon="inline-start" aria-hidden="true" />
-          Save to Foodorio
+          {t("bookmarklet.name")}
         </a>
         <Button
           type="button"
@@ -54,19 +52,13 @@ export function BookmarkletInstall({
           }}
         >
           <CopyIcon data-icon="inline-start" aria-hidden="true" />
-          {copied ? "Copied" : "Copy bookmarklet"}
+          {copied ? t("actions.copied", { ns: "common" }) : t("bookmarklet.copy")}
         </Button>
       </div>
       <ol className="flex list-decimal flex-col gap-1 pl-5 text-muted-foreground">
-        <li>Computer: drag &quot;Save to Foodorio&quot; to your bookmarks bar.</li>
-        <li>
-          iPhone or iPad: tap &quot;Copy bookmarklet&quot;, bookmark any page, edit that
-          bookmark, and paste the copied text as its address.
-        </li>
-        <li>
-          On a recipe page, open the bookmark. Foodorio opens: tap &quot;Capture
-          recipe&quot;.
-        </li>
+        <li>{t("bookmarklet.stepComputer")}</li>
+        <li>{t("bookmarklet.stepPhone")}</li>
+        <li>{t("bookmarklet.stepUse")}</li>
       </ol>
     </div>
   );
@@ -86,7 +78,7 @@ export function BookmarkletInstall({
     >
       <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
         <BookmarkPlusIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
-        Site blocks Foodorio? Capture it from your browser
+        {t("bookmarklet.summary")}
       </summary>
       {body}
     </details>

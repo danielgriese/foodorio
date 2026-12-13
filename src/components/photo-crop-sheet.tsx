@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Cropper, { type Area } from "react-easy-crop";
 
 import { Button } from "@/components/ui/button";
@@ -12,8 +13,28 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { cropToJpeg } from "@/lib/photo-upload";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { cropToJpeg, PhotoError, type PhotoErrorKey } from "@/lib/photo-upload";
 import { cn } from "@/lib/utils";
+
+/**
+ * The text of a failed photo action in the interface language: the key of a
+ * `PhotoError`, a message of the server (translated at display), else `fallback`.
+ */
+export function usePhotoErrorMessage() {
+  const { t } = useTranslation("capture");
+  const { message } = useServerMessage();
+
+  return useCallback(
+    (error: unknown, fallback: PhotoErrorKey = "photoError.saveFailed"): string => {
+      if (error instanceof PhotoError) {
+        return t(error.key);
+      }
+      return error instanceof Error && error.message ? message(error.message) : t(fallback);
+    },
+    [t, message],
+  );
+}
 
 /**
  * Crop step for a Recipe image: drag and pinch (or zoom with the slider) to
@@ -23,7 +44,7 @@ import { cn } from "@/lib/utils";
  */
 const ASPECTS = [
   { label: "4:3", value: 4 / 3 },
-  { label: "Square", value: 1 },
+  { label: null, value: 1 },
   { label: "4:5", value: 4 / 5 },
 ];
 
@@ -48,7 +69,12 @@ export function PhotoCropSheet({
    */
   initialAspect?: { label: string; value: number };
 }) {
-  const aspects = initialAspect ? [initialAspect, ...ASPECTS] : ASPECTS;
+  const { t } = useTranslation("capture");
+  const photoErrorMessage = usePhotoErrorMessage();
+  const aspects = [...(initialAspect ? [initialAspect] : []), ...ASPECTS].map((option) => ({
+    ...option,
+    label: option.label ?? t("crop.square"),
+  }));
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [aspect, setAspect] = useState(aspects[0].value);
@@ -64,7 +90,7 @@ export function PhotoCropSheet({
       setCrop({ x: 0, y: 0 });
       setZoom(1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The photo could not be saved.");
+      setError(photoErrorMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -88,7 +114,7 @@ export function PhotoCropSheet({
         <SheetHeader className="px-5 pt-4 pb-2">
           <SheetTitle className="text-xl font-semibold">{title}</SheetTitle>
           <SheetDescription>
-            Drag to move the photo. Pinch or use the slider to zoom.
+            {t("crop.hint")}
           </SheetDescription>
         </SheetHeader>
         {src ? (
@@ -107,7 +133,7 @@ export function PhotoCropSheet({
               />
             </div>
             <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
-              Zoom
+              {t("crop.zoom")}
               <input
                 type="range"
                 min={1}
@@ -118,7 +144,7 @@ export function PhotoCropSheet({
                 className="h-11 flex-1 accent-primary"
               />
             </label>
-            <div className="flex gap-2" role="group" aria-label="Shape">
+            <div className="flex gap-2" role="group" aria-label={t("crop.shape")}>
               {aspects.map((option) => (
                 <Button
                   key={option.label}
@@ -146,7 +172,7 @@ export function PhotoCropSheet({
                 onClick={() => finish(() => cropToJpeg(src, area!))}
               >
                 {busy ? <Spinner data-icon="inline-start" /> : null}
-                Use crop
+                {t("crop.useCrop")}
               </Button>
               {wholePhoto ? (
                 <Button
@@ -156,7 +182,7 @@ export function PhotoCropSheet({
                   disabled={busy}
                   onClick={() => finish(async () => wholePhoto)}
                 >
-                  Use whole photo
+                  {t("crop.useWhole")}
                 </Button>
               ) : null}
               <Button
@@ -167,7 +193,7 @@ export function PhotoCropSheet({
                 className={cn(!wholePhoto && "sm:ml-auto")}
                 onClick={onCancel}
               >
-                Cancel
+                {t("actions.cancel", { ns: "common" })}
               </Button>
             </div>
           </div>
