@@ -108,7 +108,7 @@ export function ShortcutSetupGuide({
             on the Household screen.
           </p>
         )}
-        <CopyField label="3. Request body (JSON) for reference" value={jsonBody} multiline />
+        <CopyField label="3. Request body (JSON) for reference" value={jsonBody} />
       </div>
 
       <Part title="A. Create the Shortcut">
@@ -221,7 +221,7 @@ export function ShortcutSetupGuide({
           Put the token in the body instead. In step 11, add no header. In step 13,
           add a second Text field: Key <Code>token</Code>, Text: your share token.
         </p>
-        <CopyField label="Request body with the token" value={jsonBodyWithToken} multiline />
+        <CopyField label="Request body with the token" value={jsonBodyWithToken} />
       </Part>
 
       <Part title="No Shortcut yet? A simpler one works today">

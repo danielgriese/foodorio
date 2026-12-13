@@ -196,7 +196,7 @@ export async function handleShareCapture(
         ? SHARE_MESSAGES.started
         : result.outcome === "already-saved"
           ? `Already in Foodorio${title ? `: ${title}` : "."}`
-          : `Foodorio is already capturing this${title ? `: ${title}` : "."} Open Foodorio to review it.`;
+          : `Already in your Captures${title ? `: ${title}` : ""}. Open Foodorio to review it.`;
 
     return json({ ok: true, status: result.outcome, title, message }, 200);
   } catch (error) {

@@ -19,6 +19,10 @@ One uninterrupted period in which a person belongs to a Household. A person has 
 An email-bound, single-use offer to join one Household. Acceptance creates the recipient's login when needed and makes them a Household member immediately.
 _Avoid_: Shareable invite link
 
+**Share token**:
+A Household member's personal, revocable credential with which an iPhone Shortcut starts a Capture from a shared link for that member's Household. It cannot sign anyone in, read Recipes, or change anything else. A member has at most one; Foodorio shows it once when it is created and keeps only its hash.
+_Avoid_: Access key, access link, API key, password
+
 **Former member**:
 The anonymous attribution shown for retained household contributions after their author's membership ends. It does not expose the person's former or current identity.
 
