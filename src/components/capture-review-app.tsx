@@ -24,6 +24,7 @@ import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { CaptureLinkSearch } from "./capture-link-search";
 import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
 import { StoredVideoPlayer } from "./stored-video-player";
+import { useVideoFrameImage } from "./video-frame-image";
 import { PasteTextInstead, usePhotoCaptureChoice } from "./capture-review-extras";
 import { useLinkOnlyConfirmation } from "./link-only-confirmation";
 import { BackLink, PageBody } from "./page-layout";
@@ -88,6 +89,14 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
 
   const draft = data?.CaptureDraft;
   const [playing, setPlaying] = useState(false);
+  // "Use this frame as Recipe image": the frame becomes the draft's image.
+  const frameImage = useVideoFrameImage({
+    uploadUrl: `/captures/${draftId}/image`,
+    onUploaded: async () => {
+      setPlaying(false);
+      await Promise.all([queryClient.invalidateQueries({ queryKey }), refreshShared()]);
+    },
+  });
   // The member can watch the post while checking the ingredients.
   const embed = instagramEmbed(draft?.normalizedUrl ?? draft?.sourceUrl);
   const busy = confirm.isPending || retry.isPending || remove.isPending;
@@ -179,6 +188,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   title={draft.title || "Capture draft"}
                   postUrl={embed.postUrl}
                   onClose={() => setPlaying(false)}
+                  onFrame={draft.status === "processing" ? undefined : frameImage.onFrame}
                   className="w-full max-w-[420px] self-center sm:self-start"
                 />
               ) : (
@@ -337,6 +347,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
             )}
           </>
         )}
+      {frameImage.sheet}
     </PageBody>
   );
 }

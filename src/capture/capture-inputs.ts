@@ -280,14 +280,22 @@ export async function setCaptureDishPhoto(
     req,
   });
 
-  if (draft.kind !== "photo") {
+  // A photo Capture takes a dish photo; a Capture with a Stored video
+  // takes a frame of it ("Use this frame as Recipe image").
+  if (draft.kind !== "photo" && !draft.videoStorageKey) {
     throw new Error("Only a photo Capture takes a dish photo.");
   }
 
-  const mediaId = await storeMemberPhoto(req, photo, "Dish photo");
+  const mediaId = await storeMemberPhoto(
+    req,
+    photo,
+    draft.kind === "photo" ? "Dish photo" : (draft.title ?? "Video frame"),
+  );
   await req.payload.update({
     collection: "capture-drafts",
     id: draft.id,
+    // A frame keeps the draft's image URL, so confirm keeps this image
+    // (src/capture/capture-drafts.ts, resolveImage).
     data: { image: mediaId },
     depth: 0,
     overrideAccess: false,

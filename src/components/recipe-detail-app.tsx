@@ -56,6 +56,7 @@ import {
 } from "./recipe-content-model";
 import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
 import { StoredVideoPlayer } from "./stored-video-player";
+import { useVideoFrameImage } from "./video-frame-image";
 import { IngredientList } from "./recipe-detail/ingredient-list";
 import { useWakeLock } from "./recipe-detail/use-wake-lock";
 import { RecipeImage } from "./recipe-image";
@@ -535,6 +536,18 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
     },
   });
 
+  // "Use this frame as Recipe image": crop, upload, then the hero shows it.
+  const frameImage = useVideoFrameImage({
+    uploadUrl: `/recipes/${recipeId}/image`,
+    onUploaded: async () => {
+      setPlaying(false);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["recipe", recipeId] }),
+        queryClient.invalidateQueries({ queryKey: RECIPE_LIBRARY_QUERY_KEY }),
+      ]);
+    },
+  });
+
   const goBack = () => {
     if (window.history.length > 1) router.back();
     else router.push("/library");
@@ -619,6 +632,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                 title={recipe.title}
                 postUrl={embed.postUrl}
                 onClose={() => setPlaying(false)}
+                onFrame={frameImage.onFrame}
                 className="mx-auto w-full max-w-[420px]"
               />
             ) : (
@@ -990,6 +1004,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
           </footer>
         </div>
         <CookBar recipe={recipe} />
+        {frameImage.sheet}
       </div>
     </main>
   );

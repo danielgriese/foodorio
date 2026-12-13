@@ -379,10 +379,15 @@ export async function confirmCapture(
     throw new Error("The Recipe image must be one of this Capture's photos.");
   }
 
+  // A video frame on a draft without an image URL is a member image too.
+  const keepsMemberImage =
+    draft.kind !== "photo" && !content.imageUrl && !draft.imageUrl && draftImageId != null;
   const imageId =
     draft.kind === "photo" && !content.imageUrl
       ? (heroPhotoId ?? null)
-      : await resolveImage(req, content.imageUrl, draft, content.title);
+      : keepsMemberImage
+        ? draftImageId
+        : await resolveImage(req, content.imageUrl, draft, content.title);
   const householdId = Number(active.householdId);
   const membershipId = Number(active.membershipId);
   const ownsTransaction = await initTransaction(req);

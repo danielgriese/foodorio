@@ -402,6 +402,39 @@ describe("Capture video step", () => {
   });
 });
 
+describe("Use this frame as Recipe image", () => {
+  it("makes a video frame the draft image, and confirm keeps it", async () => {
+    const { setCaptureDishPhoto } = await import("../../src/capture/capture-inputs");
+    const sharp = (await import("sharp")).default;
+    const frame = await sharp({
+      create: { width: 72, height: 128, channels: 3, background: { r: 200, g: 120, b: 40 } },
+    })
+      .jpeg()
+      .toBuffer();
+    const photo = { data: frame, mimeType: "image/jpeg", name: "video-frame.jpg" };
+
+    const plain = await newDraft("https://example.com/no-video-frame");
+    await readyDraft("", plain);
+    await expect(setCaptureDishPhoto(await memberReq(), plain, photo)).rejects.toThrow(
+      /Only a photo Capture/,
+    );
+
+    const draftId = await newDraft("https://www.instagram.com/reel/FRAME1/");
+    await storeCaptureVideo(await trustedReq(), draftId, 1, candidate, deps(memoryStorage().storage));
+    await completeDraftExtraction(await trustedReq(), draftId, 1, {
+      ok: true,
+      content: { ...recipe, imageUrl: null },
+      imageId: null,
+      method: "model-assisted",
+      warnings: [],
+    });
+
+    const mediaId = await setCaptureDishPhoto(await memberReq(), draftId, photo);
+    const saved = await confirmCapture(await memberReq(), draftId, recipe, { addToTryQueue: false });
+    expect(typeof saved.image === "object" ? saved.image?.id : saved.image).toBe(mediaId);
+  });
+});
+
 describe("Get video on a Recipe", () => {
   async function savedWithoutVideo(url: string) {
     const draftId = await newDraft(url);
