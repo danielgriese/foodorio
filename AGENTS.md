@@ -15,3 +15,7 @@ Domain documentation uses the single-context layout. See `docs/agents/domain.md`
 ### Client data access
 
 Use TanStack Query, `graphql-request`, and GraphQL Code Generator for client GraphQL access. Keep request lifecycle, caching, and GraphQL types library-managed, and run `npm run generate:graphql` after schema or operation changes. Prefer established libraries for infrastructure; when library choice or fit is uncertain, ask the user before implementation.
+
+### Parallel work
+
+Before you work in a worktree, start a dev server, create a database, add a migration, or brief a subagent, read `docs/agents/parallel-work.md`.

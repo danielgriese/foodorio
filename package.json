@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "build:vercel": "bash scripts/vercel-build.sh",
     "generate:graphql": "payload-graphql generate:schema && graphql-codegen --config codegen.ts",
     "generate:importmap": "payload generate:importmap",
