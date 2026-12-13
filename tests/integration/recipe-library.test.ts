@@ -467,7 +467,9 @@ describe("Recipe library", () => {
     const listedIds = new Set(allRecipes.map(({ id }) => id));
 
     expect(recipeIds.every((id) => listedIds.has(id))).toBe(true);
-  });
+    // 101 sequential saves take 1.5 s alone and 3 to 4.5 s while the other
+    // test files run, too close to the 5 s default.
+  }, 30_000);
 
   it("lets either Household member update a shared Recipe", async () => {
     const sharedRecipe = await saveSourceUrl(
