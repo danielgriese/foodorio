@@ -9,6 +9,8 @@ import {
   cuisineFromText,
   occasionFromText,
 } from "@/recipes/recipe-classification";
+import { formatMinutes as formatMinutesText } from "@/i18n/format";
+import type { UiLanguage } from "@/i18n/settings";
 import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
 import { type EstimableField, estimatedFieldsFrom } from "@/recipes/recipe-estimates";
 
@@ -279,24 +281,15 @@ export function showsEstimate(
 export function formatEstimatedMinutes(
   minutes: Maybe<number>,
   estimated: boolean,
+  language: UiLanguage,
 ): string | null {
-  const text = formatMinutes(minutes);
+  const text = formatMinutes(minutes, language);
   return text && estimated ? `~${text}` : text;
 }
 
-export function formatMinutes(minutes: Maybe<number>): string | null {
-  if (!minutes) {
-    return null;
-  }
-
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-
-  if (hours === 0) {
-    return `${rest} min`;
-  }
-
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+/** "45 min", "1 h 30 min" ("1 Std. 30 Min." in German); null without a time. */
+export function formatMinutes(minutes: Maybe<number>, language: UiLanguage): string | null {
+  return minutes ? formatMinutesText(minutes, language) : null;
 }
 
 export function heroImageUrl(source: ContentSource): string | null {

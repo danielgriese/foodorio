@@ -104,5 +104,10 @@
     "course": "Gang",
     "cuisine": "Küche",
     "diets": "Ernährungsweise"
+  },
+  "sourcePlatform": {
+    "text": "Eingefügter Text",
+    "manual": "Selbst geschrieben",
+    "photo": "Foto / Buch"
   }
 }

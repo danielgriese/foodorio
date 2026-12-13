@@ -3,5 +3,36 @@
     "minutes": "{{count}} min",
     "hours": "{{count}} h",
     "hoursMinutes": "{{hours}} h {{minutes}} min"
-  }
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "remove": "Remove",
+    "edit": "Edit",
+    "done": "Done",
+    "close": "Close",
+    "back": "Back",
+    "retry": "Try again",
+    "add": "Add",
+    "copy": "Copy",
+    "copied": "Copied",
+    "continue": "Continue",
+    "confirm": "Confirm",
+    "undo": "Undo",
+    "open": "Open",
+    "search": "Search",
+    "clear": "Clear",
+    "show": "Show",
+    "hide": "Hide",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "status": {
+    "loading": "Loading…",
+    "saving": "Saving…",
+    "failed": "Something went wrong. Try again."
+  },
+  "formerMember": "Former member",
+  "untitledRecipe": "Untitled Recipe"
 }

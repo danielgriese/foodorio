@@ -3,5 +3,36 @@
     "minutes": "{{count}} Min.",
     "hours": "{{count}} Std.",
     "hoursMinutes": "{{hours}} Std. {{minutes}} Min."
-  }
+  },
+  "actions": {
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "remove": "Entfernen",
+    "edit": "Bearbeiten",
+    "done": "Fertig",
+    "close": "Schließen",
+    "back": "Zurück",
+    "retry": "Erneut versuchen",
+    "add": "Hinzufügen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "continue": "Weiter",
+    "confirm": "Bestätigen",
+    "undo": "Rückgängig",
+    "open": "Öffnen",
+    "search": "Suchen",
+    "clear": "Leeren",
+    "show": "Anzeigen",
+    "hide": "Ausblenden",
+    "yes": "Ja",
+    "no": "Nein"
+  },
+  "status": {
+    "loading": "Lädt …",
+    "saving": "Speichert …",
+    "failed": "Etwas ist schiefgegangen. Versuch es noch einmal."
+  },
+  "formerMember": "Ehemaliges Mitglied",
+  "untitledRecipe": "Rezept ohne Titel"
 }

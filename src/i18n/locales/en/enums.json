@@ -104,5 +104,10 @@
     "course": "Course",
     "cuisine": "Cuisine",
     "diets": "Diets"
+  },
+  "sourcePlatform": {
+    "text": "Pasted text",
+    "manual": "Written by hand",
+    "photo": "Photo / book"
   }
 }
