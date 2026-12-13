@@ -21,12 +21,17 @@ import {
   instagramVideoCandidate,
 } from "../../src/extraction/adapters/instagram";
 import { extractWithModel } from "../../src/extraction/llm";
+import {
+  createVideoDownloader,
+  type VideoDownloader,
+} from "../../src/media/video-downloader";
 import type { VideoStorage } from "../../src/media/video-storage";
 import { provisionTrialHousehold } from "../../src/provisioning/provision-trial-household";
 import { fetchPublic, fetchPublicStream } from "../../src/sources/public-fetch";
 import {
   checkInstagramPlayback,
   fetchRecipeVideo,
+  needsVideoDownloader,
   NO_VIDEO_MESSAGE,
   recordCapturePlayback,
   storeCaptureVideo,
@@ -114,6 +119,7 @@ const candidate = {
 function deps(storage: VideoStorage | null, overrides: Partial<VideoDeps> = {}): VideoDeps {
   return {
     storage,
+    downloader: null,
     fetchStream: vi.fn(async () => cdnResponse(mp4Bytes(200_000))),
     readVideo: vi.fn(async () => ({ video: candidate, playback: "playable" as const })),
     limits: VIDEO_LIMITS,
@@ -121,6 +127,42 @@ function deps(storage: VideoStorage | null, overrides: Partial<VideoDeps> = {}):
     ...overrides,
   };
 }
+
+const serviceKey = "videos/d54e52f3e5aca90546a45898c82afbf1.mp4";
+const serviceOk = {
+  ok: true,
+  key: serviceKey,
+  bytes: 11_746_645,
+  durationSeconds: 24.9,
+  width: 720,
+  height: 1280,
+  hasAudio: true,
+};
+
+/**
+ * The video download service faked at the HTTP seam: the real client with
+ * a `fetch` that answers each call with the given status and JSON body.
+ */
+function service(status: number, body: unknown) {
+  const fetch = vi.fn(
+    async () =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      }),
+  );
+  const downloader: VideoDownloader = createVideoDownloader(
+    {
+      serviceUrl: "https://video-downloader.test",
+      gcs: { bucket: "foodorio", projectId: undefined, clientEmail: "a@b.test", privateKey: "k" },
+    },
+    { fetch: fetch as unknown as typeof globalThis.fetch, idToken: async () => "token", log: () => {} },
+  );
+  return { downloader, fetch };
+}
+
+const sentUrl = (fetch: ReturnType<typeof service>["fetch"]) =>
+  JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).url;
 
 const fixture = (name: string) =>
   readFile(path.join(import.meta.dirname, "fixtures/instagram", name), "utf8");
@@ -451,6 +493,115 @@ describe("Capture video step", () => {
   });
 });
 
+describe("When to ask the video download service", () => {
+  it("asks only for an Instagram post whose embed gave no video link", () => {
+    expect(
+      needsVideoDownloader({ url: "https://www.instagram.com/reel/ABC1", instagramPlayback: "linkOnly" }),
+    ).toBe("https://www.instagram.com/reel/ABC1/");
+    // Unknown playback: the embed page was not readable.
+    expect(
+      needsVideoDownloader({ url: "https://instagram.com/chef/reels/ABC2/?igsh=x", instagramPlayback: null }),
+    ).toBe("https://www.instagram.com/reel/ABC2/");
+    expect(
+      needsVideoDownloader({ url: "https://www.instagram.com/p/PHOTO/", instagramPlayback: "notVideo" }),
+    ).toBeNull();
+    expect(
+      needsVideoDownloader({ url: "https://www.instagram.com/reel/PLAY/", instagramPlayback: "playable" }),
+    ).toBeNull();
+    expect(
+      needsVideoDownloader({ url: "https://www.youtube.com/watch?v=abc", instagramPlayback: null }),
+    ).toBeNull();
+  });
+});
+
+describe("Capture video step with the video download service", () => {
+  async function linkOnlyDraft(url: string) {
+    const draftId = await newDraft(url);
+    await recordCapturePlayback(await trustedReq(), draftId, 1, "linkOnly");
+    return draftId;
+  }
+
+  it("records the service's object as the Stored video, without an upload", async () => {
+    const { storage, objects } = memoryStorage();
+    const { downloader, fetch } = service(200, serviceOk);
+    const draftId = await linkOnlyDraft("https://www.instagram.com/reel/SVC1/");
+
+    await expect(
+      storeCaptureVideo(await trustedReq(), draftId, 1, null, deps(storage, { downloader })),
+    ).resolves.toBe("stored");
+
+    expect(sentUrl(fetch)).toBe("https://www.instagram.com/reel/SVC1/");
+    expect(objects.size).toBe(0);
+    const draft = await readyDraft("", draftId);
+    expect(draft).toMatchObject({
+      instagramPlayback: "linkOnly",
+      videoUrl: `https://storage.googleapis.com/foodorio/${serviceKey}`,
+      videoStorageKey: serviceKey,
+      videoBytes: 11_746_645,
+      videoDurationSeconds: 24.9,
+      videoFetchedAt: "2026-12-13T09:00:00.000Z",
+    });
+
+    const saved = await confirmCapture(await memberReq(), draftId, recipe, { addToTryQueue: false });
+    const source = await payload.findByID({
+      collection: "sources",
+      id: typeof saved.source === "object" ? saved.source.id : saved.source,
+    });
+    expect(source).toMatchObject({ videoStorageKey: serviceKey, instagramPlayback: "linkOnly" });
+  });
+
+  it("uses the direct link first and never calls the service then", async () => {
+    const { downloader, fetch } = service(200, serviceOk);
+    const draftId = await linkOnlyDraft("https://www.instagram.com/reel/SVCDIRECT1/");
+
+    await expect(
+      storeCaptureVideo(
+        await trustedReq(),
+        draftId,
+        1,
+        candidate,
+        deps(memoryStorage().storage, { downloader }),
+      ),
+    ).resolves.toBe("stored");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("does nothing new when the feature is off or the post is a photo", async () => {
+    const off = await linkOnlyDraft("https://www.instagram.com/reel/SVCOFF1/");
+    await expect(
+      storeCaptureVideo(await trustedReq(), off, 1, null, deps(memoryStorage().storage)),
+    ).resolves.toBe("none");
+
+    const { downloader, fetch } = service(200, serviceOk);
+    const photo = await newDraft("https://www.instagram.com/p/SVCPHOTO1/");
+    await recordCapturePlayback(await trustedReq(), photo, 1, "notVideo");
+    await expect(
+      storeCaptureVideo(await trustedReq(), photo, 1, null, deps(memoryStorage().storage, { downloader })),
+    ).resolves.toBe("none");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [403, "login_required"],
+    [422, "too_large"],
+    [502, "download_failed"],
+  ])("keeps the draft without a video on HTTP %s %s", async (status, code) => {
+    const { downloader, fetch } = service(status, { ok: false, code, message: "No." });
+    const draftId = await linkOnlyDraft(`https://www.instagram.com/reel/SVCFAIL${status}${code.length}/`);
+
+    await expect(
+      storeCaptureVideo(await trustedReq(), draftId, 1, null, deps(memoryStorage().storage, { downloader })),
+    ).resolves.toBe("failed");
+    // A non-busy failure is never retried.
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(await readyDraft("", draftId)).toMatchObject({
+      instagramPlayback: "linkOnly",
+      videoUrl: null,
+      videoStorageKey: null,
+    });
+  });
+});
+
 describe("Use this frame as Recipe image", () => {
   it("makes a video frame the draft image, and confirm keeps it", async () => {
     const { setCaptureDishPhoto } = await import("../../src/capture/capture-inputs");
@@ -535,6 +686,54 @@ describe("Get video on a Recipe", () => {
     expect(
       (await payload.findByID({ collection: "sources", id: sourceId })).instagramPlayback,
     ).toBe("linkOnly");
+  });
+
+  it("gets the video of a linkOnly reel from the service", async () => {
+    const saved = await savedWithoutVideo("https://www.instagram.com/reel/GETSVC1/");
+    const { downloader, fetch } = service(200, serviceOk);
+
+    const updated = await fetchRecipeVideo(
+      await memberReq(),
+      saved.id,
+      deps(memoryStorage().storage, {
+        downloader,
+        readVideo: vi.fn(async () => ({ video: null, playback: "linkOnly" as const })),
+      }),
+    );
+    expect(sentUrl(fetch)).toBe("https://www.instagram.com/reel/GETSVC1/");
+    expect(updated.source).toMatchObject({
+      videoUrl: `https://storage.googleapis.com/foodorio/${serviceKey}`,
+      videoStorageKey: serviceKey,
+      videoBytes: 11_746_645,
+      instagramPlayback: "linkOnly",
+    });
+  });
+
+  it.each([
+    [403, "login_required", /needs a login/],
+    [422, "too_large", /larger than 80 MB/],
+    [422, "too_long", /longer than 6 minutes/],
+    [502, "storage_failed", /could not be stored\. Retry later/],
+    [404, "not_found", /post is gone/],
+  ])("says plainly why the service gave no video (HTTP %s %s)", async (status, code, message) => {
+    const saved = await savedWithoutVideo(`https://www.instagram.com/reel/GETSVCFAIL${code}/`);
+    const { downloader } = service(status, { ok: false, code, message: "Service text." });
+
+    await expect(
+      fetchRecipeVideo(
+        await memberReq(),
+        saved.id,
+        deps(memoryStorage().storage, {
+          downloader,
+          readVideo: vi.fn(async () => ({ video: null, playback: "linkOnly" as const })),
+        }),
+      ),
+    ).rejects.toThrow(message);
+    const sourceId = typeof saved.source === "object" ? saved.source.id : saved.source;
+    expect(await payload.findByID({ collection: "sources", id: sourceId })).toMatchObject({
+      videoUrl: null,
+      instagramPlayback: "linkOnly",
+    });
   });
 
   it("refuses a Recipe without an Instagram Source", async () => {
@@ -701,6 +900,31 @@ describe("Capture workflow with a failing video fetch", () => {
     });
   });
 
+  it("gets a linkOnly reel's video from the service inside the workflow", async () => {
+    const { videoDownloaderFromEnv } = await import("../../src/media/video-downloader");
+    const { downloader, fetch } = service(200, serviceOk);
+    vi.mocked(videoDownloaderFromEnv).mockReturnValue(downloader);
+    vi.mocked(extractRecipe).mockResolvedValueOnce({
+      adapter: "instagram",
+      content: (await import("../../src/recipes/recipe-content")).normalizeRecipeContent(recipe),
+      estimated: [],
+      method: "model-assisted",
+      warnings: [],
+      instagramPlayback: "linkOnly",
+    });
+    const draftId = await newDraft("https://www.instagram.com/reel/WORKFLOWSVC1/");
+
+    await expect(captureExtractionWorkflow(draftId, 1)).resolves.toEqual({ status: "ready" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(await payload.findByID({ collection: "capture-drafts", id: draftId })).toMatchObject({
+      status: "ready",
+      instagramPlayback: "linkOnly",
+      videoStorageKey: serviceKey,
+      videoUrl: `https://storage.googleapis.com/foodorio/${serviceKey}`,
+    });
+    vi.mocked(videoDownloaderFromEnv).mockReset();
+  });
+
   it("stores the video when the fetch works", async () => {
     const { videoStorageFromEnv } = await import("../../src/media/video-storage");
     const { storage } = memoryStorage();
@@ -724,6 +948,11 @@ describe("Capture workflow with a failing video fetch", () => {
     });
     vi.mocked(videoStorageFromEnv).mockReset();
   });
+});
+
+vi.mock("../../src/media/video-downloader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/media/video-downloader")>();
+  return { ...actual, videoDownloaderFromEnv: vi.fn(() => null) };
 });
 
 vi.mock("../../src/media/video-storage", async (importOriginal) => {

@@ -1,4 +1,5 @@
 import { RecipeDetailApp } from "@/components/recipe-detail-app";
+import { videoDownloaderConfigFromEnv } from "@/media/video-downloader";
 
 export default async function RecipePage({
   params,
@@ -7,5 +8,10 @@ export default async function RecipePage({
 }) {
   const { id } = await params;
 
-  return <RecipeDetailApp recipeId={Number(id)} />;
+  return (
+    <RecipeDetailApp
+      recipeId={Number(id)}
+      videoDownloader={Boolean(videoDownloaderConfigFromEnv())}
+    />
+  );
 }

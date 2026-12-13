@@ -28,6 +28,8 @@ export default defineConfig({
       // Blank the bucket so no test stores Media or videos in the real
       // bucket; .env loading does not override a variable that is set.
       GCS_BUCKET: "",
+      // Likewise: no test calls the real video download service.
+      VIDEO_DOWNLOADER_URL: "",
     },
   },
 });

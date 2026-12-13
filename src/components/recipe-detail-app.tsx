@@ -448,7 +448,9 @@ function CookBar({ recipe }: { recipe: DetailRecipe }) {
 
 /**
  * A Recipe from an Instagram post without a Stored video: "Get video"
- * keeps the post's video file, so Foodorio's own player plays it.
+ * keeps the post's video file, so Foodorio's own player plays it. For a
+ * post whose embed has no video file, the server asks the video download
+ * service; that takes up to a minute.
  */
 function GetVideoPanel({
   pending,
@@ -471,7 +473,7 @@ function GetVideoPanel({
         </h2>
         <p className="text-sm text-muted-foreground" role={pending ? "status" : undefined}>
           {pending
-            ? "Getting the video from Instagram. This takes up to a minute."
+            ? "Getting the video. This takes up to a minute."
             : "Keep the post's video for your Household, so it plays here and you can take a frame as the Recipe image."}
         </p>
         {error ? (
@@ -528,7 +530,17 @@ function useInstagramPlaybackCheck(recipeId: number, needed: boolean) {
   }, [needed, recipeId, mutate]);
 }
 
-export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
+export function RecipeDetailApp({
+  recipeId,
+  videoDownloader = false,
+}: {
+  recipeId: number;
+  /**
+   * The video download service is configured: "Get video" is offered for a
+   * post whose embed has no video file ("linkOnly") too.
+   */
+  videoDownloader?: boolean;
+}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [cookMode, setCookMode] = useState(false);
@@ -969,7 +981,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
             </div>
           ) : null}
 
-          {embed && !playback?.videoUrl && !watchOnly ? (
+          {embed && !playback?.videoUrl && (!watchOnly || videoDownloader) ? (
             <GetVideoPanel
               pending={getVideo.isPending}
               error={getVideo.error ? (graphqlErrorMessage(getVideo.error) ?? null) : null}
