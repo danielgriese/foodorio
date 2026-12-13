@@ -7,7 +7,11 @@ import {
   DeleteRecipeFolderDocument,
   RecipeFoldersDocument,
   type RecipeFoldersQuery,
+  type CaptureDraftDetailQuery,
+  type RecipeDetailQuery,
   RenameRecipeFolderDocument,
+  SetCaptureDraftFoldersDocument,
+  SetRecipeFoldersDocument,
 } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 
@@ -91,5 +95,88 @@ export function useDeleteRecipeFolder() {
         variables: { folderId },
       }),
     onSuccess: refresh,
+  });
+}
+
+/** The chosen folders with their names, from the loaded folder list. */
+function chosenFolders(
+  all: RecipeFolderOption[] | undefined,
+  folderIds: number[],
+): { id: number; name: string }[] {
+  return (all ?? [])
+    .filter(({ id }) => folderIds.includes(id))
+    .map(({ id, name }) => ({ id, name }));
+}
+
+/**
+ * Puts a Recipe in exactly these folders. The Recipe detail shows the change
+ * at once (the sheet has no Save button); an error takes it back.
+ */
+export function useSetRecipeFolders(recipeId: number) {
+  const queryClient = useQueryClient();
+  const queryKey = ["recipe", recipeId];
+
+  return useMutation({
+    mutationFn: (folderIds: number[]) =>
+      graphqlClient.request({
+        document: SetRecipeFoldersDocument,
+        variables: { recipeId, folderIds },
+      }),
+    onMutate: async (folderIds) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<RecipeDetailQuery>(queryKey);
+      const folders = chosenFolders(
+        queryClient.getQueryData<RecipeFolderOption[]>(RECIPE_FOLDERS_QUERY_KEY),
+        folderIds,
+      );
+
+      queryClient.setQueryData<RecipeDetailQuery>(queryKey, (current) =>
+        current ? { ...current, recipe: { ...current.recipe, folders } } : current,
+      );
+
+      return { previous };
+    },
+    onError: (_error, _folderIds, context) => {
+      queryClient.setQueryData(queryKey, context?.previous);
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: RECIPE_LIBRARY_QUERY_KEY }),
+      ]),
+  });
+}
+
+/** The folders a member chooses in the Capture review, saved with the draft. */
+export function useSetCaptureDraftFolders(draftId: number) {
+  const queryClient = useQueryClient();
+  const queryKey = ["capture-draft", draftId];
+
+  return useMutation({
+    mutationFn: (folderIds: number[]) =>
+      graphqlClient.request({
+        document: SetCaptureDraftFoldersDocument,
+        variables: { draftId, folderIds },
+      }),
+    onMutate: async (folderIds) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<CaptureDraftDetailQuery>(queryKey);
+      const folders = chosenFolders(
+        queryClient.getQueryData<RecipeFolderOption[]>(RECIPE_FOLDERS_QUERY_KEY),
+        folderIds,
+      );
+
+      queryClient.setQueryData<CaptureDraftDetailQuery>(queryKey, (current) =>
+        current?.CaptureDraft
+          ? { ...current, CaptureDraft: { ...current.CaptureDraft, folders } }
+          : current,
+      );
+
+      return { previous };
+    },
+    onError: (_error, _folderIds, context) => {
+      queryClient.setQueryData(queryKey, context?.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }

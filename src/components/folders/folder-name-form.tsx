@@ -46,7 +46,6 @@ export function FolderNameForm({
       <div className="flex items-center gap-1">
         <input
           // The member asked for this field with a tap.
-          // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
           aria-label={label}
           aria-invalid={error ? true : undefined}
@@ -56,6 +55,8 @@ export function FolderNameForm({
           autoCapitalize="sentences"
           autoComplete="off"
           placeholder={label}
+          // A rename starts with the old name selected, ready to be replaced.
+          onFocus={(event) => event.target.select()}
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {

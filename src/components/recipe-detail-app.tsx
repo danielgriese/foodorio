@@ -4,12 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftIcon,
   BookmarkIcon,
-  ChefHatIcon,
   CheckIcon,
+  ChefHatIcon,
   ClockIcon,
-  FilmIcon,
   ExternalLinkIcon,
+  FilmIcon,
   FlameIcon,
+  FolderIcon,
   GaugeIcon,
   HeartIcon,
   PencilIcon,
@@ -48,6 +49,9 @@ import { cn } from "@/lib/utils";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { RECIPE_LIBRARY_QUERY_KEY, useMe, useSetRecipeJudgment } from "./app-data";
+import { useSetRecipeFolders } from "./folders/folder-data";
+import { FoldersSheet } from "./folders/folders-sheet";
+import { libraryHref } from "./library/library-state";
 import { CookSoonPanel } from "./cook-soon";
 import { PlanRecipeButton } from "./meal-plan";
 import { cookedAgoLabel } from "./recipe-card";
@@ -604,6 +608,8 @@ export function RecipeDetailApp({
   const [playing, setPlaying] = useState(false);
   const { supported: wakeLockSupported } = useWakeLock(cookMode);
   const setJudgment = useSetRecipeJudgment();
+  const [foldersOpen, setFoldersOpen] = useState(false);
+  const setFolders = useSetRecipeFolders(recipeId);
   const { data: me } = useMe();
   const { data, error, isPending } = useQuery({
     queryKey: ["recipe", recipeId],
@@ -734,6 +740,7 @@ export function RecipeDetailApp({
     label ? [{ label, estimated: isEstimated(recipe, field) }] : [],
   );
   const dietsEstimated = isEstimated(recipe, "diets");
+  const folders = recipe.folders ?? [];
   const openOriginalLabel = openSourceLabel(source);
   const embed = playback?.embed ?? null;
   // Instagram's embed has no video for this post: link to Instagram instead.
@@ -829,6 +836,22 @@ export function RecipeDetailApp({
                 <HeartIcon aria-hidden="true" className={cn("size-5", isFavorite && "fill-current")} />
               </button>
             ) : null}
+            <button
+              type="button"
+              aria-label={
+                folders.length > 0
+                  ? `Folders, in ${folders.length}`
+                  : "Folders"
+              }
+              aria-haspopup="dialog"
+              onClick={() => setFoldersOpen(true)}
+              className={GLASS_BUTTON}
+            >
+              <FolderIcon
+                aria-hidden="true"
+                className={cn("size-5", folders.length > 0 && "fill-current")}
+              />
+            </button>
             <Link href={`/recipes/${recipe.id}/edit`} aria-label="Edit Recipe" className={GLASS_BUTTON}>
               <PencilIcon aria-hidden="true" className="size-5" />
             </Link>
@@ -927,6 +950,27 @@ export function RecipeDetailApp({
                     className="flex h-7 shrink-0 items-center rounded-full bg-secondary px-2.5 text-xs font-medium text-secondary-foreground hover:bg-accent"
                   >
                     {tag}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+            {folders.length > 0 ? (
+              // Folders are the Household's own groupings: outlined chips
+              // with a folder icon, apart from the filled tags above.
+              <div
+                role="group"
+                aria-label="Folders"
+                className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+              >
+                {folders.map((folder) => (
+                  <Link
+                    key={folder.id}
+                    href={libraryHref({ folder: folder.id })}
+                    aria-label={`Folder ${folder.name}`}
+                    className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-xs font-semibold text-foreground hover:bg-secondary"
+                  >
+                    <FolderIcon aria-hidden="true" className="size-3.5 text-primary" />
+                    {folder.name}
                   </Link>
                 ))}
               </div>
@@ -1151,6 +1195,16 @@ export function RecipeDetailApp({
         </div>
         <CookBar recipe={recipe} />
         {frameImage.sheet}
+        <FoldersSheet
+          open={foldersOpen}
+          onOpenChange={(open) => {
+            setFoldersOpen(open);
+            if (!open) setFolders.reset();
+          }}
+          selected={folders.map(({ id }) => id)}
+          onChange={(folderIds) => setFolders.mutate(folderIds)}
+          error={setFolders.error ? graphqlErrorMessage(setFolders.error) : undefined}
+        />
       </div>
     </main>
   );

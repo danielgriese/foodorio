@@ -72,6 +72,7 @@ export function RecipeContentForm({
   actions,
   showIngredientMapping = false,
   recipePhoto,
+  afterClassification,
 }: {
   source: ContentSource;
   /** Show the per-line Ingredient mapping (Recipe editing). */
@@ -81,6 +82,8 @@ export function RecipeContentForm({
    * Recipe image at once; `onChanged` reloads the Recipe.
    */
   recipePhoto?: { recipeId: number; onChanged: () => Promise<void> };
+  /** Shown after the classification fields (the Capture review's Folders line). */
+  afterClassification?: React.ReactNode;
   actions: (getInput: () => RecipeContentInput) => React.ReactNode;
 }) {
   const [form, setForm] = useState<RecipeFormState>(() => toFormState(source));
@@ -381,6 +384,8 @@ export function RecipeContentForm({
             ))}
           </div>
         </FieldSet>
+
+        {afterClassification}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
