@@ -87,20 +87,6 @@ export type RecipeFormState = {
   instructionsHandoff: boolean;
 };
 
-export const DIET_LABELS: Record<RecipeDiet, string> = {
-  vegetarian: "Vegetarian",
-  vegan: "Vegan",
-  glutenFree: "Gluten-free",
-  dairyFree: "Dairy-free",
-  lowCarb: "Low-carb",
-};
-
-export const DIFFICULTY_LABELS: Record<RecipeDifficulty, string> = {
-  easy: "Easy",
-  medium: "Medium",
-  hard: "Hard",
-};
-
 function linesWithHeadings(
   items: { heading?: Maybe<string>; text: string }[],
 ): string {

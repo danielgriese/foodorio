@@ -1,1 +1,181 @@
-{}
+{
+  "status": {
+    "discarded": "Discarded",
+    "favorite": "Favorite",
+    "inTryQueue": "In the Try queue",
+    "cooked": "Cooked {{times}}×"
+  },
+  "description": {
+    "more": "Read more",
+    "less": "Show less"
+  },
+  "meta": {
+    "total": "Total",
+    "prep": "Prep",
+    "cook": "Cook",
+    "serves": "Serves",
+    "difficulty": "Difficulty",
+    "estimatedTitle": "Estimated by Foodorio",
+    "estimatedValue": "{{value}}, estimated",
+    "estimateNote": "~ Estimated from the ingredients and steps; the Source does not state it."
+  },
+  "judgment": {
+    "group": "Recipe judgment",
+    "favorite": "Favorite",
+    "keep": "Keep",
+    "discard": "Discard"
+  },
+  "steps": {
+    "title": "Preparation",
+    "stepNumber": "Step {{number}}: ",
+    "cookModeOn": "Cook mode on",
+    "cookModeOff": "Cook mode off",
+    "cookModeAwake": "Larger text, and the screen stays awake while you cook.",
+    "cookModeNoWakeLock": "Larger text. This browser cannot keep the screen awake."
+  },
+  "cookBar": {
+    "judgmentQuestion": "How was it? Your Household's judgment:",
+    "notNow": "Not now",
+    "recorded": "Cooking recorded for today",
+    "undone": "Cooking undone.",
+    "confirm": "Confirm cooked"
+  },
+  "getVideo": {
+    "title": "Play the video in Foodorio",
+    "pending": "Getting the video. This takes up to a minute.",
+    "text": "Keep the post's video for your Household, so it plays here and you can take a frame as the Recipe image.",
+    "action": "Get video",
+    "saved": "Video saved. Tap play on the photo to watch it in Foodorio."
+  },
+  "readVideo": {
+    "title": "Read the Recipe from the video",
+    "text": "Foodorio reads what the video says and shows. You check the result before it is saved.",
+    "action": "Read from video"
+  },
+  "unavailable": {
+    "back": "Recipe library",
+    "title": "Recipe unavailable",
+    "text": "The Source is no longer available."
+  },
+  "header": {
+    "addFavorite": "Add to Favorites",
+    "removeFavorite": "Remove from Favorites",
+    "folders": "Folders",
+    "foldersIn": "Folders, in {{count}}",
+    "folder": "Folder {{name}}",
+    "edit": "Edit Recipe",
+    "instagramWatchNote": "Instagram plays this reel only in its own app."
+  },
+  "chips": {
+    "suggestedTitle": "Suggested by Foodorio",
+    "estimatedSuffix": ", estimated"
+  },
+  "linkOnly": {
+    "title": "This Recipe is only a link",
+    "text": "It has no ingredients or steps yet. Capture the Source again to read them, or add them with Edit. Its Try queue state, Cookings, and judgment stay as they are.",
+    "captureAgain": "Capture again"
+  },
+  "handoff": {
+    "title": "Cook from {{platform}}",
+    "text": "The cooking instructions stay at the Source."
+  },
+  "notes": {
+    "title": "Notes"
+  },
+  "footer": {
+    "source": "Source: <source>{{label}}</source>",
+    "captured": "Captured {{date}}"
+  },
+  "source": {
+    "kind": {
+      "photo": "Photographed pages",
+      "text": "Pasted recipe",
+      "manual": "Written by hand"
+    },
+    "page": "p. {{page}}",
+    "openInCookidoo": "Open in Cookidoo",
+    "openInInstagram": "Open in Instagram",
+    "openOriginal": "Open original",
+    "recipeFrom": "Recipe from {{source}}",
+    "seenOn": "Seen on {{place}}",
+    "seenOnBy": "Seen on {{place}} · {{handle}}",
+    "seenOnOther": "Seen on another Source",
+    "seenOnOtherBy": "Seen on another Source · {{handle}}"
+  },
+  "ingredients": {
+    "title": "Ingredients",
+    "fewerServings": "Fewer servings",
+    "moreServings": "More servings",
+    "servings_one": "{{count}} serving",
+    "servings_other": "{{count}} servings",
+    "scaled_one": "Scaled from {{count}} serving. Amounts are estimates; times and temperatures stay the same.",
+    "scaled_other": "Scaled from {{count}} servings. Amounts are estimates; times and temperatures stay the same.",
+    "unmapped": "Not mapped to an Ingredient",
+    "unmappedHint_one": "{{count}} line is not mapped to an Ingredient yet. <link>Map them</link>",
+    "unmappedHint_other": "{{count}} lines are not mapped to an Ingredient yet. <link>Map them</link>"
+  },
+  "translation": {
+    "original": "Original",
+    "originalIn": "Original in {{language}}",
+    "translated": "Translated",
+    "translatedFrom": "Translated from {{language}}",
+    "showOriginal": "Show original",
+    "showLanguage": "Show {{language}}",
+    "keptLines_one": "{{count}} line keeps its original wording, so its amounts stay exact.",
+    "keptLines_other": "{{count}} lines keep their original wording, so their amounts stay exact.",
+    "alreadyIn": "This Recipe is already in {{language}}.",
+    "stale": "The Recipe changed after its translation. Translate it again to see it in {{language}}.",
+    "translating": "Translating…",
+    "translateTo": "Translate to {{language}}",
+    "translateAgain": "Translate to {{language}} again"
+  },
+  "mapping": {
+    "summary": "Ingredient mapping ({{mapped}} of {{total}} lines)",
+    "summaryUnmapped": "Ingredient mapping ({{mapped}} of {{total}} lines, {{unmapped}} not mapped)",
+    "suggest": "Suggest Ingredients",
+    "mappedLines_one": "Mapped {{count}} line.",
+    "mappedLines_other": "Mapped {{count}} lines.",
+    "checkSuggestions_one": "Check {{count}} suggestion.",
+    "checkSuggestions_other": "Check {{count}} suggestions.",
+    "nothingFound": "No Ingredient found for the unmapped lines.",
+    "suggestFailed": "The suggestions did not load. Try again.",
+    "notMapped": "Not mapped",
+    "mappedOnSave": "Mapped on save",
+    "change": "Change",
+    "clear": "Clear",
+    "suggested": "Suggested:",
+    "suggestion": "{{label}}?",
+    "use": "Use",
+    "reject": "Reject",
+    "searchPlaceholder": "Search Ingredients (German or English)",
+    "searchLabel": "Search Ingredients",
+    "noMatch": "No matching Ingredient.",
+    "twoLabels": "{{first}} / {{second}}"
+  },
+  "languageSetting": {
+    "title": "Language",
+    "text": "The interface shows in this language, and Recipes in another language offer a translation into it. It is your own setting; your phone's language does not change it.",
+    "german": "German",
+    "english": "English"
+  },
+  "video": {
+    "play": "Play video",
+    "viewPost": "View post",
+    "playFromInstagram": "Play video from Instagram",
+    "viewPostFromInstagram": "View post from Instagram",
+    "watchOnInstagram": "Watch on Instagram",
+    "instagramVideoTitle": "Instagram video: {{title}}",
+    "instagramPostTitle": "Instagram post: {{title}}",
+    "openInInstagram": "Open in Instagram",
+    "closeVideo": "Close video",
+    "closePost": "Close post",
+    "storedVideoLabel": "Video: {{title}}",
+    "useFrame": "Use this frame as Recipe image",
+    "frameHint": "Pause on the finished dish, then tap. You can crop it next.",
+    "frameNoPicture": "The video has no picture yet. Play it, then pause on the frame you want.",
+    "frameUnreadable": "The frame could not be read.",
+    "frameNoCors": "Taking a frame is not possible here: the video store does not allow reading the picture (CORS). The video still plays.",
+    "cropTitle": "Crop the video frame",
+    "fullFrame": "Full frame"
+  }
+}

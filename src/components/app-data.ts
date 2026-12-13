@@ -6,6 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import {
   AddHouseholdMemberDocument,
@@ -205,16 +206,23 @@ export function useRemoveShareToken() {
 /** The member's app language: the language they read Recipes in. */
 export function useSetMyLanguage() {
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   return useMutation({
     mutationFn: async (language: AppLanguage) =>
       (await graphqlClient.request({ document: SetMyLanguageDocument, variables: { language } }))
         .setMyLanguage,
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: async () => {
+      // The root layout picks the interface language on the server: render it again.
+      router.refresh();
+      await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["me"] }),
         queryClient.invalidateQueries({ queryKey: ["recipe-translation"] }),
-      ]),
+        // Ingredient labels in the library follow the language.
+        queryClient.invalidateQueries({ queryKey: RECIPE_LIBRARY_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: ["recipe"] }),
+      ]);
+    },
   });
 }
 

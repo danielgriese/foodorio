@@ -25,7 +25,7 @@ describe("Cookidoo country domains", () => {
         const normalizedUrl = normalizeSourceUrl(url);
         expect(cookidooAdapter.matches({ kind: "url", url, normalizedUrl })).toBe(true);
         expect(sourcePlatform(normalizedUrl)).toEqual({ value: "cookidoo", label: "Cookidoo" });
-        expect(openSourceLabel({ normalizedUrl } as never)).toBe("Open in Cookidoo");
+        expect(openSourceLabel({ normalizedUrl } as never, "en")).toBe("Open in Cookidoo");
       });
     }
   }

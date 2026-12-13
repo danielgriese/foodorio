@@ -1,12 +1,14 @@
 "use client";
 
 import { LanguagesIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { RecipeTranslationStateFieldsFragment } from "@/graphql/generated/graphql";
-import { graphqlErrorMessage } from "@/lib/graphql-client";
-import { languageName } from "@/recipes/languages";
+import { useUiLanguage } from "@/i18n/format";
+import type { UiLanguage } from "@/i18n/settings";
+import { useServerMessage } from "@/i18n/use-server-message";
 
 type State = RecipeTranslationStateFieldsFragment;
 type Translation = NonNullable<State["translation"]>;
@@ -60,7 +62,14 @@ export function translatedText<Recipe extends RecipeText>(recipe: Recipe, transl
   } as Recipe;
 }
 
-const memberLanguageName = (state: State) => languageName(state.memberLanguage.toLowerCase());
+/** The name of a language in the interface language ("Italian", „Italienisch“); the code when unknown. */
+function languageName(code: string, language: UiLanguage): string {
+  try {
+    return new Intl.DisplayNames([language], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
 
 /**
  * The translation line under the Recipe title: "Translate to German", or
@@ -84,14 +93,19 @@ export function TranslationBar({
   /** The last request found the Recipe already in the member's language. */
   sameLanguage: boolean;
 }) {
+  const { t } = useTranslation("recipe");
+  const language = useUiLanguage();
+  const { errorMessage } = useServerMessage();
+
   if (!state) {
     return null;
   }
 
-  const target = memberLanguageName(state);
-  const message = graphqlErrorMessage(error);
+  const target = languageName(state.memberLanguage.toLowerCase(), language);
+  const message = errorMessage(error);
   const translation = state.translation && !state.stale ? state.translation : null;
-  const from = translation?.sourceLanguage ?? state.recipeLanguage;
+  const fromCode = translation?.sourceLanguage ?? state.recipeLanguage;
+  const from = fromCode ? languageName(fromCode, language) : null;
   const keptLines =
     (translation?.ingredients.filter((row) => row.keptOriginal).length ?? 0) +
     (translation?.steps.filter((step) => step.keptOriginal).length ?? 0);
@@ -103,8 +117,12 @@ export function TranslationBar({
           <LanguagesIcon aria-hidden="true" className="size-4 text-primary" />
           <span>
             {showOriginal
-              ? `Original${from ? ` in ${languageName(from)}` : ""}`
-              : `Translated${from ? ` from ${languageName(from)}` : ""}`}
+              ? from
+                ? t("translation.originalIn", { language: from })
+                : t("translation.original")
+              : from
+                ? t("translation.translatedFrom", { language: from })
+                : t("translation.translated")}
           </span>
           <span aria-hidden="true">·</span>
           <button
@@ -113,14 +131,14 @@ export function TranslationBar({
             onClick={() => onShowOriginal(!showOriginal)}
             className="flex min-h-8 items-center font-semibold text-primary underline-offset-2 hover:underline"
           >
-            {showOriginal ? `Show ${target}` : "Show original"}
+            {showOriginal
+              ? t("translation.showLanguage", { language: target })
+              : t("translation.showOriginal")}
           </button>
         </p>
         {!showOriginal && keptLines > 0 ? (
           <p className="text-xs text-muted-foreground">
-            {keptLines === 1
-              ? "1 line keeps its original wording, so its amounts stay exact."
-              : `${keptLines} lines keep their original wording, so their amounts stay exact.`}
+            {t("translation.keptLines", { count: keptLines })}
           </p>
         ) : null}
       </div>
@@ -130,7 +148,7 @@ export function TranslationBar({
   if (sameLanguage && !state.canTranslate) {
     return (
       <p className="text-sm text-muted-foreground" role="status">
-        This Recipe is already in {target}.
+        {t("translation.alreadyIn", { language: target })}
       </p>
     );
   }
@@ -143,7 +161,7 @@ export function TranslationBar({
     <div className="flex flex-col items-start gap-1.5" data-testid="recipe-translation">
       {state.stale ? (
         <p className="text-sm text-muted-foreground">
-          The Recipe changed after its translation. Translate it again to see it in {target}.
+          {t("translation.stale", { language: target })}
         </p>
       ) : null}
       <Button variant="outline" size="touch" className="bg-card" disabled={pending} onClick={onTranslate}>
@@ -152,7 +170,11 @@ export function TranslationBar({
         ) : (
           <LanguagesIcon data-icon="inline-start" aria-hidden="true" />
         )}
-        {pending ? "Translating…" : state.stale ? `Translate to ${target} again` : `Translate to ${target}`}
+        {pending
+          ? t("translation.translating")
+          : state.stale
+            ? t("translation.translateAgain", { language: target })
+            : t("translation.translateTo", { language: target })}
       </Button>
       {message ? (
         <p className="text-sm text-destructive" role="alert">

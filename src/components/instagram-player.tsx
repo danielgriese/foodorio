@@ -2,7 +2,11 @@
 
 import { EyeIcon, ExternalLinkIcon, PlayIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
+import { i18nFor } from "@/i18n/create-i18n";
+import { useUiLanguage } from "@/i18n/format";
+import type { UiLanguage } from "@/i18n/settings";
 import { cn } from "@/lib/utils";
 import type { InstagramEmbed } from "@/sources/instagram-embed";
 
@@ -15,8 +19,9 @@ import type { InstagramEmbed } from "@/sources/instagram-embed";
  */
 
 /** "Play video" for reels; "View post" for /p/ posts, which may be photos. */
-export function instagramPlayLabel(embed: InstagramEmbed): string {
-  return embed.kind === "reel" ? "Play video" : "View post";
+export function instagramPlayLabel(embed: InstagramEmbed, language: UiLanguage): string {
+  const t = i18nFor(language).getFixedT(null, "recipe");
+  return embed.kind === "reel" ? t("video.play") : t("video.viewPost");
 }
 
 export function InstagramPlayButton({
@@ -34,8 +39,12 @@ export function InstagramPlayButton({
   size?: "default" | "icon";
   className?: string;
 }) {
+  const { t } = useTranslation("recipe");
+  const language = useUiLanguage();
   const video = stored || embed.kind === "reel";
-  const label = stored ? "Play video" : instagramPlayLabel(embed);
+  const label = stored ? t("video.play") : instagramPlayLabel(embed, language);
+  const fromInstagram =
+    embed.kind === "reel" ? t("video.playFromInstagram") : t("video.viewPostFromInstagram");
   const Icon = video ? PlayIcon : EyeIcon;
 
   return (
@@ -47,7 +56,7 @@ export function InstagramPlayButton({
         event.stopPropagation();
         onPlay();
       }}
-      aria-label={size === "icon" ? (stored ? label : `${label} from Instagram`) : undefined}
+      aria-label={size === "icon" ? (stored ? label : fromInstagram) : undefined}
       data-testid={stored ? "stored-video-play" : "instagram-play"}
       className={cn(
         "flex items-center justify-center gap-2 rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/60 focus-visible:ring-3 focus-visible:ring-white/70 focus-visible:outline-none",
@@ -81,6 +90,8 @@ export function InstagramWatchLink({
   size?: "default" | "icon";
   className?: string;
 }) {
+  const { t } = useTranslation("recipe");
+
   return (
     <a
       href={embed.postUrl}
@@ -89,7 +100,7 @@ export function InstagramWatchLink({
       // Cards are links or carry their own actions; this tap only opens Instagram.
       onClick={(event) => event.stopPropagation()}
       draggable={false}
-      aria-label={size === "icon" ? "Watch on Instagram" : undefined}
+      aria-label={size === "icon" ? t("video.watchOnInstagram") : undefined}
       data-testid="instagram-watch"
       className={cn(
         "flex items-center justify-center gap-2 rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/60 focus-visible:ring-3 focus-visible:ring-white/70 focus-visible:outline-none",
@@ -98,7 +109,7 @@ export function InstagramWatchLink({
       )}
     >
       <ExternalLinkIcon aria-hidden="true" className="size-5" />
-      {size === "icon" ? null : "Watch on Instagram"}
+      {size === "icon" ? null : t("video.watchOnInstagram")}
     </a>
   );
 }
@@ -166,6 +177,7 @@ export function InstagramPlayer({
   fill?: boolean;
   className?: string;
 }) {
+  const { t } = useTranslation("recipe");
   const frame = useRef<HTMLIFrameElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const measured = useEmbedHeight(frame);
@@ -188,7 +200,11 @@ export function InstagramPlayer({
         <iframe
           ref={frame}
           src={embed.embedUrl}
-          title={`Instagram ${embed.kind === "reel" ? "video" : "post"}: ${title}`}
+          title={
+            embed.kind === "reel"
+              ? t("video.instagramVideoTitle", { title })
+              : t("video.instagramPostTitle", { title })
+          }
           loading="lazy"
           // The member's tap inside the frame starts the video with sound.
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
@@ -208,7 +224,7 @@ export function InstagramPlayer({
           rel="noreferrer"
           className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-medium text-primary hover:underline"
         >
-          Open in Instagram
+          {t("video.openInInstagram")}
           <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
         </a>
         <button
@@ -222,7 +238,7 @@ export function InstagramPlayer({
           className="flex h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <XIcon aria-hidden="true" className="size-4" />
-          {embed.kind === "reel" ? "Close video" : "Close post"}
+          {embed.kind === "reel" ? t("video.closeVideo") : t("video.closePost")}
         </button>
       </div>
     </div>

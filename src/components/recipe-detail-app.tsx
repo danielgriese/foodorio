@@ -24,6 +24,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -39,12 +41,13 @@ import {
   UndoCookingDocument,
 } from "@/graphql/generated/graphql";
 import { videoReadDecision } from "@/extraction/video-read-rule";
-import { courseLabel, cuisineLabel, occasionLabel } from "@/recipes/recipe-classification";
 import type { EstimableField } from "@/recipes/recipe-estimates";
-import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
 import { sourcePlatform } from "@/recipes/source-platform";
 import { firstSourcePlayback, watchOnInstagramOnly } from "@/sources/instagram-embed";
-import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { useEnumLabel } from "@/i18n/enum-labels";
+import { formatDate, useUiLanguage } from "@/i18n/format";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
@@ -61,13 +64,7 @@ import { libraryHref } from "./library/library-state";
 import { CookSoonPanel } from "./cook-soon";
 import { PlanRecipeButton } from "./meal-plan";
 import { cookedAgoLabel } from "./recipe-card";
-import {
-  DIET_LABELS,
-  DIFFICULTY_LABELS,
-  formatMinutes,
-  heroImageUrl,
-  isEstimated,
-} from "./recipe-content-model";
+import { formatMinutes, heroImageUrl, isEstimated } from "./recipe-content-model";
 import { InstagramPlayButton, InstagramPlayer, InstagramWatchLink } from "./instagram-player";
 import { StoredVideoPlayer } from "./stored-video-player";
 import { useVideoFrameImage } from "./video-frame-image";
@@ -89,15 +86,16 @@ type DetailRecipe = RecipeDetailQuery["recipe"];
 const GLASS_BUTTON =
   "flex size-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/55 focus-visible:ring-3 focus-visible:ring-white/70 focus-visible:outline-none";
 
-function statusLabel(recipe: DetailRecipe): string | null {
-  if (recipe.judgment === "discarded") return "Discarded";
-  if (recipe.judgment === "favorite") return "Favorite";
-  if (recipe.inTryQueue) return "In the Try queue";
-  if (recipe.cookingCount) return `Cooked ${recipe.cookingCount}×`;
+function statusLabel(recipe: DetailRecipe, t: TFunction<"recipe">): string | null {
+  if (recipe.judgment === "discarded") return t("status.discarded");
+  if (recipe.judgment === "favorite") return t("status.favorite");
+  if (recipe.inTryQueue) return t("status.inTryQueue");
+  if (recipe.cookingCount) return t("status.cooked", { times: recipe.cookingCount });
   return null;
 }
 
 function Description({ text }: { text: string }) {
+  const { t } = useTranslation("recipe");
   const [expanded, setExpanded] = useState(false);
   const long = text.length > 180;
 
@@ -117,7 +115,7 @@ function Description({ text }: { text: string }) {
           onClick={() => setExpanded((value) => !value)}
           className="min-h-9 text-sm font-semibold text-primary"
         >
-          {expanded ? "Show less" : "Read more"}
+          {expanded ? t("description.less") : t("description.more")}
         </button>
       ) : null}
     </div>
@@ -125,39 +123,40 @@ function Description({ text }: { text: string }) {
 }
 
 function MetaRow({ recipe }: { recipe: DetailRecipe }) {
+  const { t } = useTranslation("recipe");
+  const language = useUiLanguage();
+  const enumLabel = useEnumLabel();
   const cells = (
     [
       {
         icon: ClockIcon,
-        label: "Total",
+        label: t("meta.total"),
         field: "totalTimeMinutes",
-        value: formatMinutes(recipe.totalTimeMinutes),
+        value: formatMinutes(recipe.totalTimeMinutes, language),
       },
       {
         icon: TimerIcon,
-        label: "Prep",
+        label: t("meta.prep"),
         field: "prepTimeMinutes",
-        value: formatMinutes(recipe.prepTimeMinutes),
+        value: formatMinutes(recipe.prepTimeMinutes, language),
       },
       {
         icon: FlameIcon,
-        label: "Cook",
+        label: t("meta.cook"),
         field: "cookTimeMinutes",
-        value: formatMinutes(recipe.cookTimeMinutes),
+        value: formatMinutes(recipe.cookTimeMinutes, language),
       },
       {
         icon: UsersIcon,
-        label: "Serves",
+        label: t("meta.serves"),
         field: recipe.servings ? "servings" : null,
         value: recipe.servings ? String(recipe.servings) : recipe.yieldText,
       },
       {
         icon: GaugeIcon,
-        label: "Difficulty",
+        label: t("meta.difficulty"),
         field: "difficulty",
-        value: recipe.difficulty
-          ? DIFFICULTY_LABELS[recipe.difficulty as RecipeDifficulty]
-          : null,
+        value: recipe.difficulty ? enumLabel("difficulty", recipe.difficulty) : null,
       },
     ] satisfies {
       icon: typeof ClockIcon;
@@ -211,12 +210,12 @@ function MetaRow({ recipe }: { recipe: DetailRecipe }) {
           <dd
             className="truncate text-sm font-semibold sm:text-base"
             data-estimated={estimated || undefined}
-            title={estimated ? "Estimated by Foodorio" : undefined}
+            title={estimated ? t("meta.estimatedTitle") : undefined}
           >
             {estimated ? (
               <>
                 <span aria-hidden="true">~{value}</span>
-                <span className="sr-only">{value}, estimated</span>
+                <span className="sr-only">{t("meta.estimatedValue", { value })}</span>
               </>
             ) : (
               value
@@ -228,7 +227,7 @@ function MetaRow({ recipe }: { recipe: DetailRecipe }) {
     </dl>
       {cells.some((cell) => cell.estimated) ? (
         <p className="px-1 text-xs text-muted-foreground" data-testid="estimate-note">
-          ~ Estimated from the ingredients and steps; the Source does not state it.
+          {t("meta.estimateNote")}
         </p>
       ) : null}
     </div>
@@ -242,6 +241,8 @@ function JudgmentControls({
   recipe: DetailRecipe;
   onJudged?: () => void;
 }) {
+  const { t } = useTranslation("recipe");
+  const { errorMessage } = useServerMessage();
   const setJudgment = useSetRecipeJudgment();
   const options: {
     value: RecipeJudgmentInput;
@@ -249,14 +250,14 @@ function JudgmentControls({
     label: string;
     icon: typeof HeartIcon;
   }[] = [
-    { value: "FAVORITE", current: "favorite", label: "Favorite", icon: HeartIcon },
-    { value: "NEUTRAL", current: "neutral", label: "Keep", icon: BookmarkIcon },
-    { value: "DISCARDED", current: "discarded", label: "Discard", icon: ThumbsDownIcon },
+    { value: "FAVORITE", current: "favorite", label: t("judgment.favorite"), icon: HeartIcon },
+    { value: "NEUTRAL", current: "neutral", label: t("judgment.keep"), icon: BookmarkIcon },
+    { value: "DISCARDED", current: "discarded", label: t("judgment.discard"), icon: ThumbsDownIcon },
   ];
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label="Recipe judgment" className="grid grid-cols-3 gap-1 rounded-2xl bg-secondary p-1">
+      <div role="group" aria-label={t("judgment.group")} className="grid grid-cols-3 gap-1 rounded-2xl bg-secondary p-1">
         {options.map(({ value, current, label, icon: Icon }) => {
           const selected = recipe.judgment === current;
 
@@ -293,7 +294,7 @@ function JudgmentControls({
       </div>
       {setJudgment.error ? (
         <p className="text-sm text-destructive" role="alert">
-          {graphqlErrorMessage(setJudgment.error)}
+          {errorMessage(setJudgment.error)}
         </p>
       ) : null}
     </div>
@@ -307,6 +308,8 @@ function StepList({
   steps: NonNullable<DetailRecipe["steps"]>;
   large: boolean;
 }) {
+  const { t } = useTranslation("recipe");
+
   return (
     <ol className={cn("flex flex-col", large ? "gap-8" : "gap-6")} data-testid="recipe-steps">
       {steps.map((step, index) => {
@@ -335,7 +338,7 @@ function StepList({
                   large ? "text-xl leading-9" : "text-[17px] leading-7",
                 )}
               >
-                <span className="sr-only">Step {number}: </span>
+                <span className="sr-only">{t("steps.stepNumber", { number })}</span>
                 {step.text}
               </p>
             </li>
@@ -347,6 +350,9 @@ function StepList({
 }
 
 function CookBar({ recipe }: { recipe: DetailRecipe }) {
+  const { t } = useTranslation("recipe");
+  const language = useUiLanguage();
+  const { errorMessage } = useServerMessage();
   const queryClient = useQueryClient();
   const [askJudgment, setAskJudgment] = useState(false);
   const refresh = () =>
@@ -393,10 +399,10 @@ function CookBar({ recipe }: { recipe: DetailRecipe }) {
           <div className="flex flex-col gap-2" aria-labelledby="cooking-judgment-title">
             <div className="flex items-center justify-between gap-2">
               <p id="cooking-judgment-title" className="font-semibold">
-                How was it? Your Household&apos;s judgment:
+                {t("cookBar.judgmentQuestion")}
               </p>
               <Button variant="ghost" size="touch" onClick={() => setAskJudgment(false)}>
-                Not now
+                {t("cookBar.notNow")}
               </Button>
             </div>
             <JudgmentControls recipe={recipe} onJudged={() => setAskJudgment(false)} />
@@ -404,7 +410,7 @@ function CookBar({ recipe }: { recipe: DetailRecipe }) {
         ) : null}
         {error ? (
           <p className="text-sm text-destructive" role="alert">
-            {graphqlErrorMessage(error)}
+            {errorMessage(error)}
           </p>
         ) : null}
         {confirmed ? (
@@ -413,7 +419,7 @@ function CookBar({ recipe }: { recipe: DetailRecipe }) {
               <CheckIcon aria-hidden="true" className="size-6" />
             </span>
             <p className="flex-1 text-[15px] font-semibold" role="status">
-              Cooking recorded for today
+              {t("cookBar.recorded")}
             </p>
             <Button
               variant="outline"
@@ -426,18 +432,18 @@ function CookBar({ recipe }: { recipe: DetailRecipe }) {
               ) : (
                 <Undo2Icon data-icon="inline-start" aria-hidden="true" />
               )}
-              Undo
+              {t("actions.undo", { ns: "common" })}
             </Button>
           </div>
         ) : (
           <div className="flex items-center gap-3">
             {undoCooking.isSuccess ? (
               <p className="flex-1 text-sm text-muted-foreground" role="status">
-                Cooking undone.
+                {t("cookBar.undone")}
               </p>
             ) : recipe.lastCookedOn ? (
               <p className="hidden flex-1 text-sm text-muted-foreground sm:block">
-                {cookedAgoLabel(recipe.lastCookedOn)}
+                {cookedAgoLabel(recipe.lastCookedOn, language)}
               </p>
             ) : null}
             <Button
@@ -451,7 +457,7 @@ function CookBar({ recipe }: { recipe: DetailRecipe }) {
               ) : (
                 <ChefHatIcon data-icon="inline-start" aria-hidden="true" />
               )}
-              Confirm cooked
+              {t("cookBar.confirm")}
             </Button>
           </div>
         )}
@@ -475,6 +481,8 @@ function GetVideoPanel({
   error: string | null;
   onGet: () => void;
 }) {
+  const { t } = useTranslation("recipe");
+
   return (
     <section
       className="flex flex-col gap-3 rounded-2xl bg-secondary p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -483,12 +491,10 @@ function GetVideoPanel({
     >
       <div className="flex flex-col gap-0.5">
         <h2 id="get-video-title" className="font-semibold">
-          Play the video in Foodorio
+          {t("getVideo.title")}
         </h2>
         <p className="text-sm text-muted-foreground" role={pending ? "status" : undefined}>
-          {pending
-            ? "Getting the video. This takes up to a minute."
-            : "Keep the post's video for your Household, so it plays here and you can take a frame as the Recipe image."}
+          {pending ? t("getVideo.pending") : t("getVideo.text")}
         </p>
         {error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -508,7 +514,7 @@ function GetVideoPanel({
         ) : (
           <FilmIcon data-icon="inline-start" aria-hidden="true" />
         )}
-        {error ? "Try again" : "Get video"}
+        {error ? t("actions.retry", { ns: "common" }) : t("getVideo.action")}
       </Button>
     </section>
   );
@@ -528,6 +534,8 @@ function ReadFromVideoPanel({
   error: string | null;
   onRead: () => void;
 }) {
+  const { t } = useTranslation("recipe");
+
   return (
     <section
       className="flex flex-col gap-3 rounded-2xl bg-secondary p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -536,10 +544,10 @@ function ReadFromVideoPanel({
     >
       <div className="flex flex-col gap-0.5">
         <h2 id="read-video-title" className="font-semibold">
-          Read the Recipe from the video
+          {t("readVideo.title")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Foodorio reads what the video says and shows. You check the result before it is saved.
+          {t("readVideo.text")}
         </p>
         {error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -559,7 +567,7 @@ function ReadFromVideoPanel({
         ) : (
           <ScanTextIcon data-icon="inline-start" aria-hidden="true" />
         )}
-        Read from video
+        {t("readVideo.action")}
       </Button>
     </section>
   );
@@ -609,6 +617,10 @@ export function RecipeDetailApp({
   /** Reading a Recipe from its Stored video is set up (Gemini key). */
   videoReader?: boolean;
 }) {
+  const { t } = useTranslation("recipe");
+  const language = useUiLanguage();
+  const enumLabel = useEnumLabel();
+  const { errorMessage } = useServerMessage();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [cookMode, setCookMode] = useState(false);
@@ -710,10 +722,10 @@ export function RecipeDetailApp({
   if (error || !data || !source) {
     return (
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-10">
-        <BackLink href="/library">Recipe library</BackLink>
-        <h1 className="font-heading text-3xl font-semibold">Recipe unavailable</h1>
+        <BackLink href="/library">{t("unavailable.back")}</BackLink>
+        <h1 className="font-heading text-3xl font-semibold">{t("unavailable.title")}</h1>
         <p className="text-muted-foreground">
-          {graphqlErrorMessage(error) ?? "The Source is no longer available."}
+          {errorMessage(error) ?? t("unavailable.text")}
         </p>
       </main>
     );
@@ -727,39 +739,40 @@ export function RecipeDetailApp({
   const text = translation ? translatedText(data.recipe, translation) : data.recipe;
   const { recipe } = data;
   const platform = sourcePlatform(source.normalizedUrl, recipe.publisher, source.kind);
+  const platformLabel = enumLabel("sourcePlatform", platform.value, platform.label);
   const sourceUrl = source.url ?? null;
   const discoverySources = (recipe.alsoSeenOn ?? []).filter((item) => item.url);
   const attribution = [
     discoverySources.length > 0
-      ? recipeFromLabel(source)
+      ? recipeFromLabel(source, language)
       : source.kind === "photo" && recipe.publisher
         ? recipe.publisher
-        : platform.label,
+        : platformLabel,
     recipe.creatorName && !recipe.creatorName.includes(platform.label)
       ? recipe.creatorName
       : null,
-    sourcePageLabel(source),
+    sourcePageLabel(source, language),
   ]
     .filter(Boolean)
     .join(" · ");
   const memberName = me?.meProductAccess?.user?.membership?.displayName ?? undefined;
   const image = heroImageUrl(recipe);
-  const status = statusLabel(recipe);
+  const status = statusLabel(recipe, t);
   const ingredients = text.ingredients ?? [];
   const steps = text.steps ?? [];
   const isFavorite = recipe.judgment === "favorite";
   const classification = (
     [
-      { field: "course", label: courseLabel(recipe.course) },
-      { field: "cuisine", label: cuisineLabel(recipe.cuisine) },
-      { field: "occasion", label: occasionLabel(recipe.occasion) },
+      { field: "course", label: recipe.course ? enumLabel("course", recipe.course) : null },
+      { field: "cuisine", label: recipe.cuisine ? enumLabel("cuisine", recipe.cuisine) : null },
+      { field: "occasion", label: recipe.occasion ? enumLabel("occasion", recipe.occasion) : null },
     ] satisfies { field: EstimableField; label: string | null }[]
   ).flatMap(({ field, label }) =>
     label ? [{ label, estimated: isEstimated(recipe, field) }] : [],
   );
   const dietsEstimated = isEstimated(recipe, "diets");
   const folders = recipe.folders ?? [];
-  const openOriginalLabel = openSourceLabel(source);
+  const openOriginalLabel = openSourceLabel(source, language);
   const embed = playback?.embed ?? null;
   // Instagram's embed has no video for this post: link to Instagram instead.
   const watchOnly = watchOnInstagramOnly(playback);
@@ -833,7 +846,7 @@ export function RecipeDetailApp({
           <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent lg:hidden" />
         )}
         <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:inset-x-10 lg:mx-auto lg:mt-6 lg:max-w-5xl lg:px-4">
-          <button type="button" onClick={goBack} aria-label="Back" className={GLASS_BUTTON}>
+          <button type="button" onClick={goBack} aria-label={t("actions.back", { ns: "common" })} className={GLASS_BUTTON}>
             <ArrowLeftIcon aria-hidden="true" className="size-5" />
           </button>
           <div className="flex items-center gap-2">
@@ -841,7 +854,7 @@ export function RecipeDetailApp({
               <button
                 type="button"
                 aria-pressed={isFavorite}
-                aria-label={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
+                aria-label={isFavorite ? t("header.removeFavorite") : t("header.addFavorite")}
                 disabled={setJudgment.isPending}
                 onClick={() =>
                   setJudgment.mutate({
@@ -858,8 +871,8 @@ export function RecipeDetailApp({
               type="button"
               aria-label={
                 folders.length > 0
-                  ? `Folders, in ${folders.length}`
-                  : "Folders"
+                  ? t("header.foldersIn", { count: folders.length })
+                  : t("header.folders")
               }
               aria-haspopup="dialog"
               onClick={() => setFoldersOpen(true)}
@@ -870,7 +883,7 @@ export function RecipeDetailApp({
                 className={cn("size-5", folders.length > 0 && "fill-current")}
               />
             </button>
-            <Link href={`/recipes/${recipe.id}/edit`} aria-label="Edit Recipe" className={GLASS_BUTTON}>
+            <Link href={`/recipes/${recipe.id}/edit`} aria-label={t("header.edit")} className={GLASS_BUTTON}>
               <PencilIcon aria-hidden="true" className="size-5" />
             </Link>
           </div>
@@ -881,7 +894,7 @@ export function RecipeDetailApp({
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-6 sm:px-6 lg:px-4 lg:pt-8">
           {watchOnly ? (
             <p className="-mt-2 text-sm text-muted-foreground" data-testid="instagram-watch-note">
-              Instagram plays this reel only in its own app.
+              {t("header.instagramWatchNote")}
             </p>
           ) : null}
           <header className="flex flex-col gap-3">
@@ -910,7 +923,7 @@ export function RecipeDetailApp({
                   data-testid="seen-on"
                   className="flex min-h-8 items-center gap-1 text-muted-foreground hover:underline"
                 >
-                  {seenOnLabel(discovery)}
+                  {seenOnLabel(discovery, language)}
                   <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
                 </a>
               ))}
@@ -949,27 +962,27 @@ export function RecipeDetailApp({
                 {classification.map(({ label, estimated }) => (
                   <span
                     key={label}
-                    title={estimated ? "Suggested by Foodorio" : undefined}
+                    title={estimated ? t("chips.suggestedTitle") : undefined}
                     className={cn(
                       "flex h-7 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-xs font-semibold text-primary",
                       estimated && "border border-dashed border-primary/40",
                     )}
                   >
                     {label}
-                    {estimated ? <span className="sr-only">, estimated</span> : null}
+                    {estimated ? <span className="sr-only">{t("chips.estimatedSuffix")}</span> : null}
                   </span>
                 ))}
                 {(recipe.diets ?? []).map((diet) => (
                   <span
                     key={diet}
-                    title={dietsEstimated ? "Suggested by Foodorio" : undefined}
+                    title={dietsEstimated ? t("chips.suggestedTitle") : undefined}
                     className={cn(
                       "flex h-7 shrink-0 items-center rounded-full bg-success/12 px-2.5 text-xs font-semibold text-success",
                       dietsEstimated && "border border-dashed border-success/40",
                     )}
                   >
-                    {DIET_LABELS[diet as RecipeDiet]}
-                    {dietsEstimated ? <span className="sr-only">, estimated</span> : null}
+                    {enumLabel("diet", diet)}
+                    {dietsEstimated ? <span className="sr-only">{t("chips.estimatedSuffix")}</span> : null}
                   </span>
                 ))}
                 {(recipe.tags ?? []).slice(0, 12).map((tag) => (
@@ -988,14 +1001,14 @@ export function RecipeDetailApp({
               // with a folder icon, apart from the filled tags above.
               <div
                 role="group"
-                aria-label="Folders"
+                aria-label={t("header.folders")}
                 className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
               >
                 {folders.map((folder) => (
                   <Link
                     key={folder.id}
                     href={libraryHref({ folder: folder.id })}
-                    aria-label={`Folder ${folder.name}`}
+                    aria-label={t("header.folder", { name: folder.name })}
                     className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-xs font-semibold text-foreground hover:bg-secondary"
                   >
                     <FolderIcon aria-hidden="true" className="size-3.5 text-primary" />
@@ -1017,12 +1030,8 @@ export function RecipeDetailApp({
           {recipe.linkOnly ? (
             <section className="flex flex-col gap-3 rounded-2xl bg-accent p-5 text-accent-foreground">
               <div className="flex flex-col gap-1">
-                <h2 className="font-heading text-xl font-semibold">This Recipe is only a link</h2>
-                <p className="text-sm opacity-85">
-                  It has no ingredients or steps yet. Capture the Source again
-                  to read them, or add them with Edit. Its Try queue state,
-                  Cookings, and judgment stay as they are.
-                </p>
+                <h2 className="font-heading text-xl font-semibold">{t("linkOnly.title")}</h2>
+                <p className="text-sm opacity-85">{t("linkOnly.text")}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="touch" disabled={parseSource.isPending} onClick={() => parseSource.mutate()}>
@@ -1031,7 +1040,7 @@ export function RecipeDetailApp({
                   ) : (
                     <SparklesIcon data-icon="inline-start" aria-hidden="true" />
                   )}
-                  Capture again
+                  {t("linkOnly.captureAgain")}
                 </Button>
                 <a
                   href={sourceUrl ?? undefined}
@@ -1045,7 +1054,7 @@ export function RecipeDetailApp({
               </div>
               {parseSource.error ? (
                 <p className="text-sm text-destructive" role="alert">
-                  {graphqlErrorMessage(parseSource.error)}
+                  {errorMessage(parseSource.error)}
                 </p>
               ) : null}
             </section>
@@ -1069,7 +1078,7 @@ export function RecipeDetailApp({
                   <section className="flex flex-col gap-5" aria-labelledby="steps-title">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <h2 id="steps-title" className="font-heading text-2xl font-semibold tracking-tight">
-                        Preparation
+                        {t("steps.title")}
                       </h2>
                       <button
                         type="button"
@@ -1084,14 +1093,14 @@ export function RecipeDetailApp({
                         )}
                       >
                         <ChefHatIcon aria-hidden="true" className="size-4" />
-                        Cook mode {cookMode ? "on" : "off"}
+                        {cookMode ? t("steps.cookModeOn") : t("steps.cookModeOff")}
                       </button>
                     </div>
                     {cookMode ? (
                       <p className="-mt-2 text-xs text-muted-foreground">
                         {wakeLockSupported
-                          ? "Larger text, and the screen stays awake while you cook."
-                          : "Larger text. This browser cannot keep the screen awake."}
+                          ? t("steps.cookModeAwake")
+                          : t("steps.cookModeNoWakeLock")}
                       </p>
                     ) : null}
                     <StepList steps={steps} large={cookMode} />
@@ -1101,10 +1110,10 @@ export function RecipeDetailApp({
                 {recipe.instructionsHandoff && sourceUrl ? (
                   <section className="flex flex-col gap-3 rounded-2xl bg-secondary p-5">
                     <h2 className="font-heading text-xl font-semibold">
-                      Cook from {platform.label}
+                      {t("handoff.title", { platform: platformLabel })}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                      The cooking instructions stay at the Source.
+                      {t("handoff.text")}
                     </p>
                     <a
                       href={sourceUrl ?? undefined}
@@ -1120,7 +1129,7 @@ export function RecipeDetailApp({
 
                 {text.notes ? (
                   <section className="flex flex-col gap-2 rounded-2xl bg-highlight/25 p-5">
-                    <h2 className="font-heading text-xl font-semibold">Notes</h2>
+                    <h2 className="font-heading text-xl font-semibold">{t("notes.title")}</h2>
                     <p className="whitespace-pre-line text-[15px] leading-6">{text.notes}</p>
                   </section>
                 ) : null}
@@ -1131,7 +1140,7 @@ export function RecipeDetailApp({
           {canReadVideo ? (
             <ReadFromVideoPanel
               pending={readVideo.isPending}
-              error={readVideo.error ? (graphqlErrorMessage(readVideo.error) ?? null) : null}
+              error={readVideo.error ? (errorMessage(readVideo.error) ?? null) : null}
               onRead={() => readVideo.mutate()}
             />
           ) : null}
@@ -1139,28 +1148,41 @@ export function RecipeDetailApp({
           {embed && !playback?.videoUrl && (!watchOnly || videoDownloader) ? (
             <GetVideoPanel
               pending={getVideo.isPending}
-              error={getVideo.error ? (graphqlErrorMessage(getVideo.error) ?? null) : null}
+              error={getVideo.error ? (errorMessage(getVideo.error) ?? null) : null}
               onGet={() => getVideo.mutate()}
             />
           ) : getVideo.isSuccess ? (
             <p className="flex items-center gap-2 text-sm text-success" role="status">
               <CheckIcon aria-hidden="true" className="size-4" />
-              Video saved. Tap play on the photo to watch it in Foodorio.
+              {t("getVideo.saved")}
             </p>
           ) : null}
 
           <footer className="flex flex-col gap-3 border-t pt-6 pb-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <p>
-              Source:{" "}
-              {sourceUrl ? (
-                <a href={sourceUrl} target="_blank" rel="noreferrer" className="font-medium text-foreground underline-offset-4 hover:underline">
-                  {sourceLabel(source)}
-                </a>
-              ) : (
-                <span className="font-medium text-foreground">
-                  {[sourceLabel(source), sourcePageLabel(source)].filter(Boolean).join(", ")}
-                </span>
-              )}
+              <Trans
+                t={t}
+                i18nKey="footer.source"
+                values={{
+                  label: sourceUrl
+                    ? (sourceLabel(source, language) ?? "")
+                    : [sourceLabel(source, language), sourcePageLabel(source, language)]
+                        .filter(Boolean)
+                        .join(", "),
+                }}
+                components={{
+                  source: sourceUrl ? (
+                    <a
+                      href={sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-foreground underline-offset-4 hover:underline"
+                    />
+                  ) : (
+                    <span className="font-medium text-foreground" />
+                  ),
+                }}
+              />
               {discoverySources.map((discovery) => (
                 <span key={discovery.id}>
                   {" · "}
@@ -1170,17 +1192,19 @@ export function RecipeDetailApp({
                     rel="noreferrer"
                     className="font-medium text-foreground underline-offset-4 hover:underline"
                   >
-                    {seenOnLabel(discovery)}
+                    {seenOnLabel(discovery, language)}
                   </a>
                 </span>
               ))}
               {recipe.createdAt ? (
                 <>
-                  {" · "}Captured{" "}
-                  {new Date(String(recipe.createdAt)).toLocaleDateString(undefined, {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
+                  {" · "}
+                  {t("footer.captured", {
+                    date: formatDate(String(recipe.createdAt), language, {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    }),
                   })}
                 </>
               ) : null}
@@ -1198,7 +1222,7 @@ export function RecipeDetailApp({
                   ) : (
                     <SparklesIcon data-icon="inline-start" aria-hidden="true" />
                   )}
-                  Capture again
+                  {t("linkOnly.captureAgain")}
                 </Button>
               ) : null}
               {sourceUrl ? (
@@ -1217,7 +1241,7 @@ export function RecipeDetailApp({
                 className={buttonVariants({ variant: "outline", size: "touch" })}
               >
                 <PencilIcon data-icon="inline-start" aria-hidden="true" />
-                Edit
+                {t("actions.edit", { ns: "common" })}
               </Link>
             </div>
           </footer>
@@ -1232,7 +1256,7 @@ export function RecipeDetailApp({
           }}
           selected={folders.map(({ id }) => id)}
           onChange={(folderIds) => setFolders.mutate(folderIds)}
-          error={setFolders.error ? graphqlErrorMessage(setFolders.error) : undefined}
+          error={setFolders.error ? errorMessage(setFolders.error) : undefined}
         />
       </div>
     </main>

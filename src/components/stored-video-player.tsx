@@ -2,12 +2,21 @@
 
 import { ExternalLinkIcon, ImageIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { useServerMessage } from "@/i18n/use-server-message";
 import { cn } from "@/lib/utils";
 
 /** A still of the video, for "Use this frame as Recipe image". */
 export type VideoFrame = { photo: Blob; width: number; height: number };
+
+/** A frame that could not be taken; `key` names its text in the `recipe` namespace. */
+class FrameError extends Error {
+  constructor(readonly key: "video.frameNoPicture" | "video.frameUnreadable") {
+    super(key);
+  }
+}
 
 /**
  * Draws the current video frame to a canvas. Throws when the browser
@@ -19,7 +28,7 @@ async function captureFrame(video: HTMLVideoElement): Promise<VideoFrame> {
   const height = video.videoHeight;
 
   if (!width || !height) {
-    throw new Error("The video has no picture yet. Play it, then pause on the frame you want.");
+    throw new FrameError("video.frameNoPicture");
   }
 
   const canvas = document.createElement("canvas");
@@ -35,14 +44,11 @@ async function captureFrame(video: HTMLVideoElement): Promise<VideoFrame> {
   });
 
   if (!photo) {
-    throw new Error("The frame could not be read.");
+    throw new FrameError("video.frameUnreadable");
   }
 
   return { photo, width, height };
 }
-
-const NO_CORS_NOTE =
-  "Taking a frame is not possible here: the video store does not allow reading the picture (CORS). The video still plays.";
 
 /**
  * Foodorio's own player for a Stored video (the Instagram post's MP4 that
@@ -80,6 +86,8 @@ export function StoredVideoPlayer({
   /** Offers "Use this frame as Recipe image" and receives the frame. */
   onFrame?: (frame: VideoFrame) => Promise<void> | void;
 }) {
+  const { t } = useTranslation("recipe");
+  const { message } = useServerMessage();
   const video = useRef<HTMLVideoElement>(null);
   const [cors, setCors] = useState<"try" | "refused">(onFrame ? "try" : "refused");
   const [ready, setReady] = useState(false);
@@ -99,7 +107,13 @@ export function StoredVideoPlayer({
       if (error instanceof DOMException && error.name === "SecurityError") {
         setCors("refused");
       } else {
-        setFrameError(error instanceof Error ? error.message : "The frame could not be read.");
+        setFrameError(
+          error instanceof FrameError
+            ? t(error.key)
+            : error instanceof Error && error.message
+              ? message(error.message)
+              : t("video.frameUnreadable"),
+        );
       }
     } finally {
       setBusy(false);
@@ -138,7 +152,7 @@ export function StoredVideoPlayer({
             }
           }}
           poster={poster ?? undefined}
-          aria-label={`Video: ${title}`}
+          aria-label={t("video.storedVideoLabel", { title })}
           playsInline
           controls
           preload="metadata"
@@ -163,7 +177,7 @@ export function StoredVideoPlayer({
             }}
           >
             <ImageIcon data-icon="inline-start" aria-hidden="true" />
-            Use this frame as Recipe image
+            {t("video.useFrame")}
           </Button>
           {frameError ? (
             <p className="text-sm text-destructive" role="alert">
@@ -171,13 +185,13 @@ export function StoredVideoPlayer({
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Pause on the finished dish, then tap. You can crop it next.
+              {t("video.frameHint")}
             </p>
           )}
         </div>
       ) : onFrame ? (
         <p className="text-xs text-muted-foreground" data-testid="frame-unavailable">
-          {NO_CORS_NOTE}
+          {t("video.frameNoCors")}
         </p>
       ) : null}
       <div className="flex items-center justify-between gap-2">
@@ -187,7 +201,7 @@ export function StoredVideoPlayer({
           rel="noreferrer"
           className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-medium text-primary hover:underline"
         >
-          Open in Instagram
+          {t("video.openInInstagram")}
           <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
         </a>
         <button
@@ -200,7 +214,7 @@ export function StoredVideoPlayer({
           className="flex h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <XIcon aria-hidden="true" className="size-4" />
-          Close video
+          {t("video.closeVideo")}
         </button>
       </div>
     </div>

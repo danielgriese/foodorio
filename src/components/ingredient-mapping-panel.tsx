@@ -2,13 +2,16 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { IngredientSearchDocument } from "@/graphql/generated/graphql";
-import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { useUiLanguage } from "@/i18n/format";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { graphqlClient } from "@/lib/graphql-client";
 
 import type { IngredientChoice } from "./recipe-content-model";
 
@@ -45,6 +48,8 @@ export function IngredientMappingPanel({
   onChoose: (line: string, choice: IngredientChoice | null) => void;
   suggest?: () => Promise<IngredientSuggestionsResult>;
 }) {
+  const { t } = useTranslation("recipe");
+  const { errorMessage } = useServerMessage();
   const [picking, setPicking] = useState<string | null>(null);
   const [suggested, setSuggested] = useState<Record<string, { id: number; label: string }>>({});
   const [suggesting, setSuggesting] = useState(false);
@@ -103,17 +108,17 @@ export function IngredientMappingPanel({
         ),
       );
       const parts = [
-        result.mapped > 0 ? `Mapped ${result.mapped} line${result.mapped === 1 ? "" : "s"}.` : null,
+        result.mapped > 0 ? t("mapping.mappedLines", { count: result.mapped }) : null,
         result.suggestions.length > 0
-          ? `Check ${result.suggestions.length} suggestion${result.suggestions.length === 1 ? "" : "s"}.`
+          ? t("mapping.checkSuggestions", { count: result.suggestions.length })
           : null,
       ].filter(Boolean);
       setSuggestNote({
-        text: parts.length > 0 ? parts.join(" ") : "No Ingredient found for the unmapped lines.",
+        text: parts.length > 0 ? parts.join(" ") : t("mapping.nothingFound"),
         error: false,
       });
     } catch (error) {
-      setSuggestNote({ text: graphqlErrorMessage(error) ?? "The suggestions did not load. Try again.", error: true });
+      setSuggestNote({ text: errorMessage(error) ?? t("mapping.suggestFailed"), error: true });
     } finally {
       setSuggesting(false);
     }
@@ -128,8 +133,9 @@ export function IngredientMappingPanel({
       className="scroll-mt-4 rounded-2xl bg-secondary/70 px-4 py-3 text-sm"
     >
       <summary className="min-h-9 cursor-pointer content-center font-medium text-secondary-foreground">
-        Ingredient mapping ({mapped} of {lines.length} lines
-        {unmapped > 0 ? `, ${unmapped} not mapped` : ""})
+        {unmapped > 0
+          ? t("mapping.summaryUnmapped", { mapped, total: lines.length, unmapped })
+          : t("mapping.summary", { mapped, total: lines.length })}
       </summary>
       {suggest && (unmapped > 0 || Object.keys(suggested).length > 0) ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -141,7 +147,7 @@ export function IngredientMappingPanel({
             onClick={() => void runSuggest()}
           >
             {suggesting ? <Spinner data-icon="inline-start" /> : null}
-            Suggest Ingredients
+            {t("mapping.suggest")}
           </Button>
           {suggestNote ? (
             <span
@@ -169,10 +175,10 @@ export function IngredientMappingPanel({
                   <Badge variant="secondary">{mapping.label}</Badge>
                 ) : known ? (
                   <Badge variant="outline" className="border-primary/40 text-primary">
-                    Not mapped
+                    {t("mapping.notMapped")}
                   </Badge>
                 ) : (
-                  <span className="text-xs text-muted-foreground">Mapped on save</span>
+                  <span className="text-xs text-muted-foreground">{t("mapping.mappedOnSave")}</span>
                 )}
                 <Button
                   type="button"
@@ -180,7 +186,7 @@ export function IngredientMappingPanel({
                   size="xs"
                   onClick={() => setPicking(picking === line ? null : line)}
                 >
-                  Change
+                  {t("mapping.change")}
                 </Button>
                 {mapping ? (
                   <Button
@@ -189,14 +195,14 @@ export function IngredientMappingPanel({
                     size="xs"
                     onClick={() => onChoose(line, { id: null, label: null })}
                   >
-                    Clear
+                    {t("mapping.clear")}
                   </Button>
                 ) : null}
               </div>
               {suggestion ? (
                 <div className="flex flex-wrap items-center gap-2 pl-2">
-                  <span className="text-xs text-muted-foreground">Suggested:</span>
-                  <Badge variant="outline">{suggestion.label}?</Badge>
+                  <span className="text-xs text-muted-foreground">{t("mapping.suggested")}</span>
+                  <Badge variant="outline">{t("mapping.suggestion", { label: suggestion.label })}</Badge>
                   <Button
                     type="button"
                     variant="ghost"
@@ -206,7 +212,7 @@ export function IngredientMappingPanel({
                       dismiss(line);
                     }}
                   >
-                    Use
+                    {t("mapping.use")}
                   </Button>
                   <Button
                     type="button"
@@ -217,7 +223,7 @@ export function IngredientMappingPanel({
                       dismiss(line);
                     }}
                   >
-                    Reject
+                    {t("mapping.reject")}
                   </Button>
                 </div>
               ) : null}
@@ -242,6 +248,8 @@ function IngredientPicker({
 }: {
   onPick: (choice: IngredientChoice) => void;
 }) {
+  const { t } = useTranslation("recipe");
+  const language = useUiLanguage();
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
 
@@ -265,29 +273,34 @@ function IngredientPicker({
       <Input
         autoFocus
         value={text}
-        placeholder="Search Ingredients (German or English)"
-        aria-label="Search Ingredients"
+        placeholder={t("mapping.searchPlaceholder")}
+        aria-label={t("mapping.searchLabel")}
         onChange={(event) => setText(event.target.value)}
       />
       {query && data && data.ingredientSearch.length === 0 && !isFetching ? (
-        <p className="text-xs text-muted-foreground">No matching Ingredient.</p>
+        <p className="text-xs text-muted-foreground">{t("mapping.noMatch")}</p>
       ) : null}
       <ul className="flex flex-wrap gap-1">
-        {(data?.ingredientSearch ?? []).map((ingredient) => (
-          <li key={ingredient.id}>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => onPick({ id: ingredient.id, label: ingredient.label })}
-            >
-              {ingredient.label}
-              {ingredient.labelDe !== ingredient.label
-                ? ` / ${ingredient.labelDe}`
-                : ""}
-            </Button>
-          </li>
-        ))}
+        {(data?.ingredientSearch ?? []).map((ingredient) => {
+          // The label of the interface language first, the other language second.
+          const [first, second] =
+            language === "de"
+              ? [ingredient.labelDe, ingredient.labelEn]
+              : [ingredient.labelEn, ingredient.labelDe];
+
+          return (
+            <li key={ingredient.id}>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => onPick({ id: ingredient.id, label: ingredient.label })}
+              >
+                {second !== first ? t("mapping.twoLabels", { first, second }) : first}
+              </Button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { uploadPhoto } from "@/lib/photo-upload";
 
@@ -19,6 +20,7 @@ export function useVideoFrameImage({
   uploadUrl: string;
   onUploaded: (mediaId: number) => Promise<void> | void;
 }) {
+  const { t } = useTranslation("recipe");
   const [frame, setFrame] = useState<(VideoFrame & { url: string }) | null>(null);
 
   useEffect(
@@ -32,9 +34,9 @@ export function useVideoFrameImage({
     <PhotoCropSheet
       key={frame?.url ?? "none"}
       src={frame?.url ?? null}
-      title="Crop the video frame"
+      title={t("video.cropTitle")}
       wholePhoto={frame?.photo}
-      initialAspect={frame ? { label: "Full frame", value: frame.width / frame.height } : undefined}
+      initialAspect={frame ? { label: t("video.fullFrame"), value: frame.width / frame.height } : undefined}
       onCancel={() => setFrame(null)}
       onDone={async (photo) => {
         const mediaId = await uploadPhoto(uploadUrl, photo, "video-frame.jpg");

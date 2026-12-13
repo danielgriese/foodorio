@@ -3,6 +3,7 @@
 import { CheckIcon, MinusIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 
 import { formatQuantity } from "@/recipes/ingredient-parser";
 import { cn } from "@/lib/utils";
@@ -78,6 +79,7 @@ export function IngredientList({
   recipeId: number;
   large?: boolean;
 }) {
+  const { t } = useTranslation("recipe");
   const [target, setTarget] = useState(servings ?? null);
   const [ticked, setTicked] = useState<Set<number>>(() => new Set());
   const scale = servings && target ? target / servings : 1;
@@ -89,13 +91,13 @@ export function IngredientList({
     <section className="flex flex-col gap-4" aria-labelledby="ingredients-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="ingredients-title" className="font-heading text-2xl font-semibold tracking-tight">
-          Ingredients
+          {t("ingredients.title")}
         </h2>
         {servings && target ? (
           <div className="flex items-center gap-1 rounded-full bg-secondary p-1">
             <button
               type="button"
-              aria-label="Fewer servings"
+              aria-label={t("ingredients.fewerServings")}
               disabled={target <= 1}
               onClick={() => setTarget((value) => Math.max(1, (value ?? 1) - 1))}
               className="flex size-10 items-center justify-center rounded-full bg-card shadow-card disabled:opacity-40"
@@ -103,11 +105,11 @@ export function IngredientList({
               <MinusIcon aria-hidden="true" className="size-4" />
             </button>
             <span className="min-w-24 text-center text-sm font-semibold tabular-nums" aria-live="polite">
-              {target} {target === 1 ? "serving" : "servings"}
+              {t("ingredients.servings", { count: target })}
             </span>
             <button
               type="button"
-              aria-label="More servings"
+              aria-label={t("ingredients.moreServings")}
               onClick={() => setTarget((value) => (value ?? 0) + 1)}
               className="flex size-10 items-center justify-center rounded-full bg-card shadow-card"
             >
@@ -118,10 +120,9 @@ export function IngredientList({
           <span className="text-sm text-muted-foreground">{yieldText}</span>
         ) : null}
       </div>
-      {scale !== 1 ? (
+      {scale !== 1 && servings ? (
         <p className="-mt-2 text-xs text-muted-foreground">
-          Scaled from {servings} servings. Amounts are estimates; times and
-          temperatures stay the same.
+          {t("ingredients.scaled", { count: servings })}
         </p>
       ) : null}
       <ul className="flex flex-col" data-testid="recipe-ingredients">
@@ -178,8 +179,8 @@ export function IngredientList({
                     {isUnmapped(ingredient) ? (
                       <span
                         role="img"
-                        aria-label="Not mapped to an Ingredient"
-                        title="Not mapped to an Ingredient"
+                        aria-label={t("ingredients.unmapped")}
+                        title={t("ingredients.unmapped")}
                         data-testid="ingredient-unmapped-marker"
                         className="ml-2 inline-block size-2 rounded-full border border-muted-foreground/60 align-middle"
                       />
@@ -198,15 +199,19 @@ export function IngredientList({
       </ul>
       {unmappedCount > 0 ? (
         <p className="text-xs text-muted-foreground" data-testid="ingredient-unmapped-hint">
-          {unmappedCount === 1
-            ? "1 line is not mapped to an Ingredient yet. "
-            : `${unmappedCount} lines are not mapped to an Ingredient yet. `}
-          <Link
-            href={`/recipes/${recipeId}/edit#ingredient-mapping`}
-            className="font-medium text-primary underline underline-offset-2"
-          >
-            Map them
-          </Link>
+          <Trans
+            t={t}
+            i18nKey="ingredients.unmappedHint"
+            count={unmappedCount}
+            components={{
+              link: (
+                <Link
+                  href={`/recipes/${recipeId}/edit#ingredient-mapping`}
+                  className="font-medium text-primary underline underline-offset-2"
+                />
+              ),
+            }}
+          />
         </p>
       ) : null}
     </section>

@@ -1,24 +1,28 @@
 "use client";
 
 import { LanguagesIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Spinner } from "@/components/ui/spinner";
 import type { AppLanguage } from "@/graphql/generated/graphql";
-import { graphqlErrorMessage } from "@/lib/graphql-client";
+import { useServerMessage } from "@/i18n/use-server-message";
 import { cn } from "@/lib/utils";
 
 import { useMe, useSetMyLanguage } from "./app-data";
 
-const OPTIONS: { value: AppLanguage; label: string }[] = [
-  { value: "DE", label: "German" },
-  { value: "EN", label: "English" },
-];
+const OPTIONS = [
+  { value: "DE", label: "languageSetting.german" },
+  { value: "EN", label: "languageSetting.english" },
+] as const satisfies readonly { value: AppLanguage; label: string }[];
 
 /**
- * The member's own app language: Recipes in another language offer a
- * translation into it. It does not depend on the phone's language.
+ * The member's own app language: the interface shows in it, and Recipes in
+ * another language offer a translation into it. It does not depend on the
+ * phone's language.
  */
 export function AppLanguageSetting() {
+  const { t } = useTranslation("recipe");
+  const { errorMessage } = useServerMessage();
   const { data } = useMe();
   const setLanguage = useSetMyLanguage();
   const stored = data?.meProductAccess?.user?.membership?.language;
@@ -29,20 +33,17 @@ export function AppLanguageSetting() {
       : data
         ? "DE"
         : undefined;
-  const error = graphqlErrorMessage(setLanguage.error);
+  const error = errorMessage(setLanguage.error);
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="app-language-title">
       <h2 id="app-language-title" className="font-heading text-xl font-semibold">
-        Recipe language
+        {t("languageSetting.title")}
       </h2>
       <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-card">
         <div className="flex items-start gap-3 text-sm text-muted-foreground">
           <LanguagesIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-          <p>
-            Recipes in another language offer a translation into this language.
-            It is your own setting; your phone&apos;s language does not change it.
-          </p>
+          <p>{t("languageSetting.text")}</p>
         </div>
         <div
           role="radiogroup"
@@ -70,7 +71,7 @@ export function AppLanguageSetting() {
                 )}
               >
                 {checked && setLanguage.isPending ? <Spinner /> : null}
-                {option.label}
+                {t(option.label)}
               </button>
             );
           })}

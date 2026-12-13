@@ -1,1 +1,181 @@
-{}
+{
+  "status": {
+    "discarded": "Verworfen",
+    "favorite": "Favorit",
+    "inTryQueue": "Auf der Probierliste",
+    "cooked": "{{times}}× gekocht"
+  },
+  "description": {
+    "more": "Mehr lesen",
+    "less": "Weniger zeigen"
+  },
+  "meta": {
+    "total": "Gesamt",
+    "prep": "Vorber.",
+    "cook": "Kochen",
+    "serves": "Portionen",
+    "difficulty": "Niveau",
+    "estimatedTitle": "Von Foodorio geschätzt",
+    "estimatedValue": "{{value}}, geschätzt",
+    "estimateNote": "~ Aus Zutaten und Schritten geschätzt; die Quelle nennt es nicht."
+  },
+  "judgment": {
+    "group": "Bewertung des Rezepts",
+    "favorite": "Favorit",
+    "keep": "Behalten",
+    "discard": "Verwerfen"
+  },
+  "steps": {
+    "title": "Zubereitung",
+    "stepNumber": "Schritt {{number}}: ",
+    "cookModeOn": "Kochmodus an",
+    "cookModeOff": "Kochmodus aus",
+    "cookModeAwake": "Größere Schrift, und der Bildschirm bleibt beim Kochen an.",
+    "cookModeNoWakeLock": "Größere Schrift. Dieser Browser kann den Bildschirm nicht anlassen."
+  },
+  "cookBar": {
+    "judgmentQuestion": "Wie war es? Die Bewertung deines Haushalts:",
+    "notNow": "Jetzt nicht",
+    "recorded": "Für heute als gekocht eingetragen",
+    "undone": "Kochen rückgängig gemacht.",
+    "confirm": "Gekocht bestätigen"
+  },
+  "getVideo": {
+    "title": "Video in Foodorio abspielen",
+    "pending": "Das Video wird geholt. Das dauert bis zu einer Minute.",
+    "text": "Behalte das Video des Beitrags für deinen Haushalt. Dann läuft es hier, und du kannst ein Standbild als Rezeptbild nehmen.",
+    "action": "Video holen",
+    "saved": "Video gespeichert. Tippe auf dem Foto auf Abspielen, um es in Foodorio zu sehen."
+  },
+  "readVideo": {
+    "title": "Rezept aus dem Video lesen",
+    "text": "Foodorio liest, was das Video sagt und zeigt. Du prüfst das Ergebnis, bevor es gespeichert wird.",
+    "action": "Aus Video lesen"
+  },
+  "unavailable": {
+    "back": "Rezeptsammlung",
+    "title": "Rezept nicht verfügbar",
+    "text": "Die Quelle ist nicht mehr verfügbar."
+  },
+  "header": {
+    "addFavorite": "Zu Favoriten hinzufügen",
+    "removeFavorite": "Aus Favoriten entfernen",
+    "folders": "Ordner",
+    "foldersIn": "Ordner, in {{count}}",
+    "folder": "Ordner {{name}}",
+    "edit": "Rezept bearbeiten",
+    "instagramWatchNote": "Instagram spielt dieses Reel nur in der eigenen App ab."
+  },
+  "chips": {
+    "suggestedTitle": "Von Foodorio vorgeschlagen",
+    "estimatedSuffix": ", geschätzt"
+  },
+  "linkOnly": {
+    "title": "Dieses Rezept ist nur ein Link",
+    "text": "Es hat noch keine Zutaten oder Schritte. Erfasse die Quelle erneut, um sie zu lesen, oder trage sie über „Bearbeiten“ ein. Probierliste, Kochen-Einträge und Bewertung bleiben, wie sie sind.",
+    "captureAgain": "Erneut erfassen"
+  },
+  "handoff": {
+    "title": "Mit {{platform}} kochen",
+    "text": "Die Kochanleitung bleibt bei der Quelle."
+  },
+  "notes": {
+    "title": "Notizen"
+  },
+  "footer": {
+    "source": "Quelle: <source>{{label}}</source>",
+    "captured": "Erfasst am {{date}}"
+  },
+  "source": {
+    "kind": {
+      "photo": "Fotografierte Seiten",
+      "text": "Eingefügtes Rezept",
+      "manual": "Von Hand geschrieben"
+    },
+    "page": "S. {{page}}",
+    "openInCookidoo": "In Cookidoo öffnen",
+    "openInInstagram": "In Instagram öffnen",
+    "openOriginal": "Original öffnen",
+    "recipeFrom": "Rezept von {{source}}",
+    "seenOn": "Gesehen auf {{place}}",
+    "seenOnBy": "Gesehen auf {{place}} · {{handle}}",
+    "seenOnOther": "Andere Fundstelle",
+    "seenOnOtherBy": "Andere Fundstelle · {{handle}}"
+  },
+  "ingredients": {
+    "title": "Zutaten",
+    "fewerServings": "Weniger Portionen",
+    "moreServings": "Mehr Portionen",
+    "servings_one": "{{count}} Portion",
+    "servings_other": "{{count}} Portionen",
+    "scaled_one": "Von {{count}} Portion umgerechnet. Mengen sind Schätzungen; Zeiten und Temperaturen bleiben gleich.",
+    "scaled_other": "Von {{count}} Portionen umgerechnet. Mengen sind Schätzungen; Zeiten und Temperaturen bleiben gleich.",
+    "unmapped": "Keiner Zutat zugeordnet",
+    "unmappedHint_one": "{{count}} Zeile ist noch keiner Zutat zugeordnet. <link>Zuordnen</link>",
+    "unmappedHint_other": "{{count}} Zeilen sind noch keiner Zutat zugeordnet. <link>Zuordnen</link>"
+  },
+  "translation": {
+    "original": "Original",
+    "originalIn": "Original auf {{language}}",
+    "translated": "Übersetzt",
+    "translatedFrom": "Übersetzt, Original auf {{language}}",
+    "showOriginal": "Original zeigen",
+    "showLanguage": "{{language}} zeigen",
+    "keptLines_one": "{{count}} Zeile behält ihren Originaltext, damit die Mengen exakt bleiben.",
+    "keptLines_other": "{{count}} Zeilen behalten ihren Originaltext, damit die Mengen exakt bleiben.",
+    "alreadyIn": "Dieses Rezept ist schon auf {{language}}.",
+    "stale": "Das Rezept wurde nach der Übersetzung geändert. Übersetze es noch einmal, um es auf {{language}} zu sehen.",
+    "translating": "Wird übersetzt …",
+    "translateTo": "Auf {{language}} übersetzen",
+    "translateAgain": "Erneut auf {{language}} übersetzen"
+  },
+  "mapping": {
+    "summary": "Zutaten-Zuordnung ({{mapped}} von {{total}} Zeilen)",
+    "summaryUnmapped": "Zutaten-Zuordnung ({{mapped}} von {{total}} Zeilen, {{unmapped}} nicht zugeordnet)",
+    "suggest": "Zutaten vorschlagen",
+    "mappedLines_one": "{{count}} Zeile zugeordnet.",
+    "mappedLines_other": "{{count}} Zeilen zugeordnet.",
+    "checkSuggestions_one": "Prüfe {{count}} Vorschlag.",
+    "checkSuggestions_other": "Prüfe {{count}} Vorschläge.",
+    "nothingFound": "Keine Zutat für die nicht zugeordneten Zeilen gefunden.",
+    "suggestFailed": "Die Vorschläge wurden nicht geladen. Versuch es noch einmal.",
+    "notMapped": "Nicht zugeordnet",
+    "mappedOnSave": "Zuordnung beim Speichern",
+    "change": "Ändern",
+    "clear": "Entfernen",
+    "suggested": "Vorschlag:",
+    "suggestion": "{{label}}?",
+    "use": "Übernehmen",
+    "reject": "Ablehnen",
+    "searchPlaceholder": "Zutaten suchen (Deutsch oder Englisch)",
+    "searchLabel": "Zutaten suchen",
+    "noMatch": "Keine passende Zutat.",
+    "twoLabels": "{{first}} / {{second}}"
+  },
+  "languageSetting": {
+    "title": "Sprache",
+    "text": "Die Oberfläche erscheint in dieser Sprache, und Rezepte in einer anderen Sprache bieten eine Übersetzung in diese Sprache an. Es ist deine eigene Einstellung; die Sprache deines Handys ändert sie nicht.",
+    "german": "Deutsch",
+    "english": "Englisch"
+  },
+  "video": {
+    "play": "Video abspielen",
+    "viewPost": "Beitrag ansehen",
+    "playFromInstagram": "Video von Instagram abspielen",
+    "viewPostFromInstagram": "Beitrag von Instagram ansehen",
+    "watchOnInstagram": "Auf Instagram ansehen",
+    "instagramVideoTitle": "Instagram-Video: {{title}}",
+    "instagramPostTitle": "Instagram-Beitrag: {{title}}",
+    "openInInstagram": "In Instagram öffnen",
+    "closeVideo": "Video schließen",
+    "closePost": "Beitrag schließen",
+    "storedVideoLabel": "Video: {{title}}",
+    "useFrame": "Dieses Bild als Rezeptbild nehmen",
+    "frameHint": "Halte beim fertigen Gericht an und tippe dann. Danach kannst du das Bild zuschneiden.",
+    "frameNoPicture": "Das Video hat noch kein Bild. Spiel es ab und halte beim gewünschten Bild an.",
+    "frameUnreadable": "Das Bild konnte nicht gelesen werden.",
+    "frameNoCors": "Hier lässt sich kein Standbild nehmen: Der Videospeicher erlaubt das Lesen des Bildes nicht (CORS). Das Video läuft trotzdem.",
+    "cropTitle": "Standbild zuschneiden",
+    "fullFrame": "Ganzes Bild"
+  }
+}
