@@ -1,6 +1,9 @@
-import { cleanupIntegrationTestDatabases } from "../helpers/postgres-test-database";
+import {
+  cleanupIntegrationTestDatabases,
+  startIntegrationTestRun,
+} from "../helpers/postgres-test-database";
 
-export default async function setup() {
-  await cleanupIntegrationTestDatabases();
-  return cleanupIntegrationTestDatabases;
+export default function setup() {
+  const runId = startIntegrationTestRun();
+  return () => cleanupIntegrationTestDatabases(runId);
 }
