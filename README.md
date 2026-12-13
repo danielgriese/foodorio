@@ -87,7 +87,7 @@ It never creates the trial or isolation Households.
 | `GCS_PRIVATE_KEY` | with `GCS_BUCKET` | Service account private key (PEM, `\n` escapes allowed). A credential. |
 | `VIDEO_DOWNLOADER_URL` | no | URL of the video download service (`https://foodorio-video-downloader-x74ph32sda-ey.a.run.app`), no path. Needs the `GCS_*` values: the service writes into that bucket, and `GCS_CLIENT_EMAIL` signs the ID token it requires. Unset: Foodorio uses only the direct video link, as before. Not a secret. |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | for full Capture | Gemini API key for every model call (see "Models" below). Use a paid-tier key only: on the free tier Google may use the content to improve its products. Unset: Instagram captions, photos, pasted text, and pages without recipe data fall back to basic page data, no Estimates are suggested, and no video is read. A credential. |
-| `GEMINI_TEXT_MODEL`, `GEMINI_VISION_MODEL`, `GEMINI_ESTIMATES_MODEL`, `GEMINI_VIDEO_MODEL` | no | Override the model id for one kind of call. Default `gemini-3.5-flash-lite` (`src/extraction/models.ts`). |
+| `GEMINI_TEXT_MODEL`, `GEMINI_VISION_MODEL`, `GEMINI_ESTIMATES_MODEL`, `GEMINI_VIDEO_MODEL` | no | Override the model id for one kind of call. Default `gemini-3.5-flash-lite`; photos `gemini-4-hydrogen` (`src/extraction/models.ts`). |
 | `DATABASE_POOL_MAX` | no | Maximum open Postgres connections per process. Default 10. The integration suite sets 3. |
 
 ## How Capture works
@@ -180,9 +180,11 @@ Every model call goes to Google Gemini through the AI SDK Google provider
 | estimates | Diets, course, cuisine, Occasion, tags, and Estimates for content read without the model; `npm run recipes:estimate` | `GEMINI_ESTIMATES_MODEL` |
 | video | Read from video | `GEMINI_VIDEO_MODEL` |
 
-- **Default:** `gemini-3.5-flash-lite` for all four ($0.30 input, $2.50
-  output per 1M tokens, paid tier, December 2026). The stronger
-  `gemini-3.8-flash` ($0.75 / $3.75) is one variable away.
+- **Default:** `gemini-3.5-flash-lite` for text, estimates and video ($0.30
+  input, $2.50 output per 1M tokens, paid tier, December 2026). Photos use
+  `gemini-4-hydrogen` ($1.50 / $7.50): about 22 s and $0.03 a photo. In a
+  test on one old printed page it read a small fraction right in 5 of 5
+  runs, where `gemini-3.5-flash-lite` was wrong in 3 of 5.
 - **Retries:** each call retries up to 3 times (Gemini answers 503 "high
   demand" in short spikes). A text or photo read that ends with no output
   runs once more.

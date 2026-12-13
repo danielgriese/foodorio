@@ -23,7 +23,9 @@
  * matched on captions, web pages and estimates, at a quarter of the time.
  * On photos it misread small printed fractions ("¼" as "¾") in some runs;
  * `gemini-3.8-flash` (stronger, $0.75 / $3.75, about 60 s a photo) did not
- * fix that reliably, so photos stay on the default too.
+ * fix that reliably. `gemini-4-hydrogen` ($1.50 / $7.50, about 22 s and
+ * $0.03 a photo) read that fraction right in 5 of 5 runs (one old page), so
+ * photos use it by default.
  */
 export type ModelKind =
   /** Captions, web pages without recipe data, pasted text, link choice. */
@@ -39,6 +41,9 @@ type Env = Record<string, string | undefined>;
 
 export const DEFAULT_MODEL_ID = "gemini-3.5-flash-lite";
 
+/** Photos need the stronger model: small printed fractions. */
+export const DEFAULT_VISION_MODEL_ID = "gemini-4-hydrogen";
+
 export const MODEL_ENV_VARS: Record<ModelKind, string> = {
   text: "GEMINI_TEXT_MODEL",
   vision: "GEMINI_VISION_MODEL",
@@ -49,7 +54,10 @@ export const MODEL_ENV_VARS: Record<ModelKind, string> = {
 export const MODEL_MAX_RETRIES = 3;
 
 export function modelId(kind: ModelKind, env: Env = process.env): string {
-  return env[MODEL_ENV_VARS[kind]]?.trim() || DEFAULT_MODEL_ID;
+  return (
+    env[MODEL_ENV_VARS[kind]]?.trim() ||
+    (kind === "vision" ? DEFAULT_VISION_MODEL_ID : DEFAULT_MODEL_ID)
+  );
 }
 
 /** Model calls are on when the Gemini key is set (server only). */
