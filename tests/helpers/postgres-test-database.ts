@@ -21,6 +21,26 @@ function adminDatabaseUrl() {
   return databaseUrl("postgres");
 }
 
+export async function assertPostgresAnswers() {
+  const admin = new pg.Client({
+    connectionString: adminDatabaseUrl(),
+    connectionTimeoutMillis: 5000,
+  });
+  try {
+    await admin.connect();
+    await admin.query("select 1");
+  } catch (error) {
+    const url = new URL(adminDatabaseUrl());
+    throw new Error(
+      `Postgres at ${url.hostname}:${url.port || "5432"} does not answer within 5 s. ` +
+        "Start the local Postgres (Docker) and run the suite again.",
+      { cause: error },
+    );
+  } finally {
+    await admin.end().catch(() => undefined);
+  }
+}
+
 // The integration global setup sets one id per `vitest run`. Database names
 // carry it, so cleanup drops only this run's databases and never those of a
 // suite that runs at the same time from another checkout.
