@@ -92,7 +92,10 @@ const VideoRecipeSchema = z.object({
   ),
   steps: z.array(z.object({ heading: nullableString, text: z.string() })),
   ...classificationFields,
-  difficulty: z.enum(RECIPE_DIFFICULTIES).nullable(),
+  difficulty: z
+    .enum(RECIPE_DIFFICULTIES)
+    .nullable()
+    .describe("Only when said, shown as text, or in the caption; else null and estimate it in estimates."),
   warnings: z.array(z.string()).describe("Short notes in English about anything unclear or missing."),
 });
 
@@ -106,7 +109,7 @@ Ingredients:
 - Set evidence to how you know it: spoken, onscreen, caption, or seen (only visible).
 - Give an amount (quantity, unit) only when it was said, shown as text, or is in the caption. Otherwise leave quantity and unit null. Never estimate an amount from what a pour, a spoon or a bowl looks like.
 Steps: short steps in the order of the video, from what is said, shown as text, or clearly done on screen. Do not add steps that the video does not show or say.
-Times and servings in their own fields only when said, shown as text, or in the caption; put good-sense guesses for the missing ones in "estimates" (rules below).
+Times, servings and difficulty in their own fields only when said, shown as text, or in the caption; otherwise leave them null and put good-sense guesses for them in "estimates" (rules below).
 If the video has no speech about the recipe and no recipe text on screen (for example music and cooking pictures only), and the caption has no recipe either, set isRecipe to false and leave the lists empty, but still give a dish name as title when one is recognizable.
 ${CLASSIFICATION_RULES}
 ${ESTIMATE_RULES}`;
@@ -232,7 +235,9 @@ const callGemini: VideoModelCall = async ({ modelId, video, system, prompt, abor
         ],
       },
     ],
-    maxRetries: 1,
+    // Gemini answers 503 "high demand" in short spikes; the first real
+    // test hit two in a row. Retries back off 2, 4, 8 s; the file stays uploaded.
+    maxRetries: 3,
     abortSignal,
   });
 

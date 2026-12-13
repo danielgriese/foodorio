@@ -211,6 +211,11 @@ describe("Read a Recipe from the Stored video: the Capture step", () => {
 
     // The caption reaches the model as context.
     expect(callModel.mock.calls[0][0].prompt).toContain("Rezept im Video");
+    // A difficulty the video does not state is an estimate: the first real
+    // reads returned "medium" as a stated value for three reels without it.
+    expect(callModel.mock.calls[0][0].system).toContain(
+      "Times, servings and difficulty in their own fields only when said, shown as text, or in the caption",
+    );
     expect((await draftOf(draftId)).videoReadAt).toBeTruthy();
 
     // One log line, without content.
