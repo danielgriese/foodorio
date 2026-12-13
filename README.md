@@ -87,6 +87,7 @@ It never creates the trial or isolation Households.
 | `GCS_PROJECT_ID` | with `GCS_BUCKET` | Google Cloud project id. |
 | `GCS_CLIENT_EMAIL` | with `GCS_BUCKET` | Service account email. |
 | `GCS_PRIVATE_KEY` | with `GCS_BUCKET` | Service account private key (PEM, `\n` escapes allowed). A credential. |
+| `DATABASE_POOL_MAX` | no | Maximum open Postgres connections per process. Default 10. The integration suite sets 3. |
 
 ## How Capture works
 

@@ -21,8 +21,33 @@ function adminDatabaseUrl() {
   return databaseUrl("postgres");
 }
 
+// The integration global setup sets one id per `vitest run`. Database names
+// carry it, so cleanup drops only this run's databases and never those of a
+// suite that runs at the same time from another checkout.
+const runIdVariable = "FOODORIO_TEST_RUN_ID";
+
+export function startIntegrationTestRun() {
+  const runId = randomUUID().replaceAll("-", "").slice(0, 12);
+  process.env[runIdVariable] = runId;
+  return runId;
+}
+
+function integrationTestRunId() {
+  const runId = process.env[runIdVariable];
+  if (!runId || !/^[a-f0-9]{12}$/.test(runId)) {
+    throw new Error(
+      `${runIdVariable} is not set. Run the suite through vitest so its global setup runs.`,
+    );
+  }
+  return runId;
+}
+
 export async function createPostgresTestDatabase(prefix: string) {
-  const databaseName = `${prefix}_${randomUUID().replaceAll("-", "_")}`;
+  // Postgres cuts names at 63 bytes: the longest prefix (31) + 3 + 12 + 12 + 2
+  // fits. The non-hex "run" marker keeps the names out of the broad
+  // `_test_[a-f0-9_]+$` cleanup that older checkouts of this suite still run.
+  const random = randomUUID().replaceAll("-", "").slice(0, 12);
+  const databaseName = `${prefix}_run${integrationTestRunId()}_${random}`;
   const admin = new pg.Client({ connectionString: adminDatabaseUrl() });
   await admin.connect();
   await admin.query(`CREATE DATABASE "${databaseName}"`);
@@ -80,11 +105,12 @@ export async function dropFixedPostgresTestDatabase(databaseName: string) {
   await admin.end();
 }
 
-export async function cleanupIntegrationTestDatabases() {
+export async function cleanupIntegrationTestDatabases(runId: string) {
   const admin = new pg.Client({ connectionString: adminDatabaseUrl() });
   await admin.connect();
   const databases = await admin.query<{ datname: string }>(
-    "SELECT datname FROM pg_database WHERE datname ~ '^foodorio_(cookings|security|provisioning|home_provisioning|members|judgments|recipe_library|capture|curation)_test_[a-f0-9_]+$'",
+    "SELECT datname FROM pg_database WHERE datname ~ ('^foodorio_[a-z_]+_test_run' || $1 || '_[a-f0-9]+$')",
+    [runId],
   );
   for (const { datname } of databases.rows) {
     await admin.query(
