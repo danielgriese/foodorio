@@ -356,11 +356,22 @@ Bottom sheets carry Capture and filters on mobile. Top corners use the 35.2px ra
 
 On the Recipe detail screen, a glass bar fixed to the bottom holds the full-width "Confirm cooked" button. From 1024px, the bar becomes a normal card in the page flow.
 
+### Quick picks card stack
+
+The one gesture screen (`src/components/quick-picks-deck.tsx`, with the `motion` library).
+
+- The top card follows a horizontal drag, with 15% of the vertical movement. It tilts up to 8 degrees around its bottom edge.
+- While it moves, a stamp grows on the card: "Cook soon" in Olive on the left, "Not now" in Espresso on the right.
+- A release past 110px, or a flick faster than 600px/s that moved 30px, answers the card. A shorter drag springs back.
+- The card flies out over 300ms. The next card waits under it at 95% scale, 12px lower, and grows to full size as the top card leaves.
+- The buttons and the arrow keys run the same fly-out. The buttons stay the accessible path.
+- The card uses `touch-action: pan-y`, so a vertical drag scrolls the page.
+
 ### Motion
 
-- Transitions are short: 100ms to 200ms, mostly color changes.
+- Transitions are short: 100ms to 200ms, mostly color changes. The Quick picks fly-out (300ms) is the one longer move.
 - Images fade in over 260ms (`animate-image-in`).
-- `prefers-reduced-motion: reduce` cuts all animations and transitions to 1ms.
+- `prefers-reduced-motion: reduce` cuts all CSS animations and transitions to 1ms. The Quick picks card then does not tilt or fly: it fades out over 150ms.
 
 ## Do's and Don'ts
 
