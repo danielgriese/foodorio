@@ -114,4 +114,6 @@ const rule = {
   },
 };
 
-export default { rules: { "no-hardcoded-ui-text": rule } };
+const plugin = { rules: { "no-hardcoded-ui-text": rule } };
+
+export default plugin;
