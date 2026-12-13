@@ -310,6 +310,22 @@ describe("POST /api/captures/share", () => {
     expect(await draftsFor("https://example.com/form-token")).toHaveLength(1);
   });
 
+  it("finds the link when a Shortcut names the field differently or nests it", async () => {
+    const { token } = await createShareToken(await asMember(alex));
+
+    const otherKey = await share({ token, json: { Text: "https://example.com/other-key" } });
+    expect(otherKey.body).toMatchObject({ ok: true, status: "started" });
+
+    const list = await share({ token, json: { text: ["https://example.com/in-a-list"] } });
+    expect(list.body).toMatchObject({ ok: true, status: "started" });
+
+    const nested = await share({
+      token,
+      json: { text: { link: "https://example.com/in-a-dictionary" } },
+    });
+    expect(nested.body).toMatchObject({ ok: true, status: "started" });
+  });
+
   it("answers 422 with a friendly message when the shared text has no link", async () => {
     const { token } = await createShareToken(await asMember(alex));
     const result = await share({ token, json: { text: "just a caption, no link here" } });

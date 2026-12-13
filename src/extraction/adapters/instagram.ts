@@ -136,7 +136,23 @@ export async function readInstagramVideo(
     accept: "text/html",
     maxBytes: MAX_PAGE_BYTES,
   });
-  return instagramVideoCandidate(page.body.toString("utf8"));
+  const html = page.body.toString("utf8");
+  const candidate = instagramVideoCandidate(html);
+
+  if (!candidate) {
+    // What Instagram answered, without page content: tells a photo post
+    // from a login page or a different page for this server's address.
+    const title = /<title[^>]*>([^<]{0,80})/i.exec(html)?.[1]?.trim() ?? "";
+    console.warn(
+      `[instagram-video] no video link. shortcode=${permalink.shortcode} ` +
+        `finalUrl=${page.finalUrl} contentType=${page.contentType} bytes=${page.body.length} ` +
+        `video_url=${html.includes("video_url")} video_versions=${html.includes("video_versions")} ` +
+        `login=${html.includes("/accounts/login")} embedMedia=${html.includes("EmbeddedMedia")} ` +
+        `title="${title}"`,
+    );
+  }
+
+  return candidate;
 }
 
 /** The official public embed (blockquote embed with caption). */

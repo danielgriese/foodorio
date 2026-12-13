@@ -45,7 +45,13 @@ export type ShareSuccess = {
 
 export type ShareFailure = { ok: false; message: string };
 
-type ShareBody = { text: string | null; url: string | null; token: string | null };
+type ShareBody = {
+  text: string | null;
+  url: string | null;
+  token: string | null;
+  other?: string | null;
+  shape?: string;
+};
 
 class BodyError extends Error {
   constructor(readonly status: 400 | 413) {
@@ -68,11 +74,45 @@ function stringField(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
+/** Every string inside a value, whatever the Shortcut nested it in. */
+function stringsIn(value: unknown, depth = 0): string[] {
+  if (typeof value === "string") {
+    return [value];
+  }
+  if (!value || typeof value !== "object" || depth > 3) {
+    return [];
+  }
+  return Object.values(value).flatMap((item) => stringsIn(item, depth + 1));
+}
+
+/** Key names with value types and lengths: enough to see what a Shortcut sent, no content. */
+function describeShape(record: Record<string, unknown>): string {
+  return Object.entries(record)
+    .slice(0, 10)
+    .map(([key, value]) => {
+      const kind = Array.isArray(value) ? "array" : value === null ? "null" : typeof value;
+      const size = typeof value === "string" ? `(${value.length})` : "";
+      return `${key.slice(0, 30)}:${kind}${size}`;
+    })
+    .join(", ");
+}
+
 function fromRecord(record: Record<string, unknown>): ShareBody {
+  // A Shortcut may name the field differently or wrap the shared item in a
+  // list or dictionary. Any other string in the body can still hold the link.
+  const rest = Object.entries(record)
+    .filter(([key]) => !["text", "url", "token"].includes(key))
+    .flatMap(([, value]) => stringsIn(value));
+  const nested = [record.text, record.url]
+    .filter((value) => typeof value !== "string")
+    .flatMap((value) => stringsIn(value));
+
   return {
     text: stringField(record.text),
     url: stringField(record.url),
     token: stringField(record.token),
+    other: [...nested, ...rest].join("\n") || null,
+    shape: describeShape(record),
   };
 }
 
@@ -183,8 +223,16 @@ export async function handleShareCapture(
   }
 
   // The link may sit in `url` or inside a share sentence in `text`.
-  const link = extractLinkFromText(body.url) ?? extractLinkFromText(body.text);
+  const link =
+    extractLinkFromText(body.url) ??
+    extractLinkFromText(body.text) ??
+    extractLinkFromText(body.other ?? null);
   if (!link) {
+    // Shape only: no token and no shared content reaches the log.
+    console.warn(
+      `[share] no link found. content-type=${request.headers.get("content-type") ?? "none"} ` +
+        `body=${body.shape ?? `text(${body.text?.length ?? 0})`}`,
+    );
     return fail(SHARE_MESSAGES.noLink, 422);
   }
 

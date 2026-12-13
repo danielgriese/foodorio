@@ -375,7 +375,11 @@ export async function fetchRecipeVideo(
     let candidate: SourceVideoCandidate | null = null;
     try {
       candidate = await deps.readVideo(source.normalizedUrl ?? source.url ?? "");
-    } catch {
+    } catch (error) {
+      console.warn(
+        `[instagram-video] page fetch failed. source=${source.id} ` +
+          `error=${error instanceof Error ? error.message : String(error)}`,
+      );
       throw new Error("Instagram could not be reached. Retry later.");
     }
 
