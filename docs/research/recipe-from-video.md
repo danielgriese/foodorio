@@ -174,7 +174,7 @@ The `seen`-means-no-quantity rule is the main defence against invented amounts. 
 | Gemini price change | `gemini-3.8-flash` doubles on 2027-01-01 **[doc]**. | Pin the model id in an env var, as `OPENAI_EXTRACTION_MODEL` is. |
 | OpenAI model retirement | `whisper-1` and the `gpt-4o-*transcribe` models shut down on 2027-02-26 **[doc]**. | Use `gpt-transcribe` only. |
 | Instagram terms | A video file is copied and now sent to model providers. The earlier research says the terms are the open, non-technical risk ([instagram-video-file.md](instagram-video-file.md)). | The owner decides; keep reading private to the Household. Not legal advice. |
-| Third-party content | A creator's speech and face go to OpenAI or Google. | Send only audio and a few frames; never store them; delete nothing is left to clean if they are returned in the response. Say it in the README. |
+| Third-party content | A creator's speech and face go to OpenAI or Google. | Send only audio and a few frames. Returned in the response, they are never stored, so nothing needs cleanup. Say it in the README. |
 | Downloader limits | One request at a time, 120 s timeout, 429 when busy **[code]**. | Retry once after a wait, then continue without the video read and warn. |
 | Instagram reel is "Watch on Instagram" only | Licensed-music reels have no embed `video_url` and have no Stored video unless the downloader fetched one **[code]**. Their audio is music: speech may be absent. | The read skips when there is no Stored video. |
 
