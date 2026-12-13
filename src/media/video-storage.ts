@@ -110,7 +110,8 @@ export function gcsVideoStorage(
       const bucket = await bucketFor(config);
       // A resumable upload streams the body in chunks; the file never sits
       // in memory as a whole. Public read comes from the bucket's IAM
-      // (allUsers: Storage Object Viewer), not from an object ACL.
+      // (allUsers: Storage Legacy Object Reader, get without list), not
+      // from an object ACL.
       const upload = bucket.file(key).createWriteStream({
         resumable: true,
         contentType,
