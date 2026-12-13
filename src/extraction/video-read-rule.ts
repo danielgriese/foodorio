@@ -1,3 +1,5 @@
+import { isModelConfigured } from "./models";
+
 /**
  * THE one rule for when Foodorio reads a Recipe from a Stored video with
  * the video model (./video-reader.ts). Pure, so the Recipe page can use it
@@ -19,9 +21,9 @@ export const VIDEO_READ_LIMITS = {
   maxBytesWithoutDuration: 45_000_000,
 };
 
-/** The feature is on when the Gemini key is set (server only). */
-export function isVideoReadConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
-  return Boolean(env.GOOGLE_GENERATIVE_AI_API_KEY?.trim());
+/** The feature is on when model calls are on (the Gemini key is set; server only). */
+export function isVideoReadConfigured(env: Record<string, string | undefined> = process.env): boolean {
+  return isModelConfigured(env);
 }
 
 export type VideoReadSkip = "off" | "noVideo" | "tooLong" | "hasContent" | "readBefore";

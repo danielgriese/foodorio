@@ -19,10 +19,14 @@ import {
   classificationFields,
   CLASSIFICATION_RULES,
   cleanTags,
+  dietsFromConflicts,
   ESTIMATE_RULES,
   firstOfGroupHeadings,
+  keptModelWarnings,
+  modelWarningsField,
   NO_RECIPE_RECOGNIZED_WARNING,
 } from "./llm";
+import { MODEL_MAX_RETRIES, modelId } from "./models";
 import { isVideoReadConfigured, VIDEO_READ_LIMITS, VIDEO_READ_WARNING } from "./video-read-rule";
 
 export {
@@ -52,8 +56,8 @@ export {
  */
 export const VIDEO_READ_METHOD = "video-assisted";
 
-/** Low-cost Flash-class model with video and audio input; override with GEMINI_VIDEO_MODEL. */
-export const VIDEO_MODEL_ID = process.env.GEMINI_VIDEO_MODEL?.trim() || "gemini-3.5-flash-lite";
+/** The video model (./models.ts); override with GEMINI_VIDEO_MODEL. */
+export const VIDEO_MODEL_ID = modelId("video");
 
 /** Upload, processing and the model call together. */
 const READ_TIMEOUT_MS = 180_000;
@@ -96,7 +100,7 @@ const VideoRecipeSchema = z.object({
     .enum(RECIPE_DIFFICULTIES)
     .nullable()
     .describe("Only when said, shown as text, or in the caption; else null and estimate it in estimates."),
-  warnings: z.array(z.string()).describe("Short notes in English about anything unclear or missing."),
+  warnings: modelWarningsField,
 });
 
 export type VideoRecipeOutput = z.infer<typeof VideoRecipeSchema>;
@@ -237,7 +241,7 @@ const callGemini: VideoModelCall = async ({ modelId, video, system, prompt, abor
     ],
     // Gemini answers 503 "high demand" in short spikes; the first real
     // test hit two in a row. Retries back off 2, 4, 8 s; the file stays uploaded.
-    maxRetries: 3,
+    maxRetries: MODEL_MAX_RETRIES,
     abortSignal,
   });
 
@@ -262,7 +266,7 @@ function promptText(context: VideoReadContext): string {
 
 /** Model output → draft content. An ingredient only seen has no amount, whatever the model said. */
 function toVideoRecipe(output: VideoRecipeOutput): VideoRecipe {
-  const { isRecipe, warnings, course, cuisine, diets, occasion, estimates, tags, ...stated } = output;
+  const { isRecipe, warnings, course, cuisine, dietConflicts, occasion, estimates, tags, ...stated } = output;
   void isRecipe;
   let seenOnly = 0;
   const ingredients = output.ingredients.map(({ evidence, ...ingredient }) => {
@@ -286,14 +290,20 @@ function toVideoRecipe(output: VideoRecipeOutput): VideoRecipe {
       steps: firstOfGroupHeadings(output.steps),
       tags: cleanTags(tags),
     },
-    estimates: normalizeEstimates({ ...estimates, course, cuisine, diets, occasion }),
+    estimates: normalizeEstimates({
+      ...estimates,
+      course,
+      cuisine,
+      diets: dietsFromConflicts(dietConflicts, output.ingredients.length),
+      occasion,
+    }),
     warnings: [
       ...(seenOnly > 0
         ? [
             `${seenOnly === 1 ? "One ingredient was" : `${seenOnly} ingredients were`} only seen in the video, so ${seenOnly === 1 ? "it has" : "they have"} no amount.`,
           ]
         : []),
-      ...warnings,
+      ...keptModelWarnings(warnings),
     ],
   };
 }

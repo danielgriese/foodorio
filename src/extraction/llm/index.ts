@@ -1,5 +1,11 @@
-import { openai } from "@ai-sdk/openai";
-import { generateText, NoObjectGeneratedError, Output, type UserContent } from "ai";
+import { google } from "@ai-sdk/google";
+import {
+  generateText,
+  NoObjectGeneratedError,
+  NoOutputGeneratedError,
+  Output,
+  type UserContent,
+} from "ai";
 import { z } from "zod";
 
 import {
@@ -13,23 +19,22 @@ import {
   RECIPE_DIETS,
   RECIPE_DIFFICULTIES,
   type RecipeContent,
+  type RecipeDiet,
 } from "../../recipes/recipe-content";
 import { normalizeEstimates } from "../../recipes/recipe-estimates";
+import { isModelConfigured, MODEL_MAX_RETRIES, modelId } from "../models";
 import type { ExtractionImage, ExtractionResult, RecipeClassification } from "../types";
 
 /**
- * Model-assisted recipe extraction (Vercel AI SDK + OpenAI). Accepts page
- * text and/or images and returns the same draft shape as the structured-data
- * adapters. Without OPENAI_API_KEY it returns a warning instead of failing.
+ * Model-assisted recipe extraction (Vercel AI SDK + Google Gemini; the
+ * models are named in ../models.ts). Accepts page text and/or images and
+ * returns the same draft shape as the structured-data adapters. Without
+ * GOOGLE_GENERATIVE_AI_API_KEY it returns a warning instead of failing.
  */
 export const NO_RECIPE_RECOGNIZED_WARNING = "No recipe was recognized in this Source.";
 
 export const MODEL_NOT_CONFIGURED_WARNING =
   "Model-assisted extraction is not configured, so only basic page data was read.";
-
-/** Vision + structured-output capable model; override with OPENAI_EXTRACTION_MODEL. */
-export const EXTRACTION_MODEL_ID =
-  process.env.OPENAI_EXTRACTION_MODEL ?? "gpt-6.1-terra";
 
 const nullableString = z.string().nullable();
 const nullableNumber = z.number().nullable();
@@ -39,9 +44,18 @@ const nullableNumber = z.number().nullable();
  * Shared by full extraction and the small classification call.
  */
 export const classificationFields = {
-  diets: z
-    .array(z.enum(RECIPE_DIETS))
-    .describe("Every diet the recipe as written satisfies, judged from its ingredients."),
+  dietConflicts: z
+    .object(
+      Object.fromEntries(
+        RECIPE_DIETS.map((diet) => [
+          diet,
+          z
+            .array(z.string())
+            .describe(`Ingredient lines that break ${diet} or may break it; empty only when every ingredient is compatible.`),
+        ]),
+      ) as Record<RecipeDiet, z.ZodArray<z.ZodString>>,
+    )
+    .describe("For each diet, the ingredients that rule it out. The recipe gets a diet only when its list is empty."),
   course: z.enum(RECIPE_COURSES).nullable().describe("The best-fitting course, or null."),
   cuisine: z
     .enum(RECIPE_CUISINES)
@@ -65,6 +79,52 @@ export const classificationFields = {
     .describe("Good-sense estimates for the values the source does not state; null where the source states the value or nothing sensible follows."),
 };
 
+/**
+ * Model warnings carry a kind. The app writes its own warnings for missing
+ * ingredients or steps (recipeContentGapWarnings), and drops them once a
+ * later read (the video) fills the gap. The model's free-text notes about
+ * the same gaps would stay on the draft, so they are dropped here.
+ */
+export const modelWarningsField = z
+  .array(
+    z.object({
+      kind: z
+        .enum(["missingIngredients", "missingSteps", "other"])
+        .describe("missingIngredients: the input has no ingredient list; missingSteps: the input has no preparation steps; other: anything else."),
+      text: z.string().describe("Short note in English."),
+    }),
+  )
+  .describe("Short notes about anything missing, unclear, or guessed.");
+
+export type ModelWarning = z.infer<typeof modelWarningsField>[number];
+
+/** The model warnings worth showing: gap notes go, the app owns those. */
+export function keptModelWarnings(warnings: ModelWarning[]): string[] {
+  return warnings
+    .filter((warning) => warning.kind === "other")
+    .map((warning) => warning.text.trim())
+    .filter(Boolean);
+}
+
+export type DietConflicts = Record<RecipeDiet, string[]>;
+
+/**
+ * The diet rule: a diet only when every ingredient is compatible, so only
+ * when the model listed no conflicting ingredient for it. Without
+ * ingredients nothing can be judged, so no diet.
+ */
+export function dietsFromConflicts(
+  conflicts: Partial<DietConflicts> | null | undefined,
+  ingredientCount: number,
+): RecipeDiet[] {
+  if (!conflicts || ingredientCount === 0) {
+    return [];
+  }
+  const diets = RECIPE_DIETS.filter((diet) => Array.isArray(conflicts[diet]) && conflicts[diet].length === 0);
+  // Vegan implies vegetarian; a vegan recipe that conflicts with vegetarian is not vegan.
+  return diets.includes("vegetarian") ? diets : diets.filter((diet) => diet !== "vegan");
+}
+
 const OCCASION_RULE = RECIPE_OCCASIONS.map(
   (occasion) => `${occasion} (${OCCASION_DESCRIPTIONS[occasion]})`,
 ).join(", ");
@@ -84,7 +144,12 @@ export const ESTIMATE_RULES = `Estimates: Instagram posts and many other sources
 - Never invent, add, or change ingredients, amounts, or steps.`;
 
 export const CLASSIFICATION_RULES = `Classify the recipe; these are suggestions a household member may change:
-- diets: list each diet the recipe as written satisfies (vegetarian: no meat or fish; vegan: no animal products incl. eggs, dairy, honey; glutenFree: no wheat, rye, barley, spelt, regular pasta, bread, or flour; dairyFree: no milk, butter, cream, cheese, yogurt; lowCarb: no pasta, rice, potatoes, bread, flour, or sugar as a main part). Leave a diet out when unsure.
+- dietConflicts: check every ingredient against every diet, including broths, stocks, sauces, fats, and coatings. For each diet, list each ingredient line that breaks it or may break it. The recipe gets a diet only when its list is empty, so a single conflicting ingredient (even a dusting of flour or a splash of meat broth) rules the diet out. When unsure, list the ingredient.
+  vegetarian: no meat, poultry, fish, seafood, or anything made from them (meat or chicken broth or stock such as Rinderbrühe or Hühnerbrühe, bacon, lard, gelatin, anchovies, fish sauce).
+  vegan: vegetarian, and no eggs, milk, butter, cream, cheese, yogurt, honey, or other animal products.
+  glutenFree: no wheat, rye, barley, spelt, or anything made from them (flour, breadcrumbs, regular pasta, bread, couscous, beer, soy sauce).
+  dairyFree: no milk, butter, cream, cheese, yogurt, or other dairy.
+  lowCarb: no pasta, rice, potatoes, bread, flour, or sugar as a main part.
 - course and cuisine: pick from the allowed values only.
 - occasion: ${OCCASION_RULE}. Judge it from the total time, the effort, and how festive the dish is. Set it whenever there are ingredients or steps.
 - tags: at most ${MAX_SUGGESTED_TAGS} short lower-case English tags (main ingredient, dish type, technique, occasion). No hashtags, no diet or cuisine names.`;
@@ -120,9 +185,7 @@ const ExtractedRecipeSchema = z.object({
     .nullable()
     .describe("Only when the source states it; else estimate it in estimates."),
   creatorName: nullableString,
-  warnings: z
-    .array(z.string())
-    .describe("Short notes about anything missing, unclear, or guessed."),
+  warnings: modelWarningsField,
 });
 
 /**
@@ -145,8 +208,9 @@ Set dishPhoto to the number of the photo that is mainly a picture of the finishe
 const SYSTEM_PROMPT = `You extract cooking recipes for a household recipe library.
 Copy ingredient lines and preparation steps faithfully in the source language; do not translate, invent, or "improve" quantities, temperatures, times, or steps.
 Keep each ingredient's original wording in "original" (without list bullets such as "-" or "•") and also split it into quantity, unit, name, and qualifiers when that is unambiguous; otherwise leave those null.
-Use null for anything the input does not state. Fill servings, yield, times, and difficulty in their own fields only when the source states them; put estimates for the missing ones in "estimates" (rules below). Times are whole minutes. Add a short warning for anything missing or uncertain, written in English (the app's language), even when the recipe is in another language.
+Use null for anything the input does not state. Fill servings, yield, times, and difficulty in their own fields only when the source states them; put estimates for the missing ones in "estimates" (rules below). Times are whole minutes. Add a short warning for anything missing or uncertain, written in English (the app's language), even when the recipe is in another language. Give each warning its kind: missingIngredients or missingSteps when that whole part is absent, other for everything else.
 The title is the short dish name in the source language, without emojis, hashtags, or marketing phrases.
+Keep the source's own steps: one step per numbered step, bullet, or line of the method, as the source separates them. Do not split one step into its sentences, do not join separate steps, and never make a yield or serving note a step.
 Keep partial recipes: copy the ingredients even when there are no steps, and the steps even when there are no ingredients.
 If the input has neither ingredients nor steps, set isRecipe to false and leave the lists empty, but still give the dish name as title when one is recognizable.
 ${CLASSIFICATION_RULES}
@@ -170,7 +234,7 @@ export function firstOfGroupHeadings<Item extends { heading: string | null }>(it
 }
 
 export function isModelExtractionConfigured(): boolean {
-  return Boolean(process.env.OPENAI_API_KEY);
+  return isModelConfigured();
 }
 
 export async function extractWithModel(
@@ -203,27 +267,45 @@ export async function extractWithModel(
   ];
 
   const imageCount = input.images?.length ?? 0;
-  let parsed: z.infer<typeof ExtractedRecipeSchema> & { dishPhoto?: number | null };
-
-  try {
-    const { output } = await generateText({
-      model: openai(EXTRACTION_MODEL_ID),
+  const call = () =>
+    generateText({
+      model: google(modelId(imageCount > 0 ? "vision" : "text")),
       output: Output.object({
         schema: imageCount > 0 ? DishPhotoSchema : ExtractedRecipeSchema,
       }),
       system: imageCount > 0 ? `${SYSTEM_PROMPT}\n${DISH_PHOTO_RULES}` : SYSTEM_PROMPT,
       messages: [{ role: "user", content }],
+      maxRetries: MODEL_MAX_RETRIES,
     });
-    parsed = output;
-  } catch (error) {
-    if (NoObjectGeneratedError.isInstance(error)) {
-      throw new Error("Model-assisted extraction returned no usable recipe.");
-    }
-    throw error;
-  }
 
-  const { isRecipe, warnings, dishPhoto, ...recipe } = parsed;
+  // Gemini sometimes ends a call without any output (in the comparison:
+  // one photo read in four). The API retries do not cover that, so one
+  // more call does.
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const { output } = await call();
+      return modelExtractionResult(output, imageCount);
+    } catch (error) {
+      if (!NoObjectGeneratedError.isInstance(error) && !NoOutputGeneratedError.isInstance(error)) {
+        throw error;
+      }
+      if (attempt >= 2) {
+        throw new Error("Model-assisted extraction returned no usable recipe.");
+      }
+    }
+  }
+}
+
+export type ExtractedRecipeOutput = z.infer<typeof ExtractedRecipeSchema> & { dishPhoto?: number | null };
+
+/** Model output → draft result. Pure, so the rules are testable without a model. */
+export function modelExtractionResult(
+  parsed: ExtractedRecipeOutput,
+  imageCount: number,
+): ExtractionResult {
+  const { isRecipe, warnings: modelWarnings, dishPhoto, dietConflicts, ...recipe } = parsed;
   void isRecipe;
+  const warnings = keptModelWarnings(modelWarnings);
   // The model counts photos from 1; anything outside the photos is ignored.
   const dishPhotoIndex =
     dishPhoto != null && dishPhoto >= 1 && dishPhoto <= imageCount ? dishPhoto - 1 : null;
@@ -242,7 +324,8 @@ export async function extractWithModel(
   recipe.ingredients = firstOfGroupHeadings(recipe.ingredients);
   recipe.steps = firstOfGroupHeadings(recipe.steps);
   // The model infers classification and estimates; they are not Source values.
-  const { course, cuisine, diets, occasion, estimates, ...stated } = recipe;
+  const { course, cuisine, occasion, estimates, ...stated } = recipe;
+  const diets = dietsFromConflicts(dietConflicts, recipe.ingredients.length);
 
   return {
     content: { ...stated, tags: cleanTags(recipe.tags) },
@@ -322,17 +405,33 @@ export async function classifyWithModel(
     .join("\n\n")
     .slice(0, MAX_CLASSIFICATION_CHARS);
   const { output } = await generateText({
-    model: openai(EXTRACTION_MODEL_ID),
+    model: google(modelId("estimates")),
     output: Output.object({ schema: ClassificationSchema }),
     system: `You classify cooking recipes for a household recipe library.\n${CLASSIFICATION_RULES}\n${ESTIMATE_RULES}`,
     messages: [{ role: "user", content: text }],
+    maxRetries: MODEL_MAX_RETRIES,
     abortSignal: AbortSignal.timeout(timeoutMs),
   });
-  const { estimates, tags, ...classification } = output;
+
+  return classificationResult(output, content.ingredients.length);
+}
+
+export type ClassificationOutput = z.infer<typeof ClassificationSchema>;
+
+/** Classification output → suggestions. Pure, so the diet rule is testable. */
+export function classificationResult(
+  output: ClassificationOutput,
+  ingredientCount: number,
+): RecipeClassification {
+  const { estimates, tags, dietConflicts, ...classification } = output;
 
   return {
     tags: cleanTags(tags),
-    estimates: normalizeEstimates({ ...estimates, ...classification }),
+    estimates: normalizeEstimates({
+      ...estimates,
+      ...classification,
+      diets: dietsFromConflicts(dietConflicts, ingredientCount),
+    }),
   };
 }
 
@@ -362,7 +461,7 @@ export async function chooseRecipeCandidate(
   }
 
   const { output } = await generateText({
-    model: openai(EXTRACTION_MODEL_ID),
+    model: google(modelId("text")),
     output: Output.object({ schema: CandidateChoiceSchema }),
     system:
       "A household member saw a recipe in an Instagram post. The creator publishes full recipes on a website. Pick the website page that holds the same dish as the post. Answer null when no page clearly is that dish; a wrong page is worse than none.",
@@ -378,6 +477,7 @@ export async function chooseRecipeCandidate(
           .join("\n\n"),
       },
     ],
+    maxRetries: MODEL_MAX_RETRIES,
     abortSignal: AbortSignal.timeout(timeoutMs),
   });
 

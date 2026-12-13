@@ -13,7 +13,7 @@ import { estimateStoredRecipes } from "./estimate-recipes";
 const limit = Number(process.env.RECIPES_ESTIMATE_LIMIT ?? 50);
 
 if (!isModelExtractionConfigured()) {
-  process.stdout.write("Recipe estimates skipped: OPENAI_API_KEY is not set.\n");
+  process.stdout.write("Recipe estimates skipped: GOOGLE_GENERATIVE_AI_API_KEY is not set.\n");
   process.exit(0);
 }
 

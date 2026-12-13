@@ -30,6 +30,8 @@ export default defineConfig({
       GCS_BUCKET: "",
       // Likewise: no test calls the real video download service.
       VIDEO_DOWNLOADER_URL: "",
+      // Likewise: no test calls the real Gemini models.
+      GOOGLE_GENERATIVE_AI_API_KEY: "",
     },
   },
 });

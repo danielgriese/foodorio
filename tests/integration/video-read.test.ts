@@ -137,7 +137,7 @@ const videoRecipe: VideoRecipeOutput = {
     { heading: null, text: "Kartoffeln halbieren." },
     { heading: null, text: "40 Minuten bei 200 °C backen." },
   ],
-  diets: ["vegan"],
+  dietConflicts: { vegetarian: [], vegan: [], glutenFree: [], dairyFree: [], lowCarb: ["500 g Kartoffeln"] },
   course: "side",
   cuisine: null,
   occasion: "weekday",
