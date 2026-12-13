@@ -1,1 +1,30 @@
-{}
+{
+  "title": "Schnellauswahl",
+  "progress": "{{current}} von {{total}}",
+  "backToHome": "Zurück zu Start",
+  "undoNotNow": "„Jetzt nicht“ für {{title}} rückgängig machen",
+  "undoCookSoon": "„Bald kochen“ für {{title}} rückgängig machen",
+  "swipeHint": "Nach rechts wischen: Bald kochen. Nach links: Jetzt nicht.",
+  "next": "Weiter",
+  "notNow": "Jetzt nicht",
+  "cookSoon": "Bald kochen",
+  "card": {
+    "nameList": "{{first}} und {{last}}",
+    "wants_one": "{{names}} möchte das",
+    "wants_other": "{{names}} möchten das",
+    "match": "Treffer!",
+    "matchBoth": "Du und {{names}} möchtet das beide.",
+    "matchAll": "Du und {{names}} möchtet das alle."
+  },
+  "summary": {
+    "nothingLeft": "Nichts mehr zur Auswahl",
+    "roundDone": "Runde fertig",
+    "matches_one": "{{count}} Treffer in dieser Runde",
+    "matches_other": "{{count}} Treffer in dieser Runde",
+    "answeredAll": "Du hast jedes Rezept beantwortet. Neue Rezepte und neue Stimmen bringen neue Karten.",
+    "noVotes": "Du hast dieses Mal für kein Rezept gestimmt.",
+    "votes_one": "Du hast für {{count}} Rezept gestimmt. Es steht jetzt auf der „Bald kochen“-Liste.",
+    "votes_other": "Du hast für {{count}} Rezepte gestimmt. Sie stehen jetzt auf der „Bald kochen“-Liste.",
+    "anotherRound": "Noch eine Runde"
+  }
+}

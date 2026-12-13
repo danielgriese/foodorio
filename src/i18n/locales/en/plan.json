@@ -1,1 +1,61 @@
-{}
+{
+  "title": "Meal plan",
+  "openMealPlan": "Open the Meal plan",
+  "nothingToday": "Nothing planned for today.",
+  "day": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday"
+  },
+  "week": {
+    "this": "This week",
+    "next": "Next week",
+    "last": "Last week",
+    "previous": "Previous week",
+    "goNext": "Next week",
+    "backToThis": "Back to this week",
+    "range": "{{from}} – {{to}}",
+    "addToDay": "Add a Recipe to {{weekday}}",
+    "loadFailed": "The Meal plan did not load."
+  },
+  "daySheet": {
+    "group": "Day",
+    "weekdayAndDate": "{{weekday}}, {{date}}",
+    "anotherDate": "Another date"
+  },
+  "planButton": {
+    "plan": "Plan",
+    "sheetTitle": "When will you cook it?",
+    "plannedToday": "Planned for today. Pick a day to plan it again; move or remove it in the Meal plan.",
+    "plannedTomorrow": "Planned for tomorrow. Pick a day to plan it again; move or remove it in the Meal plan.",
+    "plannedDate": "Planned for {{date}}. Pick a day to plan it again; move or remove it in the Meal plan."
+  },
+  "row": {
+    "cooked": "Cooked",
+    "notCooked": "Not cooked",
+    "dateSuffix": "· {{date}}",
+    "cookedIt": "Cooked it",
+    "options": "Options for {{title}}",
+    "moveToToday": "Move to today",
+    "moveToAnotherDay": "Move to another day",
+    "remove": "Remove from the Meal plan",
+    "moveSheetTitle": "Move to which day?"
+  },
+  "add": {
+    "titleToday": "Add to Today",
+    "titleTomorrow": "Add to Tomorrow",
+    "titleYesterday": "Add to Yesterday",
+    "titleDate": "Add to {{date}}",
+    "titleNoDay": "Add to the Meal plan",
+    "description": "Tap a Recipe to plan it. You can add several.",
+    "searchLabel": "Search the Recipe library",
+    "searchPlaceholder": "Search all Recipes…",
+    "match": "Match",
+    "wantsThis": "{{name}} wants this",
+    "cookSoon": "Cook soon",
+    "tryQueue": "Try queue",
+    "results": "Results",
+    "noMatch": "No Recipes match.",
+    "libraryEmpty": "Your Recipe library is empty."
+  }
+}

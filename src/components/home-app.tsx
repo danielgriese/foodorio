@@ -14,10 +14,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { RecipeLibraryView } from "@/graphql/generated/graphql";
+import { useEnumLabel } from "@/i18n/enum-labels";
 import { cn } from "@/lib/utils";
 
 import { addDays, weekStart } from "@/recipes/plan-dates";
@@ -45,6 +47,8 @@ function SectionHeading({
   count?: number;
   href?: string;
 }) {
+  const { t } = useTranslation("home");
+
   return (
     <div className={cn(PAGE_X, "flex items-end justify-between gap-3")}>
       <h2 className="font-heading text-xl leading-7 font-semibold tracking-tight lg:text-2xl">
@@ -60,7 +64,7 @@ function SectionHeading({
           href={href}
           className="-mr-2 flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg px-2 text-sm font-medium whitespace-nowrap text-primary hover:underline"
         >
-          See all
+          {t("seeAll")}
           <ChevronRightIcon aria-hidden="true" className="size-4" />
         </Link>
       ) : null}
@@ -150,14 +154,15 @@ function RecipeRail({
  * Recipes of the last four weeks that nobody cooked.
  */
 function TodayBlock() {
+  const { t } = useTranslation("home");
   const today = localToday();
   const { data, isPending } = useMealPlan(addDays(today, -28), today);
   const todays = (data ?? []).filter((entry) => entry.date === today);
   const missed = (data ?? []).filter((entry) => entry.date < today && !entry.cooking);
 
   return (
-    <section className="flex flex-col gap-3" aria-label="Today">
-      <SectionHeading title="Today" />
+    <section className="flex flex-col gap-3" aria-label={t("today.title")}>
+      <SectionHeading title={t("today.title")} />
       <div className={PAGE_X}>
         <div className="flex flex-col gap-3 rounded-2xl bg-secondary p-3">
           {isPending ? (
@@ -170,7 +175,7 @@ function TodayBlock() {
             </ul>
           ) : (
             <p className="px-1 pt-1 text-[15px] text-muted-foreground">
-              Nothing planned for today.
+              {t("nothingToday", { ns: "plan" })}
             </p>
           )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -179,16 +184,14 @@ function TodayBlock() {
               className="flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-primary hover:underline"
             >
               <CalendarDaysIcon aria-hidden="true" className="size-4" />
-              Open the Meal plan
+              {t("openMealPlan", { ns: "plan" })}
             </Link>
             {missed.length > 0 ? (
               <Link
                 href={`/plan?week=${weekStart(missed[0].date)}`}
                 className="flex min-h-11 items-center rounded-lg px-1 text-sm text-muted-foreground hover:underline"
               >
-                {missed.length === 1
-                  ? "1 Planned Recipe was not cooked"
-                  : `${missed.length} Planned Recipes were not cooked`}
+                {t("today.missed", { count: missed.length })}
               </Link>
             ) : null}
           </div>
@@ -199,6 +202,7 @@ function TodayBlock() {
 }
 
 function DraftsStrip() {
+  const { t } = useTranslation("home");
   const { data } = usePendingCaptures();
   const drafts = data?.CaptureDrafts?.docs ?? [];
 
@@ -229,14 +233,12 @@ function DraftsStrip() {
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-semibold">
-            {drafts.length === 1
-              ? "1 Capture draft awaits review"
-              : `${drafts.length} Capture drafts await review`}
+            {t("drafts.awaiting", { count: drafts.length })}
           </span>
           <span className="truncate text-sm opacity-80">
             {processing > 0
-              ? `${processing} still being read…`
-              : "Review and confirm them."}
+              ? t("drafts.processing", { count: processing })
+              : t("drafts.review")}
           </span>
         </span>
         <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
@@ -245,18 +247,26 @@ function DraftsStrip() {
   );
 }
 
+/** Each label is a preset value: its text comes from the `enums` namespace. */
 const QUICK_LINKS = [
-  { label: "Try queue", icon: ListChecksIcon, href: libraryHref({ view: "TRY" }) },
-  { label: "Favorites", icon: HeartIcon, href: libraryHref({ view: "FAVORITES" }) },
-  { label: "≤ 30 min", icon: ClockIcon, href: libraryHref({ totalTime: "LE30" }) },
+  { group: "view", value: "TRY", icon: ListChecksIcon, href: libraryHref({ view: "TRY" }) },
   {
-    label: "Cooked recently",
+    group: "view",
+    value: "FAVORITES",
+    icon: HeartIcon,
+    href: libraryHref({ view: "FAVORITES" }),
+  },
+  { group: "time", value: "LE30", icon: ClockIcon, href: libraryHref({ totalTime: "LE30" }) },
+  {
+    group: "view",
+    value: "COOKED_RECENTLY",
     icon: FlameIcon,
     href: libraryHref({ view: "COOKED_RECENTLY" }),
   },
-];
+] as const;
 
 function SearchLauncher() {
+  const { t } = useTranslation("home");
   const router = useRouter();
 
   return (
@@ -270,7 +280,7 @@ function SearchLauncher() {
       }}
     >
       <label className="relative block">
-        <span className="sr-only">Search the Recipe library</span>
+        <span className="sr-only">{t("search.label")}</span>
         <SearchIcon
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
@@ -279,7 +289,7 @@ function SearchLauncher() {
           name="q"
           type="search"
           enterKeyHint="search"
-          placeholder="Search recipes, ingredients, tags…"
+          placeholder={t("search.placeholder")}
           className="h-12 w-full rounded-full border bg-card pr-4 pl-12 text-base shadow-card outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
         />
       </label>
@@ -288,6 +298,7 @@ function SearchLauncher() {
 }
 
 function EmptyTryQueue() {
+  const { t } = useTranslation("home");
   const { open } = useCaptureSheet();
 
   return (
@@ -296,14 +307,14 @@ function EmptyTryQueue() {
         <SparklesIcon aria-hidden="true" className="size-6" />
       </span>
       <div className="flex flex-1 flex-col gap-0.5">
-        <p className="font-semibold">Your Try queue is empty</p>
+        <p className="font-semibold">{t("tryQueue.emptyTitle")}</p>
         <p className="text-sm text-muted-foreground">
-          Capture a recipe you want to try. It waits here until you cook it.
+          {t("tryQueue.emptyText")}
         </p>
       </div>
       <Button size="touch" onClick={open}>
         <PlusIcon data-icon="inline-start" aria-hidden="true" />
-        Capture a recipe
+        {t("tryQueue.capture")}
       </Button>
     </div>
   );
@@ -311,6 +322,8 @@ function EmptyTryQueue() {
 
 /** The way into Quick picks, shown with the Cook-soon list. */
 function QuickPicksLink() {
+  const { t } = useTranslation("home");
+
   return (
     <Link
       href="/picks"
@@ -320,9 +333,9 @@ function QuickPicksLink() {
         <SparklesIcon aria-hidden="true" className="size-6" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-semibold">Quick picks</span>
+        <span className="font-semibold">{t("quickPicks.title")}</span>
         <span className="text-sm leading-5 text-pretty opacity-85">
-          10 Recipes, one tap each. Find your Matches.
+          {t("quickPicks.text")}
         </span>
       </span>
       <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
@@ -331,16 +344,17 @@ function QuickPicksLink() {
 }
 
 function EmptyCookSoon() {
+  const { t } = useTranslation("home");
+
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-secondary p-5">
       <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
         <UtensilsIcon aria-hidden="true" className="size-6" />
       </span>
       <div className="flex flex-1 flex-col gap-0.5">
-        <p className="font-semibold">Nothing on the Cook-soon list yet</p>
+        <p className="font-semibold">{t("cookSoon.emptyTitle")}</p>
         <p className="text-sm text-muted-foreground">
-          Tap the fork and knife on a Recipe you want to cook soon. A Recipe
-          two of you want is a Match and comes first.
+          {t("cookSoon.emptyText")}
         </p>
       </div>
     </div>
@@ -348,16 +362,17 @@ function EmptyCookSoon() {
 }
 
 function Welcome() {
+  const { t } = useTranslation("home");
+
   return (
     <div className={PAGE_X}>
       <div className="flex flex-col gap-5 overflow-hidden rounded-3xl bg-secondary p-6 sm:p-8">
         <div className="flex flex-col gap-2">
           <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-            Start your Recipe library
+            {t("welcome.title")}
           </h2>
           <p className="max-w-prose text-muted-foreground">
-            Paste a link to any recipe you want to try. Foodorio reads the
-            ingredients and steps, and you confirm the Capture draft.
+            {t("welcome.text")}
           </p>
         </div>
         <CaptureForm />
@@ -367,6 +382,8 @@ function Welcome() {
 }
 
 export function HomeApp() {
+  const { t } = useTranslation("home");
+  const label = useEnumLabel();
   const { data: me } = useMe();
   const { data: all, isPending } = useRecipeLibrarySearch({ view: "ALL" }, { limit: 0 });
   const name = me?.meProductAccess?.user?.membership?.displayName;
@@ -375,15 +392,15 @@ export function HomeApp() {
   return (
     <>
       <PageHeader
-        eyebrow={name ? `Hi ${name}` : undefined}
-        title="What shall we cook?"
+        eyebrow={name ? t("greeting", { name }) : undefined}
+        title={t("title")}
         leading={<Logo className="size-9 lg:hidden" />}
         actions={
           name ? (
             // Phones have no Household tab; the sidebar covers desktop.
             <Link
               href="/household"
-              aria-label="Household"
+              aria-label={t("household")}
               className="flex size-11 items-center justify-center rounded-full lg:hidden"
             >
               <MemberAvatar name={name} />
@@ -394,15 +411,15 @@ export function HomeApp() {
       <main className={cn(PAGE_WIDTH, "flex flex-1 flex-col gap-8 pt-2 pb-10 lg:gap-10")}>
         <div className="flex flex-col gap-4">
           <SearchLauncher />
-          <nav aria-label="Quick views" className={cn(PAGE_X, "scrollbar-none -my-1 flex gap-2 overflow-x-auto py-1")}>
-            {QUICK_LINKS.map(({ label, icon: Icon, href }) => (
+          <nav aria-label={t("quickViews")} className={cn(PAGE_X, "scrollbar-none -my-1 flex gap-2 overflow-x-auto py-1")}>
+            {QUICK_LINKS.map(({ group, value, icon: Icon, href }) => (
               <Link
-                key={label}
+                key={value}
                 href={href}
                 className="flex h-10 shrink-0 items-center gap-2 rounded-full border bg-card px-4 text-sm font-medium transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 <Icon aria-hidden="true" className="size-4 text-primary" />
-                {label}
+                {label(group, value)}
               </Link>
             ))}
           </nav>
@@ -416,24 +433,24 @@ export function HomeApp() {
             <RecipeRail
               view="ALL"
               cookSoon
-              title="Cook soon"
+              title={t("cookSoon.title")}
               variant="wide"
               empty={<EmptyCookSoon />}
               action={<QuickPicksLink />}
             />
             <RecipeRail
               view="TRY"
-              title="Try queue"
+              title={label("view", "TRY")}
               variant="rail"
               empty={<EmptyTryQueue />}
             />
             <RecipeRail
               view="COOKED_RECENTLY"
-              title="Cooked recently"
+              title={label("view", "COOKED_RECENTLY")}
               variant="rail"
               meta="cooked"
             />
-            <RecipeRail view="FAVORITES" title="Favorites" variant="rail" />
+            <RecipeRail view="FAVORITES" title={label("view", "FAVORITES")} variant="rail" />
           </>
         )}
       </main>

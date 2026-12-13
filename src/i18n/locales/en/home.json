@@ -1,1 +1,41 @@
-{}
+{
+  "greeting": "Hi {{name}}",
+  "title": "What shall we cook?",
+  "household": "Household",
+  "seeAll": "See all",
+  "search": {
+    "label": "Search the Recipe library",
+    "placeholder": "Search recipes, ingredients, tags…"
+  },
+  "quickViews": "Quick views",
+  "today": {
+    "title": "Today",
+    "missed_one": "{{count}} Planned Recipe was not cooked",
+    "missed_other": "{{count}} Planned Recipes were not cooked"
+  },
+  "drafts": {
+    "awaiting_one": "{{count}} Capture draft awaits review",
+    "awaiting_other": "{{count}} Capture drafts await review",
+    "processing_one": "{{count}} still being read…",
+    "processing_other": "{{count}} still being read…",
+    "review": "Review and confirm them."
+  },
+  "cookSoon": {
+    "title": "Cook soon",
+    "emptyTitle": "Nothing on the Cook-soon list yet",
+    "emptyText": "Tap the fork and knife on a Recipe you want to cook soon. A Recipe two of you want is a Match and comes first."
+  },
+  "quickPicks": {
+    "title": "Quick picks",
+    "text": "10 Recipes, one tap each. Find your Matches."
+  },
+  "tryQueue": {
+    "emptyTitle": "Your Try queue is empty",
+    "emptyText": "Capture a recipe you want to try. It waits here until you cook it.",
+    "capture": "Capture a recipe"
+  },
+  "welcome": {
+    "title": "Start your Recipe library",
+    "text": "Paste a link to any recipe you want to try. Foodorio reads the ingredients and steps, and you confirm the Capture draft."
+  }
+}

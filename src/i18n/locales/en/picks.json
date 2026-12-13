@@ -1,1 +1,30 @@
-{}
+{
+  "title": "Quick picks",
+  "progress": "{{current}} of {{total}}",
+  "backToHome": "Back to Home",
+  "undoNotNow": "Undo Not now for {{title}}",
+  "undoCookSoon": "Undo Cook soon for {{title}}",
+  "swipeHint": "Swipe right for Cook soon, left for Not now",
+  "next": "Next",
+  "notNow": "Not now",
+  "cookSoon": "Cook soon",
+  "card": {
+    "nameList": "{{first}} and {{last}}",
+    "wants_one": "{{names}} wants this",
+    "wants_other": "{{names}} want this",
+    "match": "Match!",
+    "matchBoth": "You and {{names}} both want this.",
+    "matchAll": "You and {{names}} all want this."
+  },
+  "summary": {
+    "nothingLeft": "Nothing left to pick",
+    "roundDone": "Round done",
+    "matches_one": "{{count}} Match this round",
+    "matches_other": "{{count}} Matches this round",
+    "answeredAll": "You answered every Recipe. New Recipes and new votes bring new cards.",
+    "noVotes": "You voted for no Recipe this time.",
+    "votes_one": "You voted for {{count}} Recipe. They are on the Cook-soon list now.",
+    "votes_other": "You voted for {{count}} Recipes. They are on the Cook-soon list now.",
+    "anotherRound": "Another round"
+  }
+}

@@ -19,6 +19,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -26,7 +27,8 @@ import {
   QuickPicksDocument,
   type RecipeCardFieldsFragment,
 } from "@/graphql/generated/graphql";
-import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
 import { useMe } from "./app-data";
@@ -141,6 +143,8 @@ function Summary({
   empty: boolean;
   onAgain: () => void;
 }) {
+  const { t } = useTranslation("picks");
+
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 py-8 text-center">
       <span className="flex size-16 items-center justify-center rounded-3xl bg-accent text-accent-foreground">
@@ -149,19 +153,17 @@ function Summary({
       <div className="flex max-w-sm flex-col gap-1">
         <h2 className="font-heading text-3xl font-semibold tracking-tight">
           {empty
-            ? "Nothing left to pick"
+            ? t("summary.nothingLeft")
             : matches.length === 0
-              ? "Round done"
-              : matches.length === 1
-                ? "1 Match this round"
-                : `${matches.length} Matches this round`}
+              ? t("summary.roundDone")
+              : t("summary.matches", { count: matches.length })}
         </h2>
         <p className="text-muted-foreground">
           {empty
-            ? "You answered every Recipe. New Recipes and new votes bring new cards."
+            ? t("summary.answeredAll")
             : votes === 0
-              ? "You voted for no Recipe this time."
-              : `You voted for ${votes} ${votes === 1 ? "Recipe" : "Recipes"}. They are on the Cook-soon list now.`}
+              ? t("summary.noVotes")
+              : t("summary.votes", { count: votes })}
         </p>
       </div>
       {matches.length > 0 ? (
@@ -191,12 +193,12 @@ function Summary({
       <div className="flex flex-wrap justify-center gap-2">
         {empty ? null : (
           <Button size="touch" variant="outline" onClick={onAgain}>
-            Another round
+            {t("summary.anotherRound")}
           </Button>
         )}
         <Link href="/plan" className={buttonVariants({ size: "touch" })}>
           <CalendarDaysIcon data-icon="inline-start" aria-hidden="true" />
-          Open the Meal plan
+          {t("openMealPlan", { ns: "plan" })}
         </Link>
       </div>
     </div>
@@ -210,6 +212,8 @@ function Summary({
  * first, so one answer can make a Match.
  */
 export function QuickPicksApp() {
+  const { t } = useTranslation("picks");
+  const { errorMessage } = useServerMessage();
   const { data: me } = useMe();
   const memberId = me?.meProductAccess?.user?.membership?.id;
   const [round, setRound] = useState(0);
@@ -359,12 +363,12 @@ export function QuickPicksApp() {
   return (
     <>
       <PageHeader
-        title="Quick picks"
-        eyebrow={current ? `${index + 1} of ${cards.length}` : undefined}
+        title={t("title")}
+        eyebrow={current ? t("progress", { current: index + 1, total: cards.length }) : undefined}
         leading={
           <Link
             href="/"
-            aria-label="Back to Home"
+            aria-label={t("backToHome")}
             className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-accent"
           >
             <ArrowLeftIcon aria-hidden="true" className="size-5" />
@@ -378,11 +382,15 @@ export function QuickPicksApp() {
               className="-mr-2"
               disabled={busy}
               onClick={() => void undo()}
-              aria-label={`Undo ${lastAnswer.kind === "not-now" ? "Not now" : "Cook soon"} for ${lastAnswer.recipe.title}`}
+              aria-label={
+                lastAnswer.kind === "not-now"
+                  ? t("undoNotNow", { title: lastAnswer.recipe.title })
+                  : t("undoCookSoon", { title: lastAnswer.recipe.title })
+              }
               data-testid="quick-picks-undo"
             >
               <Undo2Icon data-icon="inline-start" aria-hidden="true" />
-              Undo
+              {t("actions.undo", { ns: "common" })}
             </Button>
           ) : undefined
         }
@@ -397,7 +405,7 @@ export function QuickPicksApp() {
       >
         {deck.error ? (
           <p className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive" role="alert">
-            {graphqlErrorMessage(deck.error)}
+            {errorMessage(deck.error)}
           </p>
         ) : deck.isPending ? (
           <div className="flex flex-1 items-center justify-center" aria-busy="true">
@@ -425,7 +433,7 @@ export function QuickPicksApp() {
                 data-testid="swipe-hint"
               >
                 <HandIcon aria-hidden="true" className="size-4 shrink-0" />
-                Swipe right for Cook soon, left for Not now
+                {t("swipeHint")}
               </p>
             ) : null}
             <div className="relative -mb-3 min-h-64 flex-1">
@@ -445,7 +453,7 @@ export function QuickPicksApp() {
             </div>
             {setVote.error ? (
               <p className="text-sm text-destructive" role="alert">
-                {graphqlErrorMessage(setVote.error)}
+                {errorMessage(setVote.error)}
               </p>
             ) : null}
             {matched ? (
@@ -462,7 +470,7 @@ export function QuickPicksApp() {
                     })
                   }
                 >
-                  Next
+                  {t("next")}
                 </Button>
               </div>
             ) : (
@@ -475,7 +483,7 @@ export function QuickPicksApp() {
                   onClick={() => void answer("left")}
                 >
                   <XIcon data-icon="inline-start" aria-hidden="true" />
-                  Not now
+                  {t("notNow")}
                 </Button>
                 <Button
                   size="xl"
@@ -488,7 +496,7 @@ export function QuickPicksApp() {
                   ) : (
                     <UtensilsIcon data-icon="inline-start" aria-hidden="true" />
                   )}
-                  Cook soon
+                  {t("cookSoon")}
                 </Button>
               </div>
             )}

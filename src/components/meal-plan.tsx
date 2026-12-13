@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -37,7 +38,11 @@ import {
   RemovePlannedRecipeDocument,
   UndoCookingDocument,
 } from "@/graphql/generated/graphql";
-import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { i18nFor } from "@/i18n/create-i18n";
+import { useUiLanguage } from "@/i18n/format";
+import type { UiLanguage } from "@/i18n/settings";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 import { addDays, planDateToStored, storedToPlanDate } from "@/recipes/plan-dates";
 
@@ -61,32 +66,51 @@ export function localToday(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-function format(date: string, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(undefined, { ...options, timeZone: "UTC" }).format(
+function format(
+  date: string,
+  language: UiLanguage,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  return new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" }).format(
     new Date(`${date}T00:00:00.000Z`),
   );
 }
 
-export const weekdayLabel = (date: string) => format(date, { weekday: "long" });
-export const shortDateLabel = (date: string) =>
-  format(date, { day: "numeric", month: "short" });
+export function weekdayLabel(date: string, language: UiLanguage): string {
+  return format(date, language, { weekday: "long" });
+}
+
+export function shortDateLabel(date: string, language: UiLanguage): string {
+  return format(date, language, { day: "numeric", month: "short" });
+}
+
+/** The day next to today that `date` is, or null for any other date. */
+function relativeDay(date: string, today: string): "today" | "tomorrow" | "yesterday" | null {
+  if (date === today) return "today";
+  if (date === addDays(today, 1)) return "tomorrow";
+  if (date === addDays(today, -1)) return "yesterday";
+  return null;
+}
 
 /** "Today", "Tomorrow", or "Tue 15 Dec". */
-export function planDateLabel(date: string, today = localToday()): string {
-  if (date === today) return "Today";
-  if (date === addDays(today, 1)) return "Tomorrow";
-  if (date === addDays(today, -1)) return "Yesterday";
-  return format(date, { weekday: "short", day: "numeric", month: "short" });
+export function planDateLabel(date: string, language: UiLanguage, today = localToday()): string {
+  const t = i18nFor(language).getFixedT(null, "plan");
+  const day = relativeDay(date, today);
+
+  if (day === "today") return t("day.today");
+  if (day === "tomorrow") return t("day.tomorrow");
+  if (day === "yesterday") return t("day.yesterday");
+  return format(date, language, { weekday: "short", day: "numeric", month: "short" });
 }
 
 /** The label for a Recipe's next planned date; null once the date passed. */
-export function plannedForLabel(plannedOn: unknown): string | null {
+export function plannedForLabel(plannedOn: unknown, language: UiLanguage): string | null {
   if (typeof plannedOn !== "string") {
     return null;
   }
 
   const date = storedToPlanDate(plannedOn);
-  return date < localToday() ? null : planDateLabel(date);
+  return date < localToday() ? null : planDateLabel(date, language);
 }
 
 /** The Planned Recipes from `from` to `to` (calendar dates, inclusive). */
@@ -204,6 +228,9 @@ export function PlanDaySheet({
   error?: unknown;
   onPick: (date: string) => void;
 }) {
+  const { t } = useTranslation("plan");
+  const language = useUiLanguage();
+  const { errorMessage } = useServerMessage();
   const today = localToday();
 
   return (
@@ -218,7 +245,7 @@ export function PlanDaySheet({
           {description ? <SheetDescription>{description}</SheetDescription> : null}
         </SheetHeader>
         <div className="flex flex-col gap-4 px-5 pt-2 pb-2">
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Day">
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("daySheet.group")}>
             {nextDays(today).map((date) => (
               <button
                 key={date}
@@ -234,21 +261,24 @@ export function PlanDaySheet({
               >
                 <span className="text-[15px] font-semibold">
                   {date === today
-                    ? "Today"
+                    ? t("day.today")
                     : date === addDays(today, 1)
-                      ? "Tomorrow"
-                      : weekdayLabel(date)}
+                      ? t("day.tomorrow")
+                      : weekdayLabel(date, language)}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {date === today || date === addDays(today, 1)
-                    ? `${weekdayLabel(date)}, ${shortDateLabel(date)}`
-                    : shortDateLabel(date)}
+                    ? t("daySheet.weekdayAndDate", {
+                        weekday: weekdayLabel(date, language),
+                        date: shortDateLabel(date, language),
+                      })
+                    : shortDateLabel(date, language)}
                 </span>
               </button>
             ))}
           </div>
           <label className="flex items-center justify-between gap-3 text-sm font-medium">
-            Another date
+            {t("daySheet.anotherDate")}
             <input
               type="date"
               disabled={pending}
@@ -260,7 +290,7 @@ export function PlanDaySheet({
           </label>
           {error ? (
             <p className="text-sm text-destructive" role="alert">
-              {graphqlErrorMessage(error)}
+              {errorMessage(error)}
             </p>
           ) : null}
         </div>
@@ -279,8 +309,14 @@ export function PlanRecipeButton({
   recipe: { id: number; title: string; plannedOn?: unknown };
 }) {
   const [open, setOpen] = useState(false);
+  const { t } = useTranslation("plan");
+  const language = useUiLanguage();
   const plan = usePlanRecipe();
-  const planned = plannedForLabel(recipe.plannedOn);
+  const planned = plannedForLabel(recipe.plannedOn, language);
+  const plannedDay =
+    planned && typeof recipe.plannedOn === "string"
+      ? relativeDay(storedToPlanDate(recipe.plannedOn), localToday())
+      : null;
 
   return (
     <>
@@ -296,15 +332,19 @@ export function PlanRecipeButton({
         )}
       >
         <CalendarPlusIcon aria-hidden="true" className="size-4" />
-        {planned ?? "Plan"}
+        {planned ?? t("planButton.plan")}
       </button>
       <PlanDaySheet
         open={open}
         onOpenChange={setOpen}
-        title="When will you cook it?"
+        title={t("planButton.sheetTitle")}
         description={
           planned
-            ? `Planned for ${planned.toLowerCase()}. Pick a day to plan it again; move or remove it in the Meal plan.`
+            ? plannedDay === "today"
+              ? t("planButton.plannedToday")
+              : plannedDay === "tomorrow"
+                ? t("planButton.plannedTomorrow")
+                : t("planButton.plannedDate", { date: planned })
             : recipe.title
         }
         selected={
@@ -335,6 +375,9 @@ export function PlannedRecipeRow({
   /** Show the planned date, for lists that mix days. */
   showDate?: boolean;
 }) {
+  const { t } = useTranslation("plan");
+  const language = useUiLanguage();
+  const { errorMessage } = useServerMessage();
   const { move, remove, undo, cooked } = usePlannedRecipeActions(planned);
   const [moving, setMoving] = useState(false);
   const { recipe } = planned;
@@ -342,7 +385,7 @@ export function PlannedRecipeRow({
   const due = planned.date <= today;
   const missed = !isCooked && planned.date < today;
   const undoToken = cooked.data?.confirmPlannedCooking.undoToken;
-  const time = formatMinutes(recipe.totalTimeMinutes);
+  const time = formatMinutes(recipe.totalTimeMinutes, language);
   const error = cooked.error ?? undo.error ?? remove.error;
   const busy = cooked.isPending || undo.isPending || remove.isPending || move.isPending;
 
@@ -378,17 +421,17 @@ export function PlannedRecipeRow({
               {isCooked ? (
                 <span className="flex items-center gap-1 font-medium text-success">
                   <CheckIcon aria-hidden="true" className="size-3.5" />
-                  Cooked
+                  {t("row.cooked")}
                 </span>
               ) : missed ? (
-                <span>Not cooked</span>
+                <span>{t("row.notCooked")}</span>
               ) : time ? (
                 <span className="flex items-center gap-1">
                   <ClockIcon aria-hidden="true" className="size-3.5" />
                   {time}
                 </span>
               ) : null}
-              {showDate ? <span>· {planDateLabel(planned.date, today)}</span> : null}
+              {showDate ? <span>{t("row.dateSuffix", { date: planDateLabel(planned.date, language, today) })}</span> : null}
             </span>
           </span>
         </Link>
@@ -404,7 +447,7 @@ export function PlannedRecipeRow({
             ) : (
               <Undo2Icon data-icon="inline-start" aria-hidden="true" />
             )}
-            Undo
+            {t("actions.undo", { ns: "common" })}
           </Button>
         ) : !isCooked && due ? (
           <Button
@@ -418,7 +461,7 @@ export function PlannedRecipeRow({
             ) : (
               <CheckIcon data-icon="inline-start" aria-hidden="true" />
             )}
-            Cooked it
+            {t("row.cookedIt")}
           </Button>
         ) : null}
         <DropdownMenu>
@@ -428,7 +471,7 @@ export function PlannedRecipeRow({
                 variant="ghost"
                 size="icon-touch"
                 className="-mr-2 shrink-0 text-muted-foreground"
-                aria-label={`Options for ${recipe.title}`}
+                aria-label={t("row.options", { title: recipe.title })}
               />
             }
           >
@@ -438,12 +481,12 @@ export function PlannedRecipeRow({
             <DropdownMenuGroup>
               {missed ? (
                 <DropdownMenuItem className="min-h-11" onClick={() => move.mutate(today)}>
-                  Move to today
+                  {t("row.moveToToday")}
                 </DropdownMenuItem>
               ) : null}
               {isCooked ? null : (
                 <DropdownMenuItem className="min-h-11" onClick={() => setMoving(true)}>
-                  Move to another day
+                  {t("row.moveToAnotherDay")}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem
@@ -451,7 +494,7 @@ export function PlannedRecipeRow({
                 variant="destructive"
                 onClick={() => remove.mutate()}
               >
-                Remove from the Meal plan
+                {t("row.remove")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
@@ -459,13 +502,13 @@ export function PlannedRecipeRow({
       </div>
       {error ? (
         <p className="text-sm text-destructive" role="alert">
-          {graphqlErrorMessage(error)}
+          {errorMessage(error)}
         </p>
       ) : null}
       <PlanDaySheet
         open={moving}
         onOpenChange={setMoving}
-        title="Move to which day?"
+        title={t("row.moveSheetTitle")}
         description={recipe.title}
         selected={planned.date}
         pending={move.isPending}
@@ -493,11 +536,17 @@ function AddRow({
   date: string;
   added: boolean;
 }) {
+  const { t } = useTranslation("plan");
+  const language = useUiLanguage();
   const plan = usePlanRecipe();
   const voters = recipe.cookSoonVoters ?? [];
   const meta = [
-    voters.length >= 2 ? "Match" : voters.length === 1 ? `${voters[0]} wants this` : null,
-    formatMinutes(recipe.totalTimeMinutes),
+    voters.length >= 2
+      ? t("add.match")
+      : voters.length === 1
+        ? t("add.wantsThis", { name: voters[0] })
+        : null,
+    formatMinutes(recipe.totalTimeMinutes, language),
   ].filter(Boolean);
 
   return (
@@ -559,6 +608,8 @@ export function AddToDaySheet({
   plannedRecipeIds: number[];
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation("plan");
+  const language = useUiLanguage();
   const [text, setText] = useState("");
   const searching = text.trim().length > 1;
   const open = date !== null;
@@ -575,6 +626,7 @@ export function AddToDaySheet({
   const others = (more.data?.recipeLibrarySearch.recipes ?? []).filter(
     ({ id, judgment }) => judgment !== "discarded" && !wantedIds.has(id),
   );
+  const day = date ? relativeDay(date, localToday()) : null;
   const section = (title: string, recipes: typeof others) =>
     recipes.length > 0 && date ? (
       <section className="flex flex-col gap-1" aria-label={title}>
@@ -609,14 +661,22 @@ export function AddToDaySheet({
         <div aria-hidden="true" className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-border" />
         <SheetHeader className="px-5 pt-4 pb-2">
           <SheetTitle className="text-2xl font-semibold">
-            {date ? `Add to ${planDateLabel(date)}` : "Add to the Meal plan"}
+            {!date
+              ? t("add.titleNoDay")
+              : day === "today"
+                ? t("add.titleToday")
+                : day === "tomorrow"
+                  ? t("add.titleTomorrow")
+                  : day === "yesterday"
+                    ? t("add.titleYesterday")
+                    : t("add.titleDate", { date: planDateLabel(date, language) })}
           </SheetTitle>
           <SheetDescription>
-            Tap a Recipe to plan it. You can add several.
+            {t("add.description")}
           </SheetDescription>
         </SheetHeader>
         <label className="relative mx-5 mb-2 block shrink-0">
-          <span className="sr-only">Search the Recipe library</span>
+          <span className="sr-only">{t("add.searchLabel")}</span>
           <SearchIcon
             aria-hidden="true"
             className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
@@ -625,18 +685,18 @@ export function AddToDaySheet({
             type="search"
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Search all Recipes…"
+            placeholder={t("add.searchPlaceholder")}
             className="h-11 w-full rounded-full border bg-card pr-4 pl-11 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
           />
         </label>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-3.5 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-          {section("Cook soon", wanted)}
-          {section(searching ? "Results" : "Try queue", others)}
+          {section(t("add.cookSoon"), wanted)}
+          {section(searching ? t("add.results") : t("add.tryQueue"), others)}
           {more.isPending ? (
             <Spinner className="mx-auto mt-6 size-5 text-muted-foreground" />
           ) : wanted.length + others.length === 0 ? (
             <p className="px-1.5 pt-4 text-sm text-muted-foreground">
-              {searching ? "No Recipes match." : "Your Recipe library is empty."}
+              {searching ? t("add.noMatch") : t("add.libraryEmpty")}
             </p>
           ) : null}
         </div>

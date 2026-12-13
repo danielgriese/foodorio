@@ -1,1 +1,61 @@
-{}
+{
+  "title": "Essensplan",
+  "openMealPlan": "Essensplan öffnen",
+  "nothingToday": "Für heute ist nichts geplant.",
+  "day": {
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "yesterday": "Gestern"
+  },
+  "week": {
+    "this": "Diese Woche",
+    "next": "Nächste Woche",
+    "last": "Letzte Woche",
+    "previous": "Vorherige Woche",
+    "goNext": "Nächste Woche",
+    "backToThis": "Zu dieser Woche",
+    "range": "{{from}} – {{to}}",
+    "addToDay": "Rezept für {{weekday}} einplanen",
+    "loadFailed": "Der Essensplan wurde nicht geladen."
+  },
+  "daySheet": {
+    "group": "Tag",
+    "weekdayAndDate": "{{weekday}}, {{date}}",
+    "anotherDate": "Anderes Datum"
+  },
+  "planButton": {
+    "plan": "Planen",
+    "sheetTitle": "Wann kochst du es?",
+    "plannedToday": "Für heute geplant. Wähle einen Tag, um es noch einmal zu planen. Verschieben und entfernen kannst du es im Essensplan.",
+    "plannedTomorrow": "Für morgen geplant. Wähle einen Tag, um es noch einmal zu planen. Verschieben und entfernen kannst du es im Essensplan.",
+    "plannedDate": "Geplant für {{date}}. Wähle einen Tag, um es noch einmal zu planen. Verschieben und entfernen kannst du es im Essensplan."
+  },
+  "row": {
+    "cooked": "Gekocht",
+    "notCooked": "Nicht gekocht",
+    "dateSuffix": "· {{date}}",
+    "cookedIt": "Gekocht",
+    "options": "Optionen für {{title}}",
+    "moveToToday": "Auf heute verschieben",
+    "moveToAnotherDay": "Auf anderen Tag verschieben",
+    "remove": "Aus dem Essensplan entfernen",
+    "moveSheetTitle": "Auf welchen Tag verschieben?"
+  },
+  "add": {
+    "titleToday": "Für heute einplanen",
+    "titleTomorrow": "Für morgen einplanen",
+    "titleYesterday": "Für gestern einplanen",
+    "titleDate": "Für {{date}} einplanen",
+    "titleNoDay": "Zum Essensplan hinzufügen",
+    "description": "Tippe auf ein Rezept, um es einzuplanen. Du kannst mehrere wählen.",
+    "searchLabel": "Rezeptsammlung durchsuchen",
+    "searchPlaceholder": "Alle Rezepte durchsuchen …",
+    "match": "Treffer",
+    "wantsThis": "{{name}} möchte das",
+    "cookSoon": "Bald kochen",
+    "tryQueue": "Probierliste",
+    "results": "Ergebnisse",
+    "noMatch": "Keine passenden Rezepte.",
+    "libraryEmpty": "Deine Rezeptsammlung ist leer."
+  }
+}

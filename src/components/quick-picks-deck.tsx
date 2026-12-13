@@ -13,8 +13,11 @@ import {
 } from "motion/react";
 import Link from "next/link";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { QuickPicksQuery } from "@/graphql/generated/graphql";
+import { useEnumLabel } from "@/i18n/enum-labels";
+import { useUiLanguage } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { firstSourcePlayback, watchOnInstagramOnly } from "@/sources/instagram-embed";
 
@@ -54,10 +57,17 @@ export type TopCardHandle = {
   springBack: () => Promise<void>;
 };
 
-function namesText(names: string[]): string {
-  return names.length <= 1
-    ? (names[0] ?? "")
-    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+/** "Ada", "Ada and Ben", "Ada, Ben and Cleo". */
+function useNamesText() {
+  const { t } = useTranslation("picks");
+
+  return (names: string[]): string =>
+    names.length <= 1
+      ? (names[0] ?? "")
+      : t("card.nameList", {
+          first: names.slice(0, -1).join(", "),
+          last: names.at(-1),
+        });
 }
 
 /** Loads an image into the browser cache, so a later card shows it at once. */
@@ -83,9 +93,18 @@ function CardFace({
   onPlayingChange: (playing: boolean) => void;
   interactive: boolean;
 }) {
+  const { t } = useTranslation("picks");
+  const language = useUiLanguage();
+  const label = useEnumLabel();
+  const namesText = useNamesText();
   const voters = recipe.cookSoonVoters ?? [];
-  const meta = [recipe.course, recipeSourceLabel(recipe)].filter(Boolean).join(" · ");
-  const time = formatMinutes(recipe.totalTimeMinutes);
+  const meta = [
+    recipe.course ? label("course", recipe.course) : null,
+    recipeSourceLabel(recipe, language),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const time = formatMinutes(recipe.totalTimeMinutes, language);
   const playback = firstSourcePlayback([recipe.source, ...(recipe.alsoSeenOn ?? [])]);
   const embed = playback?.embed ?? null;
   // Instagram's embed has no video for this post: link to Instagram instead.
@@ -114,7 +133,7 @@ function CardFace({
         {voters.length > 0 && !match ? (
           <span className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-semibold text-primary shadow-sm">
             <UtensilsIcon aria-hidden="true" className="size-4" />
-            {namesText(voters)} {voters.length === 1 ? "wants" : "want"} this
+            {t("card.wants", { count: voters.length, names: namesText(voters) })}
           </span>
         ) : null}
         {embed && interactive && !match && watchOnly ? (
@@ -163,10 +182,11 @@ function CardFace({
             className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-primary/90 p-6 text-center text-primary-foreground"
           >
             <PartyPopperIcon aria-hidden="true" className="size-12" />
-            <p className="font-heading text-4xl font-semibold">Match!</p>
+            <p className="font-heading text-4xl font-semibold">{t("card.match")}</p>
             <p className="text-lg">
-              You and {namesText(voters)}{" "}
-              {voters.length === 1 ? "both want" : "all want"} this.
+              {voters.length === 1
+                ? t("card.matchBoth", { names: namesText(voters) })
+                : t("card.matchAll", { names: namesText(voters) })}
             </p>
           </div>
         ) : null}
@@ -188,10 +208,12 @@ function CardFace({
 }
 
 function Stamp({
+  kind,
   label,
   strength,
   className,
 }: {
+  kind: "cook-soon" | "not-now";
   label: string;
   strength: MotionValue<number>;
   className: string;
@@ -201,7 +223,7 @@ function Stamp({
   return (
     <motion.span
       aria-hidden="true"
-      data-testid={`stamp-${label === "Cook soon" ? "cook-soon" : "not-now"}`}
+      data-testid={`stamp-${kind}`}
       style={{ opacity: strength, scale }}
       className={cn(
         "pointer-events-none absolute top-16 z-10 rounded-xl border-[3px] bg-card px-3 py-1 font-heading text-2xl font-semibold tracking-tight uppercase shadow-card",
@@ -239,6 +261,7 @@ export function StackCard({
   enterFrom?: SwipeDirection;
   onRelease: (direction: SwipeDirection) => void;
 }) {
+  const { t } = useTranslation("picks");
   const isTop = position === "top";
   const reduceMotion = useReducedMotion() ?? false;
   const [playing, setPlaying] = useState(false);
@@ -361,12 +384,14 @@ export function StackCard({
       {isTop ? (
         <>
           <Stamp
-            label="Cook soon"
+            kind="cook-soon"
+            label={t("cookSoon")}
             strength={cookSoonStrength}
             className="left-5 -rotate-12 border-primary text-primary"
           />
           <Stamp
-            label="Not now"
+            kind="not-now"
+            label={t("notNow")}
             strength={notNowStrength}
             className="right-5 rotate-12 border-foreground/70 text-foreground/80"
           />

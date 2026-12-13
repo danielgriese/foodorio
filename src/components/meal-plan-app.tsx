@@ -3,9 +3,12 @@
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useUiLanguage } from "@/i18n/format";
+import { useServerMessage } from "@/i18n/use-server-message";
 import { cn } from "@/lib/utils";
 import { addDays, isPlanDate, weekStart } from "@/recipes/plan-dates";
 
@@ -21,6 +24,9 @@ import { PAGE_X, PageHeader } from "./page-layout";
 
 /** The Meal plan: one week of days, each with its Planned Recipes. */
 export function MealPlanApp() {
+  const { t } = useTranslation("plan");
+  const language = useUiLanguage();
+  const { errorMessage } = useServerMessage();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -39,14 +45,14 @@ export function MealPlanApp() {
   return (
     <>
       <PageHeader
-        title="Meal plan"
+        title={t("title")}
         eyebrow={
           thisWeek
-            ? "This week"
+            ? t("week.this")
             : monday === addDays(weekStart(today), 7)
-              ? "Next week"
+              ? t("week.next")
               : monday === addDays(weekStart(today), -7)
-                ? "Last week"
+                ? t("week.last")
                 : undefined
         }
         className="border-b-border/60"
@@ -56,7 +62,7 @@ export function MealPlanApp() {
               variant="outline"
               size="icon-touch"
               className="bg-card shadow-card"
-              aria-label="Previous week"
+              aria-label={t("week.previous")}
               onClick={() => goTo(addDays(monday, -7))}
             >
               <ChevronLeftIcon aria-hidden="true" />
@@ -65,7 +71,7 @@ export function MealPlanApp() {
               variant="outline"
               size="icon-touch"
               className="bg-card shadow-card"
-              aria-label="Next week"
+              aria-label={t("week.goNext")}
               onClick={() => goTo(addDays(monday, 7))}
             >
               <ChevronRightIcon aria-hidden="true" />
@@ -76,18 +82,21 @@ export function MealPlanApp() {
       <main className={cn(PAGE_X, "mx-auto flex w-full max-w-3xl flex-1 flex-col gap-2 pt-3 pb-10")}>
         <div className="flex min-h-9 items-center justify-between gap-3 text-sm text-muted-foreground">
           <p aria-live="polite">
-            {shortDateLabel(monday)} – {shortDateLabel(days[6])}
+            {t("week.range", {
+              from: shortDateLabel(monday, language),
+              to: shortDateLabel(days[6], language),
+            })}
           </p>
           {thisWeek ? null : (
             <Button variant="ghost" size="lg" className="text-primary" onClick={() => goTo(weekStart(today))}>
-              Back to this week
+              {t("week.backToThis")}
             </Button>
           )}
         </div>
         {error ? (
           <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 text-sm">
-            <p className="font-medium text-destructive">The Meal plan did not load.</p>
-            <p className="text-muted-foreground">{error.message}</p>
+            <p className="font-medium text-destructive">{t("week.loadFailed")}</p>
+            <p className="text-muted-foreground">{errorMessage(error)}</p>
           </div>
         ) : (
           <ol className="flex flex-col">
@@ -116,19 +125,19 @@ export function MealPlanApp() {
                     >
                       {isToday ? (
                         <span className="rounded-full bg-primary px-2.5 py-0.5 font-sans text-xs font-semibold text-primary-foreground">
-                          Today
+                          {t("day.today")}
                         </span>
                       ) : null}
-                      {weekdayLabel(date)}
+                      {weekdayLabel(date, language)}
                       <span className="font-sans text-sm font-normal text-muted-foreground">
-                        {shortDateLabel(date)}
+                        {shortDateLabel(date, language)}
                       </span>
                     </h2>
                     <Button
                       variant="ghost"
                       size="icon-touch"
                       className="-mr-2 text-primary"
-                      aria-label={`Add a Recipe to ${weekdayLabel(date)}`}
+                      aria-label={t("week.addToDay", { weekday: weekdayLabel(date, language) })}
                       onClick={() => setAddTo(date)}
                     >
                       <PlusIcon aria-hidden="true" />
@@ -144,7 +153,7 @@ export function MealPlanApp() {
                     </ul>
                   ) : isToday ? (
                     <p className="pb-1 text-sm text-muted-foreground">
-                      Nothing planned for today.
+                      {t("nothingToday")}
                     </p>
                   ) : null}
                 </li>
