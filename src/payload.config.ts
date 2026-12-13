@@ -16,6 +16,7 @@ import { PlannedRecipes } from "./collections/PlannedRecipes";
 import { ProductAccesses } from "./collections/ProductAccesses";
 import { mediaStoragePlugin } from "./media/media-storage";
 import { Recipes } from "./collections/Recipes";
+import { ShareTokens } from "./collections/ShareTokens";
 import { SourceSnapshots } from "./collections/SourceSnapshots";
 import { Sources } from "./collections/Sources";
 import { Users } from "./collections/Users";
@@ -53,6 +54,7 @@ export default buildConfig({
     Households,
     HouseholdMemberships,
     ProductAccesses,
+    ShareTokens,
     Sources,
     SourceSnapshots,
     Recipes,
