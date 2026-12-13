@@ -774,6 +774,26 @@ export async function recipeCookingStats(
 }
 
 /**
+ * A selected Ingredient that no Recipe of the library uses (the voice
+ * filter can set one) still gets its catalog label, with count 0, so its
+ * chip shows a name and not an id.
+ */
+function withSelectedIngredientLabels(
+  facets: RecipeLibraryFacets,
+  query: RecipeLibraryQuery,
+  catalog: Pick<IngredientCatalog, "byId">,
+): RecipeLibraryFacets {
+  const known = new Set(facets.ingredients.map((option) => option.value));
+  const missing = [...(query.includeIngredients ?? []), ...(query.excludeIngredients ?? [])]
+    .filter((term) => !known.has(term) && catalog.byId.has(term))
+    .map((term) => ({ value: term, label: catalog.byId.get(term)!.labelEn, count: 0 }));
+
+  return missing.length > 0
+    ? { ...facets, ingredients: [...facets.ingredients, ...missing] }
+    : facets;
+}
+
+/**
  * Searches the active member's Household Recipe library.
  *
  * - `visitId`: the member's current Try queue visit. When it is given and
@@ -815,7 +835,7 @@ export async function searchRecipeLibrary(
 
   return {
     totalCount: result.totalCount,
-    facets: result.facets,
+    facets: withSelectedIngredientLabels(result.facets, query, catalog),
     recipes: result.matches.map((entry) => {
       const { addedBy, tryQueueDiscoverySequence, ...loaded } = entry.recipe;
       // GraphQL resolves relationships itself; hand it ids, as depth 0 would.

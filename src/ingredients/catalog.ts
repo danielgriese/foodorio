@@ -41,6 +41,20 @@ type StoredIngredient = {
 const idOf = (value: IngredientId | { id: IngredientId }): IngredientId =>
   typeof value === "object" ? value.id : value;
 
+/**
+ * Italian names by Ingredient key, from the seed file. The alias rows hold
+ * German and English only (their `language` field has no Italian value
+ * yet), so Italian names join the index here, at load time.
+ */
+const ITALIAN_BY_KEY = new Map(CATALOG.map((entry) => [entry.key, entry.it]));
+
+const namesOf = (doc: StoredIngredient): string[] => [
+  doc.labelDe,
+  doc.labelEn,
+  ...(doc.aliases ?? []).map((alias) => alias.text),
+  ...(ITALIAN_BY_KEY.get(doc.key) ?? []),
+];
+
 export async function loadIngredientCatalog(
   payload: Payload,
   req?: PayloadRequest,
@@ -89,11 +103,7 @@ export async function loadIngredientCatalog(
         labelDe: doc.labelDe,
         labelEn: doc.labelEn,
         category: doc.category,
-        names: [
-          doc.labelDe,
-          doc.labelEn,
-          ...(doc.aliases ?? []).map((alias) => alias.text),
-        ],
+        names: namesOf(doc),
       });
     }
   }
@@ -107,11 +117,7 @@ export async function loadIngredientCatalog(
         : [
             {
               id: target,
-              names: [
-                doc.labelDe,
-                doc.labelEn,
-                ...(doc.aliases ?? []).map((alias) => alias.text),
-              ],
+              names: namesOf(doc),
             },
           ];
     }),

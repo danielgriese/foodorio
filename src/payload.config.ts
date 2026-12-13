@@ -25,7 +25,7 @@ import { Users } from "./collections/Users";
 import { captureMutations } from "./graphql/capture-mutations";
 import { householdMemberMutations } from "./graphql/household-member-mutations";
 import { shareTokenMutations, shareTokenQueries } from "./graphql/share-token-graphql";
-import { ingredientQueries } from "./graphql/ingredient-queries";
+import { ingredientMutations, ingredientQueries } from "./graphql/ingredient-queries";
 import { databaseAdapter } from "./payload/database";
 import { confirmCooking, undoCooking } from "./recipes/cookings";
 import {
@@ -180,6 +180,7 @@ export default buildConfig({
         ...shareTokenMutations(GraphQL),
         ...voiceFilterMutations(GraphQL),
         ...recipeTranslationMutations(GraphQL),
+        ...ingredientMutations(GraphQL),
         ...mealPlanMutations(GraphQL, {
           plannedRecipe: collections["planned-recipes"].graphQL!.type,
           cookingConfirmation,

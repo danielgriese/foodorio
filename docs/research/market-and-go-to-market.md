@@ -7,7 +7,7 @@ _All web sources were fetched on 2026-12-13 unless a line says otherwise. "Not v
 
 _Revised after the owner's feedback: the core of Foodorio is the loop from inspiration to a curated family library, not the votes. The Thermomix wedge is dropped as the lead, because Cookidoo's own app covers that community. Section 6 holds the comparison with ReciMe. Sections 3 and 4 keep the first analysis._
 
-**Recommended USP:** "Save recipes from everywhere, and really cook them: your household works through one shared Try queue, then keeps or discards each Recipe."
+**Recommended pitch (owner's wording, second revision):** "You do not know what to cook today? Foodorio shows you what you always wanted to try, from everything you saved, to discover together with the people you love." Capture from many Sources is the base, not the pitch. See "The pitch" in section 6.
 
 - ReciMe, the market leader, is an importer. It has no "want to try" list, no cooking history, no favourites, and no real household members (section 6).
 - A secondary report names ReciMe's own weak point: import is a one-time action. Foodorio's loop (save, try, cook, judge) is a repeated action.
@@ -333,6 +333,19 @@ Counts are lower bounds from 2,424 reviews; 43 % of the sample has 1 or 2 stars.
 
 Thermomix has 2 mentions in 2,424 reviews. This supports the owner's view: it is not a lead topic.
 
+### The pitch (second revision by the owner)
+
+The story runs end to end: collect from everywhere, curate together, and on the day with no idea Foodorio answers "what do we cook today?" with a Recipe the Household always wanted to try. The feeling is curiosity and trying new things together, not administration.
+
+- **Why it is stronger than "import":** "What do we cook today?" is a daily question. Import is a one-time action per Recipe.
+- **What keeps it apart from KptnCook, Choosy, and AI meal planners:** they answer the same question with their own or generated recipes. Foodorio answers from the Household's own saved Recipes. The words "what you always wanted to try" must stay in the sentence.
+- **Would the pitch alone beat ReciMe? No.** It makes Foodorio different. Three things must be true before it wins users:
+  1. **The answer exists as one screen.** Today the parts exist (Try queue, Cook-soon list, Matches, Quick picks, Occasion, Cooking history). A "Today" suggestion that combines them is not built: time today, weekday or weekend, not cooked lately, votes, season.
+  2. **The cold start is solved.** The promise needs about 20 to 30 saved Recipes. A new Household has none. Ideas: a first session that captures 5 saved reels at once, import of an existing library from another app, and photo Capture of a family cookbook.
+  3. **Saving takes one tap.** Without a share sheet entry the library does not fill.
+- **Is it enough to start in Germany? Yes, as a test.** Two numbers decide: how often a Household opens Foodorio on a day without a Capture, and which share of saved Recipes it cooks within 30 days.
+- **Defence:** ReciMe can copy a "Today" screen in weeks. Its stated focus is the importer, so the gap exists now. Speed and the German market are the protection, not the idea.
+
 ### How to attack: the honest picture
 
 - **Do not attack on import.** ReciMe's stated strategy is to "double down" on the importer. It has a team, about 2 million USD of funding, about 296 live Meta ads (third-party tracker, September 2026), and a TikTok account with about 212,800 followers (snippet).
@@ -353,6 +366,81 @@ Thermomix has 2 mentions in 2,424 reviews. This supports the owner's view: it is
 **Where this cannot be judged from the desk:** whether people pay for "getting recipes cooked" and not only for the import. Only the test answers that.
 
 Detailed notes with one source per fact: `market-research-recime-deep-dive.md` in the shared session notes. Main sources: https://recime.app , https://recime.app/help/en/ (single articles), https://apps.apple.com/us/app/recime-recipes-meal-planner/id1593779280 , https://apps.apple.com/de/app/recime-rezepte-essensplaner/id1593779280 , Apple review feeds `https://itunes.apple.com/<country>/rss/customerreviews/page=<n>/id=1593779280/sortby=mostrecent/json`, https://www.smartcompany.com.au/startupsmart/news/recime-sizzles-jumping-20000-400000-users-in-2023/ .
+
+---
+
+## 7. Ideas: the "today" decision and the ramp-up (added after the owner's feedback)
+
+**The story for marketing (owner's wording):** Foodorio brings a household together around one shared Recipe collection from every Source. Today the partners send each other Instagram links in WhatsApp, and nothing happens with them. In Foodorio the links become Recipes, and the household makes them happen. Picture for ads: a couple or a family that cooks a new dish on a Tuesday evening.
+
+### "What do we cook today?"
+
+The glossary already defines the parts: Use-now ingredients, Pantry staple, Missing ingredient, Recipe feasibility, Cook-soon vote, Match, Quick picks. Use-now ingredients and Recipe feasibility are not built (issue 30 lists them as out of scope).
+
+1. **Say what is in the fridge.** A member speaks or types: "chicken, half a cabbage, cream". One model call turns speech into Use-now ingredients, mapped to the Ingredient catalog. Gemini takes audio input; the cost is well under 1 cent per call (estimate from the price list).
+2. **Foodorio orders the library by Recipe feasibility.** Recipes with no or few Missing ingredients come first. Pantry staples count as present. The Ingredient catalog makes this match deterministic, which is an advantage over a pure model answer.
+3. **A deck for today.** The same card deck as Quick picks, limited to feasible Recipes and to today's Occasion (Weekday or Weekend). Each member answers on the own phone. The first Match is tonight's dish.
+4. **Without fridge input** the deck still works: Cook-soon list first, then Try queue Recipes that fit the weekday and were saved long ago ("you saved this 4 months ago").
+5. **Later, with a user base:** Recipes that other Households saved and that fit the fridge. Limit this to the Source link and facts, not to copied text, images, or video (risk 9 in section 5). It needs many Households first.
+
+No shopping list is needed for this path. A small "missing: 2 items" line per card is enough at the start.
+
+Effort (estimate): 2 to 3 weeks for Use-now ingredients by text and voice, the feasibility order, and the deck for today.
+
+### Ramp-up, owner's direction: browse Recipes that exist on the platform
+
+_Owner's decision after the first draft of this section: no bulk import at the start. A Household builds its collection with care, one Recipe at a time. A new Household finds inspiration in Recipes that already exist on the platform and adds the ones it likes. The bulk routes below stay as a later option._
+
+**The idea:** a "Discover" area. A member browses Recipes, filters them (course, cuisine, Occasion, diet, Use-now ingredients), and adds one to the own Try queue with one tap.
+
+**The open question is where these Recipes come from.** Recipes that other Households captured contain text, images, and video of third parties. To show them to other users is the public sharing that section 5 marks as a blocker (risk 9). Four ways to fill the area, in order of legal safety (inference, not legal advice):
+
+1. **Pointers, not copies.** A Discover card holds the title, the creator's name, the Source link, the facts (times, course, cuisine, diets, Ingredients), and the official embed of the post or the image address of the Source. "Add" starts a normal Capture for that Household. Each Household so makes its own copy by its own action, and Foodorio publishes no captured text. The glossary's Source and Discovery Source already fit this model.
+2. **Recipes that members wrote themselves** ("Write a recipe"), shared by choice.
+3. **Creators who opt in.** A food creator lets Foodorio show their Recipes, and each card links back. This turns the creator channel of section 4 into content supply.
+4. **Openly licensed recipes**, for example from collections under a Creative Commons licence. Quality and licence need a check per collection.
+
+**What else the area needs:**
+
+- **Consent of the Households.** Household content is private today (ADR-0002). "Saved by 12 Households" needs an opt-in and must not show who saved what.
+- **A seed.** With one Household the area is empty. A start of 200 to 500 pointers is enough for browsing (estimate). Sources for the seed: the owner's library, the friends-test Households with their consent, and 5 to 10 creators.
+- **Curation.** A small hand-picked set per week ("new this week", "quick on a Tuesday") fits the pitch better than an endless feed.
+
+**How rivals do it:** ReciMe has a Discover area with "Search by Ingredients". Pepper has a social feed and public profiles. So the area is not a difference by itself. The difference stays the path after the tap: Try queue, deck, Match, Cooking, keep or discard.
+
+**Fit with the "today" decision:** the deck for today can end with 2 or 3 Discover cards: "not in your collection yet, but it fits your fridge".
+
+Effort (estimate): 2 to 3 weeks for pointer cards, "Add" as a Capture, an opt-in, and a hand-curated seed.
+
+**Question for the lawyer's agenda:** is a public card with title, facts, Source link, and official embed acceptable, and which image may it show?
+
+### Later option: bulk routes for a new Household
+
+A check of official export routes on 2026-12-13 gave this picture. Several help pages were not readable; the marked points need a test on a real device.
+
+| # | Route | What the source gives | State of proof | Fit |
+|---|---|---|---|---|
+| 1 | **WhatsApp chat export** | A text file with all messages of one chat, links included ("Without media") | Official steps exist. The function was removed in Germany about 2020/2021; a 2026 guide describes it as available. **Test on a German phone.** | Best fit to the story: "import the chat where you sent each other recipes". Both partners' links arrive at once. |
+| 2 | **Instagram data export** | `saved_posts.json` and `saved_collections.json` with the post address and the save date; no caption | Structure from a third-party article (2026-11). Delivery time unclear: minutes to hours for small exports, up to 30 days named in one source. | Strong, but the wait breaks the first session. Offer it as "do this now, your Recipes arrive later". |
+| 3 | **Paste many links** | Any list of links from Notes, a chat, or bookmarks | No dependency | Cheapest to build. Build first. |
+| 4 | **Libraries of other apps** | Paprika (`.paprikarecipes`), Mela (`.melarecipes`), Recipe Keeper (zip) are documented files | Documented by other importers | Wins users who leave these apps. No ReciMe export was found; this fits the "your recipes are yours" promise. |
+| 5 | **TikTok data export** | "Favourite Videos" with date and video link | Official developer page | Same pattern as Instagram, when TikTok is a Source |
+| 6 | **Several links in one share** | An iPhone share extension can accept more than one link | Apple reference; behaviour needs a device test | Only with a native app |
+| 7 | **YouTube playlists** | Google Takeout gives playlists as CSV with video IDs | Official schema page; "Watch later" not confirmed | Later |
+| 8 | **Cookidoo collections** | No public link for a collection or the bookmark list was found | Not verified (Vorwerk help returned 403) | One Recipe at a time for now |
+
+Not possible today: sharing a whole Instagram collection or several saved posts to another app. Only collaborative collections can be shared, and only inside Instagram.
+
+**How to keep a bulk import cheap and safe:**
+
+- Create each link as a link-only Recipe at once, and read it in the background. The glossary already allows a Recipe that is only a link to its Source, and "Capture again" reads it later.
+- Cost: 200 links at about 0.005 to 0.02 USD each are 1 to 4 USD per new Household, once. Cap the free plan, or read only the first 30 at once and the rest when a member opens them.
+- Rivals state that they do no bulk saving (ReciMe's copyright article). 200 fetches of Instagram pages in a row look more like automated collection than one Capture does. Spread the reads over time and put this point on the lawyer's agenda.
+- A bulk import fills the Try queue with unchecked Recipes. Let the first Quick picks deck do the curation: "keep" or "not for us" for each imported Recipe. This is also the first shared experience of the pitch.
+
+**Suggested order:** paste many links, then WhatsApp chat export (after the device test), then Instagram data export, then files of other apps.
+
+Sources for this section: https://developers.tiktok.com/doc/data-portability-data-types , https://whatsapp.com/faq/en/android/23756533 , https://t3n.de/news/whatsapp-entfernt-fuer-deutsche-1238327/ , https://www.schieb.de/whatsapp-chatverlaeufe-exportieren , https://help.instagram.com/181231772500920 (body not readable), https://contextbolt.com/blog/instagram-saved-posts/ , https://developers.google.com/data-portability/schema-reference/youtube , https://docs.tandoor.dev/features/import_export , https://docs.recipesage.com/docs/tutorials/settings/import/mela/ , https://developer.apple.com/Library/mac/documentation/General/Reference/InfoPlistKeyReference/Articles/AppExtensionKeys.html .
 
 ---
 

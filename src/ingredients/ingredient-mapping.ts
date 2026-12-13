@@ -62,6 +62,18 @@ const QUALIFIER_WORDS = [
   "crushed", "sifted", "organic", "washed", "cold", "warm", "hot", "thinly",
   "thickly", "lightly", "plus", "extra", "more", "good", "quality", "dried",
   "unsalted", "salted", "whole", "store", "bought", "homemade", "full", "fat",
+  // Italian (whole words: Italian endings are not the suffixes below)
+  "fresco", "fresca", "freschi", "fresche", "tritato", "tritata", "tritati",
+  "tritate", "grattugiato", "grattugiata", "grattugiati", "grattugiate",
+  "affettato", "affettata", "affettati", "affettate", "macinato", "macinata",
+  "macinati", "macinate", "sminuzzato", "sminuzzata", "tagliato", "tagliata",
+  "tagliati", "tagliate", "grande", "grandi", "piccolo", "piccola", "piccoli",
+  "piccole", "medio", "media", "medi", "medie", "maturo", "matura", "maturi",
+  "mature", "intero", "intera", "interi", "intere", "sbucciato", "sbucciata",
+  "sbucciati", "sbucciate", "fuso", "fusa", "morbido", "morbida", "ammorbidito",
+  "freddo", "fredda", "freddi", "fredde", "tiepido", "tiepida", "biologico",
+  "biologica", "facoltativo", "facoltativa", "abbondante", "circa", "qb", "q",
+  "b", "quanto", "basta", "piacere",
 ];
 
 const QUALIFIER_PATTERN = new RegExp(
@@ -125,7 +137,7 @@ export function mapIngredientName(
   }
 
   // "butter or margarine": two foods, so no automatic identity.
-  if (/\s(?:or|oder)\s|\/|&|\bund\b|\band\b/i.test(name)) {
+  if (/\s(?:or|oder|o|oppure)\s|\/|&|\bund\b|\band\b|\se\s/i.test(name)) {
     const alias = lookup(index, normalizeIngredientText(name));
 
     if (alias !== null) {

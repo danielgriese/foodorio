@@ -10,7 +10,7 @@
  * - `isModelConfigured()`: whether model calls are on at all
  *   (`GOOGLE_GENERATIVE_AI_API_KEY` is set). Without it, model-assisted
  *   extraction, photo Captures, estimates, the video read, the voice
- *   filter and Recipe translation are off.
+ *   filter, Recipe translation and the Ingredient model pick are off.
  * - `MODEL_MAX_RETRIES`: retries for a model call (Gemini answers 503
  *   "high demand" in short spikes).
  *
@@ -40,7 +40,9 @@ export type ModelKind =
   /** A spoken Recipe library filter request (audio input). */
   | "voice"
   /** Recipe translation on a member's request (text in, text out). */
-  | "translation";
+  | "translation"
+  /** Ingredient mapping: picks catalog Ingredients for unmapped lines. */
+  | "ingredients";
 
 type Env = Record<string, string | undefined>;
 
@@ -56,6 +58,7 @@ export const MODEL_ENV_VARS: Record<ModelKind, string> = {
   video: "GEMINI_VIDEO_MODEL",
   voice: "GEMINI_VOICE_MODEL",
   translation: "GEMINI_TRANSLATION_MODEL",
+  ingredients: "GEMINI_INGREDIENTS_MODEL",
 };
 
 export const MODEL_MAX_RETRIES = 3;

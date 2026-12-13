@@ -562,6 +562,13 @@ export type HouseholdIngredientsQueryVariables = Exact<{ [key: string]: never; }
 
 export type HouseholdIngredientsQuery = { householdIngredients: Array<{ recipeCount: number, ingredient: { id: number, label: string, labelDe: string, labelEn: string, category: string } }> };
 
+export type SuggestRecipeIngredientsMutationVariables = Exact<{
+  recipeId: number;
+}>;
+
+
+export type SuggestRecipeIngredientsMutation = { suggestRecipeIngredients: { mapped: number, suggestions: Array<{ original: string, ingredient: { id: number, label: string, labelDe: string } }> } };
+
 export type RecipeFolderFieldsFragment = { id: number, name: string };
 
 export type RecipeFoldersQueryVariables = Exact<{ [key: string]: never; }>;
@@ -1431,6 +1438,21 @@ export const HouseholdIngredientsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<HouseholdIngredientsQuery, HouseholdIngredientsQueryVariables>;
+export const SuggestRecipeIngredientsDocument = new TypedDocumentString(`
+    mutation SuggestRecipeIngredients($recipeId: Int!) {
+  suggestRecipeIngredients(recipeId: $recipeId) {
+    mapped
+    suggestions {
+      original
+      ingredient {
+        id
+        label
+        labelDe
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SuggestRecipeIngredientsMutation, SuggestRecipeIngredientsMutationVariables>;
 export const RecipeFoldersDocument = new TypedDocumentString(`
     query RecipeFolders {
   recipeFolders {

@@ -181,8 +181,9 @@ Every model call goes to Google Gemini through the AI SDK Google provider
 | video | Read from video | `GEMINI_VIDEO_MODEL` |
 | voice | Voice filter in the Recipe library | `GEMINI_VOICE_MODEL` |
 | translation | Recipe translation on a member's request (Recipe detail) | `GEMINI_TRANSLATION_MODEL` |
+| ingredients | Ingredient model pick for lines the alias mapping leaves unmapped (at Capture and "Suggest Ingredients") | `GEMINI_INGREDIENTS_MODEL` |
 
-- **Default:** `gemini-3.5-flash-lite` for text, estimates, video, voice and translation ($0.30
+- **Default:** `gemini-3.5-flash-lite` for text, estimates, video, voice, translation and ingredients ($0.30
   input, $2.50 output per 1M tokens, paid tier, December 2026). Photos use
   `gemini-4-hydrogen` ($1.50 / $7.50): about 22 s and $0.03 a photo. In a
   test on one old printed page it read a small fraction right in 5 of 5

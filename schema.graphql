@@ -19505,6 +19505,7 @@ type Mutation {
 
   """Sets the calling member's app language."""
   setMyLanguage(language: AppLanguage!): AppLanguage!
+  suggestRecipeIngredients(recipeId: Int!): RecipeIngredientSuggestions!
   planRecipe(recipeId: Int!, date: String!): PlannedRecipe!
   movePlannedRecipe(plannedRecipeId: Int!, date: String!): PlannedRecipe!
   removePlannedRecipe(plannedRecipeId: Int!): Boolean!
@@ -20080,6 +20081,20 @@ enum TranslateRecipeStatus {
   TRANSLATED
   REUSED
   SAME_LANGUAGE
+}
+
+type RecipeIngredientSuggestions {
+  """Lines mapped and saved now (approved alias or a confident model pick)."""
+  mapped: Int!
+  suggestions: [IngredientSuggestion!]!
+}
+
+"""
+An unsure model pick for one Recipe ingredient line; a member confirms or rejects it.
+"""
+type IngredientSuggestion {
+  original: String!
+  ingredient: IngredientSummary!
 }
 
 type CookingConfirmation {

@@ -5,6 +5,7 @@ import {
   loadDraftSource,
   markDraftFailed,
   markDraftReady,
+  pickDraftIngredients,
   readDraftVideo,
   rerunLinkSearch,
   storeDraftVideo,
@@ -17,8 +18,9 @@ import {
  * to the creator's website when the caption points there (own bounded
  * step) → cache image → store the post's video (optional, own bounded
  * step) → read the Recipe from the Stored video when the caption gave
- * little (optional, own step) → mark the draft ready, or failed with a
- * member-readable message. A member's pick or website entry reruns only
+ * little (optional, own step) → map the ingredient lines (exact mapping,
+ * then one model pick; optional, own step) → mark the draft ready, or
+ * failed with a member-readable message. A member's pick or website entry reruns only
  * the follow-the-link step.
  * Started by src/capture/capture-drafts.ts through `startCaptureExtraction`.
  */
@@ -45,7 +47,8 @@ export async function captureExtractionWorkflow(
       followed.extraction.content.imageUrl,
       followed.extraction.content.title,
     );
-    await markDraftReady(draftId, attempt, followed.extraction, imageId, followed.linkSearch);
+    const mapped = await mapIngredients(followed.extraction);
+    await markDraftReady(draftId, attempt, mapped, imageId, followed.linkSearch);
     return { status: "ready" as const };
   }
 
@@ -114,7 +117,18 @@ export async function captureExtractionWorkflow(
     }
   }
 
+  extraction = await mapIngredients(extraction);
   await markDraftReady(draftId, attempt, extraction, imageId, linkSearch);
 
   return { status: "ready" as const };
+}
+
+/** The Ingredient mapping step; a failure keeps the extraction as it is. */
+async function mapIngredients(extraction: FollowedExtraction["extraction"]) {
+  try {
+    return await pickDraftIngredients(extraction);
+  } catch {
+    // The step never throws on its own; the Capture goes on unmapped.
+    return extraction;
+  }
 }
