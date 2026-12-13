@@ -75,6 +75,9 @@ query CaptureDraftDetail($id: Int!) {
   CaptureDraft(id: $id) {
     id
     status
+    folders {
+      ...RecipeFolderFields
+    }
     recipe {
       id
       title

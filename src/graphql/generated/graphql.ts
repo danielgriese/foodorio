@@ -199,6 +199,8 @@ export type RecipeLibraryQueryInput = {
   difficulties?: Array<string> | null | undefined;
   dishTypes?: Array<string> | null | undefined;
   excludeIngredients?: Array<string> | null | undefined;
+  /** A Recipe folder id: only Recipes in that folder. Discarded Recipes show only in the Discarded view. */
+  folder?: number | null | undefined;
   hasImage?: boolean | null | undefined;
   includeIngredients?: Array<string> | null | undefined;
   occasions?: Array<string> | null | undefined;
@@ -339,7 +341,7 @@ export type CaptureDraftDetailQueryVariables = Exact<{
 }>;
 
 
-export type CaptureDraftDetailQuery = { CaptureDraft: { id: number, status: CaptureDraft_Status, sourceUrl: string | null, normalizedUrl: string | null, linkedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, instagramPlayback: CaptureDraft_InstagramPlayback | null, attempt: number, extractionMethod: string | null, warnings: Array<string> | null, errorMessage: string | null, kind: CaptureDraft_Kind | null, sourcePage: string | null, title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: CaptureDraft_Course | null, cuisine: CaptureDraft_Cuisine | null, occasion: CaptureDraft_Occasion | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, estimatedFields: Array<CaptureDraft_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, recipe: { id: number, title: string } | null, linkSearch: { state: CaptureDraft_LinkSearch_State | null, message: string | null, site: string | null, handle: string | null, dishName: string | null, fetches: number | null, durationMs: number | null, candidates: Array<{ id: string | null, url: string | null, title: string | null }> | null } | null, photos: Array<{ id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null, hero: { url: string | null } | null } | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } | null };
+export type CaptureDraftDetailQuery = { CaptureDraft: { id: number, status: CaptureDraft_Status, sourceUrl: string | null, normalizedUrl: string | null, linkedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, instagramPlayback: CaptureDraft_InstagramPlayback | null, attempt: number, extractionMethod: string | null, warnings: Array<string> | null, errorMessage: string | null, kind: CaptureDraft_Kind | null, sourcePage: string | null, title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: CaptureDraft_Course | null, cuisine: CaptureDraft_Cuisine | null, occasion: CaptureDraft_Occasion | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, estimatedFields: Array<CaptureDraft_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, folders: Array<{ id: number, name: string }> | null, recipe: { id: number, title: string } | null, linkSearch: { state: CaptureDraft_LinkSearch_State | null, message: string | null, site: string | null, handle: string | null, dishName: string | null, fetches: number | null, durationMs: number | null, candidates: Array<{ id: string | null, url: string | null, title: string | null }> | null } | null, photos: Array<{ id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null, hero: { url: string | null } | null } | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } | null };
 
 export type SubmitCaptureMutationVariables = Exact<{
   url: string;
@@ -542,6 +544,51 @@ export type HouseholdIngredientsQueryVariables = Exact<{ [key: string]: never; }
 
 export type HouseholdIngredientsQuery = { householdIngredients: Array<{ recipeCount: number, ingredient: { id: number, label: string, labelDe: string, labelEn: string, category: string } }> };
 
+export type RecipeFolderFieldsFragment = { id: number, name: string };
+
+export type RecipeFoldersQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type RecipeFoldersQuery = { recipeFolders: Array<{ id: number, name: string, recipeCount: number }> };
+
+export type CreateRecipeFolderMutationVariables = Exact<{
+  name: string;
+}>;
+
+
+export type CreateRecipeFolderMutation = { createRecipeFolder: { id: number, name: string } };
+
+export type RenameRecipeFolderMutationVariables = Exact<{
+  folderId: number;
+  name: string;
+}>;
+
+
+export type RenameRecipeFolderMutation = { renameRecipeFolder: { id: number, name: string } };
+
+export type DeleteRecipeFolderMutationVariables = Exact<{
+  folderId: number;
+}>;
+
+
+export type DeleteRecipeFolderMutation = { deleteRecipeFolder: boolean };
+
+export type SetRecipeFoldersMutationVariables = Exact<{
+  recipeId: number;
+  folderIds: Array<number> | number;
+}>;
+
+
+export type SetRecipeFoldersMutation = { setRecipeFolders: { id: number, folders: Array<{ id: number, name: string }> | null } };
+
+export type SetCaptureDraftFoldersMutationVariables = Exact<{
+  draftId: number;
+  folderIds: Array<number> | number;
+}>;
+
+
+export type SetCaptureDraftFoldersMutation = { setCaptureDraftFolders: { id: number, folders: Array<{ id: number, name: string }> | null } };
+
 export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -600,7 +647,7 @@ export type RecipeDetailQueryVariables = Exact<{
 }>;
 
 
-export type RecipeDetailQuery = { recipe: { id: number, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, title: string, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: Recipe_Course | null, cuisine: Recipe_Cuisine | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, difficulty: Recipe_Difficulty | null, estimatedFields: Array<Recipe_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, source: { id: number, kind: Source_Kind | null, page: string | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, videoDurationSeconds: number | null, videoBytes: number | null, videoReadAt: unknown, instagramPlayback: Source_InstagramPlayback | null } | null, alsoSeenOn: Array<{ id: number, kind: Source_Kind | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, videoDurationSeconds: number | null, videoBytes: number | null, videoReadAt: unknown, instagramPlayback: Source_InstagramPlayback | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null, ingredientSource: Recipe_Ingredients_IngredientSource | null, ingredient: { id: number, label: string | null } | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } };
+export type RecipeDetailQuery = { recipe: { id: number, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, title: string, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: Recipe_Course | null, cuisine: Recipe_Cuisine | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, difficulty: Recipe_Difficulty | null, estimatedFields: Array<Recipe_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, folders: Array<{ id: number, name: string }> | null, source: { id: number, kind: Source_Kind | null, page: string | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, videoDurationSeconds: number | null, videoBytes: number | null, videoReadAt: unknown, instagramPlayback: Source_InstagramPlayback | null } | null, alsoSeenOn: Array<{ id: number, kind: Source_Kind | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, videoDurationSeconds: number | null, videoBytes: number | null, videoReadAt: unknown, instagramPlayback: Source_InstagramPlayback | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null, ingredientSource: Recipe_Ingredients_IngredientSource | null, ingredient: { id: number, label: string | null } | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } };
 
 export type UpdateRecipeMutationVariables = Exact<{
   recipeId: number;
@@ -718,6 +765,12 @@ export const PlannedRecipeFieldsFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"PlannedRecipeFields"}) as unknown as TypedDocumentString<PlannedRecipeFieldsFragment, unknown>;
+export const RecipeFolderFieldsFragmentDoc = new TypedDocumentString(`
+    fragment RecipeFolderFields on RecipeFolder {
+  id
+  name
+}
+    `, {"fragmentName":"RecipeFolderFields"}) as unknown as TypedDocumentString<RecipeFolderFieldsFragment, unknown>;
 export const RecipeCardFieldsFragmentDoc = new TypedDocumentString(`
     fragment RecipeCardFields on Recipe {
   id
@@ -898,6 +951,9 @@ export const CaptureDraftDetailDocument = new TypedDocumentString(`
   CaptureDraft(id: $id) {
     id
     status
+    folders {
+      ...RecipeFolderFields
+    }
     recipe {
       id
       title
@@ -989,6 +1045,10 @@ export const CaptureDraftDetailDocument = new TypedDocumentString(`
   publisher
   creatorName
   instructionsHandoff
+}
+fragment RecipeFolderFields on RecipeFolder {
+  id
+  name
 }`) as unknown as TypedDocumentString<CaptureDraftDetailQuery, CaptureDraftDetailQueryVariables>;
 export const SubmitCaptureDocument = new TypedDocumentString(`
     mutation SubmitCapture($url: String!) {
@@ -1292,6 +1352,66 @@ export const HouseholdIngredientsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<HouseholdIngredientsQuery, HouseholdIngredientsQueryVariables>;
+export const RecipeFoldersDocument = new TypedDocumentString(`
+    query RecipeFolders {
+  recipeFolders {
+    id
+    name
+    recipeCount
+  }
+}
+    `) as unknown as TypedDocumentString<RecipeFoldersQuery, RecipeFoldersQueryVariables>;
+export const CreateRecipeFolderDocument = new TypedDocumentString(`
+    mutation CreateRecipeFolder($name: String!) {
+  createRecipeFolder(name: $name) {
+    ...RecipeFolderFields
+  }
+}
+    fragment RecipeFolderFields on RecipeFolder {
+  id
+  name
+}`) as unknown as TypedDocumentString<CreateRecipeFolderMutation, CreateRecipeFolderMutationVariables>;
+export const RenameRecipeFolderDocument = new TypedDocumentString(`
+    mutation RenameRecipeFolder($folderId: Int!, $name: String!) {
+  renameRecipeFolder(folderId: $folderId, name: $name) {
+    ...RecipeFolderFields
+  }
+}
+    fragment RecipeFolderFields on RecipeFolder {
+  id
+  name
+}`) as unknown as TypedDocumentString<RenameRecipeFolderMutation, RenameRecipeFolderMutationVariables>;
+export const DeleteRecipeFolderDocument = new TypedDocumentString(`
+    mutation DeleteRecipeFolder($folderId: Int!) {
+  deleteRecipeFolder(folderId: $folderId)
+}
+    `) as unknown as TypedDocumentString<DeleteRecipeFolderMutation, DeleteRecipeFolderMutationVariables>;
+export const SetRecipeFoldersDocument = new TypedDocumentString(`
+    mutation SetRecipeFolders($recipeId: Int!, $folderIds: [Int!]!) {
+  setRecipeFolders(recipeId: $recipeId, folderIds: $folderIds) {
+    id
+    folders {
+      ...RecipeFolderFields
+    }
+  }
+}
+    fragment RecipeFolderFields on RecipeFolder {
+  id
+  name
+}`) as unknown as TypedDocumentString<SetRecipeFoldersMutation, SetRecipeFoldersMutationVariables>;
+export const SetCaptureDraftFoldersDocument = new TypedDocumentString(`
+    mutation SetCaptureDraftFolders($draftId: Int!, $folderIds: [Int!]!) {
+  setCaptureDraftFolders(draftId: $draftId, folderIds: $folderIds) {
+    id
+    folders {
+      ...RecipeFolderFields
+    }
+  }
+}
+    fragment RecipeFolderFields on RecipeFolder {
+  id
+  name
+}`) as unknown as TypedDocumentString<SetCaptureDraftFoldersMutation, SetCaptureDraftFoldersMutationVariables>;
 export const MeDocument = new TypedDocumentString(`
     query Me {
   meProductAccess {
@@ -1456,6 +1576,9 @@ export const RecipeDetailDocument = new TypedDocumentString(`
     cookSoonVoters
     cookSoonVotedByMe
     plannedOn
+    folders {
+      ...RecipeFolderFields
+    }
     ...RecipeContentFields
     source {
       id
@@ -1484,7 +1607,11 @@ export const RecipeDetailDocument = new TypedDocumentString(`
     }
   }
 }
-    fragment RecipeContentFields on Recipe {
+    fragment RecipeFolderFields on RecipeFolder {
+  id
+  name
+}
+fragment RecipeContentFields on Recipe {
   title
   description
   image {

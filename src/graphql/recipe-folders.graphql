@@ -1,0 +1,46 @@
+fragment RecipeFolderFields on RecipeFolder {
+  id
+  name
+}
+
+query RecipeFolders {
+  recipeFolders {
+    id
+    name
+    recipeCount
+  }
+}
+
+mutation CreateRecipeFolder($name: String!) {
+  createRecipeFolder(name: $name) {
+    ...RecipeFolderFields
+  }
+}
+
+mutation RenameRecipeFolder($folderId: Int!, $name: String!) {
+  renameRecipeFolder(folderId: $folderId, name: $name) {
+    ...RecipeFolderFields
+  }
+}
+
+mutation DeleteRecipeFolder($folderId: Int!) {
+  deleteRecipeFolder(folderId: $folderId)
+}
+
+mutation SetRecipeFolders($recipeId: Int!, $folderIds: [Int!]!) {
+  setRecipeFolders(recipeId: $recipeId, folderIds: $folderIds) {
+    id
+    folders {
+      ...RecipeFolderFields
+    }
+  }
+}
+
+mutation SetCaptureDraftFolders($draftId: Int!, $folderIds: [Int!]!) {
+  setCaptureDraftFolders(draftId: $draftId, folderIds: $folderIds) {
+    id
+    folders {
+      ...RecipeFolderFields
+    }
+  }
+}

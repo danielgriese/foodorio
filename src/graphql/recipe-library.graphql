@@ -218,6 +218,9 @@ query RecipeDetail($id: Int!) {
     cookSoonVoters
     cookSoonVotedByMe
     plannedOn
+    folders {
+      ...RecipeFolderFields
+    }
     ...RecipeContentFields
     source {
       id

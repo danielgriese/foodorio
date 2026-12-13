@@ -70,6 +70,9 @@ type Query {
 
   """The signed-in member's share token, without the token; null if none."""
   myShareToken: ShareTokenStatus
+
+  """The Household's Recipe folders, A–Z, each with its Recipe count."""
+  recipeFolders: [RecipeFolderSummary!]!
   quickPicks(limit: Int, exclude: [Int!]): [Recipe!]!
   recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
   recipe(id: Int!): Recipe!
@@ -3881,6 +3884,7 @@ type Recipe {
   publisher: String
   creatorName: String
   instructionsHandoff: Boolean
+  folders: [RecipeFolder!]
   estimatesCheckedAt: DateTime
   titleLookupStatus: Recipe_titleLookupStatus!
   inTryQueue: Boolean!
@@ -4049,6 +4053,15 @@ enum Recipe_estimatedFields {
   diets
 }
 
+type RecipeFolder {
+  id: Int!
+  household: Household
+  name: String!
+  nameKey: String!
+  updatedAt: DateTime
+  createdAt: DateTime
+}
+
 enum Recipe_titleLookupStatus {
   pending
   succeeded
@@ -4113,6 +4126,7 @@ input Recipe_where {
   publisher: Recipe_publisher_operator
   creatorName: Recipe_creatorName_operator
   instructionsHandoff: Recipe_instructionsHandoff_operator
+  folders: Recipe_folders_operator
   estimatesCheckedAt: Recipe_estimatesCheckedAt_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
@@ -4560,6 +4574,15 @@ input Recipe_instructionsHandoff_operator {
   exists: Boolean
 }
 
+input Recipe_folders_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+  exists: Boolean
+}
+
 input Recipe_estimatesCheckedAt_operator {
   equals: DateTime
   not_equals: DateTime
@@ -4729,6 +4752,7 @@ input Recipe_where_and {
   publisher: Recipe_publisher_operator
   creatorName: Recipe_creatorName_operator
   instructionsHandoff: Recipe_instructionsHandoff_operator
+  folders: Recipe_folders_operator
   estimatesCheckedAt: Recipe_estimatesCheckedAt_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
@@ -4784,6 +4808,7 @@ input Recipe_where_or {
   publisher: Recipe_publisher_operator
   creatorName: Recipe_creatorName_operator
   instructionsHandoff: Recipe_instructionsHandoff_operator
+  folders: Recipe_folders_operator
   estimatesCheckedAt: Recipe_estimatesCheckedAt_operator
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
@@ -4840,6 +4865,7 @@ type RecipesDocAccessFields {
   publisher: RecipesDocAccessFields_publisher
   creatorName: RecipesDocAccessFields_creatorName
   instructionsHandoff: RecipesDocAccessFields_instructionsHandoff
+  folders: RecipesDocAccessFields_folders
   estimatesCheckedAt: RecipesDocAccessFields_estimatesCheckedAt
   titleLookupStatus: RecipesDocAccessFields_titleLookupStatus
   inTryQueue: RecipesDocAccessFields_inTryQueue
@@ -5772,6 +5798,29 @@ type RecipesDocAccessFields_instructionsHandoff_Delete {
   permission: Boolean!
 }
 
+type RecipesDocAccessFields_folders {
+  create: RecipesDocAccessFields_folders_Create
+  read: RecipesDocAccessFields_folders_Read
+  update: RecipesDocAccessFields_folders_Update
+  delete: RecipesDocAccessFields_folders_Delete
+}
+
+type RecipesDocAccessFields_folders_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_folders_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_folders_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_folders_Delete {
+  permission: Boolean!
+}
+
 type RecipesDocAccessFields_estimatesCheckedAt {
   create: RecipesDocAccessFields_estimatesCheckedAt_Create
   read: RecipesDocAccessFields_estimatesCheckedAt_Read
@@ -6115,6 +6164,7 @@ type CaptureDraft {
   publisher: String
   creatorName: String
   instructionsHandoff: Boolean
+  folders: [RecipeFolder!]
   videoUrl: String
   videoStorageKey: String
   videoBytes: Float
@@ -6357,6 +6407,7 @@ input CaptureDraft_where {
   publisher: CaptureDraft_publisher_operator
   creatorName: CaptureDraft_creatorName_operator
   instructionsHandoff: CaptureDraft_instructionsHandoff_operator
+  folders: CaptureDraft_folders_operator
   videoUrl: CaptureDraft_videoUrl_operator
   videoStorageKey: CaptureDraft_videoStorageKey_operator
   videoBytes: CaptureDraft_videoBytes_operator
@@ -7115,6 +7166,15 @@ input CaptureDraft_instructionsHandoff_operator {
   exists: Boolean
 }
 
+input CaptureDraft_folders_operator {
+  equals: JSON
+  not_equals: JSON
+  in: [JSON]
+  not_in: [JSON]
+  all: [JSON]
+  exists: Boolean
+}
+
 input CaptureDraft_videoUrl_operator {
   equals: String
   not_equals: String
@@ -7292,6 +7352,7 @@ input CaptureDraft_where_and {
   publisher: CaptureDraft_publisher_operator
   creatorName: CaptureDraft_creatorName_operator
   instructionsHandoff: CaptureDraft_instructionsHandoff_operator
+  folders: CaptureDraft_folders_operator
   videoUrl: CaptureDraft_videoUrl_operator
   videoStorageKey: CaptureDraft_videoStorageKey_operator
   videoBytes: CaptureDraft_videoBytes_operator
@@ -7372,6 +7433,7 @@ input CaptureDraft_where_or {
   publisher: CaptureDraft_publisher_operator
   creatorName: CaptureDraft_creatorName_operator
   instructionsHandoff: CaptureDraft_instructionsHandoff_operator
+  folders: CaptureDraft_folders_operator
   videoUrl: CaptureDraft_videoUrl_operator
   videoStorageKey: CaptureDraft_videoStorageKey_operator
   videoBytes: CaptureDraft_videoBytes_operator
@@ -7441,6 +7503,7 @@ type CaptureDraftsDocAccessFields {
   publisher: CaptureDraftsDocAccessFields_publisher
   creatorName: CaptureDraftsDocAccessFields_creatorName
   instructionsHandoff: CaptureDraftsDocAccessFields_instructionsHandoff
+  folders: CaptureDraftsDocAccessFields_folders
   videoUrl: CaptureDraftsDocAccessFields_videoUrl
   videoStorageKey: CaptureDraftsDocAccessFields_videoStorageKey
   videoBytes: CaptureDraftsDocAccessFields_videoBytes
@@ -9079,6 +9142,29 @@ type CaptureDraftsDocAccessFields_instructionsHandoff_Update {
 }
 
 type CaptureDraftsDocAccessFields_instructionsHandoff_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_folders {
+  create: CaptureDraftsDocAccessFields_folders_Create
+  read: CaptureDraftsDocAccessFields_folders_Read
+  update: CaptureDraftsDocAccessFields_folders_Update
+  delete: CaptureDraftsDocAccessFields_folders_Delete
+}
+
+type CaptureDraftsDocAccessFields_folders_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_folders_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_folders_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_folders_Delete {
   permission: Boolean!
 }
 
@@ -10890,6 +10976,7 @@ enum PayloadLockedDocument_Document_RelationTo {
   product_accesses
   sources
   source_snapshots
+  recipe_folders
   recipes
   capture_drafts
   cookings
@@ -10897,7 +10984,7 @@ enum PayloadLockedDocument_Document_RelationTo {
   ingredients
 }
 
-union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | SourceSnapshot | Recipe | CaptureDraft | Cooking | PlannedRecipe | Ingredient
+union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | SourceSnapshot | RecipeFolder | Recipe | CaptureDraft | Cooking | PlannedRecipe | Ingredient
 
 type PayloadLockedDocument_User_Relationship {
   relationTo: PayloadLockedDocument_User_RelationTo
@@ -10950,6 +11037,7 @@ enum PayloadLockedDocument_document_Relation_RelationTo {
   share_tokens
   sources
   source_snapshots
+  recipe_folders
   recipes
   capture_drafts
   creator_websites
@@ -11484,6 +11572,7 @@ type Access {
   product_accesses: product_accessesAccess
   sources: sourcesAccess
   source_snapshots: source_snapshotsAccess
+  recipe_folders: recipe_foldersAccess
   recipes: recipesAccess
   capture_drafts: capture_draftsAccess
   cookings: cookingsAccess
@@ -13711,6 +13800,133 @@ type SourceSnapshotsDeleteAccess {
   where: JSONObject
 }
 
+type recipe_foldersAccess {
+  fields: RecipeFoldersFields
+  create: RecipeFoldersCreateAccess
+  read: RecipeFoldersReadAccess
+  update: RecipeFoldersUpdateAccess
+  delete: RecipeFoldersDeleteAccess
+}
+
+type RecipeFoldersFields {
+  household: RecipeFoldersFields_household
+  name: RecipeFoldersFields_name
+  updatedAt: RecipeFoldersFields_updatedAt
+  createdAt: RecipeFoldersFields_createdAt
+}
+
+type RecipeFoldersFields_household {
+  create: RecipeFoldersFields_household_Create
+  read: RecipeFoldersFields_household_Read
+  update: RecipeFoldersFields_household_Update
+  delete: RecipeFoldersFields_household_Delete
+}
+
+type RecipeFoldersFields_household_Create {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_household_Read {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_household_Update {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_household_Delete {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_name {
+  create: RecipeFoldersFields_name_Create
+  read: RecipeFoldersFields_name_Read
+  update: RecipeFoldersFields_name_Update
+  delete: RecipeFoldersFields_name_Delete
+}
+
+type RecipeFoldersFields_name_Create {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_name_Read {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_name_Update {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_name_Delete {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_updatedAt {
+  create: RecipeFoldersFields_updatedAt_Create
+  read: RecipeFoldersFields_updatedAt_Read
+  update: RecipeFoldersFields_updatedAt_Update
+  delete: RecipeFoldersFields_updatedAt_Delete
+}
+
+type RecipeFoldersFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_createdAt {
+  create: RecipeFoldersFields_createdAt_Create
+  read: RecipeFoldersFields_createdAt_Read
+  update: RecipeFoldersFields_createdAt_Update
+  delete: RecipeFoldersFields_createdAt_Delete
+}
+
+type RecipeFoldersFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type RecipeFoldersFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type RecipeFoldersCreateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipeFoldersReadAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipeFoldersUpdateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipeFoldersDeleteAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
 type recipesAccess {
   fields: RecipesFields
   create: RecipesCreateAccess
@@ -13746,6 +13962,7 @@ type RecipesFields {
   publisher: RecipesFields_publisher
   creatorName: RecipesFields_creatorName
   instructionsHandoff: RecipesFields_instructionsHandoff
+  folders: RecipesFields_folders
   estimatesCheckedAt: RecipesFields_estimatesCheckedAt
   titleLookupStatus: RecipesFields_titleLookupStatus
   inTryQueue: RecipesFields_inTryQueue
@@ -14678,6 +14895,29 @@ type RecipesFields_instructionsHandoff_Delete {
   permission: Boolean!
 }
 
+type RecipesFields_folders {
+  create: RecipesFields_folders_Create
+  read: RecipesFields_folders_Read
+  update: RecipesFields_folders_Update
+  delete: RecipesFields_folders_Delete
+}
+
+type RecipesFields_folders_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_folders_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_folders_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_folders_Delete {
+  permission: Boolean!
+}
+
 type RecipesFields_estimatesCheckedAt {
   create: RecipesFields_estimatesCheckedAt_Create
   read: RecipesFields_estimatesCheckedAt_Read
@@ -15025,6 +15265,7 @@ type CaptureDraftsFields {
   publisher: CaptureDraftsFields_publisher
   creatorName: CaptureDraftsFields_creatorName
   instructionsHandoff: CaptureDraftsFields_instructionsHandoff
+  folders: CaptureDraftsFields_folders
   videoUrl: CaptureDraftsFields_videoUrl
   videoStorageKey: CaptureDraftsFields_videoStorageKey
   videoBytes: CaptureDraftsFields_videoBytes
@@ -16666,6 +16907,29 @@ type CaptureDraftsFields_instructionsHandoff_Delete {
   permission: Boolean!
 }
 
+type CaptureDraftsFields_folders {
+  create: CaptureDraftsFields_folders_Create
+  read: CaptureDraftsFields_folders_Read
+  update: CaptureDraftsFields_folders_Update
+  delete: CaptureDraftsFields_folders_Delete
+}
+
+type CaptureDraftsFields_folders_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_folders_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_folders_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_folders_Delete {
+  permission: Boolean!
+}
+
 type CaptureDraftsFields_videoUrl {
   create: CaptureDraftsFields_videoUrl_Create
   read: CaptureDraftsFields_videoUrl_Read
@@ -18164,6 +18428,11 @@ input RecipeLibraryQueryInput {
   excludeIngredients: [String!]
   hasImage: Boolean
   cookSoon: Boolean
+
+  """
+  A Recipe folder id: only Recipes in that folder. Discarded Recipes show only in the Discarded view.
+  """
+  folder: Int
   sort: RecipeLibrarySort
 }
 
@@ -18210,6 +18479,14 @@ type HouseholdIngredient {
 type ShareTokenStatus {
   createdAt: String!
   lastUsedAt: String
+}
+
+type RecipeFolderSummary {
+  id: Int!
+  name: String!
+
+  """Recipes in the folder. Discarded Recipes do not count."""
+  recipeCount: Int!
 }
 
 type Mutation {
@@ -18332,6 +18609,23 @@ type Mutation {
   Ends another member's Household membership. Their Recipes and Cookings stay.
   """
   removeHouseholdMember(membershipId: Int!): Boolean!
+
+  """
+  Creates a Recipe folder. The name has 1 to 30 characters and is unique in the Household without regard to case.
+  """
+  createRecipeFolder(name: String!): RecipeFolder!
+  renameRecipeFolder(folderId: Int!, name: String!): RecipeFolder!
+
+  """Deletes a Recipe folder. Its Recipes stay."""
+  deleteRecipeFolder(folderId: Int!): Boolean!
+
+  """Puts the Recipe in exactly these Recipe folders."""
+  setRecipeFolders(recipeId: Int!, folderIds: [Int!]!): Recipe!
+
+  """
+  Sets the Recipe folders of a Capture draft. The Recipe gets them at confirmation.
+  """
+  setCaptureDraftFolders(draftId: Int!, folderIds: [Int!]!): CaptureDraft!
 
   """
   Creates the signed-in member's share token. An existing token stops working.
@@ -18648,6 +18942,7 @@ enum PayloadLockedDocument_DocumentRelationshipInputRelationTo {
   share_tokens
   sources
   source_snapshots
+  recipe_folders
   recipes
   capture_drafts
   creator_websites
@@ -18689,6 +18984,7 @@ enum PayloadLockedDocumentUpdate_DocumentRelationshipInputRelationTo {
   share_tokens
   sources
   source_snapshots
+  recipe_folders
   recipes
   capture_drafts
   creator_websites

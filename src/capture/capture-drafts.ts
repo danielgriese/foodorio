@@ -26,6 +26,7 @@ import {
   withoutEstimates,
   type EstimableField,
 } from "../recipes/recipe-estimates";
+import { folderIds } from "../recipes/recipe-folder-rules";
 import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { normalizeSourceUrl } from "../sources/source-url";
 import { handDraftVideoToSource } from "../sources/source-video";
@@ -527,11 +528,17 @@ export async function confirmCapture(
     const existing =
       (await findRecipeBySource(req, source.id)) ??
       (discovery ? await findRecipeBySource(req, discovery.id) : undefined);
+    // The folders the member chose in the review. An enriched Recipe keeps
+    // the folders it is in already.
+    const draftFolders = folderIds(draft.folders);
     let recipe = existing
       ? await req.payload.update({
           collection: "recipes",
           id: existing.id,
-          data,
+          data: {
+            ...data,
+            folders: folderIds([...(existing.folders ?? []), ...draftFolders]),
+          },
           depth: 1,
           overrideAccess: false,
           req,
@@ -546,6 +553,7 @@ export async function confirmCapture(
             alsoSeenOn: discovery ? [discovery.id] : [],
             inTryQueue: addToTryQueue,
             judgment: "neutral",
+            folders: draftFolders,
           },
           depth: 1,
           overrideAccess: false,

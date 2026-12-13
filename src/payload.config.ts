@@ -36,6 +36,7 @@ import {
   type RecipeLibraryView,
 } from "./recipes/recipe-library";
 import { mealPlanMutations } from "./graphql/meal-plan-mutations";
+import { recipeFolderMutations, recipeFolderQueries } from "./graphql/recipe-folder-graphql";
 import { recipeLibrarySearchQuery } from "./graphql/recipe-library-search-query";
 import { quickPicks } from "./recipes/quick-picks";
 import { startTryQueueVisit } from "./recipes/try-queue-visits";
@@ -93,6 +94,7 @@ export default buildConfig({
         }),
         ...ingredientQueries(GraphQL),
         ...shareTokenQueries(GraphQL),
+        ...recipeFolderQueries(GraphQL),
         quickPicks: {
           type: new GraphQL.GraphQLNonNull(
             new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),
@@ -162,6 +164,11 @@ export default buildConfig({
           captureDraft: collections["capture-drafts"].graphQL!.type,
         }),
         ...householdMemberMutations(GraphQL),
+        ...recipeFolderMutations(GraphQL, {
+          recipe: collections.recipes.graphQL!.type,
+          captureDraft: collections["capture-drafts"].graphQL!.type,
+          recipeFolder: collections["recipe-folders"].graphQL!.type,
+        }),
         ...shareTokenMutations(GraphQL),
         ...mealPlanMutations(GraphQL, {
           plannedRecipe: collections["planned-recipes"].graphQL!.type,
