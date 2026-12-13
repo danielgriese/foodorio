@@ -1,6 +1,7 @@
 import { hasRecipeContent } from "../../recipes/recipe-savability";
 import { extractWithModel } from "../llm";
 import type { ExtractionAdapter, ExtractionResult } from "../types";
+import { memberMessage } from "../../i18n/server-messages";
 
 /**
  * Recipe text a member pasted (a copied caption, or a page that blocks
@@ -13,7 +14,7 @@ export const pastedTextAdapter: ExtractionAdapter = {
   matches: (input) => input.kind === "text",
   async extract(input): Promise<ExtractionResult> {
     if (input.kind !== "text" || !input.text.trim()) {
-      throw new Error("Paste the recipe text first.");
+      throw new Error(memberMessage("capture.pasteTextFirst"));
     }
 
     const assisted = await extractWithModel({
@@ -26,7 +27,7 @@ export const pastedTextAdapter: ExtractionAdapter = {
     // Ingredients or steps alone make a ready draft; only nothing at all fails.
     if (!hasRecipeContent(assisted.content)) {
       throw new Error(
-        "No recipe was recognized in the pasted text. Check the text, or complete the recipe manually.",
+        memberMessage("capture.noRecipeInText"),
       );
     }
 

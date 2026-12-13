@@ -8,6 +8,7 @@ import {
   toMemberPhoto,
   uploadError,
 } from "@/media/photo-upload-request";
+import { memberMessage } from "@/i18n/server-messages";
 
 /**
  * Capture review of a photo Capture: a multipart `photo` field (a dish photo
@@ -23,19 +24,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   if (!draftId) {
-    return NextResponse.json({ error: "Unknown Capture draft." }, { status: 404 });
+    return NextResponse.json({ error: memberMessage("photos.unknownDraft") }, { status: 404 });
   }
 
   try {
     const [file] = formFiles(await request.formData(), "photo");
 
     if (!file) {
-      return NextResponse.json({ error: "Add a photo." }, { status: 400 });
+      return NextResponse.json({ error: memberMessage("photos.addPhoto") }, { status: 400 });
     }
 
     const mediaId = await setCaptureDishPhoto(member.req, draftId, await toMemberPhoto(file));
     return NextResponse.json({ mediaId });
   } catch (error) {
-    return uploadError(error, "The photo could not be saved.");
+    return uploadError(error, memberMessage("photos.photoNotSaved"));
   }
 }

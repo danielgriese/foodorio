@@ -1,6 +1,7 @@
 import type { PayloadRequest } from "payload";
 
 import { relationshipId } from "../access/household-access";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Rules of a Recipe folder (see CONTEXT.md and ADR-0008), shared by the
@@ -15,12 +16,12 @@ export function normalizeRecipeFolderName(name: unknown): string {
     typeof name === "string" ? name.normalize("NFC").replace(/\s+/g, " ").trim() : "";
 
   if (!normalized) {
-    throw new Error("Give the folder a name.");
+    throw new Error(memberMessage("folders.nameMissing"));
   }
 
   if ([...normalized].length > RECIPE_FOLDER_NAME_MAX) {
     throw new Error(
-      `A folder name can have ${RECIPE_FOLDER_NAME_MAX} characters at most.`,
+      memberMessage("folders.nameTooLong", { max: RECIPE_FOLDER_NAME_MAX }),
     );
   }
 
@@ -74,7 +75,7 @@ export async function requireHouseholdFolders(
   });
 
   if (folders.docs.length !== ids.length) {
-    throw new Error("This folder does not exist.");
+    throw new Error(memberMessage("folders.missing"));
   }
 
   return ids;

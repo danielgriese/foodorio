@@ -11,6 +11,7 @@ import type {
   SourceInput,
   SourceVideoCandidate,
 } from "../types";
+import { memberMessage } from "../../i18n/server-messages";
 
 /**
  * Instagram posts and reels. Reads only what Instagram publishes without a
@@ -27,10 +28,10 @@ const PERMALINK = /^\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/;
 const MAX_PAGE_BYTES = 3_000_000;
 
 export const INSTAGRAM_BLOCKED_MESSAGE =
-  "Instagram did not share this post without a login (it may be private, deleted, or blocked for automated reading). Paste the caption text instead.";
+  memberMessage("capture.instagramBlocked");
 
 export const CAPTION_HOLDS_NO_RECIPE_WARNING =
-  "The caption holds no recipe (it may be in the video or behind the link in bio).";
+  memberMessage("capture.captionHoldsNoRecipe");
 
 type InstagramPost = {
   shortcode: string;
@@ -297,7 +298,7 @@ export const instagramAdapter: ExtractionAdapter = {
     const permalink = parsePermalink(input);
 
     if (!permalink) {
-      throw new Error("This is not an Instagram post or reel link.");
+      throw new Error(memberMessage("capture.notInstagramLink"));
     }
 
     const warnings: string[] = [];
@@ -346,7 +347,7 @@ export const instagramAdapter: ExtractionAdapter = {
     if (!post.caption) {
       return {
         content: { ...attribution, title: `Instagram ${permalink.kind}` },
-        warnings: ["Instagram shared no caption for this post."],
+        warnings: [memberMessage("capture.instagramNoCaption")],
         method: "page-metadata",
         sourceCreator: attribution.creatorName,
         ...video,

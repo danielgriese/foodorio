@@ -24,6 +24,6 @@ export async function POST(request: Request) {
   });
 }
 
-export function GET() {
-  return shareMethodNotAllowed();
+export function GET(request: Request) {
+  return shareMethodNotAllowed(request);
 }

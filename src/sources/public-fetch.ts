@@ -2,6 +2,7 @@ import { lookup } from "node:dns/promises";
 import type { LookupFunction } from "node:net";
 import ipaddr from "ipaddr.js";
 import { Agent, fetch } from "undici";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Fetches a public HTTP(S) resource on behalf of a Household. It refuses
@@ -24,7 +25,7 @@ function isPublicAddress(address: string): boolean {
 
 async function createDispatcher(url: URL, maxBytes: number): Promise<Agent> {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new Error("Only HTTP and HTTPS Sources can be fetched.");
+    throw new Error(memberMessage("source.fetchNotHttp"));
   }
 
   const addresses = await lookup(url.hostname, { all: true, verbatim: true });
@@ -36,7 +37,7 @@ async function createDispatcher(url: URL, maxBytes: number): Promise<Agent> {
     (!allowPrivateHosts &&
       addresses.some(({ address }) => !isPublicAddress(address)))
   ) {
-    throw new Error("Source resolves to a non-public network address.");
+    throw new Error(memberMessage("source.nonPublic"));
   }
 
   const pinnedLookup: LookupFunction = (_hostname, options, callback) => {
@@ -95,7 +96,7 @@ async function openPublic(
         await response.body?.cancel();
 
         if (!location || redirect === MAX_REDIRECTS) {
-          throw new Error("The Source redirected too many times.");
+          throw new Error(memberMessage("source.tooManyRedirects"));
         }
 
         url = new URL(location, url);
@@ -104,7 +105,7 @@ async function openPublic(
 
       if (!response.ok) {
         await response.body?.cancel();
-        throw new Error(`The Source returned HTTP ${response.status}.`);
+        throw new Error(memberMessage("source.httpStatus", { status: response.status }));
       }
 
       keepOpen = true;
@@ -120,7 +121,7 @@ async function openPublic(
     }
   }
 
-  throw new Error("The Source redirected too many times.");
+  throw new Error(memberMessage("source.tooManyRedirects"));
 }
 
 export async function fetchPublic(
@@ -163,7 +164,7 @@ export async function fetchPublicStream(
 
   if (!response.body) {
     await close();
-    throw new Error("The Source sent no body.");
+    throw new Error(memberMessage("source.noBody"));
   }
 
   const length = Number(response.headers.get("content-length"));

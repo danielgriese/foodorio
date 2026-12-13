@@ -27,6 +27,7 @@ import { PAGE_HTML_BUDGET_BYTES } from "./page-capture-budget";
 import { normalizeSourceUrl } from "../sources/source-url";
 import { requireLinkFromText } from "./shared-url";
 import { queueExtraction, submitCapture, type CaptureSubmission } from "./capture-drafts";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Capture inputs beyond a plain link: pasted recipe text (with an optional
@@ -41,7 +42,7 @@ function cleanPastedText(text: string): string {
   const cleaned = text.trim().slice(0, MAX_PASTED_TEXT_CHARS);
 
   if (cleaned.length < 20) {
-    throw new Error("Paste the full recipe text (ingredients and steps).");
+    throw new Error(memberMessage("capture.pasteFullText"));
   }
 
   return cleaned;
@@ -148,7 +149,7 @@ export async function submitPageCapture(
   const pageHtml = html.slice(0, MAX_PAGE_HTML_CHARS);
 
   if (pageHtml.trim().length < 50) {
-    throw new Error("The page sent no content. Reload the recipe page and try again.");
+    throw new Error(memberMessage("capture.pageEmpty"));
   }
 
   const submission = await submitCapture(req, url);
@@ -204,7 +205,7 @@ export async function providePastedText(
   });
 
   if (draft.kind === "photo") {
-    throw new Error("A photo Capture reads its photos, not pasted text.");
+    throw new Error(memberMessage("capture.photoCaptureNoText"));
   }
 
   return restartWithText(req, draft, cleanPastedText(text));
@@ -224,11 +225,11 @@ export async function submitPhotoCapture(
   const active = await requireActiveHouseholdMembership(req);
 
   if (photos.length === 0) {
-    throw new Error("Add at least one photo of the recipe page.");
+    throw new Error(memberMessage("capture.photosMissing"));
   }
 
   if (photos.length > MAX_CAPTURE_PHOTOS) {
-    throw new Error(`Add at most ${MAX_CAPTURE_PHOTOS} photos per recipe.`);
+    throw new Error(memberMessage("capture.photosTooMany", { max: MAX_CAPTURE_PHOTOS }));
   }
 
   const photoIds: number[] = [];
@@ -283,7 +284,7 @@ export async function setCaptureDishPhoto(
   // A photo Capture takes a dish photo; a Capture with a Stored video
   // takes a frame of it ("Use this frame as Recipe image").
   if (draft.kind !== "photo" && !draft.videoStorageKey) {
-    throw new Error("Only a photo Capture takes a dish photo.");
+    throw new Error(memberMessage("capture.dishPhotoOnlyForPhotos"));
   }
 
   const mediaId = await storeMemberPhoto(

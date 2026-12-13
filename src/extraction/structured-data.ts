@@ -9,6 +9,7 @@ import type {
   RecipeStepContent,
 } from "../recipes/recipe-content";
 import { courseFromText, cuisineFromText } from "../recipes/recipe-classification";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Reads schema.org Recipe data (JSON-LD first, then Microdata) and page
@@ -568,7 +569,7 @@ export function parseRecipePage(html: string, pageUrl: string): ParsedRecipePage
       );
     const warnings =
       recipeNodes.length > 1
-        ? ["The page describes several recipes; the most complete one was used."]
+        ? [memberMessage("capture.severalRecipes")]
         : [];
     recipe = { content: candidates[0], method: "json-ld", warnings };
   } else {

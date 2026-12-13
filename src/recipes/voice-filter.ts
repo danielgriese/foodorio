@@ -19,6 +19,7 @@ import { foldText } from "./ingredient-filter";
 import { type RecipeLibraryFacets, searchRecipeLibrary } from "./recipe-library-search";
 import { VOICE_MAX_AUDIO_BYTES, voiceAudioType } from "./voice-filter-limits";
 import { takeVoiceFilterRequest } from "./voice-filter-rate-limit";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Voice filter: a member speaks ("Zeig mir indische Rezepte unter fünfzig
@@ -423,12 +424,12 @@ export async function readVoiceFilter(
 }
 
 export const VOICE_FILTER_MESSAGES = {
-  off: "The voice filter is off.",
-  empty: "The recording is empty.",
-  tooLarge: "The recording is too long. Speak for at most 15 seconds.",
-  unsupportedType: "This recording format is not supported.",
-  rateLimited: "Too many voice requests. Wait a minute and try again.",
-  failed: "The voice filter did not answer. Try again.",
+  off: memberMessage("voiceFilter.off"),
+  empty: memberMessage("voiceFilter.empty"),
+  tooLarge: memberMessage("voiceFilter.tooLarge"),
+  unsupportedType: memberMessage("voiceFilter.unsupportedType"),
+  rateLimited: memberMessage("voiceFilter.rateLimited"),
+  failed: memberMessage("voiceFilter.failed"),
 } as const;
 
 export type VoiceFilterArgs = {

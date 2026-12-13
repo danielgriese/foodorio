@@ -4,6 +4,7 @@ import type { CaptureDraft, RecipeFolder } from "../payload-types";
 import { requireActiveHouseholdMembership } from "../access/household-access";
 import { folderIds } from "./recipe-folder-rules";
 import { getRecipe, type RecipeDetail } from "./recipe-library";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Recipe folders: named groupings that a Household makes and fills by hand
@@ -23,7 +24,7 @@ export type RecipeFolderSummary = {
   recipeCount: number;
 };
 
-const MISSING_FOLDER = "This folder does not exist.";
+const MISSING_FOLDER = memberMessage("folders.missing");
 
 async function requireFolder(
   req: PayloadRequest,
@@ -56,7 +57,7 @@ async function withDuplicateMessage<Result>(
     return await write();
   } catch (error) {
     if (error instanceof ValidationError) {
-      throw new Error("A folder with this name exists already.");
+      throw new Error(memberMessage("folders.nameTaken"));
     }
 
     throw error;

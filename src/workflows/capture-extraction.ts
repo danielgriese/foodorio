@@ -55,6 +55,9 @@ export async function captureExtractionWorkflow(
     result = await extractSource(source);
   } catch {
     // Retries are exhausted (network or server errors at the Source).
+    // Workflow code imports only steps, so this text is written out here. It
+    // must stay equal to "capture.sourceUnreachable" in the English
+    // server.json (tests/integration/server-messages.test.ts checks it).
     result = {
       ok: false as const,
       errorMessage: "The Source could not be reached. Retry later.",

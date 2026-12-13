@@ -1,4 +1,5 @@
 import { isModelConfigured } from "./models";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * THE one rule for when Foodorio reads a Recipe from a Stored video with
@@ -74,13 +75,13 @@ export function videoReadDecision(input: {
 
 /** One short sentence per skip, for "Read from video". */
 export const VIDEO_READ_SKIP_MESSAGES: Record<VideoReadSkip, string> = {
-  off: "Reading from the video is not set up for this Foodorio.",
-  noVideo: "This Recipe has no stored video. Use \"Get video\" first.",
-  tooLong: "The video is longer than 3 minutes, too long to read.",
-  hasContent: "This Recipe already has ingredients and steps.",
-  readBefore: "This video was read before. Edit the Recipe to add what is missing.",
+  off: memberMessage("video.readOff"),
+  noVideo: memberMessage("video.readNoVideo"),
+  tooLong: memberMessage("video.readTooLong"),
+  hasContent: memberMessage("video.readHasContent"),
+  readBefore: memberMessage("video.readBefore"),
 };
 
 /** The review note on a draft read from the video. */
 export const VIDEO_READ_WARNING =
-  "Read from the video. Check amounts and steps: an amount is filled only when the video says or shows it.";
+  memberMessage("video.readWarning");

@@ -17,6 +17,7 @@ import {
 } from "../extraction/link-follow/follow-creator-link";
 import { hasRecipeContent } from "../recipes/recipe-savability";
 import { findCreatorWebsite, normalizeHandle, rememberCreatorWebsite } from "./creator-websites";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Follow the link for one Capture draft: run the bounded search
@@ -47,7 +48,7 @@ export type LinkSearchDeps = {
 };
 
 export const LINK_SEARCH_FAILED_MESSAGE =
-  "Foodorio could not finish the search on the creator's website. The caption result is kept.";
+  memberMessage("linkSearch.failed");
 
 function mergeFound(base: RecipeExtraction, site: RecipeExtraction, url: string): RecipeExtraction {
   return {

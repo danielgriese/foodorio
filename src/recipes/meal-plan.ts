@@ -13,6 +13,7 @@ import {
   todayInTimeZone,
 } from "./plan-dates";
 import { withRecipeLifecycleTransaction } from "./transactions";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * The Household's Meal plan: Planned Recipes on calendar dates. A day may
@@ -96,7 +97,7 @@ export async function movePlannedRecipe(
   const planned = await findPlannedRecipe(req, plannedRecipeId);
 
   if (planned.cooking) {
-    throw new Error("A cooked Planned Recipe cannot move to another date.");
+    throw new Error(memberMessage("plan.cookedCannotMove"));
   }
 
   return req.payload.update({
@@ -141,7 +142,7 @@ export async function confirmPlannedCooking(
   const date = storedToPlanDate(planned.plannedOn);
 
   if (date > todayInTimeZone(timeZone)) {
-    throw new Error("A Planned Recipe cannot be cooked before its date.");
+    throw new Error(memberMessage("plan.cookBeforeDate"));
   }
 
   return recordCooking(req, Number(relationshipId(planned.recipe)), {
@@ -180,7 +181,7 @@ export async function linkCookingToPlan(
 
   if (!target) {
     if (plannedRecipeId !== undefined) {
-      throw new Error("This Planned Recipe was already cooked.");
+      throw new Error(memberMessage("plan.alreadyCooked"));
     }
 
     return;

@@ -9,6 +9,7 @@ import { normalizeSourceUrl } from "../sources/source-url";
 import { requireLinkFromText } from "./shared-url";
 import { queueExtraction } from "./capture-drafts";
 import { normalizeWebsiteInput, rememberCreatorWebsite } from "./creator-websites";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * A Household member's answers to the follow-the-link search on a Capture
@@ -26,11 +27,11 @@ async function loadSearchableDraft(req: PayloadRequest, draftId: number): Promis
   });
 
   if (draft.status === "processing") {
-    throw new Error("This Capture is still being read. Wait for it to finish.");
+    throw new Error(memberMessage("capture.stillReading"));
   }
 
   if (draft.kind !== "url" || !draft.linkSearch?.state || !draft.linkSearch.caption) {
-    throw new Error("This Capture has no search on the creator's website.");
+    throw new Error(memberMessage("linkSearch.noSearch"));
   }
 
   return draft;
@@ -74,7 +75,7 @@ export async function pickCaptureCandidate(
   );
 
   if (!candidate) {
-    throw new Error("Pick one of the pages Foodorio found.");
+    throw new Error(memberMessage("linkSearch.pickFoundPage"));
   }
 
   return rerun(req, draft, { rerun: "pick", pickedUrl: candidate.url });
@@ -93,7 +94,7 @@ export async function searchCreatorWebsite(
   const handle = draft.linkSearch?.handle;
 
   if (!handle) {
-    throw new Error("Foodorio does not know the creator of this post.");
+    throw new Error(memberMessage("linkSearch.creatorUnknown"));
   }
 
   const enteredUrl = normalizeWebsiteInput(website);

@@ -1,3 +1,4 @@
+import { memberMessage } from "../i18n/server-messages";
 import {
   normalizeRecipeContent,
   type RecipeContent,
@@ -92,7 +93,7 @@ export async function extractRecipe(
   const adapter = adapters.find((candidate) => candidate.matches(input));
 
   if (!adapter) {
-    throw new Error("Foodorio cannot read this kind of Source yet.");
+    throw new Error(memberMessage("capture.unsupportedSource"));
   }
 
   return finishExtraction(adapter.name, await adapter.extract(input), classify);
@@ -132,7 +133,7 @@ async function finishExtraction(
     } catch {
       // Classification is a suggestion; the Capture works without it.
       warnings.push(
-        "Diet, course, cuisine, occasion, and missing times could not be suggested. Set them yourself.",
+        memberMessage("capture.classificationFailed"),
       );
     }
   }

@@ -1,5 +1,9 @@
 import type { Payload } from "payload";
 
+import { i18nFor } from "../i18n/create-i18n";
+import { pickLanguage } from "../i18n/pick-language";
+import { memberMessage, type ServerMessageKey } from "../i18n/server-messages";
+import type { UiLanguage } from "../i18n/settings";
 import { submitLinkCapture, type LinkCaptureOutcome } from "./capture-drafts";
 import { takeShareRequest } from "./share-rate-limit";
 import { authenticateShareToken, hashShareToken } from "./share-tokens";
@@ -17,23 +21,25 @@ import { extractLinkFromText } from "./shared-url";
  * body when the Shortcut cannot set headers.
  *
  * The answer is short JSON with a `message` the Shortcut shows as a
- * notification. The token is never logged and never echoed.
+ * notification. iOS shows it outside the interface, so the endpoint writes
+ * it in the member's language itself (docs/i18n.md, "Server messages").
+ * The token is never logged and never echoed.
  */
 
 /** Largest body read: a share sentence and a link fit many times over. */
 export const MAX_SHARE_BODY_BYTES = 16_384;
 
+/** The English texts (the answer without a language preference). */
 export const SHARE_MESSAGES = {
-  started: "Saved to Foodorio: capturing…",
-  unauthorized:
-    "Foodorio did not accept this share token. Create a new one on the Household screen and paste it into the Shortcut.",
-  noLink: "Foodorio found no link in what you shared. Share a post or recipe page that has a link.",
-  rateLimited: "Too many shares in one minute. Wait a moment, then share again.",
-  badRequest: "Foodorio could not read what the Shortcut sent.",
-  tooLarge: "What the Shortcut sent is too large. Share only the link.",
-  crossOrigin: "This address is for the Foodorio Shortcut, not for web pages.",
-  failed: "Foodorio could not save this link. Try again in a moment.",
-  methodNotAllowed: "Send the link with POST. See Household → Share from iPhone.",
+  started: memberMessage("share.started"),
+  unauthorized: memberMessage("share.unauthorized"),
+  noLink: memberMessage("share.noLink"),
+  rateLimited: memberMessage("share.rateLimited"),
+  badRequest: memberMessage("share.badRequest"),
+  tooLarge: memberMessage("share.tooLarge"),
+  crossOrigin: memberMessage("share.crossOrigin"),
+  failed: memberMessage("share.failed"),
+  methodNotAllowed: memberMessage("share.methodNotAllowed"),
 } as const;
 
 export type ShareSuccess = {
@@ -54,9 +60,36 @@ type ShareBody = {
 };
 
 class BodyError extends Error {
+  readonly key: ServerMessageKey;
+
   constructor(readonly status: 400 | 413) {
     super(status === 413 ? SHARE_MESSAGES.tooLarge : SHARE_MESSAGES.badRequest);
+    this.key = status === 413 ? "share.tooLarge" : "share.badRequest";
   }
+}
+
+/** A share answer text in one language. */
+function shareText(
+  language: UiLanguage,
+  key: ServerMessageKey,
+  params?: Record<string, string>,
+): string {
+  // The key is typed above; i18next's own key types do not follow a variable key.
+  return (i18nFor(language).t as (key: string, options: object) => string)(key, {
+    ns: "server",
+    ...params,
+  });
+}
+
+/**
+ * The language of the answer: the member's language setting once the token
+ * names the member, else the request's `Accept-Language`, else English.
+ */
+function shareLanguage(request: Request, memberLanguage?: unknown): UiLanguage {
+  return pickLanguage({
+    member: memberLanguage,
+    acceptLanguage: request.headers.get("accept-language"),
+  });
 }
 
 function json(body: ShareSuccess | ShareFailure, status: number, extra?: HeadersInit) {
@@ -224,8 +257,10 @@ export async function handleShareCapture(
     timing,
   }: { appOrigins?: readonly string[]; timing?: ShareTiming } = {},
 ): Promise<Response> {
+  let language = shareLanguage(request);
+
   if (fromForeignPage(request, appOrigins)) {
-    return fail(SHARE_MESSAGES.crossOrigin, 403);
+    return fail(shareText(language, "share.crossOrigin"), 403);
   }
 
   let body: ShareBody;
@@ -233,7 +268,7 @@ export async function handleShareCapture(
     body = await readBody(request);
   } catch (error) {
     if (error instanceof BodyError) {
-      return fail(error.message, error.status);
+      return fail(shareText(language, error.key), error.status);
     }
     throw error;
   }
@@ -241,13 +276,16 @@ export async function handleShareCapture(
   const token = bearerToken(request) ?? body.token?.trim() ?? null;
   const member = token ? await authenticateShareToken(payload, token) : null;
   if (!token || !member) {
-    return fail(SHARE_MESSAGES.unauthorized, 401, {
+    return fail(shareText(language, "share.unauthorized"), 401, {
       "www-authenticate": 'Bearer realm="foodorio-share"',
     });
   }
+  // The membership has no language setting yet. When it has one, pass it
+  // here (`shareLanguage(request, member.language)`): it then wins over the header.
+  language = shareLanguage(request, undefined);
 
   if (!takeShareRequest(hashShareToken(token))) {
-    return fail(SHARE_MESSAGES.rateLimited, 429, { "retry-after": "60" });
+    return fail(shareText(language, "share.rateLimited"), 429, { "retry-after": "60" });
   }
 
   // The link may sit in `url` or inside a share sentence in `text`.
@@ -261,7 +299,7 @@ export async function handleShareCapture(
       `[share] no link found. content-type=${request.headers.get("content-type") ?? "none"} ` +
         `body=${body.shape ?? `text(${body.text?.length ?? 0})`}`,
     );
-    return fail(SHARE_MESSAGES.noLink, 422);
+    return fail(shareText(language, "share.noLink"), 422);
   }
 
   const authenticatedAt = performance.now();
@@ -271,10 +309,14 @@ export async function handleShareCapture(
     const title = result.title?.trim() || undefined;
     const message =
       result.outcome === "started"
-        ? SHARE_MESSAGES.started
+        ? shareText(language, "share.started")
         : result.outcome === "already-saved"
-          ? `Already in Foodorio${title ? `: ${title}` : "."}`
-          : `Already in your Captures${title ? `: ${title}` : ""}. Open Foodorio to review it.`;
+          ? title
+            ? shareText(language, "share.alreadySavedTitled", { title })
+            : shareText(language, "share.alreadySaved")
+          : title
+            ? shareText(language, "share.alreadyCapturingTitled", { title })
+            : shareText(language, "share.alreadyCapturing");
 
     return json({ ok: true, status: result.outcome, title, message }, 200);
   } catch (error) {
@@ -284,11 +326,12 @@ export async function handleShareCapture(
       err: error,
       msg: `Shortcut share for Household ${member.householdId} failed.`,
     });
-    return fail(SHARE_MESSAGES.failed, 500);
+    return fail(shareText(language, "share.failed"), 500);
   }
 }
 
 /** A GET (or any other method) is not how the Shortcut talks to Foodorio. */
-export function shareMethodNotAllowed(): Response {
-  return fail(SHARE_MESSAGES.methodNotAllowed, 405, { allow: "POST" });
+export function shareMethodNotAllowed(request?: Request): Response {
+  const language = request ? shareLanguage(request) : "en";
+  return fail(shareText(language, "share.methodNotAllowed"), 405, { allow: "POST" });
 }

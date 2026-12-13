@@ -3,6 +3,7 @@ import { extractWithModel, MODEL_NOT_CONFIGURED_WARNING } from "../llm";
 import { isWebSource, readSourcePage } from "../source-page";
 import { parseRecipePage, readableText } from "../structured-data";
 import type { ExtractionAdapter, ExtractionResult } from "../types";
+import { memberMessage } from "../../i18n/server-messages";
 
 const MAX_PAGE_BYTES = 6_000_000;
 
@@ -12,7 +13,7 @@ export function siteName(url: string): string {
 
 /** The member message for a server-fetched page that is marked as paywalled. */
 export function paywallMessage(url: string): string {
-  return `This Recipe is behind a paywall on ${siteName(url)}. Use Save to Foodorio in your browser, paste the text, or save it as a link.`;
+  return memberMessage("capture.paywalled", { site: siteName(url) });
 }
 
 export type RecipeWebPage = {
@@ -35,7 +36,7 @@ export type RecipeWebPage = {
  */
 export async function readRecipeWebPage(page: RecipeWebPage): Promise<ExtractionResult> {
   if (page.contentType && !/html|xml/i.test(page.contentType)) {
-    throw new Error("The Source is not a web page.");
+    throw new Error(memberMessage("capture.notWebPage"));
   }
 
   const { html } = page;
@@ -61,13 +62,13 @@ export async function readRecipeWebPage(page: RecipeWebPage): Promise<Extraction
     warnings.push(...recipe.warnings);
 
     if (!recipe.content.imageUrl) {
-      warnings.push("No recipe image was found.");
+      warnings.push(memberMessage("capture.noRecipeImage"));
     }
 
     return { content: recipe.content, warnings, method: recipe.method };
   }
 
-  warnings.push("The page has no structured recipe data.");
+  warnings.push(memberMessage("capture.noStructuredData"));
   const text = readableText(html);
   const assisted = text
     ? await extractWithModel({
@@ -92,7 +93,7 @@ export async function readRecipeWebPage(page: RecipeWebPage): Promise<Extraction
   }
 
   if (!metadata.title && !metadata.imageUrl) {
-    throw new Error("No recipe could be read from this page.");
+    throw new Error(memberMessage("capture.noRecipeOnPage"));
   }
 
   return {

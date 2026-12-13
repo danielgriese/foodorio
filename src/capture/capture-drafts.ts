@@ -32,6 +32,7 @@ import { normalizeSourceUrl } from "../sources/source-url";
 import { handDraftVideoToSource } from "../sources/source-video";
 import { requireLinkFromText } from "./shared-url";
 import type { LinkSearchData } from "./link-search";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Capture drafts: submit a Source, let extraction run in the background,
@@ -130,7 +131,7 @@ export async function queueExtraction(
       id: draft.id,
       data: {
         status: "failed",
-        errorMessage: "Extraction could not be started. Retry in a moment.",
+        errorMessage: memberMessage("capture.notStarted"),
       },
       overrideAccess: false,
       req,
@@ -258,7 +259,7 @@ export async function captureRecipeSource(
   );
 
   if (sourceId != null && !recipeSources.includes(sourceId)) {
-    throw new Error("This Source does not belong to the Recipe.");
+    throw new Error(memberMessage("capture.sourceNotOfRecipe"));
   }
 
   const source = await req.payload.findByID({
@@ -270,7 +271,7 @@ export async function captureRecipeSource(
   });
 
   if (!source.normalizedUrl) {
-    throw new Error("This Recipe has no Source link to parse.");
+    throw new Error(memberMessage("capture.noSourceLink"));
   }
 
   const existingDraft = await findDraftByUrl(req, source.normalizedUrl);
@@ -303,7 +304,7 @@ export async function retryCapture(
   });
 
   if (!draft.normalizedUrl && !draft.pastedText && !draft.photos?.length) {
-    throw new Error("This Capture draft has nothing to read again.");
+    throw new Error(memberMessage("capture.nothingToReadAgain"));
   }
 
   const updated = await req.payload.update({
@@ -404,7 +405,7 @@ export async function confirmCapture(
   });
 
   if (draft.status === "processing") {
-    throw new Error("This Capture is still being read. Wait for it to finish.");
+    throw new Error(memberMessage("capture.stillReading"));
   }
 
   const content = normalizeRecipeContent(input);
@@ -420,7 +421,7 @@ export async function confirmCapture(
   const draftImageId = relationshipIdOrNull(draft.image);
 
   if (heroPhotoId != null && !photoIds.includes(heroPhotoId) && heroPhotoId !== draftImageId) {
-    throw new Error("The Recipe image must be one of this Capture's photos.");
+    throw new Error(memberMessage("capture.imageNotAPhoto"));
   }
 
   // A video frame on a draft without an image URL is a member image too.

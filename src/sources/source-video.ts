@@ -17,6 +17,7 @@ import { newVideoKey, videoStorageFromEnv, type VideoStorage } from "../media/vi
 import type { Recipe, Source } from "../payload-types";
 import { instagramEmbed, type InstagramPlayback } from "./instagram-embed";
 import { fetchPublicStream, type PublicStreamResult } from "./public-fetch";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Stored video: the video file of a public Instagram post, kept for the
@@ -265,7 +266,7 @@ export async function getSourceVideo(
 }
 
 export const NO_VIDEO_MESSAGE =
-  "Instagram does not share the video file for this post. This is usual for reels with licensed music. The Instagram player still works.";
+  memberMessage("video.noVideoFile");
 
 /** One short sentence per failure, for "Get video". */
 export function sourceVideoFailureMessage(reason: SourceVideoFailure): string {
@@ -273,19 +274,19 @@ export function sourceVideoFailureMessage(reason: SourceVideoFailure): string {
     case "noLink":
       return NO_VIDEO_MESSAGE;
     case "login_required":
-      return "This post needs a login to watch, so Foodorio cannot keep its video.";
+      return memberMessage("video.loginRequired");
     case "too_large":
-      return "The video is larger than 80 MB, too large to keep.";
+      return memberMessage("video.tooLarge");
     case "too_long":
-      return "The video is longer than 6 minutes, too long to keep.";
+      return memberMessage("video.tooLong");
     case "not_found":
-      return "The post is gone, so its video cannot be kept.";
+      return memberMessage("video.postGone");
     case "not_video":
-      return "This post has no video.";
+      return memberMessage("video.notVideo");
     case "busy":
-      return "The video service is busy. Retry in a minute.";
+      return memberMessage("video.busy");
     default:
-      return "The video could not be stored. Retry later.";
+      return memberMessage("video.storeFailed");
   }
 }
 
@@ -585,14 +586,14 @@ export async function fetchRecipeVideo(
   const { recipe, instagram } = await recipeInstagramSources(req, recipeId);
 
   if (instagram.length === 0) {
-    throw new Error("This Recipe has no Instagram post.");
+    throw new Error(memberMessage("video.noInstagramPost"));
   }
 
   const source = instagram.find((candidate) => !candidate.videoStorageKey);
 
   if (source) {
     if (!deps.storage) {
-      throw new Error("No video storage is set up for this Foodorio.");
+      throw new Error(memberMessage("video.noStorage"));
     }
 
     let read: Awaited<ReturnType<VideoDeps["readVideo"]>> = null;
@@ -603,7 +604,7 @@ export async function fetchRecipeVideo(
         `[instagram-video] page fetch failed. source=${source.id} ` +
           `error=${error instanceof Error ? error.message : String(error)}`,
       );
-      throw new Error("Instagram could not be reached. Retry later.");
+      throw new Error(memberMessage("video.instagramUnreachable"));
     }
 
     if (read?.playback && read.playback !== source.instagramPlayback) {

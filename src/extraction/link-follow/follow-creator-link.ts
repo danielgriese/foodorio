@@ -5,6 +5,7 @@ import { findRecipeCandidates, rankTitledLinks, type RecipeCandidate } from "./f
 import { hostKind, isNonRecipePage, siteLabel, siteOrigin } from "./hosts";
 import type { RobotsRules } from "./robots";
 import { CONFIDENT_NAME_MATCH, isSameDish } from "./text-match";
+import { memberMessage } from "../../i18n/server-messages";
 
 /**
  * Follow the link: from an Instagram caption that points elsewhere ("link
@@ -324,47 +325,62 @@ export function linkSearchMessage(
   result: Pick<LinkSearchOutcome, "state" | "site" | "via" | "profile">,
   { handle, dishName }: { handle: string | null; dishName: string | null },
 ): string {
-  const creator = handle ? `@${handle.replace(/^@/, "")}` : "the creator";
+  // A message never holds an English fragment as a value: each wording is
+  // its own catalog text, with and without the creator's handle.
+  const creator = handle ? handle.replace(/^@/, "") : null;
   const site = result.site ?? "the website";
 
   switch (result.state) {
-    case "found": {
-      const via =
-        result.via === "picked"
-          ? "the page you picked"
-          : result.via === "caption"
-            ? "the caption"
-            : result.via === "member"
-              ? "the link you entered"
-              : result.via === "memory"
-              ? `${creator}'s remembered website`
-              : result.via === "guess"
-                ? `the website named like ${creator}`
-              : result.via === "linkPage"
-                ? `${creator}'s link page`
-                : `${creator}'s profile`;
-      return `Recipe found on ${site} via ${via}. Check that it is the same dish.`;
-    }
+    case "found":
+      switch (result.via) {
+        case "picked":
+          return memberMessage("linkSearch.foundPicked", { site });
+        case "caption":
+          return memberMessage("linkSearch.foundCaption", { site });
+        case "member":
+          return memberMessage("linkSearch.foundMember", { site });
+        case "memory":
+          return creator
+            ? memberMessage("linkSearch.foundMemory", { site, handle: creator })
+            : memberMessage("linkSearch.foundMemoryNoHandle", { site });
+        case "guess":
+          return creator
+            ? memberMessage("linkSearch.foundGuess", { site, handle: creator })
+            : memberMessage("linkSearch.foundGuessNoHandle", { site });
+        case "linkPage":
+          return creator
+            ? memberMessage("linkSearch.foundLinkPage", { site, handle: creator })
+            : memberMessage("linkSearch.foundLinkPageNoHandle", { site });
+        default:
+          return creator
+            ? memberMessage("linkSearch.foundProfile", { site, handle: creator })
+            : memberMessage("linkSearch.foundProfileNoHandle", { site });
+      }
     case "paywalled":
-      return `This Recipe is behind a paywall on ${site}. Use Save to Foodorio in your browser, paste the text, or save it as a link.`;
+      return memberMessage("capture.paywalled", { site });
     case "gated":
-      return `The recipe is behind a newsletter or email sign-up on ${site}. Foodorio stopped there. Paste the recipe text, or save it as a link.`;
+      return memberMessage("linkSearch.gated", { site });
     case "blocked":
-      return `${site} does not let Foodorio read the page. Open it and use Save to Foodorio in your browser, paste the text, or save it as a link.`;
+      return memberMessage("linkSearch.blocked", { site });
     case "candidates":
       return result.via === "picked"
-        ? "The page you picked holds no recipe Foodorio can read. Is one of the others the Recipe?"
-        : `Foodorio found possible matches on ${site}. Is one of these the Recipe?`;
+        ? memberMessage("linkSearch.candidatesAfterPick")
+        : memberMessage("linkSearch.candidates", { site });
     case "notFound":
       if (result.via === "picked") {
-        return `The page you picked on ${site} holds no recipe Foodorio can read. Enter the recipe link if you find it, or save it as a link.`;
+        return memberMessage("linkSearch.notFoundAfterPick", { site });
       }
       return dishName
-        ? `Foodorio looked on ${site} but found no recipe matching "${dishName}". Enter the recipe link if you find it, or save it as a link.`
-        : `Foodorio found ${site}, but the caption names no dish to look for. Enter the recipe link if you find it, or save it as a link.`;
+        ? memberMessage("linkSearch.notFoundDish", { site, dishName })
+        : memberMessage("linkSearch.notFoundNoDish", { site });
     case "noWebsite":
-      return result.profile === "refused"
-        ? `Instagram did not share ${creator}'s profile, so Foodorio found no recipe website. Enter the website once, and Foodorio remembers it for this creator.`
-        : `${creator}'s profile links to no recipe website Foodorio can read. Enter the website once, and Foodorio remembers it for this creator.`;
+      if (result.profile === "refused") {
+        return creator
+          ? memberMessage("linkSearch.profileRefused", { handle: creator })
+          : memberMessage("linkSearch.profileRefusedNoHandle");
+      }
+      return creator
+        ? memberMessage("linkSearch.noWebsite", { handle: creator })
+        : memberMessage("linkSearch.noWebsiteNoHandle");
   }
 }

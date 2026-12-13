@@ -7,6 +7,7 @@ import {
   toMemberPhoto,
   uploadError,
 } from "@/media/photo-upload-request";
+import { memberMessage } from "@/i18n/server-messages";
 
 /**
  * Photo Capture upload: multipart `photos` fields (the recipe pages, in page
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   try {
     form = await request.formData();
   } catch {
-    return NextResponse.json({ error: "Send the photos as a form upload." }, { status: 400 });
+    return NextResponse.json({ error: memberMessage("photos.formUpload") }, { status: 400 });
   }
 
   const pages = formFiles(form, "photos").slice(0, MAX_CAPTURE_PHOTOS + 1);
@@ -37,6 +38,6 @@ export async function POST(request: Request) {
     const { draftId } = await submitPhotoCapture(member.req, photos, dishPhoto);
     return NextResponse.json({ draftId });
   } catch (error) {
-    return uploadError(error, "The photos could not be saved.");
+    return uploadError(error, memberMessage("photos.photosNotSaved"));
   }
 }

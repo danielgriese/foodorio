@@ -1,3 +1,4 @@
+import { memberMessage } from "../i18n/server-messages";
 import { readFile } from "node:fs/promises";
 
 import { google } from "@ai-sdk/google";
@@ -300,7 +301,9 @@ function toVideoRecipe(output: VideoRecipeOutput): VideoRecipe {
     warnings: [
       ...(seenOnly > 0
         ? [
-            `${seenOnly === 1 ? "One ingredient was" : `${seenOnly} ingredients were`} only seen in the video, so ${seenOnly === 1 ? "it has" : "they have"} no amount.`,
+            seenOnly === 1
+              ? memberMessage("video.seenOnlyOne")
+              : memberMessage("video.seenOnlyMany", { number: seenOnly }),
           ]
         : []),
       ...keptModelWarnings(warnings),

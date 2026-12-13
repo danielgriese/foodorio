@@ -54,8 +54,14 @@ for (const [key, template] of flatten(enServer as Tree)) {
   patterns.push({ key, names, expression: new RegExp(`^${source}$`) });
 }
 
+type LeafKeys<T, Prefix extends string = ""> = {
+  [Name in keyof T & string]: T[Name] extends string
+    ? `${Prefix}${Name}`
+    : LeafKeys<T[Name], `${Prefix}${Name}.`>;
+}[keyof T & string];
+
 /** A dotted key of ./locales/en/server.json. */
-export type ServerMessageKey = string;
+export type ServerMessageKey = LeafKeys<typeof enServer>;
 
 /** The English text of a server message, for the server to throw or store. */
 export function memberMessage(

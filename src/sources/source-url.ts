@@ -1,3 +1,5 @@
+import { memberMessage } from "../i18n/server-messages";
+
 const TRACKING_QUERY_PARAMETERS = new Set([
   "fbclid",
   "gclid",
@@ -13,11 +15,11 @@ export function normalizeSourceUrl(value: string): string {
   try {
     sourceUrl = new URL(value.trim());
   } catch {
-    throw new Error("Enter a valid Source URL.");
+    throw new Error(memberMessage("source.invalidUrl"));
   }
 
   if (sourceUrl.protocol !== "http:" && sourceUrl.protocol !== "https:") {
-    throw new Error("Source URLs must use HTTP or HTTPS.");
+    throw new Error(memberMessage("source.notHttp"));
   }
 
   sourceUrl.hash = "";

@@ -15,6 +15,7 @@ import {
   MAX_HOUSEHOLD_MEMBERS,
   memberSlug,
 } from "../provisioning/member-access-key";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Household member management for the Household screen: add a member, give a
@@ -31,7 +32,7 @@ import {
 
 export const MAX_MEMBER_NAME_LENGTH = 40;
 
-const MEMBER_NOT_FOUND = "This Household member was not found.";
+const MEMBER_NOT_FOUND = memberMessage("household.memberNotFound");
 
 export type AccessKeySource = NonNullable<ProductAccess["accessKeySource"]>;
 
@@ -206,11 +207,11 @@ function validDisplayName(raw: string): string {
   const displayName = raw.trim().replace(/\s+/g, " ");
 
   if (displayName === "") {
-    throw new Error("Enter a name for the new Household member.");
+    throw new Error(memberMessage("household.nameMissing"));
   }
   if ([...displayName].length > MAX_MEMBER_NAME_LENGTH) {
     throw new Error(
-      `A member name can have at most ${MAX_MEMBER_NAME_LENGTH} characters.`,
+      memberMessage("household.nameTooLong", { max: MAX_MEMBER_NAME_LENGTH }),
     );
   }
 
@@ -234,11 +235,11 @@ export async function addHouseholdMember(
       (member) => memberNameKey(member.displayName) === nameKey,
     );
     if (sameName) {
-      throw new Error(`${sameName.displayName} is already a Household member.`);
+      throw new Error(memberMessage("household.alreadyMember", { name: sameName.displayName }));
     }
     if (activeMembers.length >= MAX_HOUSEHOLD_MEMBERS) {
       throw new Error(
-        `A Household can have at most ${MAX_HOUSEHOLD_MEMBERS} members.`,
+        memberMessage("household.full", { max: MAX_HOUSEHOLD_MEMBERS }),
       );
     }
 
@@ -322,8 +323,8 @@ export async function removeHouseholdMember(
     if (membershipId === callerMembershipId) {
       throw new Error(
         activeMembers.length === 1
-          ? "The last Household member cannot be removed."
-          : "You cannot remove yourself from the Household.",
+          ? memberMessage("household.lastMember")
+          : memberMessage("household.cannotRemoveSelf"),
       );
     }
 

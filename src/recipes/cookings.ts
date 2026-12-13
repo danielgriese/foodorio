@@ -14,9 +14,10 @@ import { endCookSoonVotes, restoreCookSoonVotes } from "./cook-soon-votes";
 import { linkCookingToPlan, unlinkCookingFromPlan } from "./meal-plan";
 import { planDateToStored, todayInTimeZone } from "./plan-dates";
 import { withRecipeLifecycleTransaction } from "./transactions";
+import { memberMessage } from "../i18n/server-messages";
 
 const COOKING_UNDO_WINDOW_MS = 5 * 60 * 1000;
-const UNDO_UNAVAILABLE_MESSAGE = "This Cooking can no longer be undone.";
+const UNDO_UNAVAILABLE_MESSAGE = memberMessage("cooking.undoUnavailable");
 
 type CookingUndoTokenPayload = {
   cookingId: number;

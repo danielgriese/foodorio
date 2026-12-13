@@ -1,3 +1,5 @@
+import { memberMessage } from "../i18n/server-messages";
+
 /**
  * Finds the link in text that a phone shares or pastes. Android share sheets
  * have no URL field, so the link often arrives inside `text` ("Look at this
@@ -18,7 +20,7 @@ const BARE_URL_PATTERN =
 
 /** The message for text that holds no link (client field and server). */
 export const NO_LINK_MESSAGE =
-  "Paste a link that starts with http:// or https://. Foodorio found no link in that text.";
+  memberMessage("capture.noLink");
 
 /** Removes trailing punctuation, and a closing bracket that has no opener inside the link. */
 function trimTrailing(candidate: string): string {

@@ -1,3 +1,5 @@
+import { memberMessage } from "../i18n/server-messages";
+
 /**
  * The one rule for what a Household member may save as a Recipe (Capture
  * confirmation, Write a recipe, Recipe editing), and for which content
@@ -33,9 +35,9 @@ export type RecipeSavability =
     };
 
 export const RECIPE_SAVE_PROBLEM_MESSAGES: Record<RecipeSaveProblem, string> = {
-  missingTitle: "Add a title.",
+  missingTitle: memberMessage("recipe.missingTitle"),
   missingContent:
-    "Add ingredients or preparation steps. Only a Recipe with a Source link can be saved without them.",
+    memberMessage("recipe.missingContent"),
 };
 
 export const LINK_ONLY_WARNING =
@@ -43,16 +45,16 @@ export const LINK_ONLY_WARNING =
 
 /** Draft warnings that name what extraction did not find. */
 export const RECIPE_CONTENT_GAP_WARNINGS: Record<RecipeContentGap, string> = {
-  ingredients: "No ingredients were found. Add them, or save the Recipe without them.",
+  ingredients: memberMessage("capture.noIngredients"),
   instructions:
-    "No preparation steps were found. Add them, or save the Recipe without them.",
+    memberMessage("capture.noSteps"),
 };
 
 /** The Capture draft warnings for the content gaps of extracted content. */
 export function recipeContentGapWarnings(content: RecipeContentShape): string[] {
   if (!hasRecipeContent(content)) {
     return [
-      "No ingredients or preparation steps were found. Add them, paste the recipe text, or save the Recipe as a link to its Source.",
+      memberMessage("capture.noContent"),
     ];
   }
 
@@ -106,8 +108,11 @@ export function requireSavableRecipe(
   const assessment = assessRecipeSavability(content, options);
 
   if (!assessment.savable) {
+    // One catalog text per combination: a joined text maps back to no key.
     throw new Error(
-      assessment.problems.map((problem) => RECIPE_SAVE_PROBLEM_MESSAGES[problem]).join(" "),
+      assessment.problems.length > 1
+        ? memberMessage("recipe.missingTitleAndContent")
+        : RECIPE_SAVE_PROBLEM_MESSAGES[assessment.problems[0]],
     );
   }
 

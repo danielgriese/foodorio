@@ -1,3 +1,5 @@
+import { memberMessage } from "../i18n/server-messages";
+
 /**
  * Calendar dates of the Meal plan. A plan date is a day without a time or
  * time zone, written `YYYY-MM-DD`; it is stored at midnight UTC, the same
@@ -16,7 +18,7 @@ export function isPlanDate(value: string): boolean {
 
 export function planDateToStored(date: string): string {
   if (!isPlanDate(date)) {
-    throw new Error("A plan date must be a calendar date (YYYY-MM-DD).");
+    throw new Error(memberMessage("plan.invalidDate"));
   }
 
   return `${date}T00:00:00.000Z`;
@@ -50,7 +52,7 @@ export function todayInTimeZone(timeZone: string): string {
       year: "numeric",
     }).formatToParts(new Date());
   } catch {
-    throw new Error("A valid time zone is required.");
+    throw new Error(memberMessage("plan.invalidTimeZone"));
   }
 
   const value = (type: Intl.DateTimeFormatPartTypes) =>

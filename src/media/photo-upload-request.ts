@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createLocalReq, getPayload, type PayloadRequest } from "payload";
 
 import type { MemberPhotoUpload } from "./media-storage";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Shared parts of the photo upload route handlers (Capture photos, dish
@@ -19,7 +20,7 @@ export async function memberRequest(
   if (!user) {
     return {
       response: NextResponse.json(
-        { error: "Open Foodorio with your access link first." },
+        { error: memberMessage("photos.signInFirst") },
         { status: 401 },
       ),
     };

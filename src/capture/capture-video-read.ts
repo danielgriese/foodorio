@@ -13,6 +13,7 @@ import { videoReadDecision, VIDEO_READ_SKIP_MESSAGES } from "../extraction/video
 import type { Source } from "../payload-types";
 import { recipeContentFromDoc } from "../collections/fields/recipe-content-fields";
 import { captureRecipeSource, loadDraftForExtraction, type CaptureSubmission } from "./capture-drafts";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Reading a Recipe from the Stored video, in the Capture:
@@ -30,7 +31,7 @@ export type CaptureVideoReadOutcome =
   | "stale";
 
 export const VIDEO_NOTHING_FOUND_WARNING =
-  "The video was read too, but it shows no recipe that Foodorio could read.";
+  memberMessage("video.nothingFound");
 
 async function sourceByUrl(req: PayloadRequest, householdId: number, normalizedUrl: string) {
   const sources = await req.payload.find({

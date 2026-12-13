@@ -1,6 +1,7 @@
 import { hasRecipeContent } from "../../recipes/recipe-savability";
 import { extractWithModel } from "../llm";
 import type { ExtractionAdapter, ExtractionResult } from "../types";
+import { memberMessage } from "../../i18n/server-messages";
 
 /**
  * Member photos of printed book or magazine pages, read by a vision model.
@@ -11,7 +12,7 @@ export const photoPagesAdapter: ExtractionAdapter = {
   matches: (input) => input.kind === "images",
   async extract(input): Promise<ExtractionResult> {
     if (input.kind !== "images" || input.images.length === 0) {
-      throw new Error("Add at least one photo of the recipe page.");
+      throw new Error(memberMessage("capture.photosMissing"));
     }
 
     const assisted = await extractWithModel({
@@ -26,7 +27,7 @@ export const photoPagesAdapter: ExtractionAdapter = {
 
     if (!hasRecipeContent(assisted.content)) {
       throw new Error(
-        "No recipe was recognized in the photos. Retake them sharper and closer, or complete the recipe manually.",
+        memberMessage("capture.noRecipeInPhotos"),
       );
     }
 

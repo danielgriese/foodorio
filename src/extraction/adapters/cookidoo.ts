@@ -7,6 +7,7 @@ import type {
 import { isWebSource, readSourcePage, type WebSourceInput } from "../source-page";
 import { parseRecipePage } from "../structured-data";
 import type { ExtractionAdapter, ExtractionResult, SourceInput } from "../types";
+import { memberMessage } from "../../i18n/server-messages";
 
 /**
  * Cookidoo (Thermomix) recipe pages, per docs/research/cookidoo-capture.md.
@@ -86,7 +87,7 @@ export const cookidooAdapter: ExtractionAdapter = {
   matches: isCookidooRecipe,
   async extract(input): Promise<ExtractionResult> {
     if (!isCookidooRecipe(input)) {
-      throw new Error("This is not a Cookidoo recipe link.");
+      throw new Error(memberMessage("capture.notCookidooLink"));
     }
 
     const page = await readSourcePage(input, { maxBytes: MAX_PAGE_BYTES });
@@ -97,7 +98,7 @@ export const cookidooAdapter: ExtractionAdapter = {
 
     if (looksGated(html, page.finalUrl) || (!recipe && !metadata.title)) {
       throw new Error(
-        "Cookidoo shows this recipe only to signed-in members. Paste the recipe text instead, or keep the link.",
+        memberMessage("capture.cookidooSignedInOnly"),
       );
     }
 
@@ -106,7 +107,7 @@ export const cookidooAdapter: ExtractionAdapter = {
 
     if (ingredients.length === 0) {
       warnings.push(
-        "Cookidoo shows the ingredients only to signed-in members.",
+        memberMessage("capture.cookidooIngredientsHidden"),
       );
     }
 
@@ -118,7 +119,7 @@ export const cookidooAdapter: ExtractionAdapter = {
       recipe?.content.title ?? (squash($("h1.recipe-card__name").text()) || metadata.title);
 
     warnings.push(
-      "Cookidoo keeps the preparation steps for its members. Cook with “Open in Cookidoo”.",
+      memberMessage("capture.cookidooStepsHandoff"),
     );
 
     return {

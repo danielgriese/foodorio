@@ -8,6 +8,7 @@ import { fetchPublic } from "../sources/public-fetch";
 import { gcsMediaAdapter, gcsMediaBucket, readGcsMedia } from "./gcs-media-adapter";
 import { blobFileUrl, blobStoreFromEnv, vercelBlobAdapter, type BlobStore } from "./vercel-blob-adapter";
 import { gcsConfigFromEnv, type GcsConfig } from "./video-storage";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Media storage seam. Images live in the Payload `media` upload collection.
@@ -227,7 +228,7 @@ export async function storeMemberPhoto(
   alt: string,
 ): Promise<number> {
   if (photo.data.length > MAX_PHOTO_UPLOAD_BYTES) {
-    throw new Error("A photo is too large (25 MB at most).");
+    throw new Error(memberMessage("photos.tooLarge"));
   }
 
   let data: Buffer;
@@ -243,7 +244,7 @@ export async function storeMemberPhoto(
       .jpeg({ quality: 85 })
       .toBuffer();
   } catch {
-    throw new Error(`"${photo.name}" is not an image Foodorio can read.`);
+    throw new Error(memberMessage("photos.notAnImage", { name: photo.name }));
   }
 
   const baseName = photo.name.replace(/\.[^.]+$/, "").replace(/[^\w-]+/g, "-") || "photo";

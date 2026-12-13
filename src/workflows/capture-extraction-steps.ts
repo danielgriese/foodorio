@@ -31,6 +31,7 @@ import {
   storeCaptureVideo,
   type CaptureVideoOutcome,
 } from "../sources/source-video";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Durable steps of the Capture extraction workflow. Each step is retried
@@ -144,13 +145,16 @@ async function toSourceInput(
 const PERMANENT_FAILURE =
   /HTTP 4\d\d|non-public|not a web page|No recipe|cannot read|Paste|signed-in|not an? (Instagram|Cookidoo)|at least one photo/i;
 
-function memberMessage(message: string): string {
+/** The member-readable message of a permanent failure (the HTTP status decides). */
+function failureMessage(message: string): string {
+  const status = message.match(/HTTP (\d+)/)?.[1] ?? "";
+
   if (/HTTP (401|402|403|429|451)/.test(message)) {
-    return `This site blocks automated reading (${message.match(/HTTP \d+/)?.[0]}). Open the page and use the "Save to Foodorio" bookmarklet, paste the recipe text, or add a photo.`;
+    return memberMessage("capture.siteBlocks", { status });
   }
 
   if (/HTTP (404|410)/.test(message)) {
-    return `The page was not found (${message.match(/HTTP \d+/)?.[0]}). Check the link, or retry if the page opens in your browser.`;
+    return memberMessage("capture.pageNotFound", { status });
   }
 
   return message;
@@ -177,7 +181,7 @@ export async function extractSource(
     const message = error instanceof Error ? error.message : String(error);
 
     if (PERMANENT_FAILURE.test(message)) {
-      return { ok: false, errorMessage: memberMessage(message) };
+      return { ok: false, errorMessage: failureMessage(message) };
     }
 
     throw error;

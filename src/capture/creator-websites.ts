@@ -2,6 +2,7 @@ import type { PayloadRequest } from "payload";
 
 import { extractLinkFromText } from "./shared-url";
 import { hostKind } from "../extraction/link-follow/hosts";
+import { memberMessage } from "../i18n/server-messages";
 
 /**
  * Creator website memory per Household: `handle → website`. Read and
@@ -26,15 +27,15 @@ export function normalizeWebsiteInput(value: string): string {
   try {
     url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
   } catch {
-    throw new Error("Enter the creator's website, for example minimalistbaker.com.");
+    throw new Error(memberMessage("capture.creatorWebsiteMissing"));
   }
 
   if ((url.protocol !== "http:" && url.protocol !== "https:") || !url.hostname.includes(".")) {
-    throw new Error("Enter the creator's website, for example minimalistbaker.com.");
+    throw new Error(memberMessage("capture.creatorWebsiteMissing"));
   }
 
   if (hostKind(url.toString()) === "instagram") {
-    throw new Error("Enter the creator's own website, not the Instagram profile.");
+    throw new Error(memberMessage("capture.creatorWebsiteIsInstagram"));
   }
 
   url.hash = "";

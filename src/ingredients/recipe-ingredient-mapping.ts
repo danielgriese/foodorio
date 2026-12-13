@@ -3,6 +3,7 @@ import type { CollectionBeforeChangeHook, Payload } from "payload";
 import { relationshipId } from "../access/household-access";
 import { loadIngredientCatalog, type IngredientCatalog } from "./catalog";
 import { type IngredientId, mapIngredientName } from "./ingredient-mapping";
+import { memberMessage } from "../i18n/server-messages";
 
 export type IngredientRow = {
   original?: string | null;
@@ -54,7 +55,7 @@ export function mapRecipeIngredientRows<Row extends IngredientRow>(
       const resolved = chosen === null ? null : catalog.resolve(chosen);
 
       if (chosen !== null && resolved === null) {
-        throw new Error("The chosen Ingredient does not exist.");
+        throw new Error(memberMessage("recipe.ingredientMissing"));
       }
 
       return keep({ ingredient: resolved, ingredientSource: "member" });

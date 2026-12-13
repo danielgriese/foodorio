@@ -24,6 +24,7 @@ import {
 import { normalizeEstimates } from "../../recipes/recipe-estimates";
 import { isModelConfigured, MODEL_MAX_RETRIES, modelId } from "../models";
 import type { ExtractionImage, ExtractionResult, RecipeClassification } from "../types";
+import { memberMessage } from "../../i18n/server-messages";
 
 /**
  * Model-assisted recipe extraction (Vercel AI SDK + Google Gemini; the
@@ -31,10 +32,10 @@ import type { ExtractionImage, ExtractionResult, RecipeClassification } from "..
  * returns the same draft shape as the structured-data adapters. Without
  * GOOGLE_GENERATIVE_AI_API_KEY it returns a warning instead of failing.
  */
-export const NO_RECIPE_RECOGNIZED_WARNING = "No recipe was recognized in this Source.";
+export const NO_RECIPE_RECOGNIZED_WARNING = memberMessage("capture.noRecipeRecognized");
 
 export const MODEL_NOT_CONFIGURED_WARNING =
-  "Model-assisted extraction is not configured, so only basic page data was read.";
+  memberMessage("capture.modelNotConfigured");
 
 const nullableString = z.string().nullable();
 const nullableNumber = z.number().nullable();
@@ -331,7 +332,7 @@ export function modelExtractionResult(
     content: { ...stated, tags: cleanTags(recipe.tags) },
     estimates: normalizeEstimates({ ...estimates, course, cuisine, diets, occasion }),
     warnings: [
-      "Read with model assistance: check quantities and steps carefully.",
+      memberMessage("capture.modelAssisted"),
       ...warnings,
     ],
     method: "model-assisted",
