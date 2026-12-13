@@ -15,6 +15,7 @@ import { Ingredients } from "./collections/Ingredients";
 import { PlannedRecipes } from "./collections/PlannedRecipes";
 import { ProductAccesses } from "./collections/ProductAccesses";
 import { mediaStoragePlugin } from "./media/media-storage";
+import { RecipeFolders } from "./collections/RecipeFolders";
 import { Recipes } from "./collections/Recipes";
 import { ShareTokens } from "./collections/ShareTokens";
 import { SourceSnapshots } from "./collections/SourceSnapshots";
@@ -35,6 +36,7 @@ import {
   type RecipeLibraryView,
 } from "./recipes/recipe-library";
 import { mealPlanMutations } from "./graphql/meal-plan-mutations";
+import { recipeFolderMutations, recipeFolderQueries } from "./graphql/recipe-folder-graphql";
 import { recipeLibrarySearchQuery } from "./graphql/recipe-library-search-query";
 import { voiceFilterMutations } from "./graphql/voice-filter-mutation";
 import { quickPicks } from "./recipes/quick-picks";
@@ -59,6 +61,7 @@ export default buildConfig({
     ShareTokens,
     Sources,
     SourceSnapshots,
+    RecipeFolders,
     Recipes,
     CaptureDrafts,
     CreatorWebsites,
@@ -92,6 +95,7 @@ export default buildConfig({
         }),
         ...ingredientQueries(GraphQL),
         ...shareTokenQueries(GraphQL),
+        ...recipeFolderQueries(GraphQL),
         quickPicks: {
           type: new GraphQL.GraphQLNonNull(
             new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),
@@ -161,6 +165,11 @@ export default buildConfig({
           captureDraft: collections["capture-drafts"].graphQL!.type,
         }),
         ...householdMemberMutations(GraphQL),
+        ...recipeFolderMutations(GraphQL, {
+          recipe: collections.recipes.graphQL!.type,
+          captureDraft: collections["capture-drafts"].graphQL!.type,
+          recipeFolder: collections["recipe-folders"].graphQL!.type,
+        }),
         ...shareTokenMutations(GraphQL),
         ...voiceFilterMutations(GraphQL),
         ...mealPlanMutations(GraphQL, {

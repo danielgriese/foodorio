@@ -30,11 +30,14 @@ const FACET_KEYS: Partial<Record<ListFilterKey, keyof RecipeLibraryFacetsFieldsF
 export function ActiveFilterChips({
   state,
   facets,
+  folderName,
   onChange,
   className,
 }: {
   state: LibraryState;
   facets: RecipeLibraryFacetsFieldsFragment | undefined;
+  /** The name of the active Recipe folder, once the folders are loaded. */
+  folderName?: string;
   onChange: (next: Partial<LibraryState>) => void;
   className?: string;
 }) {
@@ -50,6 +53,14 @@ export function ActiveFilterChips({
   const ingredientLabel = (value: string) =>
     facets?.ingredients.find((option) => option.value === value)?.label ?? value;
   const chips: Chip[] = [];
+
+  if (state.folder) {
+    chips.push({
+      key: "folder",
+      label: `Folder: ${folderName ?? "…"}`,
+      remove: { folder: null },
+    });
+  }
 
   for (const key of Object.keys(FACET_KEYS) as ListFilterKey[]) {
     for (const value of state[key]) {

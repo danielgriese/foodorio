@@ -28,6 +28,8 @@ import { useRecipeLibrarySearch } from "./app-data";
 import { useCaptureSheet } from "./capture-sheet";
 import { ActiveFilterChips } from "./library/active-filter-chips";
 import { FilterSheet } from "./library/filter-sheet";
+import { FolderRow } from "./library/folder-row";
+import { useRecipeFolders } from "./folders/folder-data";
 import { filterChipClass, QuickFilterRow } from "./library/quick-filter-row";
 import {
   activeFilterCount,
@@ -193,6 +195,16 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
     toQueryInput(state),
   );
   const result = data?.recipeLibrarySearch;
+  const { data: folders } = useRecipeFolders();
+  const activeFolder = folders?.find(({ id }) => id === state.folder);
+  // A folder in the URL that is gone (deleted by a member) filters nothing.
+  const folderGone = Boolean(state.folder && folders && !activeFolder);
+  const emptyFolder =
+    activeFolder?.recipeCount === 0 &&
+    activeFilterCount(state) === 1 &&
+    !state.text.trim() &&
+    !state.cookSoon &&
+    state.view === "ALL";
   const filterCount = activeFilterCount(state);
   const viewCounts = new Map(result?.facets.views.map((option) => [option.value, option.count]));
   const searching = Boolean(state.text.trim()) || filterCount > 0 || state.cookSoon;
@@ -255,6 +267,11 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
               );
             })}
           </nav>
+          <FolderRow
+            folders={folders}
+            activeFolder={state.folder}
+            onChange={(folder) => setState({ folder })}
+          />
           <QuickFilterRow
             state={state}
             facets={result?.facets}
@@ -285,6 +302,7 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
           <ActiveFilterChips
             state={state}
             facets={result?.facets}
+            folderName={activeFolder?.name ?? (folderGone ? "deleted" : undefined)}
             onChange={(next) => setState(next)}
           />
         </div>
@@ -320,12 +338,18 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
             </span>
             <div className="flex max-w-sm flex-col gap-1">
               <h2 className="font-heading text-xl font-semibold">
-                {searching ? "No Recipes match" : EMPTY_COPY[state.view].title}
+                {emptyFolder
+                  ? `"${activeFolder.name}" is empty`
+                  : searching
+                    ? "No Recipes match"
+                    : EMPTY_COPY[state.view].title}
               </h2>
               <p className="text-sm text-muted-foreground">
-                {searching
-                  ? "Try fewer filters or another search word."
-                  : EMPTY_COPY[state.view].body}
+                {emptyFolder
+                  ? "Open a Recipe and tap Folders to put it in this folder."
+                  : searching
+                    ? "Try fewer filters or another search word."
+                    : EMPTY_COPY[state.view].body}
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">

@@ -1,7 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangleIcon, ExternalLinkIcon, RotateCwIcon, TrashIcon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
+  FolderIcon,
+  RotateCwIcon,
+  TrashIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -21,6 +28,8 @@ import { cn } from "@/lib/utils";
 import { instagramEmbed, watchOnInstagramOnly } from "@/sources/instagram-embed";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { useSetCaptureDraftFolders } from "./folders/folder-data";
+import { FoldersSheet } from "./folders/folders-sheet";
 import { CaptureLinkSearch } from "./capture-link-search";
 import { InstagramPlayButton, InstagramPlayer, InstagramWatchLink } from "./instagram-player";
 import { StoredVideoPlayer } from "./stored-video-player";
@@ -88,6 +97,11 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
   });
 
   const draft = data?.CaptureDraft;
+  // The folders the member chooses here are saved with the draft; the
+  // Recipe gets them at confirmation. Foodorio suggests none.
+  const folders = draft?.folders ?? [];
+  const [foldersOpen, setFoldersOpen] = useState(false);
+  const setFolders = useSetCaptureDraftFolders(draftId);
   const [playing, setPlaying] = useState(false);
   // "Use this frame as Recipe image": the frame becomes the draft's image.
   const frameImage = useVideoFrameImage({
@@ -258,6 +272,41 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                 <RecipeContentForm
                   key={`${draft.id}-${draft.attempt}-${draft.status}`}
                   source={draft}
+                  afterClassification={
+                    <div className="flex flex-col gap-2">
+                      <span id="capture-folders-label" className="text-sm font-medium">
+                        Folders
+                      </span>
+                      <button
+                        type="button"
+                        aria-labelledby="capture-folders-label capture-folders-value"
+                        aria-haspopup="dialog"
+                        data-testid="capture-folders"
+                        onClick={() => setFoldersOpen(true)}
+                        className="flex min-h-11 w-full items-center gap-2.5 rounded-lg border border-input px-3 text-left text-base transition-colors hover:bg-secondary/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        <FolderIcon
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
+                        <span
+                          id="capture-folders-value"
+                          className={cn(
+                            "min-w-0 flex-1 truncate",
+                            folders.length === 0 && "text-muted-foreground",
+                          )}
+                        >
+                          {folders.length > 0
+                            ? folders.map(({ name }) => name).join(", ")
+                            : "None"}
+                        </span>
+                        <ChevronRightIcon
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
+                      </button>
+                    </div>
+                  }
                   actions={(getInput) => (
                     <div className="flex flex-col gap-3 rounded-3xl bg-secondary p-4 sm:p-5">
                       {confirm.error ? (
@@ -356,6 +405,16 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
           </>
         )}
       {frameImage.sheet}
+      <FoldersSheet
+        open={foldersOpen}
+        onOpenChange={(open) => {
+          setFoldersOpen(open);
+          if (!open) setFolders.reset();
+        }}
+        selected={folders.map(({ id }) => id)}
+        onChange={(folderIds) => setFolders.mutate(folderIds)}
+        error={setFolders.error ? graphqlErrorMessage(setFolders.error) : undefined}
+      />
     </PageBody>
   );
 }

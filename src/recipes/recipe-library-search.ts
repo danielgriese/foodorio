@@ -30,6 +30,7 @@ import {
   type RecipeCookSoonVotes,
 } from "./cook-soon-votes";
 import { loadNextPlannedDates } from "./meal-plan";
+import { folderIds } from "./recipe-folder-rules";
 import { getTryQueueVisit } from "./try-queue-visits";
 
 /**
@@ -92,6 +93,11 @@ export type RecipeLibraryQuery = {
   hasImage?: boolean | null;
   /** Only Recipes with at least one Cook-soon vote: the Cook-soon list. */
   cookSoon?: boolean | null;
+  /**
+   * A Recipe folder id: only Recipes in that folder. A Discarded Recipe
+   * keeps its folders but shows in a folder only in the Discarded view.
+   */
+  folder?: number | null;
   /**
    * Defaults to mostWanted for the Try queue and the Cook-soon list,
    * recentlyCooked for the Cooked recently view, else newest.
@@ -220,6 +226,8 @@ export type Candidate = {
   cookingCount: number;
   /** The Recipe's current Cook-soon votes; absent means none. */
   cookSoon?: RecipeCookSoonVotes;
+  /** The ids of the Recipe's Recipe folders; absent means none. */
+  folderIds?: number[];
 };
 
 type FacetName =
@@ -300,6 +308,7 @@ function toCandidate(
     lastCookingAt: stats?.lastCookingAt ?? null,
     cookingCount: stats?.count ?? 0,
     cookSoon: cookSoonVotes.get(String(recipe.id)),
+    folderIds: folderIds(recipe.folders),
   };
 }
 
@@ -435,6 +444,16 @@ function matches(
     return false;
   }
 
+  if (
+    query.folder != null &&
+    !(
+      (entry.folderIds ?? []).includes(query.folder) &&
+      (recipe.judgment !== "discarded" || query.view === "discarded")
+    )
+  ) {
+    return false;
+  }
+
   return true;
 }
 
@@ -501,7 +520,9 @@ function computeFacets(
     value: view,
     label: VIEW_LABELS[view],
     count: library.filter(
-      (entry) => inView(entry, view) && matches(entry, query, "view"),
+      // The folder filter reads the view (Discarded Recipes), so each
+      // count asks for its own view.
+      (entry) => inView(entry, view) && matches(entry, { ...query, view }, "view"),
     ).length,
   }));
   const timeBase = library.filter((entry) => matches(entry, query, "totalTime"));
@@ -802,6 +823,7 @@ export async function searchRecipeLibrary(
         ...loaded,
         image: loaded.image ? relationshipId(loaded.image) : loaded.image,
         source: relationshipId(loaded.source),
+        folders: folderIds(loaded.folders),
       } as Omit<Recipe, "addedBy" | "tryQueueDiscoverySequence">;
       const unseen = Boolean(
         visit &&

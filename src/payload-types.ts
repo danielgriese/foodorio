@@ -76,6 +76,7 @@ export interface Config {
     'share-tokens': ShareToken;
     sources: Source;
     'source-snapshots': SourceSnapshot;
+    'recipe-folders': RecipeFolder;
     recipes: Recipe;
     'capture-drafts': CaptureDraft;
     'creator-websites': CreatorWebsite;
@@ -98,6 +99,7 @@ export interface Config {
     'share-tokens': ShareTokensSelect<false> | ShareTokensSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     'source-snapshots': SourceSnapshotsSelect<false> | SourceSnapshotsSelect<true>;
+    'recipe-folders': RecipeFoldersSelect<false> | RecipeFoldersSelect<true>;
     recipes: RecipesSelect<false> | RecipesSelect<true>;
     'capture-drafts': CaptureDraftsSelect<false> | CaptureDraftsSelect<true>;
     'creator-websites': CreatorWebsitesSelect<false> | CreatorWebsitesSelect<true>;
@@ -344,6 +346,21 @@ export interface SourceSnapshot {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "recipe-folders".
+ */
+export interface RecipeFolder {
+  id: number;
+  household: number | Household;
+  name: string;
+  /**
+   * Household + name in lower case; one folder per name.
+   */
+  nameKey: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recipes".
  */
 export interface Recipe {
@@ -466,6 +483,7 @@ export interface Recipe {
    * The cooking instructions stay at the Source (e.g. Cookidoo).
    */
   instructionsHandoff?: boolean | null;
+  folders?: (number | RecipeFolder)[] | null;
   /**
    * When missing values were last estimated (Capture or recipes:estimate).
    */
@@ -725,6 +743,7 @@ export interface CaptureDraft {
    * The cooking instructions stay at the Source (e.g. Cookidoo).
    */
   instructionsHandoff?: boolean | null;
+  folders?: (number | RecipeFolder)[] | null;
   videoUrl?: string | null;
   videoStorageKey?: string | null;
   videoBytes?: number | null;
@@ -846,6 +865,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'source-snapshots';
         value: number | SourceSnapshot;
+      } | null)
+    | ({
+        relationTo: 'recipe-folders';
+        value: number | RecipeFolder;
       } | null)
     | ({
         relationTo: 'recipes';
@@ -1094,6 +1117,17 @@ export interface SourceSnapshotsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "recipe-folders_select".
+ */
+export interface RecipeFoldersSelect<T extends boolean = true> {
+  household?: T;
+  name?: T;
+  nameKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "recipes_select".
  */
 export interface RecipesSelect<T extends boolean = true> {
@@ -1142,6 +1176,7 @@ export interface RecipesSelect<T extends boolean = true> {
   publisher?: T;
   creatorName?: T;
   instructionsHandoff?: T;
+  folders?: T;
   estimatesCheckedAt?: T;
   titleLookupStatus?: T;
   inTryQueue?: T;
@@ -1247,6 +1282,7 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
   publisher?: T;
   creatorName?: T;
   instructionsHandoff?: T;
+  folders?: T;
   videoUrl?: T;
   videoStorageKey?: T;
   videoBytes?: T;

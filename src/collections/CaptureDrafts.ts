@@ -1,4 +1,8 @@
-import type { CollectionAfterDeleteHook, CollectionConfig } from "payload";
+import type {
+  CollectionAfterDeleteHook,
+  CollectionBeforeValidateHook,
+  CollectionConfig,
+} from "payload";
 
 import {
   activeHouseholdMember,
@@ -6,7 +10,9 @@ import {
   assignActiveHousehold,
   operatorOnly,
   operatorOnlyField,
+  relationshipId,
 } from "../access/household-access";
+import { requireHouseholdFolders } from "../recipes/recipe-folder-rules";
 import { recipeContentFields } from "./fields/recipe-content-fields";
 import { instagramPlaybackField, videoFields, videoReadAtField } from "./fields/video-fields";
 
@@ -19,6 +25,23 @@ const releaseDraftVideo: CollectionAfterDeleteHook = async ({ doc, req }) => {
     const { releaseVideo } = await import("../sources/source-video");
     await releaseVideo(req, doc.videoStorageKey);
   }
+};
+
+/** Runs after `assignActiveHousehold`, so `household` is settled. */
+const checkDraftFolders: CollectionBeforeValidateHook = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
+  if (data?.folders !== undefined) {
+    data.folders = await requireHouseholdFolders(
+      req,
+      relationshipId(data.household ?? originalDoc?.household),
+      data.folders,
+    );
+  }
+
+  return data;
 };
 
 /**
@@ -46,7 +69,7 @@ export const CaptureDrafts: CollectionConfig = {
     delete: activeHouseholdRecordsOnly,
   },
   hooks: {
-    beforeValidate: [assignActiveHousehold],
+    beforeValidate: [assignActiveHousehold, checkDraftFolders],
     afterDelete: [releaseDraftVideo],
   },
   fields: [
@@ -254,6 +277,14 @@ export const CaptureDrafts: CollectionConfig = {
     },
     { name: "title", type: "text" },
     ...recipeContentFields,
+    {
+      // The Recipe folders a member chose in the review; the Recipe gets
+      // them at confirmation. Foodorio suggests none.
+      name: "folders",
+      type: "relationship",
+      relationTo: "recipe-folders",
+      hasMany: true,
+    },
     // The post's Stored video, until confirm hands it to the Source.
     ...videoFields,
     instagramPlaybackField,

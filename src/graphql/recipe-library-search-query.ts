@@ -62,6 +62,11 @@ export function recipeLibrarySearchQuery(
       excludeIngredients: { type: stringList },
       hasImage: { type: GraphQLBoolean },
       cookSoon: { type: GraphQLBoolean },
+      folder: {
+        type: GraphQLInt,
+        description:
+          "A Recipe folder id: only Recipes in that folder. Discarded Recipes show only in the Discarded view.",
+      },
       sort: { type: sort },
     },
   });
