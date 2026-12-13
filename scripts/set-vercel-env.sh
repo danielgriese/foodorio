@@ -10,7 +10,8 @@
 # - Stores HOUSEHOLD_MEMBERS (1 to 6 comma-separated display names): the
 #   bootstrap members. Later members are added on the Household screen.
 # - Without member names, falls back to the two trial access keys.
-# - Copies OPENAI_API_KEY from .env.
+# - Copies OPENAI_API_KEY from .env, and the four GCS_* values for Stored
+#   videos when GCS_BUCKET is set in .env (docs/deploy-private-release.md, 3b).
 # - Never prints a secret value.
 #
 # The values are also stored in .env.vercel.production.secrets (gitignored).
@@ -100,6 +101,18 @@ fi
 set_var APP_ORIGIN "$APP_URL"
 set_var NEXT_PUBLIC_APP_URL "$APP_URL"
 set_var OPENAI_API_KEY "$OPENAI_API_KEY"
+
+# Stored videos in Google Cloud Storage: only when .env names a bucket.
+GCS_BUCKET=$(read_env GCS_BUCKET .env)
+if [[ -n "$GCS_BUCKET" ]]; then
+  for name in GCS_PROJECT_ID GCS_CLIENT_EMAIL GCS_PRIVATE_KEY; do
+    [[ -n "$(read_env "$name" .env)" ]] || { echo "$name is missing in .env (needed with GCS_BUCKET)."; exit 1; }
+  done
+  set_var GCS_BUCKET "$GCS_BUCKET"
+  set_var GCS_PROJECT_ID "$(read_env GCS_PROJECT_ID .env)"
+  set_var GCS_CLIENT_EMAIL "$(read_env GCS_CLIENT_EMAIL .env)"
+  set_var GCS_PRIVATE_KEY "$(read_env GCS_PRIVATE_KEY .env)"
+fi
 
 echo "Done. Values are in $SECRETS_FILE (gitignored)."
 [[ -z "$MEMBERS" ]] || echo "Redeploy, then print the bootstrap member links with: npm run access:links"

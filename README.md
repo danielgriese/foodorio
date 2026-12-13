@@ -83,6 +83,10 @@ It never creates the trial or isolation Households.
 | `OPENAI_EXTRACTION_MODEL` | no | Overrides the extraction model id (see `src/extraction/llm/index.ts`). |
 | `BLOB_READ_WRITE_TOKEN` | production | Vercel Blob store for Media. Unset locally: Media is written to `media/`. |
 | `DATABASE_URL_UNPOOLED` | production | Direct Neon URL for migrations. |
+| `GCS_BUCKET` | for Stored videos in production | Google Cloud Storage bucket for Stored videos. Unset locally: videos go to `media/videos/`. |
+| `GCS_PROJECT_ID` | with `GCS_BUCKET` | Google Cloud project id. |
+| `GCS_CLIENT_EMAIL` | with `GCS_BUCKET` | Service account email. |
+| `GCS_PRIVATE_KEY` | with `GCS_BUCKET` | Service account private key (PEM, `\n` escapes allowed). A credential. |
 
 ## How Capture works
 
@@ -95,10 +99,41 @@ fetch → adapter → cache the image → draft ready or failed.
 | Recipe website | schema.org JSON-LD or Microdata; otherwise the model reads the page text. |
 | Shared from the iPhone share sheet | The "Save to Foodorio" Shortcut posts the shared text to `POST /api/captures/share` with the member's share token; the link in it starts a Capture as in the Link tab. |
 | Sites that block Foodorio (Chefkoch, Allrecipes, Serious Eats) | The "Save to Foodorio" bookmarklet (Household page) sends the page and its image from the member's own browser. |
-| Instagram post or reel | The public embed caption, read by the model. A recipe link in the caption is followed. |
+| Instagram post or reel | The public embed caption, read by the model. A recipe link in the caption is followed. The post's video file is kept as a Stored video (see below). |
 | Cookidoo | The public page: title, image, times, ingredients. The steps stay at Cookidoo ("Open in Cookidoo"). |
 | Photos of pages | 1 to 8 page photos plus an optional dish photo, shrunk in the browser to fit one 4 MB upload. The vision model reads the pages only. The dish photo becomes the Recipe image; without one, the model suggests a page photo that shows the dish. In review the member can pick another photo, add a dish photo, or crop one. |
 | Pasted text, Write a recipe | Pasted text is read by the model; a written recipe skips the draft. |
+
+### Stored videos (Instagram)
+
+The Household keeps the video file of a public Instagram post for its own
+use. Foodorio plays it in its own player and a member can take a frame as
+the Recipe image.
+
+- **Where the file comes from:** only the signed `video_url` in the public
+  embed page that the Capture already reads, fetched with Foodorio's normal
+  User-Agent. No login, cookies, proxy, or downloader. A carousel keeps its
+  first video slide only.
+- **When:** an optional Workflow step after the image step
+  (`src/sources/source-video.ts`). It streams the MP4 into video storage,
+  checks `video/mp4`, stops at 80 MB or 90 s, and never fails the Capture.
+  A Source that has a Stored video is never downloaded again.
+- **Older Recipes:** "Get video" on the Recipe screen fetches the video once.
+- **Player:** a native `<video playsinline controls>` on Recipe detail, Quick
+  picks, and Capture review. Without a Stored video, Instagram's embed plays
+  as before.
+- **Frame as image:** "Use this frame as Recipe image" draws the paused frame
+  to a canvas, opens the crop step ("Full frame" preselected), and uploads it
+  like a photo. It needs CORS on the video store; without it the button is
+  hidden and the player says why.
+- **Storage** (`src/media/video-storage.ts`): Google Cloud Storage when
+  `GCS_BUCKET` and its credentials are set, else Vercel Blob, else
+  `media/videos/` on local disk (served by `/videos/<name>` with Range
+  support). Deleting a Recipe, Source, or Capture draft deletes its file.
+- **Cost:** a 720p reel is about 15 MB per minute. 100 reels of 90 s are about
+  2.3 GB.
+- Later options, not built: server-side frames with ffmpeg, a model-picked
+  cover, a transcript.
 
 ### Share from iPhone (Apple Shortcut)
 
