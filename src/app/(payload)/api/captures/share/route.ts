@@ -16,8 +16,12 @@ const appOrigins = [process.env.APP_ORIGIN, process.env.NEXT_PUBLIC_APP_URL]
   .map((origin) => origin.replace(/\/+$/, ""));
 
 export async function POST(request: Request) {
+  const startedAt = performance.now();
   const payload = await getPayload({ config });
-  return handleShareCapture(request, payload, { appOrigins });
+  return handleShareCapture(request, payload, {
+    appOrigins,
+    timing: { startedAt, payloadReadyAt: performance.now() },
+  });
 }
 
 export function GET() {

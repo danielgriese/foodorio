@@ -191,10 +191,38 @@ function fromForeignPage(request: Request, appOrigins: readonly string[]): boole
   return origin !== new URL(request.url).origin && !appOrigins.includes(origin);
 }
 
+/** `performance.now()` marks of the route: request start, and Payload ready. */
+export type ShareTiming = { startedAt: number; payloadReadyAt: number };
+
+/**
+ * One line per accepted share: where the Shortcut's wait went. A cold
+ * function's first Postgres connection once took 29 s of a 35 s share.
+ */
+function logShareTiming(
+  outcome: string,
+  timing: ShareTiming | undefined,
+  authenticatedAt: number,
+) {
+  if (!timing) {
+    return;
+  }
+  const now = performance.now();
+  const ms = (from: number, to: number) => Math.round(to - from);
+  console.info(
+    `[share] ${outcome} in ${ms(timing.startedAt, now)} ms: ` +
+      `payload ${ms(timing.startedAt, timing.payloadReadyAt)} ms, ` +
+      `auth ${ms(timing.payloadReadyAt, authenticatedAt)} ms, ` +
+      `capture ${ms(authenticatedAt, now)} ms`,
+  );
+}
+
 export async function handleShareCapture(
   request: Request,
   payload: Payload,
-  { appOrigins = [] }: { appOrigins?: readonly string[] } = {},
+  {
+    appOrigins = [],
+    timing,
+  }: { appOrigins?: readonly string[]; timing?: ShareTiming } = {},
 ): Promise<Response> {
   if (fromForeignPage(request, appOrigins)) {
     return fail(SHARE_MESSAGES.crossOrigin, 403);
@@ -236,8 +264,10 @@ export async function handleShareCapture(
     return fail(SHARE_MESSAGES.noLink, 422);
   }
 
+  const authenticatedAt = performance.now();
   try {
     const result = await submitLinkCapture(member.req, link);
+    logShareTiming(result.outcome, timing, authenticatedAt);
     const title = result.title?.trim() || undefined;
     const message =
       result.outcome === "started"
@@ -248,6 +278,7 @@ export async function handleShareCapture(
 
     return json({ ok: true, status: result.outcome, title, message }, 200);
   } catch (error) {
+    logShareTiming("failed", timing, authenticatedAt);
     // Logs the Capture error only; the request (and the token) is not logged.
     payload.logger.error({
       err: error,
