@@ -56,6 +56,19 @@ export const instagramPlaybackField: Field = {
   access: { create: operatorOnlyField, update: operatorOnlyField },
 };
 
+/**
+ * When the Recipe was read from this Stored video with the video model
+ * (src/extraction/video-reader.ts); empty while it was never read. Set on
+ * every read, also on "nothing found" or a failed call, so one Source is
+ * read at most once. A Capture draft carries it until confirm moves it to
+ * its Source. Kept when the Stored video is released.
+ */
+export const videoReadAtField: Field = {
+  name: "videoReadAt",
+  type: "date",
+  access: { create: operatorOnlyField, update: operatorOnlyField },
+};
+
 export type StoredVideoFields = {
   videoUrl: string | null;
   videoStorageKey: string | null;
