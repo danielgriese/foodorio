@@ -4,6 +4,7 @@ import { HomeIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useMe, useRecipeLibrarySearch } from "./app-data";
+import { AppLanguageSetting } from "./app-language-setting";
 import { BookmarkletInstall } from "./bookmarklet-install";
 import { HouseholdMembers } from "./household-members";
 import { PageBody, PageHeader } from "./page-layout";
@@ -20,7 +21,7 @@ function Stat({ label, value }: { label: string; value: number | undefined }) {
   );
 }
 
-/** The Household screen: its members, the Recipe library counts, Share from iPhone, and Capture help. */
+/** The Household screen: its members, the member's Recipe language, the Recipe library counts, Share from iPhone, and Capture help. */
 export function HouseholdApp() {
   const { t } = useTranslation("household");
   const { data } = useMe();
@@ -41,6 +42,8 @@ export function HouseholdApp() {
           members={members}
           currentMembershipId={current?.id ?? undefined}
         />
+
+        <AppLanguageSetting />
 
         <section className="flex flex-col gap-3" aria-labelledby="library-title">
           <h2 id="library-title" className="font-heading text-xl font-semibold">

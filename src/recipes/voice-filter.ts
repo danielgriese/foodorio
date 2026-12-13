@@ -15,7 +15,15 @@ import {
   VIEW_ORDER,
 } from "../components/library/library-state";
 import { isModelConfigured, MODEL_MAX_RETRIES, modelId } from "../extraction/models";
+import { type IngredientCatalog, loadIngredientCatalog } from "../ingredients/catalog";
+import { mapIngredientName } from "../ingredients/ingredient-mapping";
+import {
+  defaultIngredientPickDeps,
+  type IngredientPickDeps,
+  pickIngredients,
+} from "../ingredients/ingredient-model-pick";
 import { foldText } from "./ingredient-filter";
+import { listRecipeFolders } from "./recipe-folders";
 import { type RecipeLibraryFacets, searchRecipeLibrary } from "./recipe-library-search";
 import { VOICE_MAX_AUDIO_BYTES, voiceAudioType } from "./voice-filter-limits";
 import { takeVoiceFilterRequest } from "./voice-filter-rate-limit";
@@ -37,9 +45,18 @@ import { memberMessage } from "../i18n/server-messages";
  *   answer to the library filter state. Drops every value not in the
  *   allowed lists.
  *
- * Filter kinds are entries of `VOICE_FACETS`. A new kind (for example the
- * Recipe folder) is one more entry there; the prompt, the answer schema and
- * the mapping follow from the list.
+ * Filter kinds are entries of `VOICE_FACETS`. A new kind is one more entry
+ * there; the prompt, the answer schema and the mapping follow from the
+ * list. The Recipe folder is a single-value kind: its values are the
+ * Household's folder ids, its labels the folder names.
+ *
+ * Foods ("ich habe Spitzkohl und Sojasoße", "ohne Koriander") come back as
+ * free-text names, not as catalog values: the catalog is too large for the
+ * answer schema. `resolveVoiceFoods` maps each name with the exact alias
+ * mapping, then one model pick (high confidence only) for the rest, and
+ * sets the library's include and exclude Ingredient filters. An included
+ * name with no match goes into the search text; an excluded one stays a
+ * free-text exclude term.
  *
  * Off when GOOGLE_GENERATIVE_AI_API_KEY is unset. The model is
  * `modelId("voice")` (GEMINI_VOICE_MODEL).
@@ -52,14 +69,26 @@ type ListKey = {
   [K in keyof LibraryState]: LibraryState[K] extends string[] ? K : never;
 }[keyof LibraryState];
 
+/** What the voice filter offers the model: library facets and Recipe folders. */
+export type VoiceFilterSources = {
+  facets: RecipeLibraryFacets;
+  folders: { id: number; name: string }[];
+};
+
 type VoiceFacet = {
   /** Description for the model: what the filter means and how it combines. */
   meaning: string;
-  options: (facets: RecipeLibraryFacets) => VoiceOption[];
+  options: (sources: VoiceFilterSources) => VoiceOption[];
 } & (
   | { key: ListKey; many: true }
   | { key: "view" | "totalTime"; many: false; empty: string | null }
+  | { key: "folder"; many: false; empty: null }
 );
+
+/** A single-value kind's state value: the folder id is a number. */
+function singleValue(key: VoiceFacet["key"], value: string): unknown {
+  return key === "folder" ? Number(value) : value;
+}
 
 const facetOptions = (options: { value: string; label: string }[]): VoiceOption[] =>
   options.map(({ value, label }) => ({ value, label }));
@@ -93,46 +122,55 @@ export const VOICE_FACETS: VoiceFacet[] = [
     key: "cuisines",
     many: true,
     meaning: "Cuisines; a Recipe matches any selected cuisine.",
-    options: (facets) => facetOptions(facets.cuisines),
+    options: ({ facets }) => facetOptions(facets.cuisines),
   },
   {
     key: "courses",
     many: true,
     meaning: "Courses such as main course or dessert; a Recipe matches any selected course.",
-    options: (facets) => facetOptions(facets.courses),
+    options: ({ facets }) => facetOptions(facets.courses),
   },
   {
     key: "occasions",
     many: true,
     meaning: "Occasions in the household's week (weekday, weekend, dinner party); a Recipe matches any selected Occasion.",
-    options: (facets) => facetOptions(facets.occasions),
+    options: ({ facets }) => facetOptions(facets.occasions),
   },
   {
     key: "diets",
     many: true,
     meaning: "Diets such as vegetarian or vegan; a Recipe must carry every selected diet.",
-    options: (facets) => facetOptions(facets.diets),
+    options: ({ facets }) => facetOptions(facets.diets),
   },
   {
     key: "sources",
     many: true,
     meaning:
       "Source kinds: where the recipe comes from (Cookidoo is the Thermomix platform, Instagram, a website, a photo or book). A Recipe matches any selected Source kind.",
-    options: (facets) => facetOptions(facets.sources),
+    options: ({ facets }) => facetOptions(facets.sources),
   },
   {
     key: "tags",
     many: true,
     meaning: "Tags; a Recipe must carry every selected tag. Use a tag only when the member names it or a clear translation of it.",
-    options: (facets) => facetOptions(facets.tags),
+    options: ({ facets }) => facetOptions(facets.tags),
+  },
+  {
+    key: "folder",
+    many: false,
+    empty: null,
+    meaning:
+      "One Recipe folder of the household, such as Kids ('zeig mir den Kinder-Ordner', 'show the Kids folder'). Match the spoken name to a listed folder name, also across German and English ('Kinder' → Kids). null means no folder ('remove the folder', 'Ordner entfernen').",
+    options: ({ folders }) =>
+      folders.map((folder) => ({ value: String(folder.id), label: folder.name })),
   },
 ];
 
 /** Allowed values per filter kind, as the Household's library offers them. */
 export type VoiceFilterOptions = Partial<Record<VoiceFacet["key"], VoiceOption[]>>;
 
-export function voiceFilterOptions(facets: RecipeLibraryFacets): VoiceFilterOptions {
-  return Object.fromEntries(VOICE_FACETS.map((facet) => [facet.key, facet.options(facets)]));
+export function voiceFilterOptions(sources: VoiceFilterSources): VoiceFilterOptions {
+  return Object.fromEntries(VOICE_FACETS.map((facet) => [facet.key, facet.options(sources)]));
 }
 
 /** The model's answer: the complete new filter set, not a change list. */
@@ -141,6 +179,8 @@ export type VoiceAnswer = {
   understood: boolean;
   startOver: boolean;
   filters: Partial<Record<VoiceFacet["key"], string[] | string | null>>;
+  /** The complete new food lists, as spoken; absent in older answers. */
+  foods?: { include: string[]; exclude: string[] };
   text: string;
 };
 
@@ -163,9 +203,19 @@ function answerSchema() {
       .boolean()
       .describe("True when the member wants to drop all current filters ('clear all', 'alles zurücksetzen', 'start over')."),
     filters: z.object(filterFields).describe("The complete new filter set after the request."),
+    foods: z
+      .object({
+        include: z
+          .array(z.string())
+          .describe("Foods the Recipes must use ('ich habe X', 'mit X', 'with X'): one short food name each, in the spoken form."),
+        exclude: z
+          .array(z.string())
+          .describe("Foods the Recipes must not use ('ohne X', 'without X', 'no X'): one short food name each, in the spoken form."),
+      })
+      .describe("The complete new food lists after the request; start from the current includeIngredients and excludeIngredients."),
     text: z
       .string()
-      .describe("Search words for what matches no listed value, such as a dish or an ingredient; else the current search text; '' for none."),
+      .describe("Search words for what matches no listed value and is no food, such as a dish; else the current search text; '' for none."),
   });
 }
 
@@ -178,15 +228,26 @@ const SYSTEM_PROMPT = `You turn a spoken request into Recipe library filters for
    - "clear all" / "alle Filter löschen" / "start over": set startOver to true and return empty filters, view null, text "".
    - A new request for the same filter kind (another cuisine) replaces that kind's values.
 3. Use only the listed values, written exactly as the value before " = ". Map synonyms and translations ("indisch" → the Indian cuisine, "Nachtisch" → dessert, "Thermomix" → Cookidoo). Never invent a value.
-4. Words that name food but match no listed value (a dish such as "Lasagne", an ingredient such as "Kichererbsen") go into "text" as short search words, as spoken. Otherwise "text" keeps the current search text. Do not put filler words ("recipes", "show me", "Rezepte") or words you mapped to a filter into "text".
-5. If the recording holds no request about recipes or filters, set understood to false and return the current filters unchanged.`;
+4. Foods (ingredients such as "Spitzkohl", "Kichererbsen", "soy sauce") go into "foods": "include" for foods the member has or wants ("ich habe X, Y und Z", "mit X"), "exclude" for "ohne X" / "without X". One food per entry, in the spoken form ("Reisbandnudeln", not "Reisbandnudel"). Return the complete new lists: keep current foods unless the member removes them ("nimm die Sojasoße raus", "remove soy sauce" drops it from the list).
+5. Words that name a dish ("Lasagne", "Curry") and match no listed value go into "text" as short search words, as spoken. Otherwise "text" keeps the current search text. Do not put foods, filler words ("recipes", "show me", "Rezepte", "ich habe") or words you mapped to a filter into "text".
+6. If the recording holds no request about recipes or filters, set understood to false and return the current filters unchanged.`;
 
-function promptText(active: LibraryState, options: VoiceFilterOptions): string {
+function promptText(
+  active: LibraryState,
+  options: VoiceFilterOptions,
+  foodLabel: (term: string) => string = (term) => term,
+): string {
   const current = Object.fromEntries([
     ...VOICE_FACETS.map((facet) => [
       facet.key,
-      facet.many ? active[facet.key] : active[facet.key] === facet.empty ? null : active[facet.key],
+      facet.many
+        ? active[facet.key]
+        : active[facet.key] === facet.empty || active[facet.key] === null
+          ? null
+          : String(active[facet.key]),
     ]),
+    ["includeIngredients", active.includeIngredients.map(foodLabel)],
+    ["excludeIngredients", active.excludeIngredients.map(foodLabel)],
     ["text", active.text],
   ]);
   const lists = VOICE_FACETS.map((facet) => {
@@ -238,6 +299,7 @@ export function applyVoiceAnswer(
   answer: VoiceAnswer,
   active: LibraryState,
   options: VoiceFilterOptions,
+  foods: ResolvedFoods | null = null,
 ): VoiceFilterOutcome {
   const heard = answer.heard?.trim() || null;
 
@@ -273,13 +335,19 @@ export function applyVoiceAnswer(
 
     const value = typeof raw === "string" ? matchOption(raw, allowed) : null;
     if (value) {
-      writable[facet.key] = value;
+      writable[facet.key] = singleValue(facet.key, value);
     } else {
       dropped += 1;
     }
   }
 
   next.text = typeof answer.text === "string" ? answer.text.trim() : base.text;
+
+  if (foods) {
+    next.includeIngredients = foods.include;
+    next.excludeIngredients = foods.exclude;
+    next.text = [next.text, ...foods.text].filter(Boolean).join(" ");
+  }
 
   if (next.view !== active.view) {
     next.sort = null;
@@ -290,6 +358,112 @@ export function applyVoiceAnswer(
   }
 
   return { status: "applied", heard: heard ?? "", filters: next, dropped };
+}
+
+/** Food names resolved to library Ingredient filter terms. */
+export type ResolvedFoods = {
+  /** Include terms: catalog Ingredient ids (or kept free-text terms). */
+  include: string[];
+  /** Exclude terms: ids, or free text when no Ingredient matched. */
+  exclude: string[];
+  /** Included names with no Ingredient: they go into the search text. */
+  text: string[];
+};
+
+/** Plural endings the model may drop ("Reisbandnudel" for "Reisbandnudeln"). */
+const PLURAL_ENDINGS = ["n", "en", "e", "s", "es"];
+
+/**
+ * A spoken food name through the exact alias mapping; when that misses, the
+ * name with a plural ending, which still must be an approved alias.
+ */
+function mapSpokenFood(catalog: IngredientCatalog, name: string) {
+  const mapped = mapIngredientName(catalog.index, name);
+
+  if (mapped !== null) {
+    return mapped;
+  }
+
+  for (const ending of PLURAL_ENDINGS) {
+    const plural = mapIngredientName(catalog.index, `${name}${ending}`);
+
+    if (plural !== null) {
+      return plural;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * THE mapping from spoken food names to Ingredient filter terms: the exact
+ * alias mapping (German, English, Italian) first, then ONE model pick for
+ * the names left, of which only high-confidence picks count. A name equal
+ * to an active free-text term keeps that term. Null when the answer has no
+ * food lists or no catalog is given (the active lists then stay).
+ */
+export async function resolveVoiceFoods(
+  foods: VoiceAnswer["foods"],
+  active: LibraryState,
+  catalog: IngredientCatalog | undefined,
+  pick: IngredientPickDeps | undefined,
+): Promise<ResolvedFoods | null> {
+  if (!foods || !catalog) {
+    return null;
+  }
+
+  const clean = (names: unknown): string[] => [
+    ...new Set(
+      (Array.isArray(names) ? names : [])
+        .filter((name): name is string => typeof name === "string")
+        .map((name) => name.trim())
+        .filter(Boolean),
+    ),
+  ];
+  const include = clean(foods.include);
+  const exclude = clean(foods.exclude);
+  const freeText = [...active.includeIngredients, ...active.excludeIngredients].filter(
+    (term) => !/^\d+$/.test(term),
+  );
+  const terms = new Map<string, string>();
+  const open: string[] = [];
+
+  for (const name of [...include, ...exclude]) {
+    const mapped = mapSpokenFood(catalog, name);
+    const kept = freeText.find((term) => foldText(term) === foldText(name));
+
+    if (mapped !== null) {
+      terms.set(name, String(mapped));
+    } else if (kept) {
+      terms.set(name, kept);
+    } else if (!open.includes(name)) {
+      open.push(name);
+    }
+  }
+
+  if (open.length > 0 && pick) {
+    const read = await pickIngredients(
+      open.map((name) => ({ name, original: name })),
+      catalog,
+      pick,
+    );
+
+    if (read.status === "picked") {
+      for (const { line, outcome } of read.picks) {
+        if (outcome.kind === "map") {
+          terms.set(open[line], String(outcome.ingredient.id));
+        }
+      }
+    }
+  }
+
+  const unique = (values: string[]) => [...new Set(values)];
+
+  return {
+    include: unique(include.flatMap((name) => terms.get(name) ?? [])),
+    exclude: unique(exclude.map((name) => terms.get(name) ?? name)),
+    text: include.filter((name) => !terms.has(name)),
+  };
 }
 
 export type VoiceUsage = { inputTokens: number | null; outputTokens: number | null };
@@ -311,12 +485,15 @@ export type VoiceFilterDeps = {
   callModel: VoiceModelCall;
   log: (line: string) => void;
   now: () => number;
+  /** The Ingredient model pick for food names the aliases miss; absent: none. */
+  ingredientPick?: IngredientPickDeps;
 };
 
 export function defaultVoiceFilterDeps(): VoiceFilterDeps {
   return {
     configured: isModelConfigured(),
     modelId: modelId("voice"),
+    ingredientPick: defaultIngredientPickDeps(),
     callModel: callGemini,
     log: (line) => console.info(line),
     now: () => Date.now(),
@@ -364,6 +541,8 @@ export type VoiceFilterInput = {
   mimeType: string;
   active: LibraryState;
   options: VoiceFilterOptions;
+  /** The Ingredient catalog for spoken foods; absent: foods are not mapped. */
+  catalog?: IngredientCatalog;
 };
 
 /**
@@ -389,12 +568,22 @@ export async function readVoiceFilter(
       audio: input.audio,
       mediaType: voiceAudioType(input.mimeType) ?? input.mimeType,
       system: SYSTEM_PROMPT,
-      prompt: promptText(input.active, input.options),
+      prompt: promptText(input.active, input.options, (term) =>
+        /^\d+$/.test(term) ? (input.catalog?.byId.get(term)?.labelEn ?? term) : term,
+      ),
       schema: answerSchema(),
       abortSignal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     });
     usage = called.usage;
-    read = applyVoiceAnswer(called.output, input.active, input.options);
+    const foods = await resolveVoiceFoods(
+      called.output.foods,
+      called.output.startOver
+        ? { ...input.active, includeIngredients: [], excludeIngredients: [] }
+        : input.active,
+      input.catalog,
+      deps.ingredientPick,
+    );
+    read = applyVoiceAnswer(called.output, input.active, input.options, foods);
   } catch (error) {
     read = {
       status: "failed",
@@ -488,9 +677,19 @@ export async function voiceFilterRequest(
   }
 
   const active = parseLibraryState(new URLSearchParams(args.filters));
-  const { facets } = await searchRecipeLibrary(req, { view: "all" }, { limit: 0 });
+  const [{ facets }, folders, catalog] = await Promise.all([
+    searchRecipeLibrary(req, { view: "all" }, { limit: 0 }),
+    listRecipeFolders(req),
+    loadIngredientCatalog(req.payload, req),
+  ]);
   const read = await readVoiceFilter(
-    { audio, mimeType: args.mimeType, active, options: voiceFilterOptions(facets) },
+    {
+      audio,
+      mimeType: args.mimeType,
+      active,
+      options: voiceFilterOptions({ facets, folders }),
+      catalog,
+    },
     deps,
   );
 

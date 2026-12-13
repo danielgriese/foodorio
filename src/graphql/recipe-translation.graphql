@@ -1,0 +1,46 @@
+fragment RecipeTranslationStateFields on RecipeTranslationState {
+  recipeId
+  memberLanguage
+  recipeLanguage
+  canTranslate
+  stale
+  translation {
+    language
+    sourceLanguage
+    title
+    description
+    notes
+    ingredients {
+      heading
+      text
+      name
+      qualifiers
+      keptOriginal
+    }
+    steps {
+      heading
+      text
+      keptOriginal
+    }
+    translatedAt
+  }
+}
+
+query RecipeTranslation($recipeId: Int!) {
+  recipeTranslation(recipeId: $recipeId) {
+    ...RecipeTranslationStateFields
+  }
+}
+
+mutation TranslateRecipe($recipeId: Int!) {
+  translateRecipe(recipeId: $recipeId) {
+    status
+    state {
+      ...RecipeTranslationStateFields
+    }
+  }
+}
+
+mutation SetMyLanguage($language: AppLanguage!) {
+  setMyLanguage(language: $language)
+}

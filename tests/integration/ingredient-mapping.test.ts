@@ -11,7 +11,7 @@ import { mapRecipeIngredientRows } from "../../src/ingredients/recipe-ingredient
 const index = buildIngredientIndex(
   CATALOG.map((entry) => ({
     id: entry.key,
-    names: [...entry.de, ...entry.en],
+    names: [...entry.de, ...entry.en, ...entry.it],
   })),
 );
 const map = (name: string | null) => mapIngredientName(index, name);
@@ -72,12 +72,12 @@ describe("mapIngredientName", () => {
     expect(map("rote Paprika")).toBe("bell-pepper");
   });
 
-  it("has no alias claimed by two Ingredients except the known ambiguity", () => {
+  it("has no alias (German, English, Italian) claimed by two Ingredients except the known ambiguity", () => {
     const seen = new Map<string, string>();
     const clashes: string[] = [];
 
     for (const entry of CATALOG) {
-      for (const name of [...entry.de, ...entry.en]) {
+      for (const name of [...entry.de, ...entry.en, ...entry.it]) {
         const key = normalizeIngredientText(name);
         const other = seen.get(key);
 

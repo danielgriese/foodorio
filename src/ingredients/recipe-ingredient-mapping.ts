@@ -26,6 +26,9 @@ const idOf = (row: IngredientRow): IngredientId | null =>
  *
  * - A member's confirmation (or clearing) is kept, for the row they changed
  *   and for unchanged rows of the stored Recipe.
+ * - With `trustAutoRows` (a server step decided, see `INGREDIENT_PICKS_CONTEXT`),
+ *   a row that arrives as `auto` with an Ingredient keeps it: the exact
+ *   mapping or a confident model pick (ADR 0009).
  * - An unchanged row with the same name keeps its automatic mapping.
  * - A new, renamed, or unmapped row is mapped through approved aliases only.
  *
@@ -35,6 +38,7 @@ export function mapRecipeIngredientRows<Row extends IngredientRow>(
   rows: Row[],
   previousRows: IngredientRow[],
   catalog: IngredientCatalog,
+  { trustAutoRows = false }: { trustAutoRows?: boolean } = {},
 ): Row[] {
   const previousByOriginal = new Map<string, IngredientRow>();
 
@@ -70,6 +74,14 @@ export function mapRecipeIngredientRows<Row extends IngredientRow>(
       });
     }
 
+    if (trustAutoRows && row.ingredientSource === "auto" && idOf(row) !== null) {
+      const resolved = catalog.resolve(idOf(row)!);
+
+      if (resolved !== null) {
+        return keep({ ingredient: resolved, ingredientSource: "auto" });
+      }
+    }
+
     const previousId = previous ? idOf(previous) : null;
 
     if (previous && previousId !== null && previous.name === row.name) {
@@ -90,11 +102,19 @@ export function mapRecipeIngredientRows<Row extends IngredientRow>(
 }
 
 /**
+ * Operation context of a server write whose `auto` rows a server step
+ * decided (Capture confirmation, "Suggest Ingredients"). A client cannot
+ * send `auto`, so client writes never carry it.
+ */
+export const INGREDIENT_PICKS_CONTEXT = { ingredientPicks: true } as const;
+
+/**
  * Recipes beforeChange hook: maps Recipe ingredient rows whenever a write
  * carries ingredients (Capture confirmation, Recipe editing). Writes that do
  * not touch ingredients (judgments, Cookings) skip it entirely.
  */
 export const mapIngredientsOnWrite: CollectionBeforeChangeHook = async ({
+  context,
   data,
   originalDoc,
   req,
@@ -107,6 +127,7 @@ export const mapIngredientsOnWrite: CollectionBeforeChangeHook = async ({
     data.ingredients as IngredientRow[],
     (originalDoc?.ingredients ?? []) as IngredientRow[],
     await loadIngredientCatalog(req.payload, req),
+    { trustAutoRows: context?.ingredientPicks === true },
   );
 
   return data;

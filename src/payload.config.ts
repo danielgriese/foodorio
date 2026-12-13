@@ -17,6 +17,7 @@ import { ProductAccesses } from "./collections/ProductAccesses";
 import { mediaStoragePlugin } from "./media/media-storage";
 import { RecipeFolders } from "./collections/RecipeFolders";
 import { Recipes } from "./collections/Recipes";
+import { RecipeTranslations } from "./collections/RecipeTranslations";
 import { ShareTokens } from "./collections/ShareTokens";
 import { SourceSnapshots } from "./collections/SourceSnapshots";
 import { Sources } from "./collections/Sources";
@@ -24,7 +25,7 @@ import { Users } from "./collections/Users";
 import { captureMutations } from "./graphql/capture-mutations";
 import { householdMemberMutations } from "./graphql/household-member-mutations";
 import { shareTokenMutations, shareTokenQueries } from "./graphql/share-token-graphql";
-import { ingredientQueries } from "./graphql/ingredient-queries";
+import { ingredientMutations, ingredientQueries } from "./graphql/ingredient-queries";
 import { databaseAdapter } from "./payload/database";
 import { confirmCooking, undoCooking } from "./recipes/cookings";
 import {
@@ -37,6 +38,10 @@ import {
 } from "./recipes/recipe-library";
 import { mealPlanMutations } from "./graphql/meal-plan-mutations";
 import { recipeFolderMutations, recipeFolderQueries } from "./graphql/recipe-folder-graphql";
+import {
+  recipeTranslationMutations,
+  recipeTranslationQueries,
+} from "./graphql/recipe-translation-graphql";
 import { recipeLibrarySearchQuery } from "./graphql/recipe-library-search-query";
 import { voiceFilterMutations } from "./graphql/voice-filter-mutation";
 import { quickPicks } from "./recipes/quick-picks";
@@ -63,6 +68,7 @@ export default buildConfig({
     SourceSnapshots,
     RecipeFolders,
     Recipes,
+    RecipeTranslations,
     CaptureDrafts,
     CreatorWebsites,
     Cookings,
@@ -96,6 +102,7 @@ export default buildConfig({
         ...ingredientQueries(GraphQL),
         ...shareTokenQueries(GraphQL),
         ...recipeFolderQueries(GraphQL),
+        ...recipeTranslationQueries(GraphQL),
         quickPicks: {
           type: new GraphQL.GraphQLNonNull(
             new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),
@@ -172,6 +179,8 @@ export default buildConfig({
         }),
         ...shareTokenMutations(GraphQL),
         ...voiceFilterMutations(GraphQL),
+        ...recipeTranslationMutations(GraphQL),
+        ...ingredientMutations(GraphQL),
         ...mealPlanMutations(GraphQL, {
           plannedRecipe: collections["planned-recipes"].graphQL!.type,
           cookingConfirmation,

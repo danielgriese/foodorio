@@ -73,6 +73,9 @@ type Query {
 
   """The Household's Recipe folders, A–Z, each with its Recipe count."""
   recipeFolders: [RecipeFolderSummary!]!
+
+  """Translation state of a Recipe for the calling member."""
+  recipeTranslation(recipeId: Int!): RecipeTranslationState!
   quickPicks(limit: Int, exclude: [Int!]): [Recipe!]!
   recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
   recipe(id: Int!): Recipe!
@@ -1801,12 +1804,18 @@ type HouseholdMembership {
   provisioningKey: String
   household: Household
   displayName: String!
+  language: HouseholdMembership_language
   endedAt: DateTime
   tryQueueVisitId: String
   tryQueueUnseenAfterSequence: Float
   tryQueueSeenThroughSequence: Float
   updatedAt: DateTime
   createdAt: DateTime
+}
+
+enum HouseholdMembership_language {
+  de
+  en
 }
 
 type HouseholdMemberships {
@@ -1827,6 +1836,7 @@ input HouseholdMembership_where {
   provisioningKey: HouseholdMembership_provisioningKey_operator
   household: HouseholdMembership_household_operator
   displayName: HouseholdMembership_displayName_operator
+  language: HouseholdMembership_language_operator
   endedAt: HouseholdMembership_endedAt_operator
   tryQueueVisitId: HouseholdMembership_tryQueueVisitId_operator
   tryQueueUnseenAfterSequence: HouseholdMembership_tryQueueUnseenAfterSequence_operator
@@ -1869,6 +1879,20 @@ input HouseholdMembership_displayName_operator {
   in: [String]
   not_in: [String]
   all: [String]
+}
+
+input HouseholdMembership_language_operator {
+  equals: HouseholdMembership_language_Input
+  not_equals: HouseholdMembership_language_Input
+  in: [HouseholdMembership_language_Input]
+  not_in: [HouseholdMembership_language_Input]
+  all: [HouseholdMembership_language_Input]
+  exists: Boolean
+}
+
+enum HouseholdMembership_language_Input {
+  de
+  en
 }
 
 input HouseholdMembership_endedAt_operator {
@@ -1949,6 +1973,7 @@ input HouseholdMembership_where_and {
   provisioningKey: HouseholdMembership_provisioningKey_operator
   household: HouseholdMembership_household_operator
   displayName: HouseholdMembership_displayName_operator
+  language: HouseholdMembership_language_operator
   endedAt: HouseholdMembership_endedAt_operator
   tryQueueVisitId: HouseholdMembership_tryQueueVisitId_operator
   tryQueueUnseenAfterSequence: HouseholdMembership_tryQueueUnseenAfterSequence_operator
@@ -1964,6 +1989,7 @@ input HouseholdMembership_where_or {
   provisioningKey: HouseholdMembership_provisioningKey_operator
   household: HouseholdMembership_household_operator
   displayName: HouseholdMembership_displayName_operator
+  language: HouseholdMembership_language_operator
   endedAt: HouseholdMembership_endedAt_operator
   tryQueueVisitId: HouseholdMembership_tryQueueVisitId_operator
   tryQueueUnseenAfterSequence: HouseholdMembership_tryQueueUnseenAfterSequence_operator
@@ -1991,6 +2017,7 @@ type HouseholdMembershipsDocAccessFields {
   provisioningKey: HouseholdMembershipsDocAccessFields_provisioningKey
   household: HouseholdMembershipsDocAccessFields_household
   displayName: HouseholdMembershipsDocAccessFields_displayName
+  language: HouseholdMembershipsDocAccessFields_language
   endedAt: HouseholdMembershipsDocAccessFields_endedAt
   tryQueueVisitId: HouseholdMembershipsDocAccessFields_tryQueueVisitId
   tryQueueUnseenAfterSequence: HouseholdMembershipsDocAccessFields_tryQueueUnseenAfterSequence
@@ -2065,6 +2092,29 @@ type HouseholdMembershipsDocAccessFields_displayName_Update {
 }
 
 type HouseholdMembershipsDocAccessFields_displayName_Delete {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_language {
+  create: HouseholdMembershipsDocAccessFields_language_Create
+  read: HouseholdMembershipsDocAccessFields_language_Read
+  update: HouseholdMembershipsDocAccessFields_language_Update
+  delete: HouseholdMembershipsDocAccessFields_language_Delete
+}
+
+type HouseholdMembershipsDocAccessFields_language_Create {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_language_Read {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_language_Update {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsDocAccessFields_language_Delete {
   permission: Boolean!
 }
 
@@ -3862,6 +3912,7 @@ type Recipe {
   source: Source
   alsoSeenOn: [Source!]
   title: String!
+  language: String
   linkOnly: Boolean
   description: String
   image: Media
@@ -4093,6 +4144,7 @@ input Recipe_where {
   source: Recipe_source_operator
   alsoSeenOn: Recipe_alsoSeenOn_operator
   title: Recipe_title_operator
+  language: Recipe_language_operator
   linkOnly: Recipe_linkOnly_operator
   description: Recipe_description_operator
   image: Recipe_image_operator
@@ -4177,6 +4229,17 @@ input Recipe_title_operator {
   in: [String]
   not_in: [String]
   all: [String]
+}
+
+input Recipe_language_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
 }
 
 input Recipe_linkOnly_operator {
@@ -4719,6 +4782,7 @@ input Recipe_where_and {
   source: Recipe_source_operator
   alsoSeenOn: Recipe_alsoSeenOn_operator
   title: Recipe_title_operator
+  language: Recipe_language_operator
   linkOnly: Recipe_linkOnly_operator
   description: Recipe_description_operator
   image: Recipe_image_operator
@@ -4775,6 +4839,7 @@ input Recipe_where_or {
   source: Recipe_source_operator
   alsoSeenOn: Recipe_alsoSeenOn_operator
   title: Recipe_title_operator
+  language: Recipe_language_operator
   linkOnly: Recipe_linkOnly_operator
   description: Recipe_description_operator
   image: Recipe_image_operator
@@ -4843,6 +4908,7 @@ type RecipesDocAccessFields {
   source: RecipesDocAccessFields_source
   alsoSeenOn: RecipesDocAccessFields_alsoSeenOn
   title: RecipesDocAccessFields_title
+  language: RecipesDocAccessFields_language
   linkOnly: RecipesDocAccessFields_linkOnly
   description: RecipesDocAccessFields_description
   image: RecipesDocAccessFields_image
@@ -4969,6 +5035,29 @@ type RecipesDocAccessFields_title_Update {
 }
 
 type RecipesDocAccessFields_title_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_language {
+  create: RecipesDocAccessFields_language_Create
+  read: RecipesDocAccessFields_language_Read
+  update: RecipesDocAccessFields_language_Update
+  delete: RecipesDocAccessFields_language_Delete
+}
+
+type RecipesDocAccessFields_language_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_language_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_language_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_language_Delete {
   permission: Boolean!
 }
 
@@ -10978,13 +11067,54 @@ enum PayloadLockedDocument_Document_RelationTo {
   source_snapshots
   recipe_folders
   recipes
+  recipe_translations
   capture_drafts
   cookings
   planned_recipes
   ingredients
 }
 
-union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | SourceSnapshot | RecipeFolder | Recipe | CaptureDraft | Cooking | PlannedRecipe | Ingredient
+union PayloadLockedDocument_Document = User | Media | Household | HouseholdMembership | ProductAccess | Source | SourceSnapshot | RecipeFolder | Recipe | RecipeTranslation | CaptureDraft | Cooking | PlannedRecipe | Ingredient
+
+type RecipeTranslation {
+  id: Int!
+  household: Household
+  recipe: Recipe
+  language: RecipeTranslation_language!
+  key: String!
+  sourceLanguage: String
+  title: String!
+  description: String
+  notes: String
+  ingredients: [RecipeTranslation_Ingredients!]
+  steps: [RecipeTranslation_Steps!]
+  sourceHash: String!
+  model: String
+  translatedAt: DateTime!
+  updatedAt: DateTime
+  createdAt: DateTime
+}
+
+enum RecipeTranslation_language {
+  de
+  en
+}
+
+type RecipeTranslation_Ingredients {
+  heading: String
+  text: String
+  name: String
+  qualifiers: String
+  keptOriginal: Boolean
+  id: String
+}
+
+type RecipeTranslation_Steps {
+  heading: String
+  text: String
+  keptOriginal: Boolean
+  id: String
+}
 
 type PayloadLockedDocument_User_Relationship {
   relationTo: PayloadLockedDocument_User_RelationTo
@@ -11039,6 +11169,7 @@ enum PayloadLockedDocument_document_Relation_RelationTo {
   source_snapshots
   recipe_folders
   recipes
+  recipe_translations
   capture_drafts
   creator_websites
   cookings
@@ -11574,6 +11705,7 @@ type Access {
   source_snapshots: source_snapshotsAccess
   recipe_folders: recipe_foldersAccess
   recipes: recipesAccess
+  recipe_translations: recipe_translationsAccess
   capture_drafts: capture_draftsAccess
   cookings: cookingsAccess
   planned_recipes: planned_recipesAccess
@@ -12622,6 +12754,7 @@ type HouseholdMembershipsFields {
   provisioningKey: HouseholdMembershipsFields_provisioningKey
   household: HouseholdMembershipsFields_household
   displayName: HouseholdMembershipsFields_displayName
+  language: HouseholdMembershipsFields_language
   endedAt: HouseholdMembershipsFields_endedAt
   tryQueueVisitId: HouseholdMembershipsFields_tryQueueVisitId
   tryQueueUnseenAfterSequence: HouseholdMembershipsFields_tryQueueUnseenAfterSequence
@@ -12696,6 +12829,29 @@ type HouseholdMembershipsFields_displayName_Update {
 }
 
 type HouseholdMembershipsFields_displayName_Delete {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_language {
+  create: HouseholdMembershipsFields_language_Create
+  read: HouseholdMembershipsFields_language_Read
+  update: HouseholdMembershipsFields_language_Update
+  delete: HouseholdMembershipsFields_language_Delete
+}
+
+type HouseholdMembershipsFields_language_Create {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_language_Read {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_language_Update {
+  permission: Boolean!
+}
+
+type HouseholdMembershipsFields_language_Delete {
   permission: Boolean!
 }
 
@@ -13940,6 +14096,7 @@ type RecipesFields {
   source: RecipesFields_source
   alsoSeenOn: RecipesFields_alsoSeenOn
   title: RecipesFields_title
+  language: RecipesFields_language
   linkOnly: RecipesFields_linkOnly
   description: RecipesFields_description
   image: RecipesFields_image
@@ -14066,6 +14223,29 @@ type RecipesFields_title_Update {
 }
 
 type RecipesFields_title_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_language {
+  create: RecipesFields_language_Create
+  read: RecipesFields_language_Read
+  update: RecipesFields_language_Update
+  delete: RecipesFields_language_Delete
+}
+
+type RecipesFields_language_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_language_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_language_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_language_Delete {
   permission: Boolean!
 }
 
@@ -15210,6 +15390,645 @@ type RecipesUpdateAccess {
 }
 
 type RecipesDeleteAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type recipe_translationsAccess {
+  fields: RecipeTranslationsFields
+  create: RecipeTranslationsCreateAccess
+  read: RecipeTranslationsReadAccess
+  update: RecipeTranslationsUpdateAccess
+  delete: RecipeTranslationsDeleteAccess
+}
+
+type RecipeTranslationsFields {
+  household: RecipeTranslationsFields_household
+  recipe: RecipeTranslationsFields_recipe
+  language: RecipeTranslationsFields_language
+  key: RecipeTranslationsFields_key
+  sourceLanguage: RecipeTranslationsFields_sourceLanguage
+  title: RecipeTranslationsFields_title
+  description: RecipeTranslationsFields_description
+  notes: RecipeTranslationsFields_notes
+  ingredients: RecipeTranslationsFields_ingredients
+  steps: RecipeTranslationsFields_steps
+  sourceHash: RecipeTranslationsFields_sourceHash
+  model: RecipeTranslationsFields_model
+  translatedAt: RecipeTranslationsFields_translatedAt
+  updatedAt: RecipeTranslationsFields_updatedAt
+  createdAt: RecipeTranslationsFields_createdAt
+}
+
+type RecipeTranslationsFields_household {
+  create: RecipeTranslationsFields_household_Create
+  read: RecipeTranslationsFields_household_Read
+  update: RecipeTranslationsFields_household_Update
+  delete: RecipeTranslationsFields_household_Delete
+}
+
+type RecipeTranslationsFields_household_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_household_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_household_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_household_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_recipe {
+  create: RecipeTranslationsFields_recipe_Create
+  read: RecipeTranslationsFields_recipe_Read
+  update: RecipeTranslationsFields_recipe_Update
+  delete: RecipeTranslationsFields_recipe_Delete
+}
+
+type RecipeTranslationsFields_recipe_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_recipe_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_recipe_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_recipe_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_language {
+  create: RecipeTranslationsFields_language_Create
+  read: RecipeTranslationsFields_language_Read
+  update: RecipeTranslationsFields_language_Update
+  delete: RecipeTranslationsFields_language_Delete
+}
+
+type RecipeTranslationsFields_language_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_language_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_language_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_language_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_key {
+  create: RecipeTranslationsFields_key_Create
+  read: RecipeTranslationsFields_key_Read
+  update: RecipeTranslationsFields_key_Update
+  delete: RecipeTranslationsFields_key_Delete
+}
+
+type RecipeTranslationsFields_key_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_key_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_key_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_key_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_sourceLanguage {
+  create: RecipeTranslationsFields_sourceLanguage_Create
+  read: RecipeTranslationsFields_sourceLanguage_Read
+  update: RecipeTranslationsFields_sourceLanguage_Update
+  delete: RecipeTranslationsFields_sourceLanguage_Delete
+}
+
+type RecipeTranslationsFields_sourceLanguage_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_sourceLanguage_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_sourceLanguage_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_sourceLanguage_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_title {
+  create: RecipeTranslationsFields_title_Create
+  read: RecipeTranslationsFields_title_Read
+  update: RecipeTranslationsFields_title_Update
+  delete: RecipeTranslationsFields_title_Delete
+}
+
+type RecipeTranslationsFields_title_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_title_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_title_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_title_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_description {
+  create: RecipeTranslationsFields_description_Create
+  read: RecipeTranslationsFields_description_Read
+  update: RecipeTranslationsFields_description_Update
+  delete: RecipeTranslationsFields_description_Delete
+}
+
+type RecipeTranslationsFields_description_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_description_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_description_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_description_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_notes {
+  create: RecipeTranslationsFields_notes_Create
+  read: RecipeTranslationsFields_notes_Read
+  update: RecipeTranslationsFields_notes_Update
+  delete: RecipeTranslationsFields_notes_Delete
+}
+
+type RecipeTranslationsFields_notes_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_notes_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_notes_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_notes_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients {
+  create: RecipeTranslationsFields_ingredients_Create
+  read: RecipeTranslationsFields_ingredients_Read
+  update: RecipeTranslationsFields_ingredients_Update
+  delete: RecipeTranslationsFields_ingredients_Delete
+  fields: RecipeTranslationsFields_ingredients_Fields
+}
+
+type RecipeTranslationsFields_ingredients_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_Fields {
+  heading: RecipeTranslationsFields_ingredients_heading
+  text: RecipeTranslationsFields_ingredients_text
+  name: RecipeTranslationsFields_ingredients_name
+  qualifiers: RecipeTranslationsFields_ingredients_qualifiers
+  keptOriginal: RecipeTranslationsFields_ingredients_keptOriginal
+  id: RecipeTranslationsFields_ingredients_id
+}
+
+type RecipeTranslationsFields_ingredients_heading {
+  create: RecipeTranslationsFields_ingredients_heading_Create
+  read: RecipeTranslationsFields_ingredients_heading_Read
+  update: RecipeTranslationsFields_ingredients_heading_Update
+  delete: RecipeTranslationsFields_ingredients_heading_Delete
+}
+
+type RecipeTranslationsFields_ingredients_heading_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_heading_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_heading_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_heading_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_text {
+  create: RecipeTranslationsFields_ingredients_text_Create
+  read: RecipeTranslationsFields_ingredients_text_Read
+  update: RecipeTranslationsFields_ingredients_text_Update
+  delete: RecipeTranslationsFields_ingredients_text_Delete
+}
+
+type RecipeTranslationsFields_ingredients_text_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_text_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_text_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_text_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_name {
+  create: RecipeTranslationsFields_ingredients_name_Create
+  read: RecipeTranslationsFields_ingredients_name_Read
+  update: RecipeTranslationsFields_ingredients_name_Update
+  delete: RecipeTranslationsFields_ingredients_name_Delete
+}
+
+type RecipeTranslationsFields_ingredients_name_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_name_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_name_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_name_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_qualifiers {
+  create: RecipeTranslationsFields_ingredients_qualifiers_Create
+  read: RecipeTranslationsFields_ingredients_qualifiers_Read
+  update: RecipeTranslationsFields_ingredients_qualifiers_Update
+  delete: RecipeTranslationsFields_ingredients_qualifiers_Delete
+}
+
+type RecipeTranslationsFields_ingredients_qualifiers_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_qualifiers_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_qualifiers_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_qualifiers_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_keptOriginal {
+  create: RecipeTranslationsFields_ingredients_keptOriginal_Create
+  read: RecipeTranslationsFields_ingredients_keptOriginal_Read
+  update: RecipeTranslationsFields_ingredients_keptOriginal_Update
+  delete: RecipeTranslationsFields_ingredients_keptOriginal_Delete
+}
+
+type RecipeTranslationsFields_ingredients_keptOriginal_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_keptOriginal_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_keptOriginal_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_keptOriginal_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_id {
+  create: RecipeTranslationsFields_ingredients_id_Create
+  read: RecipeTranslationsFields_ingredients_id_Read
+  update: RecipeTranslationsFields_ingredients_id_Update
+  delete: RecipeTranslationsFields_ingredients_id_Delete
+}
+
+type RecipeTranslationsFields_ingredients_id_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_id_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_id_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_ingredients_id_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps {
+  create: RecipeTranslationsFields_steps_Create
+  read: RecipeTranslationsFields_steps_Read
+  update: RecipeTranslationsFields_steps_Update
+  delete: RecipeTranslationsFields_steps_Delete
+  fields: RecipeTranslationsFields_steps_Fields
+}
+
+type RecipeTranslationsFields_steps_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_Fields {
+  heading: RecipeTranslationsFields_steps_heading
+  text: RecipeTranslationsFields_steps_text
+  keptOriginal: RecipeTranslationsFields_steps_keptOriginal
+  id: RecipeTranslationsFields_steps_id
+}
+
+type RecipeTranslationsFields_steps_heading {
+  create: RecipeTranslationsFields_steps_heading_Create
+  read: RecipeTranslationsFields_steps_heading_Read
+  update: RecipeTranslationsFields_steps_heading_Update
+  delete: RecipeTranslationsFields_steps_heading_Delete
+}
+
+type RecipeTranslationsFields_steps_heading_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_heading_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_heading_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_heading_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_text {
+  create: RecipeTranslationsFields_steps_text_Create
+  read: RecipeTranslationsFields_steps_text_Read
+  update: RecipeTranslationsFields_steps_text_Update
+  delete: RecipeTranslationsFields_steps_text_Delete
+}
+
+type RecipeTranslationsFields_steps_text_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_text_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_text_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_text_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_keptOriginal {
+  create: RecipeTranslationsFields_steps_keptOriginal_Create
+  read: RecipeTranslationsFields_steps_keptOriginal_Read
+  update: RecipeTranslationsFields_steps_keptOriginal_Update
+  delete: RecipeTranslationsFields_steps_keptOriginal_Delete
+}
+
+type RecipeTranslationsFields_steps_keptOriginal_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_keptOriginal_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_keptOriginal_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_keptOriginal_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_id {
+  create: RecipeTranslationsFields_steps_id_Create
+  read: RecipeTranslationsFields_steps_id_Read
+  update: RecipeTranslationsFields_steps_id_Update
+  delete: RecipeTranslationsFields_steps_id_Delete
+}
+
+type RecipeTranslationsFields_steps_id_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_id_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_id_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_steps_id_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_sourceHash {
+  create: RecipeTranslationsFields_sourceHash_Create
+  read: RecipeTranslationsFields_sourceHash_Read
+  update: RecipeTranslationsFields_sourceHash_Update
+  delete: RecipeTranslationsFields_sourceHash_Delete
+}
+
+type RecipeTranslationsFields_sourceHash_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_sourceHash_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_sourceHash_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_sourceHash_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_model {
+  create: RecipeTranslationsFields_model_Create
+  read: RecipeTranslationsFields_model_Read
+  update: RecipeTranslationsFields_model_Update
+  delete: RecipeTranslationsFields_model_Delete
+}
+
+type RecipeTranslationsFields_model_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_model_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_model_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_model_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_translatedAt {
+  create: RecipeTranslationsFields_translatedAt_Create
+  read: RecipeTranslationsFields_translatedAt_Read
+  update: RecipeTranslationsFields_translatedAt_Update
+  delete: RecipeTranslationsFields_translatedAt_Delete
+}
+
+type RecipeTranslationsFields_translatedAt_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_translatedAt_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_translatedAt_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_translatedAt_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_updatedAt {
+  create: RecipeTranslationsFields_updatedAt_Create
+  read: RecipeTranslationsFields_updatedAt_Read
+  update: RecipeTranslationsFields_updatedAt_Update
+  delete: RecipeTranslationsFields_updatedAt_Delete
+}
+
+type RecipeTranslationsFields_updatedAt_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_updatedAt_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_updatedAt_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_updatedAt_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_createdAt {
+  create: RecipeTranslationsFields_createdAt_Create
+  read: RecipeTranslationsFields_createdAt_Read
+  update: RecipeTranslationsFields_createdAt_Update
+  delete: RecipeTranslationsFields_createdAt_Delete
+}
+
+type RecipeTranslationsFields_createdAt_Create {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_createdAt_Read {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_createdAt_Update {
+  permission: Boolean!
+}
+
+type RecipeTranslationsFields_createdAt_Delete {
+  permission: Boolean!
+}
+
+type RecipeTranslationsCreateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipeTranslationsReadAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipeTranslationsUpdateAccess {
+  permission: Boolean!
+  where: JSONObject
+}
+
+type RecipeTranslationsDeleteAccess {
   permission: Boolean!
   where: JSONObject
 }
@@ -18489,6 +19308,47 @@ type RecipeFolderSummary {
   recipeCount: Int!
 }
 
+type RecipeTranslationState {
+  recipeId: Int!
+  memberLanguage: AppLanguage!
+  recipeLanguage: String
+  canTranslate: Boolean!
+  translation: RecipeTranslationText
+  stale: Boolean!
+}
+
+"""The language a Household member reads Recipes in."""
+enum AppLanguage {
+  DE
+  EN
+}
+
+"""A stored translation of a Recipe; rows align with the Recipe's rows."""
+type RecipeTranslationText {
+  language: AppLanguage!
+  sourceLanguage: String
+  title: String!
+  description: String
+  notes: String
+  ingredients: [RecipeTranslationIngredient!]!
+  steps: [RecipeTranslationStep!]!
+  translatedAt: String!
+}
+
+type RecipeTranslationIngredient {
+  heading: String
+  text: String!
+  name: String
+  qualifiers: String
+  keptOriginal: Boolean!
+}
+
+type RecipeTranslationStep {
+  heading: String
+  text: String!
+  keptOriginal: Boolean!
+}
+
 type Mutation {
   createUser(data: mutationUserInput!, draft: Boolean): User
   updateUser(id: Int!, autosave: Boolean, data: mutationUserUpdateInput!, draft: Boolean, trash: Boolean): User
@@ -18637,6 +19497,15 @@ type Mutation {
   """
   removeShareToken: Boolean!
   voiceFilter(audio: String!, mimeType: String!, filters: String!): VoiceFilterResult!
+
+  """
+  Translates the Recipe into the calling member's language, or reuses the stored translation.
+  """
+  translateRecipe(recipeId: Int!): TranslateRecipeResult!
+
+  """Sets the calling member's app language."""
+  setMyLanguage(language: AppLanguage!): AppLanguage!
+  suggestRecipeIngredients(recipeId: Int!): RecipeIngredientSuggestions!
   planRecipe(recipeId: Int!, date: String!): PlannedRecipe!
   movePlannedRecipe(plannedRecipeId: Int!, date: String!): PlannedRecipe!
   removePlannedRecipe(plannedRecipeId: Int!): Boolean!
@@ -18809,6 +19678,7 @@ input mutationHouseholdMembershipInput {
   provisioningKey: String
   household: Int
   displayName: String!
+  language: HouseholdMembership_language_MutationInput
   endedAt: String
   tryQueueVisitId: String
   tryQueueUnseenAfterSequence: Float
@@ -18817,16 +19687,27 @@ input mutationHouseholdMembershipInput {
   createdAt: String
 }
 
+enum HouseholdMembership_language_MutationInput {
+  de
+  en
+}
+
 input mutationHouseholdMembershipUpdateInput {
   provisioningKey: String
   household: Int
   displayName: String
+  language: HouseholdMembershipUpdate_language_MutationInput
   endedAt: String
   tryQueueVisitId: String
   tryQueueUnseenAfterSequence: Float
   tryQueueSeenThroughSequence: Float
   updatedAt: String
   createdAt: String
+}
+
+enum HouseholdMembershipUpdate_language_MutationInput {
+  de
+  en
 }
 
 input mutationProductAccessInput {
@@ -18945,6 +19826,7 @@ enum PayloadLockedDocument_DocumentRelationshipInputRelationTo {
   source_snapshots
   recipe_folders
   recipes
+  recipe_translations
   capture_drafts
   creator_websites
   cookings
@@ -18987,6 +19869,7 @@ enum PayloadLockedDocumentUpdate_DocumentRelationshipInputRelationTo {
   source_snapshots
   recipe_folders
   recipes
+  recipe_translations
   capture_drafts
   creator_websites
   cookings
@@ -19187,6 +20070,31 @@ type VoiceFilterResult {
 enum VoiceFilterStatus {
   APPLIED
   NOTHING_UNDERSTOOD
+}
+
+type TranslateRecipeResult {
+  status: TranslateRecipeStatus!
+  state: RecipeTranslationState!
+}
+
+enum TranslateRecipeStatus {
+  TRANSLATED
+  REUSED
+  SAME_LANGUAGE
+}
+
+type RecipeIngredientSuggestions {
+  """Lines mapped and saved now (approved alias or a confident model pick)."""
+  mapped: Int!
+  suggestions: [IngredientSuggestion!]!
+}
+
+"""
+An unsure model pick for one Recipe ingredient line; a member confirms or rejects it.
+"""
+type IngredientSuggestion {
+  original: String!
+  ingredient: IngredientSummary!
 }
 
 type CookingConfirmation {

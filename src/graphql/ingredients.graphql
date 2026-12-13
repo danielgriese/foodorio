@@ -20,3 +20,17 @@ query HouseholdIngredients {
     }
   }
 }
+
+mutation SuggestRecipeIngredients($recipeId: Int!) {
+  suggestRecipeIngredients(recipeId: $recipeId) {
+    mapped
+    suggestions {
+      original
+      ingredient {
+        id
+        label
+        labelDe
+      }
+    }
+  }
+}

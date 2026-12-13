@@ -9,6 +9,7 @@ import {
 
 import {
   AddHouseholdMemberDocument,
+  type AppLanguage,
   CreateShareTokenDocument,
   MeDocument,
   MyShareTokenDocument,
@@ -17,9 +18,12 @@ import {
   RecipeLibrarySearchDocument,
   RegenerateMemberAccessLinkDocument,
   RemoveHouseholdMemberDocument,
+  RecipeTranslationDocument,
   RemoveShareTokenDocument,
+  SetMyLanguageDocument,
   SetRecipeJudgmentDocument,
   StartTryQueueVisitDocument,
+  TranslateRecipeDocument,
 } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 
@@ -195,5 +199,45 @@ export function useRemoveShareToken() {
   return useMutation({
     mutationFn: () => graphqlClient.request({ document: RemoveShareTokenDocument }),
     onSuccess: () => queryClient.setQueryData(SHARE_TOKEN_QUERY_KEY, null),
+  });
+}
+
+/** The member's app language: the language they read Recipes in. */
+export function useSetMyLanguage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (language: AppLanguage) =>
+      (await graphqlClient.request({ document: SetMyLanguageDocument, variables: { language } }))
+        .setMyLanguage,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["me"] }),
+        queryClient.invalidateQueries({ queryKey: ["recipe-translation"] }),
+      ]),
+  });
+}
+
+const recipeTranslationKey = (recipeId: number) => ["recipe-translation", recipeId] as const;
+
+/** A Recipe's translation state for the member (stored translation, action offered). */
+export function useRecipeTranslation(recipeId: number) {
+  return useQuery({
+    queryKey: recipeTranslationKey(recipeId),
+    queryFn: async () =>
+      (await graphqlClient.request({ document: RecipeTranslationDocument, variables: { recipeId } }))
+        .recipeTranslation,
+  });
+}
+
+/** "Translate to …": makes or reuses the stored translation. */
+export function useTranslateRecipe(recipeId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () =>
+      (await graphqlClient.request({ document: TranslateRecipeDocument, variables: { recipeId } }))
+        .translateRecipe,
+    onSuccess: ({ state }) => queryClient.setQueryData(recipeTranslationKey(recipeId), state),
   });
 }

@@ -78,6 +78,7 @@ export interface Config {
     'source-snapshots': SourceSnapshot;
     'recipe-folders': RecipeFolder;
     recipes: Recipe;
+    'recipe-translations': RecipeTranslation;
     'capture-drafts': CaptureDraft;
     'creator-websites': CreatorWebsite;
     cookings: Cooking;
@@ -101,6 +102,7 @@ export interface Config {
     'source-snapshots': SourceSnapshotsSelect<false> | SourceSnapshotsSelect<true>;
     'recipe-folders': RecipeFoldersSelect<false> | RecipeFoldersSelect<true>;
     recipes: RecipesSelect<false> | RecipesSelect<true>;
+    'recipe-translations': RecipeTranslationsSelect<false> | RecipeTranslationsSelect<true>;
     'capture-drafts': CaptureDraftsSelect<false> | CaptureDraftsSelect<true>;
     'creator-websites': CreatorWebsitesSelect<false> | CreatorWebsitesSelect<true>;
     cookings: CookingsSelect<false> | CookingsSelect<true>;
@@ -248,6 +250,7 @@ export interface HouseholdMembership {
   provisioningKey: string;
   household: number | Household;
   displayName: string;
+  language?: ('de' | 'en') | null;
   endedAt?: string | null;
   tryQueueVisitId?: string | null;
   tryQueueUnseenAfterSequence?: number | null;
@@ -369,6 +372,10 @@ export interface Recipe {
   source: number | Source;
   alsoSeenOn?: (number | Source)[] | null;
   title: string;
+  /**
+   * Original language (ISO 639-1), e.g. de, en, it.
+   */
+  language?: string | null;
   /**
    * A POC link-only stub without parsed content. Parsing the Source enriches it in place.
    */
@@ -562,6 +569,47 @@ export interface Ingredient {
    * Set when this Ingredient was merged into another one. Recipe ingredients then resolve to the target.
    */
   mergedInto?: (number | null) | Ingredient;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "recipe-translations".
+ */
+export interface RecipeTranslation {
+  id: number;
+  household: number | Household;
+  recipe: number | Recipe;
+  language: 'de' | 'en';
+  key: string;
+  /**
+   * The language translated from (ISO 639-1).
+   */
+  sourceLanguage?: string | null;
+  title: string;
+  description?: string | null;
+  notes?: string | null;
+  ingredients?:
+    | {
+        heading?: string | null;
+        text: string;
+        name?: string | null;
+        qualifiers?: string | null;
+        keptOriginal?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  steps?:
+    | {
+        heading?: string | null;
+        text: string;
+        keptOriginal?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  sourceHash: string;
+  model?: string | null;
+  translatedAt: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -875,6 +923,10 @@ export interface PayloadLockedDocument {
         value: number | Recipe;
       } | null)
     | ({
+        relationTo: 'recipe-translations';
+        value: number | RecipeTranslation;
+      } | null)
+    | ({
         relationTo: 'capture-drafts';
         value: number | CaptureDraft;
       } | null)
@@ -1033,6 +1085,7 @@ export interface HouseholdMembershipsSelect<T extends boolean = true> {
   provisioningKey?: T;
   household?: T;
   displayName?: T;
+  language?: T;
   endedAt?: T;
   tryQueueVisitId?: T;
   tryQueueUnseenAfterSequence?: T;
@@ -1135,6 +1188,7 @@ export interface RecipesSelect<T extends boolean = true> {
   source?: T;
   alsoSeenOn?: T;
   title?: T;
+  language?: T;
   linkOnly?: T;
   description?: T;
   image?: T;
@@ -1190,6 +1244,43 @@ export interface RecipesSelect<T extends boolean = true> {
   plannedOn?: T;
   cookSoonVotedByMe?: T;
   cookingCount?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "recipe-translations_select".
+ */
+export interface RecipeTranslationsSelect<T extends boolean = true> {
+  household?: T;
+  recipe?: T;
+  language?: T;
+  key?: T;
+  sourceLanguage?: T;
+  title?: T;
+  description?: T;
+  notes?: T;
+  ingredients?:
+    | T
+    | {
+        heading?: T;
+        text?: T;
+        name?: T;
+        qualifiers?: T;
+        keptOriginal?: T;
+        id?: T;
+      };
+  steps?:
+    | T
+    | {
+        heading?: T;
+        text?: T;
+        keptOriginal?: T;
+        id?: T;
+      };
+  sourceHash?: T;
+  model?: T;
+  translatedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

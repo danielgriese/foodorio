@@ -22,6 +22,7 @@ import {
   type RecipeDiet,
 } from "../../recipes/recipe-content";
 import { normalizeEstimates } from "../../recipes/recipe-estimates";
+import { normalizeLanguageCode } from "../../recipes/languages";
 import { isModelConfigured, MODEL_MAX_RETRIES, modelId } from "../models";
 import type { ExtractionImage, ExtractionResult, RecipeClassification } from "../types";
 import { memberMessage } from "../../i18n/server-messages";
@@ -39,6 +40,12 @@ export const MODEL_NOT_CONFIGURED_WARNING =
 
 const nullableString = z.string().nullable();
 const nullableNumber = z.number().nullable();
+
+/** The language of the recipe text; the Recipe stores it (translation, issue #67). */
+const languageField = z
+  .string()
+  .nullable()
+  .describe("ISO 639-1 code of the language the recipe text is written in, e.g. 'de', 'en', 'it'; null if unclear.");
 
 /**
  * Inferred classification: suggestions the member can change in review.
@@ -181,6 +188,7 @@ const ExtractedRecipeSchema = z.object({
   ),
   steps: z.array(z.object({ heading: nullableString, text: z.string() })),
   ...classificationFields,
+  language: languageField,
   difficulty: z
     .enum(RECIPE_DIFFICULTIES)
     .nullable()
@@ -304,7 +312,7 @@ export function modelExtractionResult(
   parsed: ExtractedRecipeOutput,
   imageCount: number,
 ): ExtractionResult {
-  const { isRecipe, warnings: modelWarnings, dishPhoto, dietConflicts, ...recipe } = parsed;
+  const { isRecipe, warnings: modelWarnings, dishPhoto, dietConflicts, language, ...recipe } = parsed;
   void isRecipe;
   const warnings = keptModelWarnings(modelWarnings);
   // The model counts photos from 1; anything outside the photos is ignored.
@@ -338,6 +346,7 @@ export function modelExtractionResult(
     method: "model-assisted",
     classified: true,
     dishPhotoIndex,
+    language: normalizeLanguageCode(language),
   };
 }
 
@@ -351,7 +360,7 @@ export function cleanTags(tags: string[]): string[] {
   ].slice(0, MAX_SUGGESTED_TAGS);
 }
 
-const ClassificationSchema = z.object(classificationFields);
+const ClassificationSchema = z.object({ ...classificationFields, language: languageField });
 const MAX_CLASSIFICATION_CHARS = 4_000;
 
 function statedValues(
@@ -424,9 +433,10 @@ export function classificationResult(
   output: ClassificationOutput,
   ingredientCount: number,
 ): RecipeClassification {
-  const { estimates, tags, dietConflicts, ...classification } = output;
+  const { estimates, tags, dietConflicts, language, ...classification } = output;
 
   return {
+    language: normalizeLanguageCode(language),
     tags: cleanTags(tags),
     estimates: normalizeEstimates({
       ...estimates,

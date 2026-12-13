@@ -43,7 +43,10 @@ import {
   toContentInput,
   toFormState,
 } from "./recipe-content-model";
-import { IngredientMappingPanel } from "./ingredient-mapping-panel";
+import {
+  IngredientMappingPanel,
+  type IngredientSuggestionsResult,
+} from "./ingredient-mapping-panel";
 import { RecipeImage } from "./recipe-image";
 import { RecipePhotoActions } from "./recipe-photo-actions";
 
@@ -69,12 +72,15 @@ export function RecipeContentForm({
   source,
   actions,
   showIngredientMapping = false,
+  suggestIngredients,
   recipePhoto,
   afterClassification,
 }: {
   source: ContentSource;
   /** Show the per-line Ingredient mapping (Recipe editing). */
   showIngredientMapping?: boolean;
+  /** "Suggest Ingredients" in the mapping panel; absent when the model is off. */
+  suggestIngredients?: () => Promise<IngredientSuggestionsResult>;
   /**
    * Recipe editing: "Take or choose a photo" and "Remove image" change the
    * Recipe image at once; `onChanged` reloads the Recipe.
@@ -232,6 +238,7 @@ export function RecipeContentForm({
                 )
               }
               choices={form.ingredientChoices}
+              suggest={suggestIngredients}
               onChoose={(line, choice) =>
                 setForm((current) => {
                   const { [line]: _removed, ...rest } = current.ingredientChoices;

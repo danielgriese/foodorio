@@ -16,9 +16,11 @@ import {
 } from "../collections/fields/recipe-content-fields";
 import { cacheRemoteImage } from "../media/media-storage";
 import type { CaptureDraft, Recipe } from "../payload-types";
+import { INGREDIENT_PICKS_CONTEXT } from "../ingredients/recipe-ingredient-mapping";
 import {
   normalizeRecipeContent,
   type PartialRecipeContent,
+  type RecipeContent,
 } from "../recipes/recipe-content";
 import {
   estimatedFieldsFrom,
@@ -27,6 +29,7 @@ import {
   type EstimableField,
 } from "../recipes/recipe-estimates";
 import { folderIds } from "../recipes/recipe-folder-rules";
+import { normalizeLanguageCode } from "../recipes/languages";
 import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { normalizeSourceUrl } from "../sources/source-url";
 import { handDraftVideoToSource } from "../sources/source-video";
@@ -372,6 +375,47 @@ async function resolveImage(
   return cacheRemoteImage(req, imageUrl, alt);
 }
 
+/** Content without Ingredient ids: the Source snapshot holds Source wording only. */
+function withoutIngredientMapping(content: RecipeContent): RecipeContent {
+  return {
+    ...content,
+    ingredients: content.ingredients.map((row) => ({
+      ...row,
+      ingredient: null,
+      ingredientSource: null,
+    })),
+  };
+}
+
+/**
+ * The Capture step mapped draft rows (exact mapping and confident model
+ * picks, ADR 0009). A confirmed row that the member left unchanged (same
+ * line, same name) and did not map themselves keeps that Ingredient as an
+ * `auto` mapping; the Recipes hook trusts it under INGREDIENT_PICKS_CONTEXT.
+ */
+function withDraftIngredientPicks(content: RecipeContent, draft: CaptureDraft): RecipeContent {
+  const picked = new Map<string, { name: string | null; ingredient: number }>();
+
+  for (const row of draft.ingredients ?? []) {
+    const ingredient = relationshipIdOrNull(row.ingredient ?? null);
+
+    if (ingredient !== null && row.original && !picked.has(row.original)) {
+      picked.set(row.original, { name: row.name ?? null, ingredient });
+    }
+  }
+
+  return {
+    ...content,
+    ingredients: content.ingredients.map((row) => {
+      const pick = picked.get(row.original);
+
+      return row.ingredientSource !== "member" && pick && pick.name === row.name
+        ? { ...row, ingredient: pick.ingredient, ingredientSource: "auto" as const }
+        : row;
+    }),
+  };
+}
+
 /**
  * Confirms a reviewed draft: atomically creates the immutable Source
  * snapshot (once per Source), creates the Recipe or enriches the existing
@@ -408,7 +452,7 @@ export async function confirmCapture(
     throw new Error(memberMessage("capture.stillReading"));
   }
 
-  const content = normalizeRecipeContent(input);
+  const content = withDraftIngredientPicks(normalizeRecipeContent(input), draft);
   // Without ingredients and steps, the Recipe is kept as a link to its Source.
   const { linkOnly } = requireSavableRecipe(content, {
     hasSourceLink: Boolean(draft.normalizedUrl),
@@ -504,7 +548,7 @@ export async function confirmCapture(
           source: source.id,
           title: content.title,
           extractionMethod: draft.extractionMethod ?? "manual",
-          content: (draft.extracted ?? content) as Record<string, unknown>,
+          content: (draft.extracted ?? withoutIngredientMapping(content)) as Record<string, unknown>,
           capturedAt: new Date().toISOString(),
         },
         depth: 0,
@@ -525,6 +569,9 @@ export async function confirmCapture(
       image: imageId,
       linkOnly,
       titleLookupStatus: "succeeded" as const,
+      // The text's language as the extraction read it; a Recipe enriched
+      // without one keeps its language.
+      ...extractedLanguage(draft.extracted),
     };
     const existing =
       (await findRecipeBySource(req, source.id)) ??
@@ -542,6 +589,7 @@ export async function confirmCapture(
           },
           depth: 1,
           overrideAccess: false,
+          context: INGREDIENT_PICKS_CONTEXT,
           req,
         })
       : await req.payload.create({
@@ -558,6 +606,7 @@ export async function confirmCapture(
           },
           depth: 1,
           overrideAccess: false,
+          context: INGREDIENT_PICKS_CONTEXT,
           req,
         });
 
@@ -620,6 +669,16 @@ async function placeSources(
     overrideAccess: true,
     req,
   });
+}
+
+/** `{ language }` from a draft's extraction result, or nothing. */
+function extractedLanguage(extracted: unknown): { language?: string } {
+  const language =
+    extracted && typeof extracted === "object" && "language" in extracted
+      ? normalizeLanguageCode(extracted.language)
+      : null;
+
+  return language ? { language } : {};
 }
 
 /** Free editing of a Recipe's content; lifecycle state is untouched. */
@@ -741,6 +800,8 @@ export async function completeDraftExtraction(
         dishPhotoIndex?: number | null;
         /** The fields of `content` that hold model estimates. */
         estimated?: EstimableField[];
+        /** The language of the recipe text (ISO 639-1), when a model call said. */
+        language?: string | null;
       }
     | { ok: false; errorMessage: string },
 ): Promise<void> {
@@ -790,8 +851,13 @@ export async function completeDraftExtraction(
       extractionMethod: result.method,
       warnings: result.warnings,
       estimatedFields: result.estimated ?? [],
-      // The Source snapshot keeps what the Source stated, not estimates.
-      extracted: withoutEstimates(content, result.estimated ?? []),
+      // The Source snapshot keeps what the Source stated: no estimates and
+      // no Ingredient mapping. It also keeps the text's language; the
+      // Recipe gets it at confirm.
+      extracted: {
+        ...withoutIngredientMapping(withoutEstimates(content, result.estimated ?? [])),
+        language: result.language ?? null,
+      },
       ...linkedPageData(result.linkedPage ?? null),
       creatorHandle: result.sourceCreator ?? draft.creatorHandle ?? null,
       linkSearch: result.linkSearch ?? NO_LINK_SEARCH,

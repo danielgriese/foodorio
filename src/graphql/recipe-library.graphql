@@ -4,6 +4,7 @@ query Me {
       membership {
         id
         displayName
+        language
         household {
           id
         }

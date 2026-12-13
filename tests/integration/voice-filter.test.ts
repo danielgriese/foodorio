@@ -6,6 +6,11 @@ import { createPostgresTestDatabase } from "../helpers/postgres-test-database";
 import { seedVoiceFilterLibrary } from "../helpers/voice-filter-library";
 
 import { provisionTrialHousehold } from "../../src/provisioning/provision-trial-household";
+import { createRecipeFolder } from "../../src/recipes/recipe-folders";
+import { searchRecipeLibrary } from "../../src/recipes/recipe-library-search";
+import { CATALOG } from "../../src/ingredients/catalog-data";
+import { loadIngredientCatalog, syncIngredientCatalog } from "../../src/ingredients/catalog";
+import type { IngredientPickDeps } from "../../src/ingredients/ingredient-model-pick";
 import {
   type VoiceAnswer,
   type VoiceFilterDeps,
@@ -113,6 +118,10 @@ beforeAll(async () => {
   alex = await login("trial-member-alex-access", "trial-access-alex");
   sam = await login("trial-member-sam-access", "trial-access-sam");
   await seedVoiceFilterLibrary(payload, alex);
+  await syncIngredientCatalog(
+    payload,
+    CATALOG.filter((entry) => ["cabbage", "rice-noodles", "soy-sauce", "chickpeas"].includes(entry.key)),
+  );
 });
 
 afterAll(async () => {
@@ -270,6 +279,192 @@ describe("Voice filter: mapping the model answer to the library filters", () => 
       /^\[voice-filter\] model=gemini-test bytes=\d+ ms=\d+ result=applied dropped=0 inputTokens=812 outputTokens=64$/,
     );
     expect(logs[0]).not.toContain("indische");
+  });
+});
+
+describe("Voice filter: the Recipe folder", () => {
+  let kids: number;
+
+  beforeAll(async () => {
+    kids = (await createRecipeFolder(await asAlex(), "Kids")).id;
+    await createRecipeFolder(await asAlex(), "Party");
+  });
+
+  it("lists the Household's folders and sets one ('zeig mir den Kinder-Ordner')", async () => {
+    const { result, calls } = await ask(
+      answer({ heard: "Zeig mir den Kinder-Ordner", filters: { folder: String(kids) } }),
+    );
+
+    expect(calls[0]!.prompt).toContain(`folder: ${kids} = Kids; `);
+    expect(calls[0]!.prompt).toContain("= Party");
+    expect(result).toEqual({
+      status: "applied",
+      heard: "Zeig mir den Kinder-Ordner",
+      filters: `folder=${kids}`,
+    });
+  });
+
+  it("accepts the folder name for the value ('show the Kids folder')", async () => {
+    const { result } = await ask(
+      answer({ heard: "Show the Kids folder", filters: { folder: "kids", cuisines: ["indian"] } }),
+    );
+
+    expect(result.filters).toBe(`cuisine=indian&folder=${kids}`);
+  });
+
+  it("removes the folder and keeps the other filters ('remove the folder')", async () => {
+    const { result, calls } = await ask(
+      answer({ heard: "Remove the folder", filters: { folder: null, cuisines: ["indian"] } }),
+      `cuisine=indian&folder=${kids}`,
+    );
+
+    expect(calls[0]!.prompt).toContain(`"folder":"${kids}"`);
+    expect(result.filters).toBe("cuisine=indian");
+  });
+
+  it("drops a folder the Household does not have", async () => {
+    const { result, logs } = await ask(
+      answer({ heard: "Show the Grandma folder", filters: { folder: "Grandma" } }),
+      `folder=${kids}`,
+    );
+
+    expect(result.status).toBe("nothingUnderstood");
+    expect(logs[0]).toContain("dropped=1");
+  });
+});
+
+describe("Voice filter: spoken foods become Ingredient filters", () => {
+  let ids: Record<string, string>;
+
+  beforeAll(async () => {
+    const catalog = await loadIngredientCatalog(payload);
+    ids = Object.fromEntries(
+      [...catalog.byId.values()].map((ingredient) => [ingredient.key, String(ingredient.id)]),
+    );
+  });
+
+  const params = (filters: string | null) => new URLSearchParams(filters ?? "");
+
+  async function askFoods(output: VoiceAnswer, filters = "", ingredientPick?: IngredientPickDeps) {
+    const fake = fakeModel(output, { ingredientPick });
+    const result = await voiceFilterRequest(
+      await asAlex(),
+      { audio: AUDIO, mimeType: MIME, filters },
+      fake.deps,
+    );
+    return { result, calls: fake.calls };
+  }
+
+  it("sets three Ingredients for the owner's sentence and leaves the search text empty", async () => {
+    const { result } = await askFoods(
+      answer({
+        heard: "Ich habe Spitzkohl, Reisbandnudeln und Sojasoße",
+        // The model may drop the plural ending: "Reisbandnudel".
+        foods: { include: ["Spitzkohl", "Reisbandnudel", "Sojasoße"], exclude: [] },
+      }),
+    );
+
+    expect(params(result.filters).getAll("inc")).toEqual([
+      ids["cabbage"],
+      ids["rice-noodles"],
+      ids["soy-sauce"],
+    ]);
+    expect(params(result.filters).get("q")).toBeNull();
+
+    // No Recipe uses them, yet the chips get names, not ids.
+    const { facets } = await searchRecipeLibrary(
+      await asAlex(),
+      { view: "all", includeIngredients: params(result.filters).getAll("inc") },
+      { limit: 0 },
+    );
+    expect(
+      facets.ingredients.filter((option) => option.value === ids["rice-noodles"]),
+    ).toEqual([{ value: ids["rice-noodles"], label: "Rice noodles", count: 0 }]);
+  });
+
+  it("combines a cuisine, a time limit and a food ('indische Rezepte mit Kichererbsen unter 30 Minuten')", async () => {
+    const { result } = await askFoods(
+      answer({
+        heard: "Indische Rezepte mit Kichererbsen unter 30 Minuten",
+        filters: { cuisines: ["indian"], totalTime: "LE30" },
+        foods: { include: ["Kichererbsen"], exclude: [] },
+      }),
+    );
+
+    expect(result.filters).toBe(`cuisine=indian&inc=${ids["chickpeas"]}&time=30`);
+  });
+
+  it("puts a food with no Ingredient into the search text, and maps one by a confident pick", async () => {
+    const { result } = await askFoods(
+      answer({
+        heard: "Ich habe Drachenfrucht",
+        foods: { include: ["Drachenfrucht"], exclude: [] },
+      }),
+    );
+
+    expect(result.filters).toBe("q=Drachenfrucht");
+
+    const pickCalls: string[] = [];
+    const pick: IngredientPickDeps = {
+      configured: true,
+      modelId: "fake-pick",
+      now: () => 0,
+      log: () => undefined,
+      callModel: async ({ prompt }) => {
+        pickCalls.push(prompt.split("Lines (number. ingredient name — full line):\n")[1]);
+        return {
+          output: {
+            picks: [
+              { line: 1, key: "cabbage", confidence: "high" },
+              { line: 2, key: "chickpeas", confidence: "low" },
+            ],
+          },
+          usage: { inputTokens: 1, outputTokens: 1 },
+        };
+      },
+    };
+    const picked = await askFoods(
+      answer({
+        heard: "Ich habe Krautkopf und Kichererbsenmehl",
+        foods: { include: ["Krautkopf", "Kichererbsenmehl"], exclude: [] },
+      }),
+      "",
+      pick,
+    );
+
+    expect(pickCalls).toEqual(["1. Krautkopf — Krautkopf\n2. Kichererbsenmehl — Kichererbsenmehl"]);
+    // Only the high-confidence pick counts; the unsure one stays search text.
+    expect(params(picked.result.filters).getAll("inc")).toEqual([ids["cabbage"]]);
+    expect(params(picked.result.filters).get("q")).toBe("Kichererbsenmehl");
+  });
+
+  it("removes one Ingredient and excludes another ('ohne Sojasoße')", async () => {
+    const active = `inc=${ids["cabbage"]}&inc=${ids["rice-noodles"]}&inc=${ids["soy-sauce"]}`;
+    const { result, calls } = await askFoods(
+      answer({
+        heard: "Nimm die Reisbandnudeln raus und ohne Sojasoße",
+        foods: { include: ["Cabbage"], exclude: ["Sojasoße"] },
+      }),
+      active,
+    );
+
+    expect(calls[0]!.prompt).toContain('"includeIngredients":["Cabbage","Rice noodles","Soy sauce"]');
+    expect(params(result.filters).getAll("inc")).toEqual([ids["cabbage"]]);
+    expect(params(result.filters).getAll("exc")).toEqual([ids["soy-sauce"]]);
+  });
+
+  it("maps an English sentence, with a free-text exclude for an unknown food", async () => {
+    const { result } = await askFoods(
+      answer({
+        heard: "I have chickpeas and soy sauce, but no cilantro",
+        foods: { include: ["chickpeas", "soy sauce"], exclude: ["cilantro"] },
+      }),
+    );
+
+    expect(params(result.filters).getAll("inc")).toEqual([ids["chickpeas"], ids["soy-sauce"]]);
+    // "cilantro" is not in this test catalog: a free-text exclude term.
+    expect(params(result.filters).getAll("exc")).toEqual(["cilantro"]);
+    expect(params(result.filters).get("q")).toBeNull();
   });
 });
 

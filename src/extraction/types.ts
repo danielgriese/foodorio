@@ -104,6 +104,8 @@ export type ExtractionResult = {
   video?: SourceVideoCandidate;
   /** Whether the post's public embed plays in place (Instagram). */
   instagramPlayback?: InstagramPlayback;
+  /** The language of the recipe text (ISO 639-1), when the model read it. */
+  language?: string | null;
 };
 
 export type SourceVideoCandidate = {
@@ -127,6 +129,8 @@ export type FollowUp = {
  * (diets, course, cuisine, occasion) and estimates as RecipeEstimates.
  */
 export type RecipeClassification = {
+  /** The language of the recipe text (ISO 639-1), when the model said. */
+  language?: string | null;
   tags: string[];
   estimates: RecipeEstimates;
 };
