@@ -81,9 +81,9 @@ It never creates the trial or isolation Households.
 | `TRIAL_MEMBER_SAM_ACCESS_KEY` | for `provision:trial` | Access key of the trial member Sam. A credential. |
 | `OPENAI_API_KEY` | for full Capture | Model-assisted reading of Instagram captions, photos, pasted text, and pages without recipe data. Without it these Captures fall back to basic page data. |
 | `OPENAI_EXTRACTION_MODEL` | no | Overrides the extraction model id (see `src/extraction/llm/index.ts`). |
-| `BLOB_READ_WRITE_TOKEN` | production | Vercel Blob store for Media. Unset locally: Media is written to `media/`. |
+| `BLOB_READ_WRITE_TOKEN` | production | Vercel Blob store for Media, used without the `GCS_*` values and as the fallback for files not yet copied (`npm run media:migrate-to-gcs`). Unset locally: Media is written to `media/`. |
 | `DATABASE_URL_UNPOOLED` | production | Direct Neon URL for migrations. |
-| `GCS_BUCKET` | for Stored videos in production | Google Cloud Storage bucket for Stored videos. Unset locally: videos go to `media/videos/`. |
+| `GCS_BUCKET` | production | Google Cloud Storage bucket for Stored videos and Media (wins over Blob). Unset locally: files go to `media/`. Set by `./scripts/set-gcs-env.sh <key-file.json>`; test with `npm run storage:check`. |
 | `GCS_PROJECT_ID` | with `GCS_BUCKET` | Google Cloud project id. |
 | `GCS_CLIENT_EMAIL` | with `GCS_BUCKET` | Service account email. |
 | `GCS_PRIVATE_KEY` | with `GCS_BUCKET` | Service account private key (PEM, `\n` escapes allowed). A credential. |
@@ -190,7 +190,9 @@ parser (`src/recipes/ingredient-parser.ts`) splits quantity, unit, name, and
 qualifiers, and `src/ingredients/` maps names to the Ingredient catalog.
 
 Locally, Workflow state lives in `.workflow-data/` and Media in `media/`
-(both gitignored). Inspect runs with `npx workflow web`. New Source adapters go
+(both gitignored). Media storage (`src/media/media-storage.ts`) is Google Cloud
+Storage when the `GCS_*` values are set, else Vercel Blob, else local disk;
+see `docs/deploy-private-release.md`, step 3b. Inspect runs with `npx workflow web`. New Source adapters go
 in `src/extraction/adapters/` (see `src/extraction/types.ts`).
 
 ## Commands
@@ -207,6 +209,8 @@ npm run generate:types       # after collection changes
 npm run migrate:create       # new Payload migration
 npm run migrate              # apply migrations (production uses this, never push)
 npm run migrate:status
+npm run storage:check        # test the Google Cloud Storage bucket with the GCS_* values of .env
+npm run media:migrate-to-gcs -- --dry-run   # copy Media files to the bucket (without --dry-run: copy)
 ```
 
 ## Deploy

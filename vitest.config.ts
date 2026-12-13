@@ -24,6 +24,10 @@ export default defineConfig({
     env: {
       // Each test file opens its own Payload pool (pg default: 10).
       DATABASE_POOL_MAX: "3",
+      // A local .env can hold the real GCS_* values (scripts/set-gcs-env.sh).
+      // Blank the bucket so no test stores Media or videos in the real
+      // bucket; .env loading does not override a variable that is set.
+      GCS_BUCKET: "",
     },
   },
 });

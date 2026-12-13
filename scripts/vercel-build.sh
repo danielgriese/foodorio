@@ -17,6 +17,14 @@ elif [[ -n "${TRIAL_MEMBER_ALEX_ACCESS_KEY:-}" && -n "${TRIAL_MEMBER_SAM_ACCESS_
     || echo "Trial provisioning skipped: create the operator at /admin, then redeploy"
 fi
 
+# One-time copy of Media files from Vercel Blob to the bucket, switched on
+# by MEDIA_MIGRATE_TO_GCS ("dry-run" or "copy"). Non-fatal: images that are
+# not copied yet are still read from Blob.
+case "${MEDIA_MIGRATE_TO_GCS:-}" in
+  dry-run) npx payload run src/media/migrate-media-to-gcs.cli.ts -- --dry-run || echo "Media copy dry run failed" ;;
+  copy) npx payload run src/media/migrate-media-to-gcs.cli.ts || echo "Media copy is incomplete: redeploy to run it again" ;;
+esac
+
 npx payload run src/ingredients/sync-catalog.cli.ts
 npx payload run src/ingredients/backfill-recipe-ingredients.cli.ts
 npx next build

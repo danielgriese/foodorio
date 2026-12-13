@@ -5,29 +5,67 @@ import type { CollectionConfig, PayloadRequest, Plugin } from "payload";
 import sharp from "sharp";
 
 import { fetchPublic } from "../sources/public-fetch";
-import { blobFileUrl, blobStoreFromEnv, vercelBlobAdapter } from "./vercel-blob-adapter";
+import { gcsMediaAdapter, gcsMediaBucket, readGcsMedia } from "./gcs-media-adapter";
+import { blobFileUrl, blobStoreFromEnv, vercelBlobAdapter, type BlobStore } from "./vercel-blob-adapter";
+import { gcsConfigFromEnv, type GcsConfig } from "./video-storage";
 
 /**
  * Media storage seam. Images live in the Payload `media` upload collection.
- * With Vercel Blob credentials (`BLOB_STORE_ID` + Vercel OIDC, or a classic
- * `BLOB_READ_WRITE_TOKEN`), `mediaStoragePlugin` stores `media` files in the
- * Blob store and turns off local storage; without them, files stay on local
- * disk under `media/`. Callers only use the functions below and the Media
- * document's `url`/`sizes`, which are `/api/media/file/<name>` in both modes.
+ * The store is chosen by environment, first match wins:
+ *   1. Google Cloud Storage: the `GCS_*` values of the video bucket (see
+ *      video-storage.ts). Media files go under `media/` in that bucket. A
+ *      file the bucket does not hold yet is read from Vercel Blob when Blob
+ *      is configured too, so images keep working before and during
+ *      `npm run media:migrate-to-gcs`.
+ *   2. Vercel Blob: `BLOB_STORE_ID` + Vercel OIDC, or a classic
+ *      `BLOB_READ_WRITE_TOKEN`.
+ *   3. Local disk under `media/`.
+ * Callers only use the functions below and the Media document's
+ * `url`/`sizes`, which are `/api/media/file/<name>` in every mode.
  */
-const blobStore = blobStoreFromEnv();
+export type MediaStorageChoice =
+  | { name: "gcs"; gcs: GcsConfig; blob: BlobStore | null }
+  | { name: "vercel-blob"; blob: BlobStore }
+  | { name: "local" };
 
-/** Payload plugin that puts `media` files in Vercel Blob; a no-op without Blob env. */
-export function mediaStoragePlugin(): Plugin {
+export function mediaStorageFromEnv(env: NodeJS.ProcessEnv = process.env): MediaStorageChoice {
+  const gcs = gcsConfigFromEnv(env);
+  const blob = blobStoreFromEnv(env);
+
+  if (gcs) {
+    return { name: "gcs", gcs, blob };
+  }
+
+  return blob ? { name: "vercel-blob", blob } : { name: "local" };
+}
+
+const storage = mediaStorageFromEnv();
+
+function blobStaticHandler(blob: BlobStore) {
+  // The Blob adapter ignores its arguments; only its file route is needed.
+  return vercelBlobAdapter(blob)({} as Parameters<ReturnType<typeof vercelBlobAdapter>>[0]).staticHandler;
+}
+
+/** Payload plugin that puts `media` files in the chosen store; a no-op on local disk. */
+export function mediaStoragePlugin(choice: MediaStorageChoice = storage): Plugin {
+  const adapter =
+    choice.name === "gcs"
+      ? gcsMediaAdapter(choice.gcs, {
+          fallback: choice.blob ? blobStaticHandler(choice.blob) : undefined,
+        })
+      : choice.name === "vercel-blob"
+        ? vercelBlobAdapter(choice.blob)
+        : null;
+
   return cloudStoragePlugin({
-    enabled: Boolean(blobStore),
-    collections: { media: { adapter: blobStore ? vercelBlobAdapter(blobStore) : null } },
+    enabled: Boolean(adapter),
+    collections: { media: { adapter } },
   });
 }
 
 export const mediaUploadConfig: CollectionConfig["upload"] = {
-  // Local disk under the project root (gitignored). Ignored when Vercel Blob
-  // is active, because mediaStoragePlugin sets disableLocalStorage.
+  // Local disk under the project root (gitignored). Ignored when a cloud
+  // store is active, because mediaStoragePlugin sets disableLocalStorage.
   staticDir: path.resolve(process.cwd(), "media"),
   mimeTypes: ["image/*"],
   imageSizes: [
@@ -250,19 +288,36 @@ export async function readImageForModel(
   return { mediaType: "image/jpeg", data: data.toString("base64") };
 }
 
-/** Reads the stored original from Vercel Blob, or from local disk without Blob env. */
-async function readMediaBytes(filename: string): Promise<Buffer> {
-  if (blobStore) {
-    const url = blobFileUrl(blobStore, path.basename(filename));
-    const response = await fetch(url);
+/** Reads a stored file from Vercel Blob; null when the store does not hold it. */
+export async function readBlobMedia(blob: BlobStore, filename: string): Promise<Buffer | null> {
+  const response = await fetch(blobFileUrl(blob, path.basename(filename)));
 
-    if (!response.ok) {
-      throw new Error(`Media file could not be read (${response.status}).`);
-    }
-
-    return Buffer.from(await response.arrayBuffer());
+  if (response.status === 404) {
+    return null;
   }
 
-  const staticDir = path.resolve(process.cwd(), "media");
-  return readFile(path.join(staticDir, path.basename(filename)));
+  if (!response.ok) {
+    throw new Error(`Media file could not be read (${response.status}).`);
+  }
+
+  return Buffer.from(await response.arrayBuffer());
+}
+
+/** Reads the stored original from the chosen store (see the seam comment above). */
+async function readMediaBytes(filename: string): Promise<Buffer> {
+  if (storage.name === "local") {
+    const staticDir = path.resolve(process.cwd(), "media");
+    return readFile(path.join(staticDir, path.basename(filename)));
+  }
+
+  const bytes =
+    (storage.name === "gcs"
+      ? await readGcsMedia(await gcsMediaBucket(storage.gcs), filename)
+      : null) ?? (storage.blob ? await readBlobMedia(storage.blob, filename) : null);
+
+  if (!bytes) {
+    throw new Error("Media file could not be read (404).");
+  }
+
+  return bytes;
 }

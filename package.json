@@ -21,6 +21,7 @@
     "provision:household": "payload run src/provisioning/provision-home-household.cli.ts",
     "access:links": "payload run scripts/print-access-links.ts",
     "storage:check": "payload run scripts/storage-check.ts",
+    "media:migrate-to-gcs": "payload run src/media/migrate-media-to-gcs.cli.ts --",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
