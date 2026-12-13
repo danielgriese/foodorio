@@ -15,6 +15,7 @@ import {
   requireActiveHouseholdMembership,
 } from "../access/household-access";
 import { mapIngredientsOnWrite } from "../ingredients/recipe-ingredient-mapping";
+import { requireHouseholdFolders } from "../recipes/recipe-folder-rules";
 import { allocateTryQueueDiscoverySequence } from "../recipes/try-queue-visits";
 import { recipeContentFields } from "./fields/recipe-content-fields";
 
@@ -178,6 +179,10 @@ const prepareRecipe: CollectionBeforeValidateHook = async ({
     });
   }
 
+  if (data.folders !== undefined) {
+    data.folders = await requireHouseholdFolders(req, householdId, data.folders);
+  }
+
   const requestedMembership = data.addedBy
     ? relationshipId(data.addedBy)
     : undefined;
@@ -308,6 +313,14 @@ export const Recipes: CollectionConfig = {
       },
     },
     ...recipeContentFields,
+    {
+      // The Recipe folders a Household member put this Recipe in. Never an
+      // Estimate; nothing fills it automatically (ADR-0008).
+      name: "folders",
+      type: "relationship",
+      relationTo: "recipe-folders",
+      hasMany: true,
+    },
     {
       // Set once estimates had their chance: at Capture confirmation, for a
       // written Recipe, or by `npm run recipes:estimate`, which skips it.

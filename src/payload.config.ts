@@ -15,6 +15,7 @@ import { Ingredients } from "./collections/Ingredients";
 import { PlannedRecipes } from "./collections/PlannedRecipes";
 import { ProductAccesses } from "./collections/ProductAccesses";
 import { mediaStoragePlugin } from "./media/media-storage";
+import { RecipeFolders } from "./collections/RecipeFolders";
 import { Recipes } from "./collections/Recipes";
 import { ShareTokens } from "./collections/ShareTokens";
 import { SourceSnapshots } from "./collections/SourceSnapshots";
@@ -58,6 +59,7 @@ export default buildConfig({
     ShareTokens,
     Sources,
     SourceSnapshots,
+    RecipeFolders,
     Recipes,
     CaptureDrafts,
     CreatorWebsites,
