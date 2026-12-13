@@ -26,6 +26,8 @@ export type LibraryState = {
   hasImage: boolean;
   /** Only the Cook-soon list: Recipes with at least one Cook-soon vote. */
   cookSoon: boolean;
+  /** The active Recipe folder (its id); only one at a time. */
+  folder: number | null;
   sort: RecipeLibrarySort | null;
 };
 
@@ -119,6 +121,10 @@ function reverse<T extends string>(map: Record<T, string>, value: string | null)
   return (Object.keys(map) as T[]).find((key) => map[key] === value) ?? null;
 }
 
+function parseFolder(value: string | null): number | null {
+  return value && /^[1-9]\d*$/.test(value) ? Number(value) : null;
+}
+
 export function parseLibraryState(params: URLSearchParams): LibraryState {
   const list = (key: ListFilterKey) =>
     params.getAll(LIST_PARAMS[key]).filter(Boolean);
@@ -139,6 +145,7 @@ export function parseLibraryState(params: URLSearchParams): LibraryState {
     excludeIngredients: list("excludeIngredients"),
     hasImage: params.get("img") === "1",
     cookSoon: params.get("soon") === "1",
+    folder: parseFolder(params.get("folder")),
     sort: reverse(SORT_PARAMS, params.get("sort")),
   };
 }
@@ -155,6 +162,7 @@ export function libraryHref(state: Partial<LibraryState>): string {
   if (full.totalTime) params.set("time", TIME_PARAMS[full.totalTime]);
   if (full.hasImage) params.set("img", "1");
   if (full.cookSoon) params.set("soon", "1");
+  if (full.folder) params.set("folder", String(full.folder));
   if (full.sort && full.sort !== defaultSort(full.view, full.cookSoon)) {
     params.set("sort", SORT_PARAMS[full.sort]);
   }
@@ -177,6 +185,7 @@ export const EMPTY_FILTERS: Omit<LibraryState, "view" | "text" | "sort"> = {
   excludeIngredients: [],
   hasImage: false,
   cookSoon: false,
+  folder: null,
 };
 
 /** Filters only: not the view, search text, or sort. */
@@ -187,7 +196,8 @@ export function activeFilterCount(state: LibraryState): number {
       0,
     ) +
     (state.totalTime ? 1 : 0) +
-    (state.hasImage ? 1 : 0)
+    (state.hasImage ? 1 : 0) +
+    (state.folder ? 1 : 0)
   );
 }
 
@@ -208,6 +218,7 @@ export function toQueryInput(state: LibraryState): RecipeLibraryQueryInput {
     excludeIngredients: state.excludeIngredients,
     hasImage: state.hasImage || null,
     cookSoon: state.cookSoon || null,
+    folder: state.folder,
     sort: state.sort,
   };
 }
