@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { parseAccessKey } from "@/access/parse-access-link";
 import { Button } from "@/components/ui/button";
@@ -15,12 +16,13 @@ import { Spinner } from "@/components/ui/spinner";
  * app itself and keeps the current page (for example a shared link).
  */
 export function AccessLinkForm() {
+  const { t } = useTranslation("nav");
   const queryClient = useQueryClient();
   const signIn = useMutation({
     mutationFn: async (input: string) => {
       const key = parseAccessKey(input);
       if (!key) {
-        throw new Error("That is not an access link. Paste the whole link you were sent.");
+        throw new Error(t("access.notALink"));
       }
       // The same route the personal link opens: it sets the session cookie.
       const response = await fetch(`/enter/${encodeURIComponent(key)}`, {
@@ -28,7 +30,7 @@ export function AccessLinkForm() {
         cache: "no-store",
       });
       if (!response.ok || new URL(response.url).searchParams.get("access") === "invalid") {
-        throw new Error("This access link does not work. Ask for a new one on the Household screen.");
+        throw new Error(t("access.linkFails"));
       }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
@@ -44,7 +46,7 @@ export function AccessLinkForm() {
     >
       <Field data-invalid={Boolean(signIn.error)}>
         <FieldLabel htmlFor="access-link" className="text-[15px]">
-          Paste your access link
+          {t("access.pasteLabel")}
         </FieldLabel>
         <Input
           id="access-link"
@@ -60,10 +62,10 @@ export function AccessLinkForm() {
           aria-invalid={Boolean(signIn.error)}
           className="h-12 rounded-xl bg-background text-base"
         />
-        <FieldDescription>Use this in the Home Screen app. You can paste the whole link.</FieldDescription>
+        <FieldDescription>{t("access.pasteHint")}</FieldDescription>
         <Button type="submit" size="xl" disabled={signIn.isPending}>
           {signIn.isPending ? <Spinner data-icon="inline-start" /> : null}
-          Sign in
+          {t("access.signIn")}
         </Button>
         <FieldError>{signIn.error?.message}</FieldError>
       </Field>

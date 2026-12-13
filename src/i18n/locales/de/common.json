@@ -1,0 +1,7 @@
+{
+  "duration": {
+    "minutes": "{{count}} Min.",
+    "hours": "{{count}} Std.",
+    "hoursMinutes": "{{hours}} Std. {{minutes}} Min."
+  }
+}

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 
 import { AppShell } from "@/components/app-shell";
+import { I18nProvider } from "@/i18n/i18n-provider";
+import { getT, requestLanguage } from "@/i18n/server";
 
 import { QueryProvider } from "./query-provider";
 
@@ -18,24 +20,28 @@ const fraunces = Fraunces({
   axes: ["opsz", "SOFT"],
 });
 
-export const metadata: Metadata = {
-  title: { default: "Foodorio", template: "%s · Foodorio" },
-  description: "Your Household's Recipe library and Try queue.",
-  applicationName: "Foodorio",
-  appleWebApp: {
-    capable: true,
-    title: "Foodorio",
-    statusBarStyle: "default",
-  },
-  icons: {
-    icon: [
-      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
-    apple: "/icons/apple-touch-icon.png",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT("nav");
+
+  return {
+    title: { default: "Foodorio", template: "%s · Foodorio" },
+    description: t("appDescription"),
+    applicationName: "Foodorio",
+    appleWebApp: {
+      capable: true,
+      title: "Foodorio",
+      statusBarStyle: "default",
+    },
+    icons: {
+      icon: [
+        { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: "/icons/apple-touch-icon.png",
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -55,14 +61,16 @@ const colorSchemeScript = `(() => {
   media.addEventListener("change", apply);
 })();`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const language = await requestLanguage();
+
   return (
     <html
-      lang="en"
+      lang={language}
       className={`${inter.variable} ${fraunces.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -70,9 +78,11 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: colorSchemeScript }} />
       </head>
       <body className="flex min-h-full flex-col">
-        <QueryProvider>
-          <AppShell>{children}</AppShell>
-        </QueryProvider>
+        <I18nProvider language={language}>
+          <QueryProvider>
+            <AppShell>{children}</AppShell>
+          </QueryProvider>
+        </I18nProvider>
       </body>
     </html>
   );

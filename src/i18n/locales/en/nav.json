@@ -1,0 +1,33 @@
+{
+  "appDescription": "Your Household's Recipe library and Try queue.",
+  "main": "Main",
+  "homeLink": "Foodorio home",
+  "items": {
+    "home": "Home",
+    "library": "Recipe library",
+    "plan": "Meal plan",
+    "captures": "Captures",
+    "household": "Household"
+  },
+  "tabs": {
+    "home": "Home",
+    "library": "Library",
+    "plan": "Plan",
+    "captures": "Captures",
+    "household": "Household"
+  },
+  "captureRecipe": "Capture a recipe",
+  "pendingDrafts_one": "{{count}} Capture draft",
+  "pendingDrafts_other": "{{count}} Capture drafts",
+  "householdMember": "Household member",
+  "access": {
+    "welcome": "Welcome to Foodorio",
+    "intro": "Open your personal access link to enter your Household's Recipe library.",
+    "private": "Private Household access",
+    "pasteLabel": "Paste your access link",
+    "pasteHint": "Use this in the Home Screen app. You can paste the whole link.",
+    "signIn": "Sign in",
+    "notALink": "That is not an access link. Paste the whole link you were sent.",
+    "linkFails": "This access link does not work. Ask for a new one on the Household screen."
+  }
+}

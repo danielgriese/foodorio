@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslation } from "react-i18next";
 
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -22,51 +23,45 @@ import { useMe } from "./app-data";
 import { CaptureSheetProvider, useCaptureSheet } from "./capture-sheet";
 import { Logo } from "./logo";
 
+type NavKey = "home" | "library" | "plan" | "captures" | "household";
+
 type NavItem = {
   href: string;
-  label: string;
+  /** The key of the labels in the `nav` texts (`items.*`, `tabs.*`). */
+  key: NavKey;
   icon: LucideIcon;
   match: (pathname: string) => boolean;
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Home", icon: HomeIcon, match: (path) => path === "/" || path.startsWith("/picks") },
+  { href: "/", key: "home", icon: HomeIcon, match: (path) => path === "/" || path.startsWith("/picks") },
   {
     href: "/library",
-    label: "Recipe library",
+    key: "library",
     icon: BookOpenIcon,
     match: (path) =>
       path.startsWith("/library") || (path.startsWith("/recipes") && path !== "/recipes/new"),
   },
   {
     href: "/plan",
-    label: "Meal plan",
+    key: "plan",
     icon: CalendarDaysIcon,
     match: (path) => path.startsWith("/plan"),
   },
   {
     href: "/captures",
-    label: "Captures",
+    key: "captures",
     icon: InboxIcon,
     // Writing a recipe is one of the Capture ways in.
     match: (path) => path.startsWith("/captures") || path === "/recipes/new",
   },
   {
     href: "/household",
-    label: "Household",
+    key: "household",
     icon: UsersIcon,
     match: (path) => path.startsWith("/household"),
   },
 ];
-
-/** Short labels for the mobile tab bar. */
-const TAB_LABELS: Record<string, string> = {
-  "/": "Home",
-  "/library": "Library",
-  "/plan": "Plan",
-  "/captures": "Captures",
-  "/household": "Household",
-};
 
 function usePendingCount(): number {
   const { data } = usePendingCaptures();
@@ -74,6 +69,8 @@ function usePendingCount(): number {
 }
 
 function CountBadge({ count, className }: { count: number; className?: string }) {
+  const { t } = useTranslation("nav");
+
   if (count === 0) {
     return null;
   }
@@ -85,13 +82,14 @@ function CountBadge({ count, className }: { count: number; className?: string })
         className,
       )}
     >
-      {count}
-      <span className="sr-only"> Capture drafts</span>
+      <span aria-hidden="true">{count}</span>
+      <span className="sr-only">{t("pendingDrafts", { count })}</span>
     </span>
   );
 }
 
 function SideNav({ pathname }: { pathname: string }) {
+  const { t } = useTranslation("nav");
   const pending = usePendingCount();
   const { open } = useCaptureSheet();
   const { data } = useMe();
@@ -99,7 +97,7 @@ function SideNav({ pathname }: { pathname: string }) {
 
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r bg-sidebar px-4 py-6 lg:flex">
-      <Link href="/" className="flex items-center gap-2.5 px-2" aria-label="Foodorio home">
+      <Link href="/" className="flex items-center gap-2.5 px-2" aria-label={t("homeLink")}>
         <Logo className="size-9" />
         <span className="font-heading text-2xl font-semibold tracking-tight">Foodorio</span>
       </Link>
@@ -109,9 +107,9 @@ function SideNav({ pathname }: { pathname: string }) {
         className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground shadow-raised transition-colors hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <PlusIcon aria-hidden="true" className="size-5" />
-        Capture a recipe
+        {t("captureRecipe")}
       </button>
-      <nav aria-label="Main" className="flex flex-col gap-1">
+      <nav aria-label={t("main")} className="flex flex-col gap-1">
         {NAV_ITEMS.map((item) => {
           const active = item.match(pathname);
           const Icon = item.icon;
@@ -128,7 +126,7 @@ function SideNav({ pathname }: { pathname: string }) {
               data-testid={item.href === "/captures" ? "pending-captures" : undefined}
             >
               <Icon aria-hidden="true" className="size-5" />
-              <span className="flex-1">{item.label}</span>
+              <span className="flex-1">{t(`items.${item.key}`)}</span>
               {item.href === "/captures" ? <CountBadge count={pending} /> : null}
             </Link>
           );
@@ -144,7 +142,7 @@ function SideNav({ pathname }: { pathname: string }) {
             <span className="font-medium" data-testid="active-membership">
               {member.displayName}
             </span>
-            <span className="text-xs text-muted-foreground">Household member</span>
+            <span className="text-xs text-muted-foreground">{t("householdMember")}</span>
           </span>
         </Link>
       ) : null}
@@ -173,6 +171,7 @@ export function MemberAvatar({
 }
 
 function BottomTabBar({ pathname }: { pathname: string }) {
+  const { t } = useTranslation("nav");
   const pending = usePendingCount();
   const { open } = useCaptureSheet();
   // Household is not a tab on phones: Home links to it from the avatar.
@@ -187,7 +186,7 @@ function BottomTabBar({ pathname }: { pathname: string }) {
         key={item.href}
         href={item.href}
         aria-current={active ? "page" : undefined}
-        aria-label={item.label}
+        aria-label={t(`items.${item.key}`)}
         className={cn(
           "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors",
           active && "text-foreground",
@@ -205,14 +204,14 @@ function BottomTabBar({ pathname }: { pathname: string }) {
             <CountBadge count={pending} className="absolute -top-1.5 right-0.5 h-4 min-w-4 px-1" />
           ) : null}
         </span>
-        {TAB_LABELS[item.href]}
+        {t(`tabs.${item.key}`)}
       </Link>
     );
   };
 
   return (
     <nav
-      aria-label="Main"
+      aria-label={t("main")}
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/92 pb-safe shadow-bar backdrop-blur-xl lg:hidden"
     >
       <div className="mx-auto flex max-w-xl items-stretch px-1">
@@ -222,7 +221,7 @@ function BottomTabBar({ pathname }: { pathname: string }) {
           <button
             type="button"
             onClick={open}
-            aria-label="Capture a recipe"
+            aria-label={t("captureRecipe")}
             className="-mt-5 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-raised ring-4 ring-background transition-transform active:scale-95 focus-visible:ring-ring/60 focus-visible:outline-none"
           >
             <PlusIcon aria-hidden="true" className="size-7" strokeWidth={2.25} />
@@ -236,18 +235,19 @@ function BottomTabBar({ pathname }: { pathname: string }) {
 }
 
 function AccessNeeded({ message }: { message?: string }) {
+  const { t } = useTranslation("nav");
+
   return (
     <main className="flex min-h-dvh flex-1 items-center justify-center p-6">
       <div className="flex max-w-sm flex-col items-center gap-4 text-center">
         <Logo className="size-16" />
-        <h1 className="font-heading text-3xl font-semibold">Welcome to Foodorio</h1>
+        <h1 className="font-heading text-3xl font-semibold">{t("access.welcome")}</h1>
         <p className="text-muted-foreground">
-          {message ??
-            "Open your personal access link to enter your Household's Recipe library."}
+          {message ?? t("access.intro")}
         </p>
         <span className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-sm text-muted-foreground">
           <KeyRoundIcon aria-hidden="true" className="size-4" />
-          Private Household access
+          {t("access.private")}
         </span>
         <AccessLinkForm />
       </div>

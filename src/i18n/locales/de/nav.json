@@ -1,0 +1,33 @@
+{
+  "appDescription": "Die Rezeptsammlung und Probierliste deines Haushalts.",
+  "main": "Hauptnavigation",
+  "homeLink": "Foodorio-Startseite",
+  "items": {
+    "home": "Start",
+    "library": "Rezeptsammlung",
+    "plan": "Essensplan",
+    "captures": "Erfassungen",
+    "household": "Haushalt"
+  },
+  "tabs": {
+    "home": "Start",
+    "library": "Rezepte",
+    "plan": "Plan",
+    "captures": "Erfasst",
+    "household": "Haushalt"
+  },
+  "captureRecipe": "Rezept erfassen",
+  "pendingDrafts_one": "{{count}} Entwurf",
+  "pendingDrafts_other": "{{count}} Entwürfe",
+  "householdMember": "Haushaltsmitglied",
+  "access": {
+    "welcome": "Willkommen bei Foodorio",
+    "intro": "Öffne deinen persönlichen Zugangslink, um die Rezeptsammlung deines Haushalts zu sehen.",
+    "private": "Privater Zugang für deinen Haushalt",
+    "pasteLabel": "Zugangslink einfügen",
+    "pasteHint": "Nutze das in der App auf dem Home-Bildschirm. Du kannst den ganzen Link einfügen.",
+    "signIn": "Anmelden",
+    "notALink": "Das ist kein Zugangslink. Füge den ganzen Link ein, den du bekommen hast.",
+    "linkFails": "Dieser Zugangslink funktioniert nicht. Lass dir im Bereich „Haushalt“ einen neuen geben."
+  }
+}
