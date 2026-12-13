@@ -2755,6 +2755,11 @@ type Source {
   url: String
   normalizedUrl: String
   identityKey: String
+  videoUrl: String
+  videoStorageKey: String
+  videoBytes: Float
+  videoDurationSeconds: Float
+  videoFetchedAt: DateTime
   updatedAt: DateTime
   createdAt: DateTime
 }
@@ -2788,6 +2793,11 @@ input Source_where {
   photos: Source_photos_operator
   url: Source_url_operator
   normalizedUrl: Source_normalizedUrl_operator
+  videoUrl: Source_videoUrl_operator
+  videoStorageKey: Source_videoStorageKey_operator
+  videoBytes: Source_videoBytes_operator
+  videoDurationSeconds: Source_videoDurationSeconds_operator
+  videoFetchedAt: Source_videoFetchedAt_operator
   updatedAt: Source_updatedAt_operator
   createdAt: Source_createdAt_operator
   id: Source_id_operator
@@ -2872,6 +2882,59 @@ input Source_normalizedUrl_operator {
   exists: Boolean
 }
 
+input Source_videoUrl_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Source_videoStorageKey_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Source_videoBytes_operator {
+  equals: Float
+  not_equals: Float
+  greater_than_equal: Float
+  greater_than: Float
+  less_than_equal: Float
+  less_than: Float
+  exists: Boolean
+}
+
+input Source_videoDurationSeconds_operator {
+  equals: Float
+  not_equals: Float
+  greater_than_equal: Float
+  greater_than: Float
+  less_than_equal: Float
+  less_than: Float
+  exists: Boolean
+}
+
+input Source_videoFetchedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
 input Source_updatedAt_operator {
   equals: DateTime
   not_equals: DateTime
@@ -2912,6 +2975,11 @@ input Source_where_and {
   photos: Source_photos_operator
   url: Source_url_operator
   normalizedUrl: Source_normalizedUrl_operator
+  videoUrl: Source_videoUrl_operator
+  videoStorageKey: Source_videoStorageKey_operator
+  videoBytes: Source_videoBytes_operator
+  videoDurationSeconds: Source_videoDurationSeconds_operator
+  videoFetchedAt: Source_videoFetchedAt_operator
   updatedAt: Source_updatedAt_operator
   createdAt: Source_createdAt_operator
   id: Source_id_operator
@@ -2927,6 +2995,11 @@ input Source_where_or {
   photos: Source_photos_operator
   url: Source_url_operator
   normalizedUrl: Source_normalizedUrl_operator
+  videoUrl: Source_videoUrl_operator
+  videoStorageKey: Source_videoStorageKey_operator
+  videoBytes: Source_videoBytes_operator
+  videoDurationSeconds: Source_videoDurationSeconds_operator
+  videoFetchedAt: Source_videoFetchedAt_operator
   updatedAt: Source_updatedAt_operator
   createdAt: Source_createdAt_operator
   id: Source_id_operator
@@ -2954,6 +3027,11 @@ type SourcesDocAccessFields {
   photos: SourcesDocAccessFields_photos
   url: SourcesDocAccessFields_url
   normalizedUrl: SourcesDocAccessFields_normalizedUrl
+  videoUrl: SourcesDocAccessFields_videoUrl
+  videoStorageKey: SourcesDocAccessFields_videoStorageKey
+  videoBytes: SourcesDocAccessFields_videoBytes
+  videoDurationSeconds: SourcesDocAccessFields_videoDurationSeconds
+  videoFetchedAt: SourcesDocAccessFields_videoFetchedAt
   updatedAt: SourcesDocAccessFields_updatedAt
   createdAt: SourcesDocAccessFields_createdAt
 }
@@ -3116,6 +3194,121 @@ type SourcesDocAccessFields_normalizedUrl_Update {
 }
 
 type SourcesDocAccessFields_normalizedUrl_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoUrl {
+  create: SourcesDocAccessFields_videoUrl_Create
+  read: SourcesDocAccessFields_videoUrl_Read
+  update: SourcesDocAccessFields_videoUrl_Update
+  delete: SourcesDocAccessFields_videoUrl_Delete
+}
+
+type SourcesDocAccessFields_videoUrl_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoUrl_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoUrl_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoUrl_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoStorageKey {
+  create: SourcesDocAccessFields_videoStorageKey_Create
+  read: SourcesDocAccessFields_videoStorageKey_Read
+  update: SourcesDocAccessFields_videoStorageKey_Update
+  delete: SourcesDocAccessFields_videoStorageKey_Delete
+}
+
+type SourcesDocAccessFields_videoStorageKey_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoStorageKey_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoStorageKey_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoStorageKey_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoBytes {
+  create: SourcesDocAccessFields_videoBytes_Create
+  read: SourcesDocAccessFields_videoBytes_Read
+  update: SourcesDocAccessFields_videoBytes_Update
+  delete: SourcesDocAccessFields_videoBytes_Delete
+}
+
+type SourcesDocAccessFields_videoBytes_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoBytes_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoBytes_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoBytes_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoDurationSeconds {
+  create: SourcesDocAccessFields_videoDurationSeconds_Create
+  read: SourcesDocAccessFields_videoDurationSeconds_Read
+  update: SourcesDocAccessFields_videoDurationSeconds_Update
+  delete: SourcesDocAccessFields_videoDurationSeconds_Delete
+}
+
+type SourcesDocAccessFields_videoDurationSeconds_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoDurationSeconds_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoDurationSeconds_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoDurationSeconds_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoFetchedAt {
+  create: SourcesDocAccessFields_videoFetchedAt_Create
+  read: SourcesDocAccessFields_videoFetchedAt_Read
+  update: SourcesDocAccessFields_videoFetchedAt_Update
+  delete: SourcesDocAccessFields_videoFetchedAt_Delete
+}
+
+type SourcesDocAccessFields_videoFetchedAt_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoFetchedAt_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoFetchedAt_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_videoFetchedAt_Delete {
   permission: Boolean!
 }
 
@@ -5831,6 +6024,11 @@ type CaptureDraft {
   publisher: String
   creatorName: String
   instructionsHandoff: Boolean
+  videoUrl: String
+  videoStorageKey: String
+  videoBytes: Float
+  videoDurationSeconds: Float
+  videoFetchedAt: DateTime
   updatedAt: DateTime
   createdAt: DateTime
 }
@@ -6060,6 +6258,11 @@ input CaptureDraft_where {
   publisher: CaptureDraft_publisher_operator
   creatorName: CaptureDraft_creatorName_operator
   instructionsHandoff: CaptureDraft_instructionsHandoff_operator
+  videoUrl: CaptureDraft_videoUrl_operator
+  videoStorageKey: CaptureDraft_videoStorageKey_operator
+  videoBytes: CaptureDraft_videoBytes_operator
+  videoDurationSeconds: CaptureDraft_videoDurationSeconds_operator
+  videoFetchedAt: CaptureDraft_videoFetchedAt_operator
   updatedAt: CaptureDraft_updatedAt_operator
   createdAt: CaptureDraft_createdAt_operator
   id: CaptureDraft_id_operator
@@ -6811,6 +7014,59 @@ input CaptureDraft_instructionsHandoff_operator {
   exists: Boolean
 }
 
+input CaptureDraft_videoUrl_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input CaptureDraft_videoStorageKey_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input CaptureDraft_videoBytes_operator {
+  equals: Float
+  not_equals: Float
+  greater_than_equal: Float
+  greater_than: Float
+  less_than_equal: Float
+  less_than: Float
+  exists: Boolean
+}
+
+input CaptureDraft_videoDurationSeconds_operator {
+  equals: Float
+  not_equals: Float
+  greater_than_equal: Float
+  greater_than: Float
+  less_than_equal: Float
+  less_than: Float
+  exists: Boolean
+}
+
+input CaptureDraft_videoFetchedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
+  exists: Boolean
+}
+
 input CaptureDraft_updatedAt_operator {
   equals: DateTime
   not_equals: DateTime
@@ -6909,6 +7165,11 @@ input CaptureDraft_where_and {
   publisher: CaptureDraft_publisher_operator
   creatorName: CaptureDraft_creatorName_operator
   instructionsHandoff: CaptureDraft_instructionsHandoff_operator
+  videoUrl: CaptureDraft_videoUrl_operator
+  videoStorageKey: CaptureDraft_videoStorageKey_operator
+  videoBytes: CaptureDraft_videoBytes_operator
+  videoDurationSeconds: CaptureDraft_videoDurationSeconds_operator
+  videoFetchedAt: CaptureDraft_videoFetchedAt_operator
   updatedAt: CaptureDraft_updatedAt_operator
   createdAt: CaptureDraft_createdAt_operator
   id: CaptureDraft_id_operator
@@ -6982,6 +7243,11 @@ input CaptureDraft_where_or {
   publisher: CaptureDraft_publisher_operator
   creatorName: CaptureDraft_creatorName_operator
   instructionsHandoff: CaptureDraft_instructionsHandoff_operator
+  videoUrl: CaptureDraft_videoUrl_operator
+  videoStorageKey: CaptureDraft_videoStorageKey_operator
+  videoBytes: CaptureDraft_videoBytes_operator
+  videoDurationSeconds: CaptureDraft_videoDurationSeconds_operator
+  videoFetchedAt: CaptureDraft_videoFetchedAt_operator
   updatedAt: CaptureDraft_updatedAt_operator
   createdAt: CaptureDraft_createdAt_operator
   id: CaptureDraft_id_operator
@@ -7044,6 +7310,11 @@ type CaptureDraftsDocAccessFields {
   publisher: CaptureDraftsDocAccessFields_publisher
   creatorName: CaptureDraftsDocAccessFields_creatorName
   instructionsHandoff: CaptureDraftsDocAccessFields_instructionsHandoff
+  videoUrl: CaptureDraftsDocAccessFields_videoUrl
+  videoStorageKey: CaptureDraftsDocAccessFields_videoStorageKey
+  videoBytes: CaptureDraftsDocAccessFields_videoBytes
+  videoDurationSeconds: CaptureDraftsDocAccessFields_videoDurationSeconds
+  videoFetchedAt: CaptureDraftsDocAccessFields_videoFetchedAt
   updatedAt: CaptureDraftsDocAccessFields_updatedAt
   createdAt: CaptureDraftsDocAccessFields_createdAt
 }
@@ -8675,6 +8946,121 @@ type CaptureDraftsDocAccessFields_instructionsHandoff_Update {
 }
 
 type CaptureDraftsDocAccessFields_instructionsHandoff_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoUrl {
+  create: CaptureDraftsDocAccessFields_videoUrl_Create
+  read: CaptureDraftsDocAccessFields_videoUrl_Read
+  update: CaptureDraftsDocAccessFields_videoUrl_Update
+  delete: CaptureDraftsDocAccessFields_videoUrl_Delete
+}
+
+type CaptureDraftsDocAccessFields_videoUrl_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoUrl_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoUrl_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoUrl_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoStorageKey {
+  create: CaptureDraftsDocAccessFields_videoStorageKey_Create
+  read: CaptureDraftsDocAccessFields_videoStorageKey_Read
+  update: CaptureDraftsDocAccessFields_videoStorageKey_Update
+  delete: CaptureDraftsDocAccessFields_videoStorageKey_Delete
+}
+
+type CaptureDraftsDocAccessFields_videoStorageKey_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoStorageKey_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoStorageKey_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoStorageKey_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoBytes {
+  create: CaptureDraftsDocAccessFields_videoBytes_Create
+  read: CaptureDraftsDocAccessFields_videoBytes_Read
+  update: CaptureDraftsDocAccessFields_videoBytes_Update
+  delete: CaptureDraftsDocAccessFields_videoBytes_Delete
+}
+
+type CaptureDraftsDocAccessFields_videoBytes_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoBytes_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoBytes_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoBytes_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoDurationSeconds {
+  create: CaptureDraftsDocAccessFields_videoDurationSeconds_Create
+  read: CaptureDraftsDocAccessFields_videoDurationSeconds_Read
+  update: CaptureDraftsDocAccessFields_videoDurationSeconds_Update
+  delete: CaptureDraftsDocAccessFields_videoDurationSeconds_Delete
+}
+
+type CaptureDraftsDocAccessFields_videoDurationSeconds_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoDurationSeconds_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoDurationSeconds_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoDurationSeconds_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoFetchedAt {
+  create: CaptureDraftsDocAccessFields_videoFetchedAt_Create
+  read: CaptureDraftsDocAccessFields_videoFetchedAt_Read
+  update: CaptureDraftsDocAccessFields_videoFetchedAt_Update
+  delete: CaptureDraftsDocAccessFields_videoFetchedAt_Delete
+}
+
+type CaptureDraftsDocAccessFields_videoFetchedAt_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoFetchedAt_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoFetchedAt_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_videoFetchedAt_Delete {
   permission: Boolean!
 }
 
@@ -12523,6 +12909,11 @@ type SourcesFields {
   photos: SourcesFields_photos
   url: SourcesFields_url
   normalizedUrl: SourcesFields_normalizedUrl
+  videoUrl: SourcesFields_videoUrl
+  videoStorageKey: SourcesFields_videoStorageKey
+  videoBytes: SourcesFields_videoBytes
+  videoDurationSeconds: SourcesFields_videoDurationSeconds
+  videoFetchedAt: SourcesFields_videoFetchedAt
   updatedAt: SourcesFields_updatedAt
   createdAt: SourcesFields_createdAt
 }
@@ -12685,6 +13076,121 @@ type SourcesFields_normalizedUrl_Update {
 }
 
 type SourcesFields_normalizedUrl_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_videoUrl {
+  create: SourcesFields_videoUrl_Create
+  read: SourcesFields_videoUrl_Read
+  update: SourcesFields_videoUrl_Update
+  delete: SourcesFields_videoUrl_Delete
+}
+
+type SourcesFields_videoUrl_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_videoUrl_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_videoUrl_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_videoUrl_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_videoStorageKey {
+  create: SourcesFields_videoStorageKey_Create
+  read: SourcesFields_videoStorageKey_Read
+  update: SourcesFields_videoStorageKey_Update
+  delete: SourcesFields_videoStorageKey_Delete
+}
+
+type SourcesFields_videoStorageKey_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_videoStorageKey_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_videoStorageKey_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_videoStorageKey_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_videoBytes {
+  create: SourcesFields_videoBytes_Create
+  read: SourcesFields_videoBytes_Read
+  update: SourcesFields_videoBytes_Update
+  delete: SourcesFields_videoBytes_Delete
+}
+
+type SourcesFields_videoBytes_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_videoBytes_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_videoBytes_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_videoBytes_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_videoDurationSeconds {
+  create: SourcesFields_videoDurationSeconds_Create
+  read: SourcesFields_videoDurationSeconds_Read
+  update: SourcesFields_videoDurationSeconds_Update
+  delete: SourcesFields_videoDurationSeconds_Delete
+}
+
+type SourcesFields_videoDurationSeconds_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_videoDurationSeconds_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_videoDurationSeconds_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_videoDurationSeconds_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_videoFetchedAt {
+  create: SourcesFields_videoFetchedAt_Create
+  read: SourcesFields_videoFetchedAt_Read
+  update: SourcesFields_videoFetchedAt_Update
+  delete: SourcesFields_videoFetchedAt_Delete
+}
+
+type SourcesFields_videoFetchedAt_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_videoFetchedAt_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_videoFetchedAt_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_videoFetchedAt_Delete {
   permission: Boolean!
 }
 
@@ -14291,6 +14797,11 @@ type CaptureDraftsFields {
   publisher: CaptureDraftsFields_publisher
   creatorName: CaptureDraftsFields_creatorName
   instructionsHandoff: CaptureDraftsFields_instructionsHandoff
+  videoUrl: CaptureDraftsFields_videoUrl
+  videoStorageKey: CaptureDraftsFields_videoStorageKey
+  videoBytes: CaptureDraftsFields_videoBytes
+  videoDurationSeconds: CaptureDraftsFields_videoDurationSeconds
+  videoFetchedAt: CaptureDraftsFields_videoFetchedAt
   updatedAt: CaptureDraftsFields_updatedAt
   createdAt: CaptureDraftsFields_createdAt
 }
@@ -15922,6 +16433,121 @@ type CaptureDraftsFields_instructionsHandoff_Update {
 }
 
 type CaptureDraftsFields_instructionsHandoff_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoUrl {
+  create: CaptureDraftsFields_videoUrl_Create
+  read: CaptureDraftsFields_videoUrl_Read
+  update: CaptureDraftsFields_videoUrl_Update
+  delete: CaptureDraftsFields_videoUrl_Delete
+}
+
+type CaptureDraftsFields_videoUrl_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoUrl_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoUrl_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoUrl_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoStorageKey {
+  create: CaptureDraftsFields_videoStorageKey_Create
+  read: CaptureDraftsFields_videoStorageKey_Read
+  update: CaptureDraftsFields_videoStorageKey_Update
+  delete: CaptureDraftsFields_videoStorageKey_Delete
+}
+
+type CaptureDraftsFields_videoStorageKey_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoStorageKey_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoStorageKey_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoStorageKey_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoBytes {
+  create: CaptureDraftsFields_videoBytes_Create
+  read: CaptureDraftsFields_videoBytes_Read
+  update: CaptureDraftsFields_videoBytes_Update
+  delete: CaptureDraftsFields_videoBytes_Delete
+}
+
+type CaptureDraftsFields_videoBytes_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoBytes_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoBytes_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoBytes_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoDurationSeconds {
+  create: CaptureDraftsFields_videoDurationSeconds_Create
+  read: CaptureDraftsFields_videoDurationSeconds_Read
+  update: CaptureDraftsFields_videoDurationSeconds_Update
+  delete: CaptureDraftsFields_videoDurationSeconds_Delete
+}
+
+type CaptureDraftsFields_videoDurationSeconds_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoDurationSeconds_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoDurationSeconds_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoDurationSeconds_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoFetchedAt {
+  create: CaptureDraftsFields_videoFetchedAt_Create
+  read: CaptureDraftsFields_videoFetchedAt_Read
+  update: CaptureDraftsFields_videoFetchedAt_Update
+  delete: CaptureDraftsFields_videoFetchedAt_Delete
+}
+
+type CaptureDraftsFields_videoFetchedAt_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoFetchedAt_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoFetchedAt_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_videoFetchedAt_Delete {
   permission: Boolean!
 }
 

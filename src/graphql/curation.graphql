@@ -73,15 +73,17 @@ mutation ConfirmPlannedCooking($plannedRecipeId: Int!, $timeZone: String!) {
 query QuickPicks($limit: Int, $exclude: [Int!]) {
   quickPicks(limit: $limit, exclude: $exclude) {
     ...RecipeCardFields
-    # For the Instagram player on the card.
+    # For the player on the card: the Stored video, or Instagram's embed.
     source {
       id
       url
+      videoUrl
     }
     alsoSeenOn {
       id
       url
       normalizedUrl
+      videoUrl
     }
   }
 }

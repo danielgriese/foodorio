@@ -1,4 +1,5 @@
 import type {
+  CollectionAfterDeleteHook,
   CollectionBeforeValidateHook,
   CollectionConfig,
   PayloadRequest,
@@ -228,6 +229,14 @@ const prepareRecipe: CollectionBeforeValidateHook = async ({
   return data;
 };
 
+/** Recipe deletion removes the Stored videos of its Sources (best effort). */
+const releaseRecipeVideos: CollectionAfterDeleteHook = async ({ doc, req }) => {
+  if (doc?.source) {
+    const { releaseRecipeVideos: release } = await import("../sources/source-video");
+    await release(req, doc);
+  }
+};
+
 export const Recipes: CollectionConfig = {
   slug: "recipes",
   graphQL: {
@@ -246,6 +255,7 @@ export const Recipes: CollectionConfig = {
   hooks: {
     beforeValidate: [prepareRecipe],
     beforeChange: [mapIngredientsOnWrite],
+    afterDelete: [releaseRecipeVideos],
   },
   fields: [
     {

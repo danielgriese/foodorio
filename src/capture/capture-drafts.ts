@@ -28,6 +28,7 @@ import {
 } from "../recipes/recipe-estimates";
 import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { normalizeSourceUrl } from "../sources/source-url";
+import { handDraftVideoToSource } from "../sources/source-video";
 import { requireLinkFromText } from "./shared-url";
 import type { LinkSearchData } from "./link-search";
 
@@ -422,6 +423,8 @@ export async function confirmCapture(
           overrideAccess: false,
           req,
         });
+    // The post's Stored video belongs to the submitted Source.
+    await handDraftVideoToSource(req, draft, submitted);
     // A linked recipe page (the creator's website) is the Recipe's Source;
     // the submitted post becomes its Discovery Source.
     const linked = draft.linkedNormalizedUrl

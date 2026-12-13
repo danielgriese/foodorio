@@ -329,7 +329,7 @@ export type CaptureDraftDetailQueryVariables = Exact<{
 }>;
 
 
-export type CaptureDraftDetailQuery = { CaptureDraft: { id: number, status: CaptureDraft_Status, sourceUrl: string | null, normalizedUrl: string | null, linkedUrl: string | null, creatorHandle: string | null, attempt: number, extractionMethod: string | null, warnings: Array<string> | null, errorMessage: string | null, kind: CaptureDraft_Kind | null, sourcePage: string | null, title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: CaptureDraft_Course | null, cuisine: CaptureDraft_Cuisine | null, occasion: CaptureDraft_Occasion | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, estimatedFields: Array<CaptureDraft_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, recipe: { id: number, title: string } | null, linkSearch: { state: CaptureDraft_LinkSearch_State | null, message: string | null, site: string | null, handle: string | null, dishName: string | null, fetches: number | null, durationMs: number | null, candidates: Array<{ id: string | null, url: string | null, title: string | null }> | null } | null, photos: Array<{ id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null, hero: { url: string | null } | null } | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } | null };
+export type CaptureDraftDetailQuery = { CaptureDraft: { id: number, status: CaptureDraft_Status, sourceUrl: string | null, normalizedUrl: string | null, linkedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, attempt: number, extractionMethod: string | null, warnings: Array<string> | null, errorMessage: string | null, kind: CaptureDraft_Kind | null, sourcePage: string | null, title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: CaptureDraft_Course | null, cuisine: CaptureDraft_Cuisine | null, occasion: CaptureDraft_Occasion | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, estimatedFields: Array<CaptureDraft_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, recipe: { id: number, title: string } | null, linkSearch: { state: CaptureDraft_LinkSearch_State | null, message: string | null, site: string | null, handle: string | null, dishName: string | null, fetches: number | null, durationMs: number | null, candidates: Array<{ id: string | null, url: string | null, title: string | null }> | null } | null, photos: Array<{ id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null } | null, hero: { url: string | null } | null } | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } | null };
 
 export type SubmitCaptureMutationVariables = Exact<{
   url: string;
@@ -475,7 +475,7 @@ export type QuickPicksQueryVariables = Exact<{
 }>;
 
 
-export type QuickPicksQuery = { quickPicks: Array<{ id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: Recipe_Course | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, estimatedFields: Array<Recipe_EstimatedFields> | null, publisher: string | null, source: { id: number, url: string | null, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null, alsoSeenOn: Array<{ id: number, url: string | null, normalizedUrl: string | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null }> };
+export type QuickPicksQuery = { quickPicks: Array<{ id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: Recipe_Course | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, estimatedFields: Array<Recipe_EstimatedFields> | null, publisher: string | null, source: { id: number, url: string | null, videoUrl: string | null, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null, alsoSeenOn: Array<{ id: number, url: string | null, normalizedUrl: string | null, videoUrl: string | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null }> };
 
 export type AddHouseholdMemberMutationVariables = Exact<{
   displayName: string;
@@ -569,7 +569,7 @@ export type RecipeDetailQueryVariables = Exact<{
 }>;
 
 
-export type RecipeDetailQuery = { recipe: { id: number, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, title: string, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: Recipe_Course | null, cuisine: Recipe_Cuisine | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, difficulty: Recipe_Difficulty | null, estimatedFields: Array<Recipe_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, source: { id: number, kind: Source_Kind | null, page: string | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null } | null, alsoSeenOn: Array<{ id: number, kind: Source_Kind | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null, ingredientSource: Recipe_Ingredients_IngredientSource | null, ingredient: { id: number, label: string | null } | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } };
+export type RecipeDetailQuery = { recipe: { id: number, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, title: string, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: Recipe_Course | null, cuisine: Recipe_Cuisine | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, difficulty: Recipe_Difficulty | null, estimatedFields: Array<Recipe_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, source: { id: number, kind: Source_Kind | null, page: string | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, videoDurationSeconds: number | null } | null, alsoSeenOn: Array<{ id: number, kind: Source_Kind | null, url: string | null, normalizedUrl: string | null, creatorHandle: string | null, videoUrl: string | null, videoDurationSeconds: number | null }> | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null, ingredientSource: Recipe_Ingredients_IngredientSource | null, ingredient: { id: number, label: string | null } | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null } };
 
 export type UpdateRecipeMutationVariables = Exact<{
   recipeId: number;
@@ -860,6 +860,7 @@ export const CaptureDraftDetailDocument = new TypedDocumentString(`
     normalizedUrl
     linkedUrl
     creatorHandle
+    videoUrl
     linkSearch {
       state
       message
@@ -1114,11 +1115,13 @@ export const QuickPicksDocument = new TypedDocumentString(`
     source {
       id
       url
+      videoUrl
     }
     alsoSeenOn {
       id
       url
       normalizedUrl
+      videoUrl
     }
   }
 }
@@ -1382,6 +1385,8 @@ export const RecipeDetailDocument = new TypedDocumentString(`
       url
       normalizedUrl
       creatorHandle
+      videoUrl
+      videoDurationSeconds
     }
     alsoSeenOn {
       id
@@ -1389,6 +1394,8 @@ export const RecipeDetailDocument = new TypedDocumentString(`
       url
       normalizedUrl
       creatorHandle
+      videoUrl
+      videoDurationSeconds
     }
   }
 }

@@ -295,6 +295,11 @@ export interface Source {
   url?: string | null;
   normalizedUrl?: string | null;
   identityKey: string;
+  videoUrl?: string | null;
+  videoStorageKey?: string | null;
+  videoBytes?: number | null;
+  videoDurationSeconds?: number | null;
+  videoFetchedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -704,6 +709,11 @@ export interface CaptureDraft {
    * The cooking instructions stay at the Source (e.g. Cookidoo).
    */
   instructionsHandoff?: boolean | null;
+  videoUrl?: string | null;
+  videoStorageKey?: string | null;
+  videoBytes?: number | null;
+  videoDurationSeconds?: number | null;
+  videoFetchedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1025,6 +1035,11 @@ export interface SourcesSelect<T extends boolean = true> {
   url?: T;
   normalizedUrl?: T;
   identityKey?: T;
+  videoUrl?: T;
+  videoStorageKey?: T;
+  videoBytes?: T;
+  videoDurationSeconds?: T;
+  videoFetchedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1197,6 +1212,11 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
   publisher?: T;
   creatorName?: T;
   instructionsHandoff?: T;
+  videoUrl?: T;
+  videoStorageKey?: T;
+  videoBytes?: T;
+  videoDurationSeconds?: T;
+  videoFetchedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

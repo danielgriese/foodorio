@@ -83,6 +83,7 @@ query CaptureDraftDetail($id: Int!) {
     normalizedUrl
     linkedUrl
     creatorHandle
+    videoUrl
     linkSearch {
       state
       message

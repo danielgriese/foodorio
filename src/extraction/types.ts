@@ -95,6 +95,20 @@ export type ExtractionResult = {
    * website in its own bounded step (./link-follow).
    */
   followUp?: FollowUp;
+  /**
+   * The post's video file as the Source shares it publicly (an Instagram
+   * embed page's signed `video_url`). The Capture workflow may store it in
+   * its own optional step. The URL expires: never store it.
+   */
+  video?: SourceVideoCandidate;
+};
+
+export type SourceVideoCandidate = {
+  /** Signed, short-lived CDN URL of a progressive MP4. */
+  url: string;
+  durationSeconds: number | null;
+  /** More video slides of a carousel that are not handled. */
+  otherVideos: number;
 };
 
 export type FollowUp = {
