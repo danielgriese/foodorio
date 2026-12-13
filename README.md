@@ -8,8 +8,8 @@ Recipe library and Try queue. Members search and filter the library, cook from
 a large-text cook mode, confirm Cookings, and judge Recipes (Favorite, Keep,
 Discard).
 
-Next.js 16 with embedded Payload 3 (Postgres), the AI SDK with OpenAI for
-model-assisted reading, and the Vercel Workflow SDK for the Capture pipeline.
+Next.js 16 with embedded Payload 3 (Postgres), the AI SDK with Google Gemini
+for model-assisted reading, and the Vercel Workflow SDK for the Capture pipeline.
 Domain terms are defined in [CONTEXT.md](CONTEXT.md).
 
 ## Run it locally
@@ -79,8 +79,6 @@ It never creates the trial or isolation Households.
 | `HOUSEHOLD_ACCESS_SECRET` | for `provision:household` | Long random string (`openssl rand -hex 32`). Derives every member's access key. A credential. |
 | `TRIAL_MEMBER_ALEX_ACCESS_KEY` | for `provision:trial` | Access key of the trial member Alex. A credential. |
 | `TRIAL_MEMBER_SAM_ACCESS_KEY` | for `provision:trial` | Access key of the trial member Sam. A credential. |
-| `OPENAI_API_KEY` | for full Capture | Model-assisted reading of Instagram captions, photos, pasted text, and pages without recipe data. Without it these Captures fall back to basic page data. |
-| `OPENAI_EXTRACTION_MODEL` | no | Overrides the extraction model id (see `src/extraction/llm/index.ts`). |
 | `BLOB_READ_WRITE_TOKEN` | production | Vercel Blob store for Media, used without the `GCS_*` values and as the fallback for files not yet copied (`npm run media:migrate-to-gcs`). Unset locally: Media is written to `media/`. |
 | `DATABASE_URL_UNPOOLED` | production | Direct Neon URL for migrations. |
 | `GCS_BUCKET` | production | Google Cloud Storage bucket for Stored videos and Media (wins over Blob). Unset locally: files go to `media/`. Set by `./scripts/set-gcs-env.sh <key-file.json>`; test with `npm run storage:check`. |
@@ -88,8 +86,8 @@ It never creates the trial or isolation Households.
 | `GCS_CLIENT_EMAIL` | with `GCS_BUCKET` | Service account email. |
 | `GCS_PRIVATE_KEY` | with `GCS_BUCKET` | Service account private key (PEM, `\n` escapes allowed). A credential. |
 | `VIDEO_DOWNLOADER_URL` | no | URL of the video download service (`https://foodorio-video-downloader-x74ph32sda-ey.a.run.app`), no path. Needs the `GCS_*` values: the service writes into that bucket, and `GCS_CLIENT_EMAIL` signs the ID token it requires. Unset: Foodorio uses only the direct video link, as before. Not a secret. |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | no | Gemini API key for "Read from video" (see below). Use a paid-tier key only: on the free tier Google may use the videos to improve its products. Unset: no video is read, and Capture works as before. A credential. |
-| `GEMINI_VIDEO_MODEL` | no | Overrides the video model id. Default `gemini-3.5-flash-lite` (`VIDEO_MODEL_ID` in `src/extraction/video-reader.ts`). |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | for full Capture | Gemini API key for every model call (see "Models" below). Use a paid-tier key only: on the free tier Google may use the content to improve its products. Unset: Instagram captions, photos, pasted text, and pages without recipe data fall back to basic page data, no Estimates are suggested, and no video is read. A credential. |
+| `GEMINI_TEXT_MODEL`, `GEMINI_VISION_MODEL`, `GEMINI_ESTIMATES_MODEL`, `GEMINI_VIDEO_MODEL` | no | Override the model id for one kind of call. Default `gemini-3.5-flash-lite` (`src/extraction/models.ts`). |
 | `DATABASE_POOL_MAX` | no | Maximum open Postgres connections per process. Default 10. The integration suite sets 3. |
 
 ## How Capture works
@@ -169,6 +167,34 @@ the Recipe image.
   2.3 GB.
 - Later options, not built: server-side frames with ffmpeg, a model-picked
   cover.
+
+### Models
+
+Every model call goes to Google Gemini through the AI SDK Google provider
+(`@ai-sdk/google`). One module names the models: `src/extraction/models.ts`.
+
+| Kind of call | Used for | Variable |
+| --- | --- | --- |
+| text | Instagram captions, pages without recipe data, pasted text, the choice of the creator's recipe page | `GEMINI_TEXT_MODEL` |
+| vision | Photos of printed pages | `GEMINI_VISION_MODEL` |
+| estimates | Diets, course, cuisine, Occasion, tags, and Estimates for content read without the model; `npm run recipes:estimate` | `GEMINI_ESTIMATES_MODEL` |
+| video | Read from video | `GEMINI_VIDEO_MODEL` |
+
+- **Default:** `gemini-3.5-flash-lite` for all four ($0.30 input, $2.50
+  output per 1M tokens, paid tier, December 2026). The stronger
+  `gemini-3.8-flash` ($0.75 / $3.75) is one variable away.
+- **Retries:** each call retries up to 3 times (Gemini answers 503 "high
+  demand" in short spikes). A text or photo read that ends with no output
+  runs once more.
+- **Cost per Capture** (measured token counts, issue #60): a caption, page,
+  or pasted text reads about 1,300-1,700 input and 1,000-1,700 output
+  tokens, about $0.005. A photo page about 2,200 input and 1,300 output
+  tokens, about $0.004. A page with recipe data needs only the estimates
+  call, about 800 input and 200 output tokens, under $0.001. A video read
+  adds about $0.007 to $0.02. So a Capture costs well under 1 cent, and
+  about 2 cents with a long video.
+- **Known limit:** on photos of small old print, the model misread "¼" as
+  "¾" in some runs. Check amounts on photo Captures.
 
 ### Read from video
 

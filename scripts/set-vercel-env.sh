@@ -10,7 +10,7 @@
 # - Stores HOUSEHOLD_MEMBERS (1 to 6 comma-separated display names): the
 #   bootstrap members. Later members are added on the Household screen.
 # - Without member names, falls back to the two trial access keys.
-# - Copies OPENAI_API_KEY from .env, and the four GCS_* values for Stored
+# - Copies GOOGLE_GENERATIVE_AI_API_KEY from .env, and the four GCS_* values for Stored
 #   videos when GCS_BUCKET is set in .env (docs/deploy-private-release.md, 3b).
 # - Never prints a secret value.
 #
@@ -54,8 +54,8 @@ if [[ -z "$MEMBERS" ]]; then
   ALEX_KEY=$(keep_or_generate TRIAL_MEMBER_ALEX_ACCESS_KEY 24)
   SAM_KEY=$(keep_or_generate TRIAL_MEMBER_SAM_ACCESS_KEY 24)
 fi
-OPENAI_API_KEY=$(read_env OPENAI_API_KEY .env)
-[[ -n "$OPENAI_API_KEY" ]] || { echo "OPENAI_API_KEY is missing in .env."; exit 1; }
+GOOGLE_GENERATIVE_AI_API_KEY=$(read_env GOOGLE_GENERATIVE_AI_API_KEY .env)
+[[ -n "$GOOGLE_GENERATIVE_AI_API_KEY" ]] || { echo "GOOGLE_GENERATIVE_AI_API_KEY is missing in .env."; exit 1; }
 
 umask 077
 {
@@ -100,7 +100,7 @@ else
 fi
 set_var APP_ORIGIN "$APP_URL"
 set_var NEXT_PUBLIC_APP_URL "$APP_URL"
-set_var OPENAI_API_KEY "$OPENAI_API_KEY"
+set_var GOOGLE_GENERATIVE_AI_API_KEY "$GOOGLE_GENERATIVE_AI_API_KEY"
 
 # Stored videos in Google Cloud Storage: only when .env names a bucket.
 GCS_BUCKET=$(read_env GCS_BUCKET .env)

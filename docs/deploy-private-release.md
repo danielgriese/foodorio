@@ -159,8 +159,8 @@ Set these under Settings, Environment Variables for Production. Mark secrets Sen
 | `HOUSEHOLD_ACCESS_SECRET` | you | Long random string. Derives every member's access key. A credential. |
 | `TRIAL_MEMBER_ALEX_ACCESS_KEY` | optional | Only used when `HOUSEHOLD_MEMBERS` is unset: the build then provisions the trial Household. |
 | `TRIAL_MEMBER_SAM_ACCESS_KEY` | optional | Same as above. |
-| `OPENAI_API_KEY` | OpenAI | Model extraction and photo reading. |
-| `OPENAI_EXTRACTION_MODEL` | optional | Overrides the default model id. |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Google AI Studio (paid tier) | Every model call: captions, pages, photos, Estimates, Read from video. A credential: mark it Sensitive. |
+| `GEMINI_TEXT_MODEL`, `GEMINI_VISION_MODEL`, `GEMINI_ESTIMATES_MODEL`, `GEMINI_VIDEO_MODEL` | optional | Override the model id per kind of call (`src/extraction/models.ts`). |
 | `BLOB_STORE_ID` | Blob store | Set by Vercel in step 3. Not a secret. Used with the Vercel OIDC token. |
 | `BLOB_WEBHOOK_PUBLIC_KEY` | Blob store | Set by Vercel in step 3. Not used by the app. |
 | `BLOB_READ_WRITE_TOKEN` | optional | Classic static token. Only needed where OIDC is not available. |
@@ -173,7 +173,7 @@ Set these under Settings, Environment Variables for Production. Mark secrets Sen
 
 Generate a random value: `openssl rand -base64 48`.
 
-`./scripts/set-vercel-env.sh "Daniel,Anna"` sets `PAYLOAD_SECRET`, `HOUSEHOLD_MEMBERS`, `HOUSEHOLD_ACCESS_SECRET`, `APP_ORIGIN`, `NEXT_PUBLIC_APP_URL`, and `OPENAI_API_KEY` for you. It generates the secrets once, keeps them on re-runs, stores them in `.env.vercel.production.secrets` (gitignored), and never prints a value. Without names it asks for them. It updates a variable that exists and adds one that does not. It does not touch existing `TRIAL_*` variables.
+`./scripts/set-vercel-env.sh "Daniel,Anna"` sets `PAYLOAD_SECRET`, `HOUSEHOLD_MEMBERS`, `HOUSEHOLD_ACCESS_SECRET`, `APP_ORIGIN`, `NEXT_PUBLIC_APP_URL`, and `GOOGLE_GENERATIVE_AI_API_KEY` for you. It generates the secrets once, keeps them on re-runs, stores them in `.env.vercel.production.secrets` (gitignored), and never prints a value. Without names it asks for them. It updates a variable that exists and adds one that does not. It does not touch existing `TRIAL_*` variables.
 
 ## 6. Run migrations (before the first real use, and after every deploy that adds one)
 
