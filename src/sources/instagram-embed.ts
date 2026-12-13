@@ -62,11 +62,22 @@ export function instagramEmbed(sourceUrl: string | null | undefined): InstagramE
   };
 }
 
+/**
+ * Whether Instagram's public embed plays the post in place:
+ * - "playable": the embed page has the video file; the embed plays it.
+ * - "linkOnly": a video post whose embed has no video file, only a still
+ *   that links to Instagram (usual for reels with licensed music).
+ * - "notVideo": a photo post, or a carousel without a video.
+ * Unknown (null) until Foodorio read the embed page.
+ */
+export type InstagramPlayback = "playable" | "linkOnly" | "notVideo";
+
 type SourceWithUrl = {
   url?: string | null;
   normalizedUrl?: string | null;
   /** The Stored video's public URL, when Foodorio kept the file. */
   videoUrl?: string | null;
+  instagramPlayback?: InstagramPlayback | null;
 };
 
 /**
@@ -92,6 +103,8 @@ export type SourcePlayback = {
   embed: InstagramEmbed;
   /** Foodorio's own copy of the video file; null plays Instagram's embed. */
   videoUrl: string | null;
+  /** Whether the embed plays in place; null while unknown. */
+  instagramPlayback: InstagramPlayback | null;
 };
 
 /**
@@ -103,8 +116,26 @@ export function firstSourcePlayback(
 ): SourcePlayback | null {
   const posts = sources.flatMap((source) => {
     const embed = instagramEmbed(source?.normalizedUrl ?? source?.url);
-    return embed ? [{ embed, videoUrl: source?.videoUrl || null }] : [];
+    return embed
+      ? [
+          {
+            embed,
+            videoUrl: source?.videoUrl || null,
+            instagramPlayback: source?.instagramPlayback ?? null,
+          },
+        ]
+      : [];
   });
 
   return posts.find((post) => post.videoUrl) ?? posts[0] ?? null;
+}
+
+/**
+ * The embed cannot play this post in place: show "Watch on Instagram"
+ * instead of Instagram's player. A Stored video always plays in Foodorio.
+ */
+export function watchOnInstagramOnly(
+  playback: Pick<SourcePlayback, "videoUrl" | "instagramPlayback"> | null | undefined,
+): boolean {
+  return Boolean(playback && !playback.videoUrl && playback.instagramPlayback === "linkOnly");
 }

@@ -23,7 +23,7 @@ import {
   RECIPE_OCCASIONS,
 } from "../recipes/recipe-classification";
 import { RECIPE_DIETS, RECIPE_DIFFICULTIES } from "../recipes/recipe-content";
-import { fetchRecipeVideo } from "../sources/source-video";
+import { checkInstagramPlayback, fetchRecipeVideo } from "../sources/source-video";
 import type { PartialRecipeContent } from "../recipes/recipe-content";
 import { withMemberErrors } from "./member-errors";
 
@@ -159,6 +159,14 @@ export function captureMutations(
       args: { recipeId: { type: nonNull(GraphQLInt) } },
       resolve: (_: unknown, { recipeId }: { recipeId: number }, { req }: Context) =>
         fetchRecipeVideo(req, recipeId),
+    },
+    checkInstagramPlayback: {
+      type: nonNull(types.recipe),
+      description:
+        "Reads once whether the Recipe's Instagram post plays in Instagram's embed, when that is not known yet.",
+      args: { recipeId: { type: nonNull(GraphQLInt) } },
+      resolve: (_: unknown, { recipeId }: { recipeId: number }, { req }: Context) =>
+        checkInstagramPlayback(req, recipeId),
     },
     retryCapture: {
       type: nonNull(types.captureDraft),

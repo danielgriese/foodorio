@@ -24,7 +24,12 @@ import {
   type SourceVideoCandidate,
 } from "../extraction";
 import { cacheRemoteImage, readImageForModel } from "../media/media-storage";
-import { storeCaptureVideo, type CaptureVideoOutcome } from "../sources/source-video";
+import type { InstagramPlayback } from "../sources/instagram-embed";
+import {
+  recordCapturePlayback,
+  storeCaptureVideo,
+  type CaptureVideoOutcome,
+} from "../sources/source-video";
 
 /**
  * Durable steps of the Capture extraction workflow. Each step is retried
@@ -189,18 +194,20 @@ export async function cacheDraftImage(
 }
 
 /**
- * Optional: store the post's video file (Instagram). Bounded by a size
- * cap and a deadline, never throws to the workflow, and retried at most
- * once. Every failure leaves the draft without a video; the Capture
- * finishes as before.
+ * Optional: record whether the post's embed plays in place, then store the
+ * post's video file (Instagram). Bounded by a size cap and a deadline,
+ * never throws to the workflow, and retried at most once. Every failure
+ * leaves the draft without a video; the Capture finishes as before.
  */
 export async function storeDraftVideo(
   draftId: number,
   attempt: number,
   video: SourceVideoCandidate | null,
+  playback: InstagramPlayback | null = null,
 ): Promise<CaptureVideoOutcome> {
   "use step";
   const req = await trustedReq();
+  await recordCapturePlayback(req, draftId, attempt, playback);
   return storeCaptureVideo(req, draftId, attempt, video);
 }
 storeDraftVideo.maxRetries = 1;

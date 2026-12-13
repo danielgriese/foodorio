@@ -16,9 +16,9 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } fro
 
 import type { QuickPicksQuery } from "@/graphql/generated/graphql";
 import { cn } from "@/lib/utils";
-import { firstSourcePlayback } from "@/sources/instagram-embed";
+import { firstSourcePlayback, watchOnInstagramOnly } from "@/sources/instagram-embed";
 
-import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
+import { InstagramPlayButton, InstagramPlayer, InstagramWatchLink } from "./instagram-player";
 import { StoredVideoPlayer } from "./stored-video-player";
 import { cardImageUrl, recipeSourceLabel } from "./recipe-card";
 import { formatMinutes } from "./recipe-content-model";
@@ -88,6 +88,8 @@ function CardFace({
   const time = formatMinutes(recipe.totalTimeMinutes);
   const playback = firstSourcePlayback([recipe.source, ...(recipe.alsoSeenOn ?? [])]);
   const embed = playback?.embed ?? null;
+  // Instagram's embed has no video for this post: link to Instagram instead.
+  const watchOnly = watchOnInstagramOnly(playback);
   const image = cardImageUrl(recipe);
 
   return (
@@ -115,7 +117,14 @@ function CardFace({
             {namesText(voters)} {voters.length === 1 ? "wants" : "want"} this
           </span>
         ) : null}
-        {embed && interactive && !match ? (
+        {embed && interactive && !match && watchOnly ? (
+          <InstagramWatchLink
+            embed={embed}
+            size="icon"
+            className="absolute right-3 bottom-3"
+          />
+        ) : null}
+        {embed && interactive && !match && !watchOnly ? (
           <InstagramPlayButton
             embed={embed}
             stored={Boolean(playback?.videoUrl)}
@@ -124,7 +133,7 @@ function CardFace({
             className="absolute right-3 bottom-3"
           />
         ) : null}
-        {embed && interactive && playing && !match ? (
+        {embed && interactive && playing && !match && !watchOnly ? (
           // Plays over the photo, inside the card. The swipe is off while it
           // plays; "Cook soon" and "Not now" stay below and work as usual.
           // The card leaving unmounts the player, which stops the video.

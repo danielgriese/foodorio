@@ -21,13 +21,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
   CaptureRecipeSourceDocument,
   ConfirmCookingDocument,
+  CheckInstagramPlaybackDocument,
   FetchRecipeVideoDocument,
   type RecipeDetailQuery,
   type RecipeJudgmentInput,
@@ -38,7 +39,7 @@ import { courseLabel, cuisineLabel, occasionLabel } from "@/recipes/recipe-class
 import type { EstimableField } from "@/recipes/recipe-estimates";
 import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
 import { sourcePlatform } from "@/recipes/source-platform";
-import { firstSourcePlayback } from "@/sources/instagram-embed";
+import { firstSourcePlayback, watchOnInstagramOnly } from "@/sources/instagram-embed";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +55,7 @@ import {
   heroImageUrl,
   isEstimated,
 } from "./recipe-content-model";
-import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
+import { InstagramPlayButton, InstagramPlayer, InstagramWatchLink } from "./instagram-player";
 import { StoredVideoPlayer } from "./stored-video-player";
 import { useVideoFrameImage } from "./video-frame-image";
 import { IngredientList } from "./recipe-detail/ingredient-list";
@@ -497,6 +498,36 @@ function GetVideoPanel({
   );
 }
 
+/** Recipes whose playback was checked in this page session: one check each. */
+const checkedPlayback = new Set<number>();
+
+/**
+ * A Recipe saved before Foodorio knew whether its Instagram post plays in
+ * Instagram's embed: ask the server once to read the embed page. A failure
+ * leaves it unknown, and the player works as before.
+ */
+function useInstagramPlaybackCheck(recipeId: number, needed: boolean) {
+  const queryClient = useQueryClient();
+  const { mutate } = useMutation({
+    mutationFn: () =>
+      graphqlClient.request({ document: CheckInstagramPlaybackDocument, variables: { recipeId } }),
+    onSuccess: async ({ checkInstagramPlayback: checked }) => {
+      const known = [checked.source, ...(checked.alsoSeenOn ?? [])].some(
+        (item) => item?.instagramPlayback,
+      );
+      if (known) {
+        await queryClient.invalidateQueries({ queryKey: ["recipe", recipeId] });
+      }
+    },
+  });
+
+  useEffect(() => {
+    if (!needed || checkedPlayback.has(recipeId)) return;
+    checkedPlayback.add(recipeId);
+    mutate();
+  }, [needed, recipeId, mutate]);
+}
+
 export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -513,6 +544,18 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
         variables: { id: recipeId },
       }),
   });
+  // The Recipe's Source first, then a Discovery Source ("Seen on Instagram").
+  // A Stored video plays in Foodorio's own player; otherwise Instagram's embed.
+  const playback = data?.recipe.source
+    ? firstSourcePlayback([
+        data.recipe.source,
+        ...(data.recipe.alsoSeenOn ?? []).filter((item) => item.url),
+      ])
+    : null;
+  useInstagramPlaybackCheck(
+    recipeId,
+    Boolean(playback && !playback.videoUrl && !playback.instagramPlayback),
+  );
   const parseSource = useMutation({
     mutationFn: () =>
       graphqlClient.request({
@@ -613,15 +656,15 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   );
   const dietsEstimated = isEstimated(recipe, "diets");
   const openOriginalLabel = openSourceLabel(source);
-  // The Recipe's Source first, then a Discovery Source ("Seen on Instagram").
-  // A Stored video plays in Foodorio's own player; otherwise Instagram's embed.
-  const playback = firstSourcePlayback([source, ...discoverySources]);
   const embed = playback?.embed ?? null;
+  // Instagram's embed has no video for this post: link to Instagram instead.
+  const watchOnly = watchOnInstagramOnly(playback);
+  const showPlayer = Boolean(embed && playing && !watchOnly);
 
   return (
     <main className={cn("flex flex-1 flex-col pb-40 lg:pb-0", cookMode && "cook-mode")}>
       <div className="relative lg:px-10">
-        {embed && playing ? (
+        {embed && showPlayer ? (
           // The player takes the hero's place; the content sheet still
           // overlaps its bottom edge by 24px, hence the bottom padding.
           <div className="bg-muted px-4 pt-[calc(max(0.75rem,env(safe-area-inset-top))+3.5rem)] pb-9 lg:mx-auto lg:mt-6 lg:max-w-5xl lg:rounded-3xl lg:pb-6">
@@ -662,16 +705,20 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
             {embed ? (
               // Centered in the part of the photo the content sheet leaves visible.
               <div className="absolute inset-x-0 top-0 bottom-6 flex items-center justify-center lg:bottom-0">
-                <InstagramPlayButton
-                  embed={embed}
-                  stored={Boolean(playback?.videoUrl)}
-                  onPlay={() => setPlaying(true)}
-                />
+                {watchOnly ? (
+                  <InstagramWatchLink embed={embed} />
+                ) : (
+                  <InstagramPlayButton
+                    embed={embed}
+                    stored={Boolean(playback?.videoUrl)}
+                    onPlay={() => setPlaying(true)}
+                  />
+                )}
               </div>
             ) : null}
           </>
         )}
-        {embed && playing ? null : (
+        {showPlayer ? null : (
           <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent lg:hidden" />
         )}
         <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:inset-x-10 lg:mx-auto lg:mt-6 lg:max-w-5xl lg:px-4">
@@ -705,6 +752,11 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
 
       <div className="relative -mt-6 rounded-t-3xl bg-background lg:mt-0 lg:rounded-none">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-6 sm:px-6 lg:px-4 lg:pt-8">
+          {watchOnly ? (
+            <p className="-mt-2 text-sm text-muted-foreground" data-testid="instagram-watch-note">
+              Instagram plays this reel only in its own app.
+            </p>
+          ) : null}
           <header className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {sourceUrl ? (
@@ -917,7 +969,7 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
             </div>
           ) : null}
 
-          {embed && !playback?.videoUrl ? (
+          {embed && !playback?.videoUrl && !watchOnly ? (
             <GetVideoPanel
               pending={getVideo.isPending}
               error={getVideo.error ? (graphqlErrorMessage(getVideo.error) ?? null) : null}

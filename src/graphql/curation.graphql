@@ -78,12 +78,14 @@ query QuickPicks($limit: Int, $exclude: [Int!]) {
       id
       url
       videoUrl
+      instagramPlayback
     }
     alsoSeenOn {
       id
       url
       normalizedUrl
       videoUrl
+      instagramPlayback
     }
   }
 }

@@ -1,5 +1,6 @@
 import { load } from "cheerio";
 
+import type { InstagramPlayback } from "../../sources/instagram-embed";
 import { fetchPublic } from "../../sources/public-fetch";
 import { hasRecipeContent, recipeContentGaps } from "../../recipes/recipe-savability";
 import { extractWithModel } from "../llm";
@@ -35,6 +36,7 @@ type InstagramPost = {
   author: string | null;
   imageUrl: string | null;
   video: SourceVideoCandidate | null;
+  playback: InstagramPlayback | null;
 };
 
 function parsePermalink(input: SourceInput) {
@@ -82,11 +84,7 @@ const VIDEO_HOST = /(^|\.)(fbcdn\.net|cdninstagram\.com)$/i;
  * store it.
  */
 export function instagramVideoCandidate(html: string): SourceVideoCandidate | null {
-  const text = html
-    .replace(/\\+\//g, "/")
-    .replace(/\\+"/g, '"')
-    .replace(/\\+u0026/gi, "&")
-    .replace(/&amp;/g, "&");
+  const text = unescapeEmbedData(html);
   const urls = [...text.matchAll(/"video_url"\s*:\s*"(https:\/\/[^"\s<>]+)"/g)]
     .map((match) => match[1])
     .filter((url) => {
@@ -114,18 +112,62 @@ export function instagramVideoCandidate(html: string): SourceVideoCandidate | nu
   };
 }
 
+/** The embed page's JSON, escaped once or twice, as plain text. */
+function unescapeEmbedData(html: string): string {
+  return html
+    .replace(/\\+\//g, "/")
+    .replace(/\\+"/g, '"')
+    .replace(/\\+u0026/gi, "&")
+    .replace(/&amp;/g, "&");
+}
+
+/**
+ * Whether the embed page plays the post in place (see `InstagramPlayback`).
+ * A video post without a video file is "linkOnly": Instagram then shows a
+ * still that links to the post, usual for reels with licensed music
+ * (`copyright_blocked`). Returns null when the page shows no post data at
+ * all (a login page, an error page): the value stays unknown.
+ */
+export function instagramPlayback(html: string): InstagramPlayback | null {
+  if (instagramVideoCandidate(html)) {
+    return "playable";
+  }
+
+  const text = unescapeEmbedData(html);
+  const mediaType =
+    /"__typename"\s*:\s*"Graph(Image|Video|Sidecar)"/.exec(text)?.[1] ??
+    /data-media-type="Graph(Image|Video|Sidecar)"/.exec(text)?.[1];
+
+  if (!mediaType) {
+    return null;
+  }
+
+  return mediaType === "Video" ||
+    /"__typename"\s*:\s*"GraphVideo"/.test(text) ||
+    /"is_video"\s*:\s*true/.test(text)
+    ? "linkOnly"
+    : "notVideo";
+}
+
 function embedPageUrl(shortcode: string) {
   return `https://www.instagram.com/p/${shortcode}/embed/captioned/`;
 }
 
+/** What the embed page says about a post's video. */
+export type InstagramVideoRead = {
+  /** The signed video file; null when the page has none. */
+  video: SourceVideoCandidate | null;
+  /** Null when the page shows no post data (unknown). */
+  playback: InstagramPlayback | null;
+};
+
 /**
- * Reads only the video file of a public post or reel: for an existing
- * Source without a stored video ("Get video" on a Recipe). Returns null
- * when the link is no Instagram post or the embed page has no video.
+ * Reads only the video facts of a public post or reel: for an existing
+ * Source ("Get video" on a Recipe, or the playback check of a Recipe
+ * opened before Foodorio knew it). One request to the embed page. Returns
+ * null when the link is no Instagram post.
  */
-export async function readInstagramVideo(
-  postUrl: string,
-): Promise<SourceVideoCandidate | null> {
+export async function readInstagramVideo(postUrl: string): Promise<InstagramVideoRead | null> {
   const permalink = parsePermalink({ kind: "url", url: postUrl, normalizedUrl: postUrl });
 
   if (!permalink) {
@@ -137,14 +179,15 @@ export async function readInstagramVideo(
     maxBytes: MAX_PAGE_BYTES,
   });
   const html = page.body.toString("utf8");
-  const candidate = instagramVideoCandidate(html);
+  const video = instagramVideoCandidate(html);
+  const playback = instagramPlayback(html);
 
-  if (!candidate) {
+  if (!video) {
     // What Instagram answered, without page content: tells a photo post
     // from a login page or a different page for this server's address.
     const title = /<title[^>]*>([^<]{0,80})/i.exec(html)?.[1]?.trim() ?? "";
     console.warn(
-      `[instagram-video] no video link. shortcode=${permalink.shortcode} ` +
+      `[instagram-video] no video link. shortcode=${permalink.shortcode} playback=${playback} ` +
         `finalUrl=${page.finalUrl} contentType=${page.contentType} bytes=${page.body.length} ` +
         `video_url=${html.includes("video_url")} video_versions=${html.includes("video_versions")} ` +
         `login=${html.includes("/accounts/login")} embedMedia=${html.includes("EmbeddedMedia")} ` +
@@ -152,7 +195,7 @@ export async function readInstagramVideo(
     );
   }
 
-  return candidate;
+  return { video, playback };
 }
 
 /** The official public embed (blockquote embed with caption). */
@@ -174,6 +217,7 @@ async function readEmbed(shortcode: string): Promise<Partial<InstagramPost>> {
     author,
     imageUrl: $(".EmbeddedMediaImage").first().attr("src") ?? null,
     video: instagramVideoCandidate(html),
+    playback: instagramPlayback(html),
   };
 }
 
@@ -274,6 +318,7 @@ export const instagramAdapter: ExtractionAdapter = {
           author: post.author ?? metadata.author,
           imageUrl: post.imageUrl ?? metadata.imageUrl,
           video: post.video ?? null,
+          playback: post.playback ?? null,
         };
       } catch {
         // Handled below: nothing public came back.
@@ -290,7 +335,10 @@ export const instagramAdapter: ExtractionAdapter = {
       imageUrl: post.imageUrl ?? null,
     };
 
-    const video = post.video ? { video: post.video } : {};
+    const video = {
+      ...(post.video ? { video: post.video } : {}),
+      ...(post.playback ? { instagramPlayback: post.playback } : {}),
+    };
 
     if (!post.caption) {
       return {

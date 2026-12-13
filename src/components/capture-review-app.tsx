@@ -18,11 +18,11 @@ import {
 } from "@/graphql/generated/graphql";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
-import { instagramEmbed } from "@/sources/instagram-embed";
+import { instagramEmbed, watchOnInstagramOnly } from "@/sources/instagram-embed";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { CaptureLinkSearch } from "./capture-link-search";
-import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
+import { InstagramPlayButton, InstagramPlayer, InstagramWatchLink } from "./instagram-player";
 import { StoredVideoPlayer } from "./stored-video-player";
 import { useVideoFrameImage } from "./video-frame-image";
 import { PasteTextInstead, usePhotoCaptureChoice } from "./capture-review-extras";
@@ -99,6 +99,8 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
   });
   // The member can watch the post while checking the ingredients.
   const embed = instagramEmbed(draft?.normalizedUrl ?? draft?.sourceUrl);
+  // Instagram's embed has no video for this post: link to Instagram instead.
+  const watchOnly = watchOnInstagramOnly(draft);
   const busy = confirm.isPending || retry.isPending || remove.isPending;
   const linkOnly = useLinkOnlyConfirmation({
     hasSourceLink: Boolean(draft?.normalizedUrl ?? draft?.sourceUrl),
@@ -135,7 +137,13 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                   sizes="96px"
                   className="size-20 rounded-2xl shadow-card sm:size-24"
                 />
-                {embed && !playing ? (
+                {embed && watchOnly ? (
+                  <InstagramWatchLink
+                    embed={embed}
+                    size="icon"
+                    className="absolute inset-0 m-auto"
+                  />
+                ) : embed && !playing ? (
                   <InstagramPlayButton
                     embed={embed}
                     stored={Boolean(draft.videoUrl)}
@@ -180,7 +188,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
               </div>
             </div>
 
-            {embed && playing ? (
+            {embed && playing && !watchOnly ? (
               draft.videoUrl ? (
                 <StoredVideoPlayer
                   src={draft.videoUrl}

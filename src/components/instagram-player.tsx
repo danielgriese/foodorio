@@ -64,6 +64,45 @@ export function InstagramPlayButton({
   );
 }
 
+/**
+ * For a post whose embed has no video file ("linkOnly", usual for reels
+ * with licensed music): Instagram's embed shows only a still there, so
+ * Foodorio offers a plain top-level link instead of the player. On iPhone
+ * the link opens the Instagram app (universal link). Styled like
+ * `InstagramPlayButton`, and like it only a tap on itself.
+ */
+export function InstagramWatchLink({
+  embed,
+  size = "default",
+  className,
+}: {
+  embed: InstagramEmbed;
+  /** "default" shows the label; "icon" is a 44px round link. */
+  size?: "default" | "icon";
+  className?: string;
+}) {
+  return (
+    <a
+      href={embed.postUrl}
+      target="_blank"
+      rel="noreferrer"
+      // Cards are links or carry their own actions; this tap only opens Instagram.
+      onClick={(event) => event.stopPropagation()}
+      draggable={false}
+      aria-label={size === "icon" ? "Watch on Instagram" : undefined}
+      data-testid="instagram-watch"
+      className={cn(
+        "flex items-center justify-center gap-2 rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/60 focus-visible:ring-3 focus-visible:ring-white/70 focus-visible:outline-none",
+        size === "icon" ? "size-11" : "h-11 pr-4 pl-3 text-sm font-semibold",
+        className,
+      )}
+    >
+      <ExternalLinkIcon aria-hidden="true" className="size-5" />
+      {size === "icon" ? null : "Watch on Instagram"}
+    </a>
+  );
+}
+
 /** Before Instagram reports the embed's height: a reel at a 390px screen width. */
 const FALLBACK_HEIGHT = 640;
 const MIN_HEIGHT = 320;

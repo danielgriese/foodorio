@@ -11,6 +11,7 @@ import {
   type EstimableField,
   type RecipeEstimates,
 } from "../recipes/recipe-estimates";
+import type { InstagramPlayback } from "../sources/instagram-embed";
 import { extractionAdapters } from "./adapters";
 import { readRecipeWebPage, recipeWebsiteAdapter, type RecipeWebPage } from "./adapters/recipe-website";
 import { classifyWithModel } from "./llm";
@@ -49,6 +50,8 @@ export type RecipeExtraction = {
   dishPhotoIndex?: number | null;
   /** The Source's video file (signed, short-lived URL); see ./types.ts. */
   video?: SourceVideoCandidate;
+  /** Whether the post's public embed plays in place; see ./types.ts. */
+  instagramPlayback?: InstagramPlayback;
 };
 
 export type ClassifyRecipe = (
@@ -155,5 +158,6 @@ async function finishExtraction(
     ...(result.followUp ? { followUp: result.followUp } : {}),
     dishPhotoIndex: result.dishPhotoIndex ?? null,
     ...(result.video ? { video: result.video } : {}),
+    ...(result.instagramPlayback ? { instagramPlayback: result.instagramPlayback } : {}),
   };
 }

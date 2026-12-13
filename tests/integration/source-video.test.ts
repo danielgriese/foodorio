@@ -15,13 +15,20 @@ import {
   submitCapture,
 } from "../../src/capture/capture-drafts";
 import { extractRecipe, type RecipeExtraction } from "../../src/extraction";
-import { instagramAdapter, instagramVideoCandidate } from "../../src/extraction/adapters/instagram";
+import {
+  instagramAdapter,
+  instagramPlayback,
+  instagramVideoCandidate,
+} from "../../src/extraction/adapters/instagram";
 import { extractWithModel } from "../../src/extraction/llm";
 import type { VideoStorage } from "../../src/media/video-storage";
 import { provisionTrialHousehold } from "../../src/provisioning/provision-trial-household";
 import { fetchPublic, fetchPublicStream } from "../../src/sources/public-fetch";
 import {
+  checkInstagramPlayback,
   fetchRecipeVideo,
+  NO_VIDEO_MESSAGE,
+  recordCapturePlayback,
   storeCaptureVideo,
   VIDEO_LIMITS,
   type VideoDeps,
@@ -108,7 +115,7 @@ function deps(storage: VideoStorage | null, overrides: Partial<VideoDeps> = {}):
   return {
     storage,
     fetchStream: vi.fn(async () => cdnResponse(mp4Bytes(200_000))),
-    readVideo: vi.fn(async () => candidate),
+    readVideo: vi.fn(async () => ({ video: candidate, playback: "playable" as const })),
     limits: VIDEO_LIMITS,
     now: () => new Date("2026-12-13T09:00:00.000Z"),
     ...overrides,
@@ -117,6 +124,48 @@ function deps(storage: VideoStorage | null, overrides: Partial<VideoDeps> = {}):
 
 const fixture = (name: string) =>
   readFile(path.join(import.meta.dirname, "fixtures/instagram", name), "utf8");
+
+describe("Instagram embed: does it play in place", () => {
+  it("classifies an embed page as playable, linkOnly, or notVideo", async () => {
+    expect(instagramPlayback(await fixture("embed-reel.html"))).toBe("playable");
+    expect(instagramPlayback(await fixture("embed-carousel.html"))).toBe("playable");
+    // A reel with licensed music: marked as video, but no video file.
+    expect(instagramPlayback(await fixture("embed-reel-licensed-music.html"))).toBe("linkOnly");
+    expect(instagramPlayback(await fixture("embed-photo.html"))).toBe("notVideo");
+    expect(instagramPlayback(await fixture("embed-carousel-photos.html"))).toBe("notVideo");
+  });
+
+  it("stays unknown on a page without post data", () => {
+    expect(
+      instagramPlayback('<html><head><title>Login • Instagram</title></head><body><a href="/accounts/login/">Log in</a></body></html>'),
+    ).toBeNull();
+  });
+
+  it("returns the playback with the extraction", async () => {
+    vi.mocked(fetchPublic).mockClear();
+    vi.mocked(fetchPublic).mockResolvedValueOnce({
+      body: Buffer.from(await fixture("embed-reel-licensed-music.html")),
+      contentType: "text/html",
+      finalUrl: "https://www.instagram.com/p/MUSIC1/embed/captioned/",
+    });
+    vi.mocked(extractWithModel).mockResolvedValueOnce({
+      content: { title: "Crispy gnocchi", ingredients: [{ original: "500 g gnocchi" }], steps: [{ text: "Fry." }] },
+      warnings: [],
+      method: "model-assisted",
+      classified: true,
+    });
+
+    const result = await instagramAdapter.extract({
+      kind: "url",
+      url: "https://www.instagram.com/reel/MUSIC1/",
+      normalizedUrl: "https://www.instagram.com/reel/MUSIC1/",
+    });
+
+    expect(result.instagramPlayback).toBe("linkOnly");
+    expect(result.video).toBeUndefined();
+    expect(fetchPublic).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("Instagram embed: the video file", () => {
   it("finds the signed video_url of a reel, unescaped, with its duration", async () => {
@@ -464,9 +513,28 @@ describe("Get video on a Recipe", () => {
       fetchRecipeVideo(
         await memberReq(),
         saved.id,
-        deps(memoryStorage().storage, { readVideo: vi.fn(async () => null) }),
+        deps(memoryStorage().storage, {
+          readVideo: vi.fn(async () => ({ video: null, playback: "notVideo" as const })),
+        }),
       ),
     ).rejects.toThrow(/does not share the video file/);
+  });
+
+  it("records linkOnly when Instagram shares no video file for a reel", async () => {
+    const saved = await savedWithoutVideo("https://www.instagram.com/reel/GETMUSIC1/");
+    await expect(
+      fetchRecipeVideo(
+        await memberReq(),
+        saved.id,
+        deps(memoryStorage().storage, {
+          readVideo: vi.fn(async () => ({ video: null, playback: "linkOnly" as const })),
+        }),
+      ),
+    ).rejects.toThrow(NO_VIDEO_MESSAGE);
+    const sourceId = typeof saved.source === "object" ? saved.source.id : saved.source;
+    expect(
+      (await payload.findByID({ collection: "sources", id: sourceId })).instagramPlayback,
+    ).toBe("linkOnly");
   });
 
   it("refuses a Recipe without an Instagram Source", async () => {
@@ -474,6 +542,107 @@ describe("Get video on a Recipe", () => {
     await expect(
       fetchRecipeVideo(await memberReq(), saved.id, deps(memoryStorage().storage)),
     ).rejects.toThrow(/no Instagram post/);
+  });
+});
+
+describe("Instagram playback on Sources", () => {
+  async function savedWithoutVideo(url: string) {
+    const draftId = await newDraft(url);
+    await readyDraft("", draftId);
+    return confirmCapture(await memberReq(), draftId, recipe, { addToTryQueue: false });
+  }
+
+  const sourceOf = async (saved: { source: number | { id: number } }) =>
+    payload.findByID({
+      collection: "sources",
+      id: typeof saved.source === "object" ? saved.source.id : saved.source,
+    });
+
+  it("records the Capture's playback on the draft, and confirm hands it to the Source", async () => {
+    const draftId = await newDraft("https://www.instagram.com/reel/CAPMUSIC1/");
+    await recordCapturePlayback(await trustedReq(), draftId, 1, "linkOnly");
+    // A stale attempt changes nothing.
+    await recordCapturePlayback(await trustedReq(), draftId, 99, "playable");
+
+    const draft = await readyDraft("", draftId);
+    expect(draft.instagramPlayback).toBe("linkOnly");
+
+    const saved = await confirmCapture(await memberReq(), draftId, recipe, { addToTryQueue: false });
+    expect((await sourceOf(saved)).instagramPlayback).toBe("linkOnly");
+  });
+
+  it("reads the playback of an older Source once, and never again when it is known", async () => {
+    const saved = await savedWithoutVideo("https://www.instagram.com/reel/LAZY1/");
+    expect((await sourceOf(saved)).instagramPlayback ?? null).toBeNull();
+    const readVideo = vi.fn(async () => ({ video: null, playback: "linkOnly" as const }));
+
+    const checked = await checkInstagramPlayback(await memberReq(), saved.id, { readVideo });
+    expect(readVideo).toHaveBeenCalledWith("https://www.instagram.com/reel/LAZY1");
+    expect((checked.source as { instagramPlayback?: string | null }).instagramPlayback).toBe(
+      "linkOnly",
+    );
+
+    const again = vi.fn(async () => ({ video: null, playback: "playable" as const }));
+    await checkInstagramPlayback(await memberReq(), saved.id, { readVideo: again });
+    expect(again).not.toHaveBeenCalled();
+    expect((await sourceOf(saved)).instagramPlayback).toBe("linkOnly");
+  });
+
+  it("makes no request for a Stored video, and keeps the value unknown when the read fails", async () => {
+    const draftId = await newDraft("https://www.instagram.com/reel/LAZYSTORED1/");
+    await storeCaptureVideo(await trustedReq(), draftId, 1, candidate, deps(memoryStorage().storage));
+    await readyDraft("", draftId);
+    const stored = await confirmCapture(await memberReq(), draftId, recipe, { addToTryQueue: false });
+    const neverRead = vi.fn(async () => null);
+    await checkInstagramPlayback(await memberReq(), stored.id, { readVideo: neverRead });
+    expect(neverRead).not.toHaveBeenCalled();
+
+    const failing = await savedWithoutVideo("https://www.instagram.com/reel/LAZYFAIL1/");
+    await expect(
+      checkInstagramPlayback(await memberReq(), failing.id, {
+        readVideo: vi.fn(async () => {
+          throw new Error("The Source returned HTTP 429.");
+        }),
+      }),
+    ).resolves.toMatchObject({ id: failing.id });
+    expect((await sourceOf(failing)).instagramPlayback ?? null).toBeNull();
+  });
+
+  it("refuses a member of another Household without a request", async () => {
+    const saved = await savedWithoutVideo("https://www.instagram.com/reel/LAZYOTHER1/");
+    const household = await payload.create({
+      collection: "households",
+      data: { provisioningKey: "playback-other-household" },
+    });
+    const membership = await payload.create({
+      collection: "household-memberships",
+      data: { provisioningKey: "playback-other-membership", displayName: "Morgan", household: household.id },
+    });
+    await payload.create({
+      collection: "product-accesses",
+      data: {
+        provisioningKey: "playback-other-access",
+        accessKey: "playback-other-key",
+        username: "playback-other-user",
+        password: "playback-other-password",
+        membership: membership.id,
+      },
+    });
+    const morgan = (
+      await payload.login({
+        collection: "product-accesses",
+        data: { username: "playback-other-user", password: "playback-other-password" },
+      })
+    ).user!;
+    const readVideo = vi.fn(async () => ({ video: null, playback: "linkOnly" as const }));
+
+    await expect(
+      checkInstagramPlayback(await createLocalReq({ user: morgan }, payload), saved.id, {
+        readVideo,
+      }),
+    ).rejects.toThrow();
+    expect(readVideo).not.toHaveBeenCalled();
+    expect((await sourceOf(saved)).instagramPlayback ?? null).toBeNull();
   });
 });
 
@@ -511,6 +680,25 @@ describe("Capture workflow with a failing video fetch", () => {
     });
     expect(objects.size).toBe(0);
     vi.mocked(videoStorageFromEnv).mockReset();
+  });
+
+  it("records linkOnly on the draft when the reel has no video file", async () => {
+    vi.mocked(extractRecipe).mockResolvedValueOnce({
+      adapter: "instagram",
+      content: (await import("../../src/recipes/recipe-content")).normalizeRecipeContent(recipe),
+      estimated: [],
+      method: "model-assisted",
+      warnings: [],
+      instagramPlayback: "linkOnly",
+    });
+    const draftId = await newDraft("https://www.instagram.com/reel/WORKFLOWMUSIC1/");
+
+    await expect(captureExtractionWorkflow(draftId, 1)).resolves.toEqual({ status: "ready" });
+    expect(await payload.findByID({ collection: "capture-drafts", id: draftId })).toMatchObject({
+      status: "ready",
+      instagramPlayback: "linkOnly",
+      videoUrl: null,
+    });
   });
 
   it("stores the video when the fetch works", async () => {

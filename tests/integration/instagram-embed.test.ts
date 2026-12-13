@@ -4,6 +4,7 @@ import {
   firstInstagramEmbed,
   firstSourcePlayback,
   instagramEmbed,
+  watchOnInstagramOnly,
 } from "../../src/sources/instagram-embed";
 
 describe("instagramEmbed", () => {
@@ -89,11 +90,28 @@ describe("firstSourcePlayback", () => {
     expect(firstSourcePlayback([plain, stored])).toEqual({
       embed: instagramEmbed(stored.normalizedUrl),
       videoUrl: stored.videoUrl,
+      instagramPlayback: null,
     });
     expect(firstSourcePlayback([plain, { ...stored, videoUrl: null }])).toEqual({
       embed: instagramEmbed(plain.normalizedUrl),
       videoUrl: null,
+      instagramPlayback: null,
     });
     expect(firstSourcePlayback([{ url: "https://example.com/" }])).toBeNull();
+  });
+});
+
+describe("watchOnInstagramOnly", () => {
+  it("links to Instagram only for a linkOnly post without a Stored video", () => {
+    const post = "https://www.instagram.com/reel/DgdKs-tx2XO";
+    const linkOnly = firstSourcePlayback([{ normalizedUrl: post, instagramPlayback: "linkOnly" }]);
+    expect(watchOnInstagramOnly(linkOnly)).toBe(true);
+    expect(
+      watchOnInstagramOnly({ videoUrl: "https://videos.test/a.mp4", instagramPlayback: "linkOnly" }),
+    ).toBe(false);
+    for (const instagramPlayback of ["playable", "notVideo", null] as const) {
+      expect(watchOnInstagramOnly({ videoUrl: null, instagramPlayback })).toBe(false);
+    }
+    expect(watchOnInstagramOnly(null)).toBe(false);
   });
 });

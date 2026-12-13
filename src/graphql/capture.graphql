@@ -84,6 +84,7 @@ query CaptureDraftDetail($id: Int!) {
     linkedUrl
     creatorHandle
     videoUrl
+    instagramPlayback
     linkSearch {
       state
       message
@@ -138,6 +139,20 @@ mutation CaptureRecipeSource($recipeId: Int!) {
 mutation FetchRecipeVideo($recipeId: Int!) {
   fetchRecipeVideo(recipeId: $recipeId) {
     id
+  }
+}
+
+mutation CheckInstagramPlayback($recipeId: Int!) {
+  checkInstagramPlayback(recipeId: $recipeId) {
+    id
+    source {
+      id
+      instagramPlayback
+    }
+    alsoSeenOn {
+      id
+      instagramPlayback
+    }
   }
 }
 

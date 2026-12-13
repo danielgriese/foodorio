@@ -10,7 +10,7 @@ import { readInstagramVideo } from "../extraction/adapters/instagram";
 import type { SourceVideoCandidate } from "../extraction/types";
 import { newVideoKey, videoStorageFromEnv, type VideoStorage } from "../media/video-storage";
 import type { Recipe, Source } from "../payload-types";
-import { instagramEmbed } from "./instagram-embed";
+import { instagramEmbed, type InstagramPlayback } from "./instagram-embed";
 import { fetchPublicStream, type PublicStreamResult } from "./public-fetch";
 
 /**
@@ -278,6 +278,63 @@ export async function storeCaptureVideo(
   }
 }
 
+/**
+ * The Capture's playback fact (whether the post's embed plays in place),
+ * read from the embed page the adapter already fetched. It goes on the
+ * draft and, when the Source exists already ("Capture again"), on the
+ * Source too. Unknown (null) changes nothing. Never throws.
+ */
+export async function recordCapturePlayback(
+  req: PayloadRequest,
+  draftId: number,
+  attempt: number,
+  playback: InstagramPlayback | null,
+): Promise<void> {
+  if (!playback) {
+    return;
+  }
+
+  const { loadDraftForExtraction } = await import("../capture/capture-drafts");
+
+  try {
+    const draft = await loadDraftForExtraction(req, draftId, attempt);
+
+    if (!draft) {
+      return;
+    }
+
+    await req.payload.update({
+      collection: "capture-drafts",
+      id: draftId,
+      data: { instagramPlayback: playback },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    });
+
+    const source = draft.normalizedUrl
+      ? await sourceForDraft(req, Number(relationshipId(draft.household)), draft.normalizedUrl)
+      : null;
+
+    if (source && source.instagramPlayback !== playback) {
+      await writeSourcePlayback(req, source.id, playback);
+    }
+  } catch (error) {
+    req.payload.logger.warn({ msg: `Could not record playback for Capture draft ${draftId}.`, err: error });
+  }
+}
+
+async function writeSourcePlayback(req: PayloadRequest, sourceId: number, playback: InstagramPlayback) {
+  await req.payload.update({
+    collection: "sources",
+    id: sourceId,
+    data: { instagramPlayback: playback },
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+}
+
 async function writeDraftVideo(req: PayloadRequest, draftId: number, video: StoredVideoFields) {
   await req.payload.update({
     collection: "capture-drafts",
@@ -303,13 +360,18 @@ async function writeSourceVideo(req: PayloadRequest, sourceId: number, video: St
 /**
  * Confirm: the draft's video goes to the submitted Source (the Instagram
  * post), unless that Source has one already. The draft's own file is then
- * released when the draft is deleted.
+ * released when the draft is deleted. The draft's playback fact is newer
+ * than the Source's, so it replaces it.
  */
 export async function handDraftVideoToSource(
   req: PayloadRequest,
-  draft: Partial<StoredVideoFields>,
-  source: Pick<Source, "id" | "videoStorageKey">,
+  draft: Partial<StoredVideoFields> & Pick<Source, "instagramPlayback">,
+  source: Pick<Source, "id" | "videoStorageKey" | "instagramPlayback">,
 ): Promise<void> {
+  if (draft.instagramPlayback && draft.instagramPlayback !== source.instagramPlayback) {
+    await writeSourcePlayback(req, source.id, draft.instagramPlayback);
+  }
+
   if (!draft.videoStorageKey || source.videoStorageKey) {
     return;
   }
@@ -324,21 +386,11 @@ function recipeSourceIds(recipe: Pick<Recipe, "source" | "alsoSeenOn">): number[
   );
 }
 
-export const NO_VIDEO_MESSAGE =
-  "Instagram does not share the video file for this post. This is usual for reels with licensed music. The Instagram player still works.";
-
 /**
- * "Get video" on a Recipe: stores the video of its first Instagram Source
- * that has none yet, so a Recipe saved before videos were kept gets one
- * without a full Capture again. Acts for the requesting member (access
- * control on); the video fields are written by this trusted operation.
- * Throws a member-readable error when no video comes back.
+ * The Recipe (member access) and its Instagram Sources in Recipe order.
+ * Throws when the member may not read the Recipe.
  */
-export async function fetchRecipeVideo(
-  req: PayloadRequest,
-  recipeId: number,
-  deps: VideoDeps = defaultVideoDeps(),
-): Promise<Recipe> {
+async function recipeInstagramSources(req: PayloadRequest, recipeId: number) {
   await requireActiveHouseholdMembership(req);
   const recipe = await req.payload.findByID({
     collection: "recipes",
@@ -361,6 +413,37 @@ export async function fetchRecipeVideo(
       Boolean(source && instagramEmbed(source.normalizedUrl ?? source.url)),
     );
 
+  return { recipe, instagram };
+}
+
+function recipeForMember(req: PayloadRequest, recipeId: number) {
+  return req.payload.findByID({
+    collection: "recipes",
+    id: recipeId,
+    depth: 1,
+    overrideAccess: false,
+    req,
+  });
+}
+
+export const NO_VIDEO_MESSAGE =
+  "Instagram does not share the video file for this post. This is usual for reels with licensed music. The Instagram player still works.";
+
+/**
+ * "Get video" on a Recipe: stores the video of its first Instagram Source
+ * that has none yet, so a Recipe saved before videos were kept gets one
+ * without a full Capture again. Acts for the requesting member (access
+ * control on); the video fields are written by this trusted operation.
+ * Records the playback fact the page shows, then throws a member-readable
+ * error when no video comes back.
+ */
+export async function fetchRecipeVideo(
+  req: PayloadRequest,
+  recipeId: number,
+  deps: VideoDeps = defaultVideoDeps(),
+): Promise<Recipe> {
+  const { recipe, instagram } = await recipeInstagramSources(req, recipeId);
+
   if (instagram.length === 0) {
     throw new Error("This Recipe has no Instagram post.");
   }
@@ -372,9 +455,9 @@ export async function fetchRecipeVideo(
       throw new Error("No video storage is set up for this Foodorio.");
     }
 
-    let candidate: SourceVideoCandidate | null = null;
+    let read: Awaited<ReturnType<VideoDeps["readVideo"]>> = null;
     try {
-      candidate = await deps.readVideo(source.normalizedUrl ?? source.url ?? "");
+      read = await deps.readVideo(source.normalizedUrl ?? source.url ?? "");
     } catch (error) {
       console.warn(
         `[instagram-video] page fetch failed. source=${source.id} ` +
@@ -383,11 +466,15 @@ export async function fetchRecipeVideo(
       throw new Error("Instagram could not be reached. Retry later.");
     }
 
-    if (!candidate) {
+    if (read?.playback && read.playback !== source.instagramPlayback) {
+      await writeSourcePlayback(req, source.id, read.playback);
+    }
+
+    if (!read?.video) {
       throw new Error(NO_VIDEO_MESSAGE);
     }
 
-    const video = await downloadVideo(req, candidate, deps);
+    const video = await downloadVideo(req, read.video, deps);
 
     if (!video) {
       throw new Error("The video could not be stored. Retry later.");
@@ -396,13 +483,40 @@ export async function fetchRecipeVideo(
     await writeSourceVideo(req, source.id, video);
   }
 
-  return req.payload.findByID({
-    collection: "recipes",
-    id: recipe.id,
-    depth: 1,
-    overrideAccess: false,
-    req,
-  });
+  return recipeForMember(req, recipe.id);
+}
+
+/**
+ * The playback check of an older Recipe: when the Instagram Source its
+ * player uses (the first with a Stored video, else the first) has no
+ * playback fact yet, reads the embed page once and records it. Makes no
+ * request when the fact is known or a Stored video plays. A failed read
+ * leaves the fact unknown and is not an error.
+ */
+export async function checkInstagramPlayback(
+  req: PayloadRequest,
+  recipeId: number,
+  deps: Pick<VideoDeps, "readVideo"> = defaultVideoDeps(),
+): Promise<Recipe> {
+  const { recipe, instagram } = await recipeInstagramSources(req, recipeId);
+  const played = instagram.find((source) => source.videoStorageKey) ?? instagram[0];
+
+  if (played && !played.videoStorageKey && !played.instagramPlayback) {
+    try {
+      const read = await deps.readVideo(played.normalizedUrl ?? played.url ?? "");
+
+      if (read?.playback) {
+        await writeSourcePlayback(req, played.id, read.playback);
+      }
+    } catch (error) {
+      console.warn(
+        `[instagram-video] playback check failed. source=${played.id} ` +
+          `error=${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  return recipeForMember(req, recipe.id);
 }
 
 /**

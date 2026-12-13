@@ -98,7 +98,7 @@ Optional externally sourced imagery or video shown through a source-supported re
 _Avoid_: Household photo, member upload
 
 **Stored video**:
-Foodorio's own copy of a public Instagram post's video file, kept on the post's Source for the Household's private use. Foodorio plays it in its own player and a Household member may take a frame of it as the Recipe image. It comes only from the file Instagram's public embed page offers; when Instagram offers none, the Source has no Stored video and Instagram's embed plays instead. It is deleted with its Recipe or Source.
+Foodorio's own copy of a public Instagram post's video file, kept on the post's Source for the Household's private use. Foodorio plays it in its own player and a Household member may take a frame of it as the Recipe image. It comes only from the file Instagram's public embed page offers; when Instagram offers none, the Source has no Stored video and Instagram's embed plays instead, unless the embed shows only a link (a reel with licensed music): then Foodorio offers "Watch on Instagram". It is deleted with its Recipe or Source.
 _Avoid_: Download, video cache, Source media
 
 **Capture**:

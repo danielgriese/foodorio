@@ -67,6 +67,7 @@ export async function captureExtractionWorkflow(
   let { extraction } = result;
   // The post's video, read with the post; a followed page has none.
   const video = extraction.video ?? null;
+  const playback = extraction.instagramPlayback ?? null;
   const fromInstagram = extraction.adapter === "instagram";
   let linkSearch: FollowedExtraction["linkSearch"] | null = null;
 
@@ -93,10 +94,11 @@ export async function captureExtractionWorkflow(
         (source.kind === "page" ? source.suppliedImageId : null));
 
   // A draft of a known Source shows its Stored video; otherwise the step
-  // downloads the post's video when the adapter found one.
+  // downloads the post's video when the adapter found one. It also records
+  // whether Instagram's embed plays the post in place.
   if (video || fromInstagram) {
     try {
-      await storeDraftVideo(draftId, attempt, video);
+      await storeDraftVideo(draftId, attempt, video, playback);
     } catch {
       // The step never throws on its own; the Capture goes on without video.
     }

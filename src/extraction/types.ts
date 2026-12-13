@@ -1,3 +1,4 @@
+import type { InstagramPlayback } from "../sources/instagram-embed";
 import type { PartialRecipeContent } from "../recipes/recipe-content";
 import type { RecipeEstimates } from "../recipes/recipe-estimates";
 
@@ -101,6 +102,8 @@ export type ExtractionResult = {
    * its own optional step. The URL expires: never store it.
    */
   video?: SourceVideoCandidate;
+  /** Whether the post's public embed plays in place (Instagram). */
+  instagramPlayback?: InstagramPlayback;
 };
 
 export type SourceVideoCandidate = {

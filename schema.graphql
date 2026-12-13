@@ -2763,6 +2763,7 @@ type Source {
   videoBytes: Float
   videoDurationSeconds: Float
   videoFetchedAt: DateTime
+  instagramPlayback: Source_instagramPlayback
   updatedAt: DateTime
   createdAt: DateTime
 }
@@ -2772,6 +2773,12 @@ enum Source_kind {
   photo
   text
   manual
+}
+
+enum Source_instagramPlayback {
+  playable
+  linkOnly
+  notVideo
 }
 
 type Sources {
@@ -2801,6 +2808,7 @@ input Source_where {
   videoBytes: Source_videoBytes_operator
   videoDurationSeconds: Source_videoDurationSeconds_operator
   videoFetchedAt: Source_videoFetchedAt_operator
+  instagramPlayback: Source_instagramPlayback_operator
   updatedAt: Source_updatedAt_operator
   createdAt: Source_createdAt_operator
   id: Source_id_operator
@@ -2938,6 +2946,21 @@ input Source_videoFetchedAt_operator {
   exists: Boolean
 }
 
+input Source_instagramPlayback_operator {
+  equals: Source_instagramPlayback_Input
+  not_equals: Source_instagramPlayback_Input
+  in: [Source_instagramPlayback_Input]
+  not_in: [Source_instagramPlayback_Input]
+  all: [Source_instagramPlayback_Input]
+  exists: Boolean
+}
+
+enum Source_instagramPlayback_Input {
+  playable
+  linkOnly
+  notVideo
+}
+
 input Source_updatedAt_operator {
   equals: DateTime
   not_equals: DateTime
@@ -2983,6 +3006,7 @@ input Source_where_and {
   videoBytes: Source_videoBytes_operator
   videoDurationSeconds: Source_videoDurationSeconds_operator
   videoFetchedAt: Source_videoFetchedAt_operator
+  instagramPlayback: Source_instagramPlayback_operator
   updatedAt: Source_updatedAt_operator
   createdAt: Source_createdAt_operator
   id: Source_id_operator
@@ -3003,6 +3027,7 @@ input Source_where_or {
   videoBytes: Source_videoBytes_operator
   videoDurationSeconds: Source_videoDurationSeconds_operator
   videoFetchedAt: Source_videoFetchedAt_operator
+  instagramPlayback: Source_instagramPlayback_operator
   updatedAt: Source_updatedAt_operator
   createdAt: Source_createdAt_operator
   id: Source_id_operator
@@ -3035,6 +3060,7 @@ type SourcesDocAccessFields {
   videoBytes: SourcesDocAccessFields_videoBytes
   videoDurationSeconds: SourcesDocAccessFields_videoDurationSeconds
   videoFetchedAt: SourcesDocAccessFields_videoFetchedAt
+  instagramPlayback: SourcesDocAccessFields_instagramPlayback
   updatedAt: SourcesDocAccessFields_updatedAt
   createdAt: SourcesDocAccessFields_createdAt
 }
@@ -3312,6 +3338,29 @@ type SourcesDocAccessFields_videoFetchedAt_Update {
 }
 
 type SourcesDocAccessFields_videoFetchedAt_Delete {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_instagramPlayback {
+  create: SourcesDocAccessFields_instagramPlayback_Create
+  read: SourcesDocAccessFields_instagramPlayback_Read
+  update: SourcesDocAccessFields_instagramPlayback_Update
+  delete: SourcesDocAccessFields_instagramPlayback_Delete
+}
+
+type SourcesDocAccessFields_instagramPlayback_Create {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_instagramPlayback_Read {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_instagramPlayback_Update {
+  permission: Boolean!
+}
+
+type SourcesDocAccessFields_instagramPlayback_Delete {
   permission: Boolean!
 }
 
@@ -6032,6 +6081,7 @@ type CaptureDraft {
   videoBytes: Float
   videoDurationSeconds: Float
   videoFetchedAt: DateTime
+  instagramPlayback: CaptureDraft_instagramPlayback
   updatedAt: DateTime
   createdAt: DateTime
 }
@@ -6181,6 +6231,12 @@ enum CaptureDraft_estimatedFields {
   diets
 }
 
+enum CaptureDraft_instagramPlayback {
+  playable
+  linkOnly
+  notVideo
+}
+
 type CaptureDrafts {
   docs: [CaptureDraft!]!
   hasNextPage: Boolean!
@@ -6266,6 +6322,7 @@ input CaptureDraft_where {
   videoBytes: CaptureDraft_videoBytes_operator
   videoDurationSeconds: CaptureDraft_videoDurationSeconds_operator
   videoFetchedAt: CaptureDraft_videoFetchedAt_operator
+  instagramPlayback: CaptureDraft_instagramPlayback_operator
   updatedAt: CaptureDraft_updatedAt_operator
   createdAt: CaptureDraft_createdAt_operator
   id: CaptureDraft_id_operator
@@ -7070,6 +7127,21 @@ input CaptureDraft_videoFetchedAt_operator {
   exists: Boolean
 }
 
+input CaptureDraft_instagramPlayback_operator {
+  equals: CaptureDraft_instagramPlayback_Input
+  not_equals: CaptureDraft_instagramPlayback_Input
+  in: [CaptureDraft_instagramPlayback_Input]
+  not_in: [CaptureDraft_instagramPlayback_Input]
+  all: [CaptureDraft_instagramPlayback_Input]
+  exists: Boolean
+}
+
+enum CaptureDraft_instagramPlayback_Input {
+  playable
+  linkOnly
+  notVideo
+}
+
 input CaptureDraft_updatedAt_operator {
   equals: DateTime
   not_equals: DateTime
@@ -7173,6 +7245,7 @@ input CaptureDraft_where_and {
   videoBytes: CaptureDraft_videoBytes_operator
   videoDurationSeconds: CaptureDraft_videoDurationSeconds_operator
   videoFetchedAt: CaptureDraft_videoFetchedAt_operator
+  instagramPlayback: CaptureDraft_instagramPlayback_operator
   updatedAt: CaptureDraft_updatedAt_operator
   createdAt: CaptureDraft_createdAt_operator
   id: CaptureDraft_id_operator
@@ -7251,6 +7324,7 @@ input CaptureDraft_where_or {
   videoBytes: CaptureDraft_videoBytes_operator
   videoDurationSeconds: CaptureDraft_videoDurationSeconds_operator
   videoFetchedAt: CaptureDraft_videoFetchedAt_operator
+  instagramPlayback: CaptureDraft_instagramPlayback_operator
   updatedAt: CaptureDraft_updatedAt_operator
   createdAt: CaptureDraft_createdAt_operator
   id: CaptureDraft_id_operator
@@ -7318,6 +7392,7 @@ type CaptureDraftsDocAccessFields {
   videoBytes: CaptureDraftsDocAccessFields_videoBytes
   videoDurationSeconds: CaptureDraftsDocAccessFields_videoDurationSeconds
   videoFetchedAt: CaptureDraftsDocAccessFields_videoFetchedAt
+  instagramPlayback: CaptureDraftsDocAccessFields_instagramPlayback
   updatedAt: CaptureDraftsDocAccessFields_updatedAt
   createdAt: CaptureDraftsDocAccessFields_createdAt
 }
@@ -9064,6 +9139,29 @@ type CaptureDraftsDocAccessFields_videoFetchedAt_Update {
 }
 
 type CaptureDraftsDocAccessFields_videoFetchedAt_Delete {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_instagramPlayback {
+  create: CaptureDraftsDocAccessFields_instagramPlayback_Create
+  read: CaptureDraftsDocAccessFields_instagramPlayback_Read
+  update: CaptureDraftsDocAccessFields_instagramPlayback_Update
+  delete: CaptureDraftsDocAccessFields_instagramPlayback_Delete
+}
+
+type CaptureDraftsDocAccessFields_instagramPlayback_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_instagramPlayback_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_instagramPlayback_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsDocAccessFields_instagramPlayback_Delete {
   permission: Boolean!
 }
 
@@ -12918,6 +13016,7 @@ type SourcesFields {
   videoBytes: SourcesFields_videoBytes
   videoDurationSeconds: SourcesFields_videoDurationSeconds
   videoFetchedAt: SourcesFields_videoFetchedAt
+  instagramPlayback: SourcesFields_instagramPlayback
   updatedAt: SourcesFields_updatedAt
   createdAt: SourcesFields_createdAt
 }
@@ -13195,6 +13294,29 @@ type SourcesFields_videoFetchedAt_Update {
 }
 
 type SourcesFields_videoFetchedAt_Delete {
+  permission: Boolean!
+}
+
+type SourcesFields_instagramPlayback {
+  create: SourcesFields_instagramPlayback_Create
+  read: SourcesFields_instagramPlayback_Read
+  update: SourcesFields_instagramPlayback_Update
+  delete: SourcesFields_instagramPlayback_Delete
+}
+
+type SourcesFields_instagramPlayback_Create {
+  permission: Boolean!
+}
+
+type SourcesFields_instagramPlayback_Read {
+  permission: Boolean!
+}
+
+type SourcesFields_instagramPlayback_Update {
+  permission: Boolean!
+}
+
+type SourcesFields_instagramPlayback_Delete {
   permission: Boolean!
 }
 
@@ -14806,6 +14928,7 @@ type CaptureDraftsFields {
   videoBytes: CaptureDraftsFields_videoBytes
   videoDurationSeconds: CaptureDraftsFields_videoDurationSeconds
   videoFetchedAt: CaptureDraftsFields_videoFetchedAt
+  instagramPlayback: CaptureDraftsFields_instagramPlayback
   updatedAt: CaptureDraftsFields_updatedAt
   createdAt: CaptureDraftsFields_createdAt
 }
@@ -16555,6 +16678,29 @@ type CaptureDraftsFields_videoFetchedAt_Delete {
   permission: Boolean!
 }
 
+type CaptureDraftsFields_instagramPlayback {
+  create: CaptureDraftsFields_instagramPlayback_Create
+  read: CaptureDraftsFields_instagramPlayback_Read
+  update: CaptureDraftsFields_instagramPlayback_Update
+  delete: CaptureDraftsFields_instagramPlayback_Delete
+}
+
+type CaptureDraftsFields_instagramPlayback_Create {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_instagramPlayback_Read {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_instagramPlayback_Update {
+  permission: Boolean!
+}
+
+type CaptureDraftsFields_instagramPlayback_Delete {
+  permission: Boolean!
+}
+
 type CaptureDraftsFields_updatedAt {
   create: CaptureDraftsFields_updatedAt_Create
   read: CaptureDraftsFields_updatedAt_Read
@@ -17992,6 +18138,11 @@ type Mutation {
   Keeps the video file of the Recipe's Instagram post (a Stored video), once per Source.
   """
   fetchRecipeVideo(recipeId: Int!): Recipe!
+
+  """
+  Reads once whether the Recipe's Instagram post plays in Instagram's embed, when that is not known yet.
+  """
+  checkInstagramPlayback(recipeId: Int!): Recipe!
   retryCapture(draftId: Int!): CaptureDraft!
   deleteCapture(draftId: Int!): Boolean!
   confirmCapture(

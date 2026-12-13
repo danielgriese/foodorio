@@ -123,6 +123,8 @@ the Recipe image.
 - **Player:** a native `<video playsinline controls>` on Recipe detail, Quick
   picks, and Capture review. Without a Stored video, Instagram's embed plays
   as before.
+- **Which reels play:** reels with the creator's own audio play in the embed and can be stored. Reels with
+  licensed music do not: the embed page has no video file, only a link, so Foodorio shows "Watch on Instagram" (`instagramPlayback` on the Source).
 - **Frame as image:** "Use this frame as Recipe image" draws the paused frame
   to a canvas, opens the crop step ("Full frame" preselected), and uploads it
   like a photo. It needs CORS on the video store; without it the button is
