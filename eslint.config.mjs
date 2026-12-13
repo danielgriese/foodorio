@@ -2,9 +2,19 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+import i18nRules from "./eslint-rules/no-hardcoded-ui-text.mjs";
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Interface texts live in src/i18n/locales (docs/i18n.md).
+    files: ["src/app/(frontend)/**/*.tsx", "src/components/**/*.tsx"],
+    plugins: { i18n: i18nRules },
+    rules: {
+      "i18n/no-hardcoded-ui-text": ["error", { allow: ["Foodorio"] }],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
