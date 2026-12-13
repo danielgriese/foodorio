@@ -22,17 +22,21 @@ export function instagramPlayLabel(embed: InstagramEmbed): string {
 export function InstagramPlayButton({
   embed,
   onPlay,
+  stored = false,
   size = "default",
   className,
 }: {
   embed: InstagramEmbed;
   onPlay: () => void;
+  /** Foodorio plays its Stored video: always a video, not from Instagram. */
+  stored?: boolean;
   /** "default" shows the label; "icon" is a 44px round button. */
   size?: "default" | "icon";
   className?: string;
 }) {
-  const label = instagramPlayLabel(embed);
-  const Icon = embed.kind === "reel" ? PlayIcon : EyeIcon;
+  const video = stored || embed.kind === "reel";
+  const label = stored ? "Play video" : instagramPlayLabel(embed);
+  const Icon = video ? PlayIcon : EyeIcon;
 
   return (
     <button
@@ -43,8 +47,8 @@ export function InstagramPlayButton({
         event.stopPropagation();
         onPlay();
       }}
-      aria-label={size === "icon" ? `${label} from Instagram` : undefined}
-      data-testid="instagram-play"
+      aria-label={size === "icon" ? (stored ? label : `${label} from Instagram`) : undefined}
+      data-testid={stored ? "stored-video-play" : "instagram-play"}
       className={cn(
         "flex items-center justify-center gap-2 rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/60 focus-visible:ring-3 focus-visible:ring-white/70 focus-visible:outline-none",
         size === "icon" ? "size-11" : "h-11 pr-4 pl-3 text-sm font-semibold",
@@ -53,7 +57,7 @@ export function InstagramPlayButton({
     >
       <Icon
         aria-hidden="true"
-        className={cn("size-5", embed.kind === "reel" && "fill-current")}
+        className={cn("size-5", video && "fill-current")}
       />
       {size === "icon" ? null : label}
     </button>

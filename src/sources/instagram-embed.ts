@@ -1,8 +1,9 @@
 /**
  * Instagram's official embed for a Source: the iframe page Instagram serves
  * at `/p/<shortcode>/embed/` (or `/reel/…/embed/`). Pure, shared by server
- * and client. Foodorio never downloads the post's media; the member plays
- * it inside Instagram's own player.
+ * and client. When Foodorio keeps the post's video file (a Stored video,
+ * src/sources/source-video.ts), its own player plays that file instead;
+ * the embed stays the fallback.
  */
 export type InstagramEmbed = {
   shortcode: string;
@@ -64,6 +65,8 @@ export function instagramEmbed(sourceUrl: string | null | undefined): InstagramE
 type SourceWithUrl = {
   url?: string | null;
   normalizedUrl?: string | null;
+  /** The Stored video's public URL, when Foodorio kept the file. */
+  videoUrl?: string | null;
 };
 
 /**
@@ -82,4 +85,26 @@ export function firstInstagramEmbed(
   }
 
   return null;
+}
+
+/** What a Recipe's player plays: the Stored video when there is one, else the embed. */
+export type SourcePlayback = {
+  embed: InstagramEmbed;
+  /** Foodorio's own copy of the video file; null plays Instagram's embed. */
+  videoUrl: string | null;
+};
+
+/**
+ * The Instagram post to play among a Recipe's Source and Discovery
+ * Sources: the first one with a Stored video, else the first one.
+ */
+export function firstSourcePlayback(
+  sources: (SourceWithUrl | null | undefined)[],
+): SourcePlayback | null {
+  const posts = sources.flatMap((source) => {
+    const embed = instagramEmbed(source?.normalizedUrl ?? source?.url);
+    return embed ? [{ embed, videoUrl: source?.videoUrl || null }] : [];
+  });
+
+  return posts.find((post) => post.videoUrl) ?? posts[0] ?? null;
 }

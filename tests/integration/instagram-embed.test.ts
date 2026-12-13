@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { firstInstagramEmbed, instagramEmbed } from "../../src/sources/instagram-embed";
+import {
+  firstInstagramEmbed,
+  firstSourcePlayback,
+  instagramEmbed,
+} from "../../src/sources/instagram-embed";
 
 describe("instagramEmbed", () => {
   it("embeds a /p/ post as a post of unknown media type", () => {
@@ -71,5 +75,25 @@ describe("firstInstagramEmbed", () => {
   it("returns null when no Source is an Instagram post", () => {
     expect(firstInstagramEmbed([null, { normalizedUrl: null }, { url: "https://example.com/" }])).toBeNull();
     expect(firstInstagramEmbed([])).toBeNull();
+  });
+});
+
+describe("firstSourcePlayback", () => {
+  it("plays a Stored video first and falls back to the embed", () => {
+    const plain = { normalizedUrl: "https://www.instagram.com/p/Dg0rnhtIxPT" };
+    const stored = {
+      normalizedUrl: "https://www.instagram.com/reel/DdWIAkGNY0f",
+      videoUrl: "https://storage.googleapis.com/foodorio-videos/videos/abc.mp4",
+    };
+
+    expect(firstSourcePlayback([plain, stored])).toEqual({
+      embed: instagramEmbed(stored.normalizedUrl),
+      videoUrl: stored.videoUrl,
+    });
+    expect(firstSourcePlayback([plain, { ...stored, videoUrl: null }])).toEqual({
+      embed: instagramEmbed(plain.normalizedUrl),
+      videoUrl: null,
+    });
+    expect(firstSourcePlayback([{ url: "https://example.com/" }])).toBeNull();
   });
 });

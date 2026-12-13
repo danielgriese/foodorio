@@ -23,6 +23,7 @@ import { instagramEmbed } from "@/sources/instagram-embed";
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { CaptureLinkSearch } from "./capture-link-search";
 import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
+import { StoredVideoPlayer } from "./stored-video-player";
 import { PasteTextInstead, usePhotoCaptureChoice } from "./capture-review-extras";
 import { useLinkOnlyConfirmation } from "./link-only-confirmation";
 import { BackLink, PageBody } from "./page-layout";
@@ -128,6 +129,7 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
                 {embed && !playing ? (
                   <InstagramPlayButton
                     embed={embed}
+                    stored={Boolean(draft.videoUrl)}
                     size="icon"
                     onPlay={() => setPlaying(true)}
                     className="absolute inset-0 m-auto"
@@ -170,12 +172,23 @@ export function CaptureReviewApp({ draftId }: { draftId: number }) {
             </div>
 
             {embed && playing ? (
-              <InstagramPlayer
-                embed={embed}
-                title={draft.title || "Capture draft"}
-                onClose={() => setPlaying(false)}
-                className="w-full max-w-[420px] self-center sm:self-start"
-              />
+              draft.videoUrl ? (
+                <StoredVideoPlayer
+                  src={draft.videoUrl}
+                  poster={draft.image?.sizes?.hero?.url ?? draft.image?.url ?? draft.imageUrl}
+                  title={draft.title || "Capture draft"}
+                  postUrl={embed.postUrl}
+                  onClose={() => setPlaying(false)}
+                  className="w-full max-w-[420px] self-center sm:self-start"
+                />
+              ) : (
+                <InstagramPlayer
+                  embed={embed}
+                  title={draft.title || "Capture draft"}
+                  onClose={() => setPlaying(false)}
+                  className="w-full max-w-[420px] self-center sm:self-start"
+                />
+              )
             ) : null}
 
             {draft.status === "processing" ? (

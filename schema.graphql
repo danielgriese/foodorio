@@ -17977,6 +17977,11 @@ type Mutation {
   duplicatePayloadPreference(id: Int!, data: mutationPayloadPreferenceInput!): PayloadPreference
   submitCapture(url: String!): CaptureSubmission!
   captureRecipeSource(recipeId: Int!): CaptureSubmission!
+
+  """
+  Keeps the video file of the Recipe's Instagram post (a Stored video), once per Source.
+  """
+  fetchRecipeVideo(recipeId: Int!): Recipe!
   retryCapture(draftId: Int!): CaptureDraft!
   deleteCapture(draftId: Int!): Boolean!
   confirmCapture(

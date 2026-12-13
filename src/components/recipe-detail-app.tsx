@@ -7,6 +7,7 @@ import {
   ChefHatIcon,
   CheckIcon,
   ClockIcon,
+  FilmIcon,
   ExternalLinkIcon,
   FlameIcon,
   GaugeIcon,
@@ -27,6 +28,7 @@ import { Spinner } from "@/components/ui/spinner";
 import {
   CaptureRecipeSourceDocument,
   ConfirmCookingDocument,
+  FetchRecipeVideoDocument,
   type RecipeDetailQuery,
   type RecipeJudgmentInput,
   RecipeDetailDocument,
@@ -36,7 +38,7 @@ import { courseLabel, cuisineLabel, occasionLabel } from "@/recipes/recipe-class
 import type { EstimableField } from "@/recipes/recipe-estimates";
 import type { RecipeDiet, RecipeDifficulty } from "@/recipes/recipe-content";
 import { sourcePlatform } from "@/recipes/source-platform";
-import { firstInstagramEmbed } from "@/sources/instagram-embed";
+import { firstSourcePlayback } from "@/sources/instagram-embed";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +55,7 @@ import {
   isEstimated,
 } from "./recipe-content-model";
 import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
+import { StoredVideoPlayer } from "./stored-video-player";
 import { IngredientList } from "./recipe-detail/ingredient-list";
 import { useWakeLock } from "./recipe-detail/use-wake-lock";
 import { RecipeImage } from "./recipe-image";
@@ -441,6 +444,58 @@ function CookBar({ recipe }: { recipe: DetailRecipe }) {
   );
 }
 
+/**
+ * A Recipe from an Instagram post without a Stored video: "Get video"
+ * keeps the post's video file, so Foodorio's own player plays it.
+ */
+function GetVideoPanel({
+  pending,
+  error,
+  onGet,
+}: {
+  pending: boolean;
+  error: string | null;
+  onGet: () => void;
+}) {
+  return (
+    <section
+      className="flex flex-col gap-3 rounded-2xl bg-secondary p-4 sm:flex-row sm:items-center sm:justify-between"
+      aria-labelledby="get-video-title"
+      data-testid="get-video"
+    >
+      <div className="flex flex-col gap-0.5">
+        <h2 id="get-video-title" className="font-semibold">
+          Play the video in Foodorio
+        </h2>
+        <p className="text-sm text-muted-foreground" role={pending ? "status" : undefined}>
+          {pending
+            ? "Getting the video from Instagram. This takes up to a minute."
+            : "Keep the post's video for your Household, so it plays here and you can take a frame as the Recipe image."}
+        </p>
+        {error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+      <Button
+        variant="outline"
+        size="touch"
+        className="shrink-0 bg-card"
+        disabled={pending}
+        onClick={onGet}
+      >
+        {pending ? (
+          <Spinner data-icon="inline-start" />
+        ) : (
+          <FilmIcon data-icon="inline-start" aria-hidden="true" />
+        )}
+        {error ? "Try again" : "Get video"}
+      </Button>
+    </section>
+  );
+}
+
 export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -466,6 +521,17 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
     onSuccess: async ({ captureRecipeSource }) => {
       await queryClient.invalidateQueries({ queryKey: PENDING_CAPTURES_QUERY_KEY });
       router.push(`/captures/${captureRecipeSource.draftId}`);
+    },
+  });
+
+  // "Get video": keep the Instagram post's video file for a Recipe saved
+  // before Foodorio kept videos.
+  const getVideo = useMutation({
+    mutationFn: () =>
+      graphqlClient.request({ document: FetchRecipeVideoDocument, variables: { recipeId } }),
+    onSuccess: async () => {
+      setPlaying(false);
+      await queryClient.invalidateQueries({ queryKey: ["recipe", recipeId] });
     },
   });
 
@@ -535,7 +601,9 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
   const dietsEstimated = isEstimated(recipe, "diets");
   const openOriginalLabel = openSourceLabel(source);
   // The Recipe's Source first, then a Discovery Source ("Seen on Instagram").
-  const embed = firstInstagramEmbed([source, ...discoverySources]);
+  // A Stored video plays in Foodorio's own player; otherwise Instagram's embed.
+  const playback = firstSourcePlayback([source, ...discoverySources]);
+  const embed = playback?.embed ?? null;
 
   return (
     <main className={cn("flex flex-1 flex-col pb-40 lg:pb-0", cookMode && "cook-mode")}>
@@ -544,12 +612,23 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
           // The player takes the hero's place; the content sheet still
           // overlaps its bottom edge by 24px, hence the bottom padding.
           <div className="bg-muted px-4 pt-[calc(max(0.75rem,env(safe-area-inset-top))+3.5rem)] pb-9 lg:mx-auto lg:mt-6 lg:max-w-5xl lg:rounded-3xl lg:pb-6">
-            <InstagramPlayer
-              embed={embed}
-              title={recipe.title}
-              onClose={() => setPlaying(false)}
-              className="mx-auto w-full max-w-[420px]"
-            />
+            {playback?.videoUrl ? (
+              <StoredVideoPlayer
+                src={playback.videoUrl}
+                poster={image}
+                title={recipe.title}
+                postUrl={embed.postUrl}
+                onClose={() => setPlaying(false)}
+                className="mx-auto w-full max-w-[420px]"
+              />
+            ) : (
+              <InstagramPlayer
+                embed={embed}
+                title={recipe.title}
+                onClose={() => setPlaying(false)}
+                className="mx-auto w-full max-w-[420px]"
+              />
+            )}
           </div>
         ) : (
           <>
@@ -569,7 +648,11 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
             {embed ? (
               // Centered in the part of the photo the content sheet leaves visible.
               <div className="absolute inset-x-0 top-0 bottom-6 flex items-center justify-center lg:bottom-0">
-                <InstagramPlayButton embed={embed} onPlay={() => setPlaying(true)} />
+                <InstagramPlayButton
+                  embed={embed}
+                  stored={Boolean(playback?.videoUrl)}
+                  onPlay={() => setPlaying(true)}
+                />
               </div>
             ) : null}
           </>
@@ -818,6 +901,19 @@ export function RecipeDetailApp({ recipeId }: { recipeId: number }) {
                 ) : null}
               </div>
             </div>
+          ) : null}
+
+          {embed && !playback?.videoUrl ? (
+            <GetVideoPanel
+              pending={getVideo.isPending}
+              error={getVideo.error ? (graphqlErrorMessage(getVideo.error) ?? null) : null}
+              onGet={() => getVideo.mutate()}
+            />
+          ) : getVideo.isSuccess ? (
+            <p className="flex items-center gap-2 text-sm text-success" role="status">
+              <CheckIcon aria-hidden="true" className="size-4" />
+              Video saved. Tap play on the photo to watch it in Foodorio.
+            </p>
           ) : null}
 
           <footer className="flex flex-col gap-3 border-t pt-6 pb-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">

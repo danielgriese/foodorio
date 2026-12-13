@@ -345,6 +345,13 @@ export type CaptureRecipeSourceMutationVariables = Exact<{
 
 export type CaptureRecipeSourceMutation = { captureRecipeSource: { draftId: number | null, recipeId: number | null } };
 
+export type FetchRecipeVideoMutationVariables = Exact<{
+  recipeId: number;
+}>;
+
+
+export type FetchRecipeVideoMutation = { fetchRecipeVideo: { id: number } };
+
 export type RetryCaptureMutationVariables = Exact<{
   draftId: number;
 }>;
@@ -959,6 +966,13 @@ export const CaptureRecipeSourceDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CaptureRecipeSourceMutation, CaptureRecipeSourceMutationVariables>;
+export const FetchRecipeVideoDocument = new TypedDocumentString(`
+    mutation FetchRecipeVideo($recipeId: Int!) {
+  fetchRecipeVideo(recipeId: $recipeId) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<FetchRecipeVideoMutation, FetchRecipeVideoMutationVariables>;
 export const RetryCaptureDocument = new TypedDocumentString(`
     mutation RetryCapture($draftId: Int!) {
   retryCapture(draftId: $draftId) {
