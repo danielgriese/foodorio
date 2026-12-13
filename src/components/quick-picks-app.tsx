@@ -4,36 +4,50 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeftIcon,
   CalendarDaysIcon,
-  ClockIcon,
+  HandIcon,
   PartyPopperIcon,
+  Undo2Icon,
   UtensilsIcon,
   XIcon,
 } from "lucide-react";
+import { useMotionValue } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
   QuickPicksDocument,
-  type QuickPicksQuery,
   type RecipeCardFieldsFragment,
 } from "@/graphql/generated/graphql";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
-import { firstInstagramEmbed } from "@/sources/instagram-embed";
 
 import { useMe } from "./app-data";
-import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
 import { MATCH_VOTE_COUNT, useSetCookSoonVote } from "./cook-soon";
 import { PlanRecipeButton } from "./meal-plan";
 import { PAGE_X, PageHeader } from "./page-layout";
-import { cardImageUrl, recipeSourceLabel } from "./recipe-card";
-import { formatMinutes } from "./recipe-content-model";
+import {
+  type DeckCard,
+  StackCard,
+  type SwipeDirection,
+  type TopCardHandle,
+  usePreloadImage,
+} from "./quick-picks-deck";
+import { cardImageUrl } from "./recipe-card";
 import { RecipeImage } from "./recipe-image";
 
 const DECK_SIZE = 10;
 const NOT_NOW_DAYS = 7;
+/** How long "Undo" stays after an answer. */
+const UNDO_MS = 6000;
+const HINT_KEY = "foodorio:quick-picks:swipe-hint-seen";
 
 /**
  * "Not now" answers stay on this device for a week, so the same card does
@@ -54,110 +68,66 @@ function notNowStore(memberId: number | undefined) {
     }
   };
 
+  const write = (value: Record<string, number>) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Without storage the card may come back sooner; nothing else breaks.
+    }
+  };
+
   return {
     ids: () => Object.keys(read()).map(Number),
-    add: (recipeId: number) => {
+    add: (recipeId: number) => write({ ...read(), [recipeId]: Date.now() }),
+    /** Undo of a "Not now": the card may come back in the next round. */
+    remove: (recipeId: number) => {
+      const rest = read();
+      delete rest[recipeId];
+      write(rest);
+    },
+  };
+}
+
+/**
+ * The one-time swipe hint. It shows until the member answers a first card
+ * on this device. The server render counts as "seen", so it never flashes.
+ */
+const hintListeners = new Set<() => void>();
+
+function useSwipeHint() {
+  const seen = useSyncExternalStore(
+    (listener) => {
+      hintListeners.add(listener);
+      return () => hintListeners.delete(listener);
+    },
+    () => {
       try {
-        localStorage.setItem(key, JSON.stringify({ ...read(), [recipeId]: Date.now() }));
+        return localStorage.getItem(HINT_KEY) !== null;
       } catch {
-        // Without storage the card may come back sooner; nothing else breaks.
+        return true;
       }
+    },
+    () => true,
+  );
+
+  return {
+    show: !seen,
+    dismiss: () => {
+      if (seen) return;
+      try {
+        localStorage.setItem(HINT_KEY, String(Date.now()));
+      } catch {
+        // Without storage the hint shows again next time; nothing else breaks.
+      }
+      hintListeners.forEach((listener) => listener());
     },
   };
 }
 
 type Pick = RecipeCardFieldsFragment;
-type DeckCard = QuickPicksQuery["quickPicks"][number];
 
-function namesText(names: string[]): string {
-  return names.length <= 1
-    ? (names[0] ?? "")
-    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-}
-
-/**
- * One card of the deck. The parent keys it by Recipe id, so moving to the
- * next card unmounts it and stops an Instagram video that plays on it.
- */
-function PickCard({ recipe, match }: { recipe: DeckCard; match: boolean }) {
-  const [playing, setPlaying] = useState(false);
-  const voters = recipe.cookSoonVoters ?? [];
-  const meta = [recipe.course, recipeSourceLabel(recipe)].filter(Boolean).join(" · ");
-  const time = formatMinutes(recipe.totalTimeMinutes);
-  const embed = firstInstagramEmbed([recipe.source, ...(recipe.alsoSeenOn ?? [])]);
-
-  return (
-    <article
-      className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-card shadow-raised ring-1 ring-black/5"
-      data-testid="quick-pick-card"
-    >
-      <div className="relative min-h-40 flex-1">
-        <RecipeImage
-          src={cardImageUrl(recipe)}
-          alt=""
-          seed={recipe.id}
-          title={recipe.title}
-          hint={recipe.course}
-          priority
-          sizes="(min-width: 640px) 480px, 100vw"
-          className="absolute inset-0 size-full"
-        />
-        {time ? (
-          <span className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-sm font-medium text-white backdrop-blur-md">
-            <ClockIcon aria-hidden="true" className="size-4" />
-            {time}
-          </span>
-        ) : null}
-        {voters.length > 0 && !match ? (
-          <span className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-semibold text-primary shadow-sm">
-            <UtensilsIcon aria-hidden="true" className="size-4" />
-            {namesText(voters)} {voters.length === 1 ? "wants" : "want"} this
-          </span>
-        ) : null}
-        {embed && !match ? (
-          <InstagramPlayButton
-            embed={embed}
-            size="icon"
-            onPlay={() => setPlaying(true)}
-            className="absolute right-3 bottom-3"
-          />
-        ) : null}
-        {embed && playing && !match ? (
-          // Plays over the photo, inside the card; "Cook soon" and "Not now"
-          // stay below and untouched.
-          <InstagramPlayer
-            embed={embed}
-            title={recipe.title}
-            fill
-            onClose={() => setPlaying(false)}
-            className="absolute inset-0 bg-card p-2 pb-0"
-          />
-        ) : null}
-        {match ? (
-          <div
-            role="status"
-            className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-primary/90 p-6 text-center text-primary-foreground"
-          >
-            <PartyPopperIcon aria-hidden="true" className="size-12" />
-            <p className="font-heading text-4xl font-semibold">Match!</p>
-            <p className="text-lg">
-              You and {namesText(voters)}{" "}
-              {voters.length === 1 ? "both want" : "all want"} this.
-            </p>
-          </div>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-1 p-4">
-        <h2 className="line-clamp-2 font-heading text-2xl leading-7 font-semibold tracking-tight">
-          <Link href={`/recipes/${recipe.id}`} className="hover:underline">
-            {recipe.title}
-          </Link>
-        </h2>
-        <p className="truncate text-sm text-muted-foreground">{meta}</p>
-      </div>
-    </article>
-  );
-}
+/** The last answer that "Undo" can take back. */
+type LastAnswer = { kind: "not-now" | "cook-soon"; recipe: DeckCard; index: number };
 
 function Summary({
   votes,
@@ -235,8 +205,9 @@ function Summary({
 
 /**
  * Quick picks: one member answers a short deck, one card at a time, with
- * "Cook soon" or "Not now". The other members' votes come first, so one
- * answer can make a Match.
+ * "Cook soon" or "Not now": a swipe right or left, the two buttons, or the
+ * arrow keys. All three run the same answer. The other members' votes come
+ * first, so one answer can make a Match.
  */
 export function QuickPicksApp() {
   const { data: me } = useMe();
@@ -246,6 +217,14 @@ export function QuickPicksApp() {
   const [votes, setVotes] = useState(0);
   const [matches, setMatches] = useState<Pick[]>([]);
   const [matched, setMatched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const [lastAnswer, setLastAnswer] = useState<LastAnswer | null>(null);
+  const [entering, setEntering] = useState<{ id: number; from: SwipeDirection } | null>(null);
+  const topCard = useRef<TopCardHandle>(null);
+  // How far the top card has left (0 to 1); the card under it grows with it.
+  const progress = useMotionValue(0);
+  const hint = useSwipeHint();
   const setVote = useSetCookSoonVote();
   // One deck per round: it must not change while the member answers it.
   const deck = useQuery({
@@ -265,10 +244,117 @@ export function QuickPicksApp() {
   });
   const cards = deck.data ?? [];
   const current = cards[index];
-  const next = () => {
+  const stack = cards.slice(index, index + 2);
+  // The card under the top card renders (and loads) already; warm the one after it.
+  const afterNext = cards[index + 2];
+  usePreloadImage(afterNext ? cardImageUrl(afterNext) : null);
+
+  useEffect(() => {
+    if (!lastAnswer) return;
+    const timer = window.setTimeout(() => setLastAnswer(null), UNDO_MS);
+    return () => window.clearTimeout(timer);
+  }, [lastAnswer]);
+
+  /** One answer at a time: input while one is in flight is ignored. */
+  const run = async (work: () => Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await work();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const advance = () => {
     setMatched(false);
     setIndex((value) => value + 1);
   };
+
+  const answer = (direction: SwipeDirection) =>
+    run(async () => {
+      if (!current || matched) return;
+      const recipe = current;
+      const at = index;
+      hint.dismiss();
+      setLastAnswer(null);
+
+      if (direction === "left") {
+        notNowStore(memberId).add(recipe.id);
+        await topCard.current?.flyOut("left");
+        setLastAnswer({ kind: "not-now", recipe, index: at });
+        advance();
+        return;
+      }
+
+      const makesMatch = (recipe.cookSoonVoters ?? []).length + 1 >= MATCH_VOTE_COUNT;
+      const vote = setVote.mutateAsync({ recipeId: recipe.id, wanted: true });
+
+      if (makesMatch) {
+        // The Match shows on this card, so the card comes back to the middle.
+        const [, saved] = await Promise.allSettled([topCard.current?.springBack(), vote]);
+        if (saved.status === "fulfilled") {
+          setVotes((value) => value + 1);
+          setMatches((list) => [...list, recipe]);
+          setMatched(true);
+        }
+        return;
+      }
+
+      const [, saved] = await Promise.allSettled([topCard.current?.flyOut("right"), vote]);
+      if (saved.status === "fulfilled") {
+        setVotes((value) => value + 1);
+        setLastAnswer({ kind: "cook-soon", recipe, index: at });
+        advance();
+      } else {
+        // The vote failed: the card comes back and the error shows below it.
+        await topCard.current?.springBack();
+      }
+    });
+
+  const undo = () =>
+    run(async () => {
+      const last = lastAnswer;
+      if (!last) return;
+
+      if (last.kind === "cook-soon") {
+        try {
+          await setVote.mutateAsync({ recipeId: last.recipe.id, wanted: false });
+        } catch {
+          return;
+        }
+        setVotes((value) => value - 1);
+      } else {
+        notNowStore(memberId).remove(last.recipe.id);
+      }
+
+      setLastAnswer(null);
+      setMatched(false);
+      setEntering({ id: last.recipe.id, from: last.kind === "cook-soon" ? "right" : "left" });
+      setIndex(last.index);
+    });
+
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("input, textarea, select, [contenteditable]")) return;
+
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      if (!current || matched) return;
+      event.preventDefault();
+      void answer(event.key === "ArrowRight" ? "right" : "left");
+    }
+  });
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onKeyDown(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
 
   return (
     <>
@@ -283,6 +369,22 @@ export function QuickPicksApp() {
           >
             <ArrowLeftIcon aria-hidden="true" className="size-5" />
           </Link>
+        }
+        actions={
+          lastAnswer ? (
+            <Button
+              variant="ghost"
+              size="touch"
+              className="-mr-2"
+              disabled={busy}
+              onClick={() => void undo()}
+              aria-label={`Undo ${lastAnswer.kind === "not-now" ? "Not now" : "Cook soon"} for ${lastAnswer.recipe.title}`}
+              data-testid="quick-picks-undo"
+            >
+              <Undo2Icon data-icon="inline-start" aria-hidden="true" />
+              Undo
+            </Button>
+          ) : undefined
         }
       />
       <main
@@ -317,7 +419,30 @@ export function QuickPicksApp() {
                 />
               ))}
             </div>
-            <PickCard key={current.id} recipe={current} match={matched} />
+            {hint.show && !matched ? (
+              <p
+                className="-my-1 flex items-center justify-center gap-2 text-sm text-muted-foreground"
+                data-testid="swipe-hint"
+              >
+                <HandIcon aria-hidden="true" className="size-4 shrink-0" />
+                Swipe right for Cook soon, left for Not now
+              </p>
+            ) : null}
+            <div className="relative -mb-3 min-h-64 flex-1">
+              {stack.map((card, position) => (
+                <StackCard
+                  key={card.id}
+                  recipe={card}
+                  position={position === 0 ? "top" : "under"}
+                  match={position === 0 && matched}
+                  locked={busy}
+                  progress={progress}
+                  handleRef={topCard}
+                  enterFrom={entering?.id === card.id ? entering.from : undefined}
+                  onRelease={(direction) => void answer(direction)}
+                />
+              ))}
+            </div>
             {setVote.error ? (
               <p className="text-sm text-destructive" role="alert">
                 {graphqlErrorMessage(setVote.error)}
@@ -326,7 +451,17 @@ export function QuickPicksApp() {
             {matched ? (
               <div className="flex gap-3">
                 <PlanRecipeButton recipe={current} />
-                <Button size="xl" className="h-14 flex-1 rounded-2xl text-base" onClick={next}>
+                <Button
+                  size="xl"
+                  className="h-14 flex-1 rounded-2xl text-base"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await topCard.current?.flyOut("right");
+                      advance();
+                    })
+                  }
+                >
                   Next
                 </Button>
               </div>
@@ -336,11 +471,8 @@ export function QuickPicksApp() {
                   variant="outline"
                   size="xl"
                   className="h-14 rounded-2xl bg-card text-base"
-                  disabled={setVote.isPending}
-                  onClick={() => {
-                    notNowStore(memberId).add(current.id);
-                    next();
-                  }}
+                  disabled={busy}
+                  onClick={() => void answer("left")}
                 >
                   <XIcon data-icon="inline-start" aria-hidden="true" />
                   Not now
@@ -348,24 +480,8 @@ export function QuickPicksApp() {
                 <Button
                   size="xl"
                   className="h-14 rounded-2xl text-base"
-                  disabled={setVote.isPending}
-                  onClick={() =>
-                    setVote.mutate(
-                      { recipeId: current.id, wanted: true },
-                      {
-                        onSuccess: () => {
-                          setVotes((value) => value + 1);
-
-                          if ((current.cookSoonVoters ?? []).length + 1 >= MATCH_VOTE_COUNT) {
-                            setMatches((list) => [...list, current]);
-                            setMatched(true);
-                          } else {
-                            next();
-                          }
-                        },
-                      },
-                    )
-                  }
+                  disabled={busy}
+                  onClick={() => void answer("right")}
                 >
                   {setVote.isPending ? (
                     <Spinner data-icon="inline-start" />
@@ -387,6 +503,7 @@ export function QuickPicksApp() {
               setVotes(0);
               setMatches([]);
               setMatched(false);
+              setLastAnswer(null);
               setRound((value) => value + 1);
             }}
           />
