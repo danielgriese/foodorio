@@ -128,6 +128,17 @@ beforeAll(async () => {
   alexMembershipId = membershipOf(alex);
   samMembershipId = membershipOf(sam);
 
+  // The share answers come in the member's language (default: German). Both
+  // members read English here, so the tests can assert the English texts.
+  for (const id of [alexMembershipId, samMembershipId]) {
+    await payload.update({
+      collection: "household-memberships",
+      id,
+      data: { language: "en" },
+      overrideAccess: true,
+    });
+  }
+
   // Household B with one member, Morgan.
   const other = await payload.create({
     collection: "households",
@@ -254,6 +265,36 @@ describe("POST /api/captures/share", () => {
 
     const status = await shareTokenStatus(await asMember(alex));
     expect(status?.lastUsedAt).toEqual(expect.any(String));
+  });
+
+  it("answers in the member's language, whatever the request header says", async () => {
+    await payload.update({
+      collection: "household-memberships",
+      id: samMembershipId,
+      data: { language: "de" },
+      overrideAccess: true,
+    });
+    try {
+      const { token } = await createShareToken(await asMember(sam));
+      const result = await share({
+        token,
+        json: { url: "https://example.com/recipes/apfelkuchen" },
+        headers: { "accept-language": "en-US" },
+      });
+
+      expect(result.body).toMatchObject({
+        ok: true,
+        status: "started",
+        message: "In Foodorio gespeichert: Rezept wird erfasst…",
+      });
+    } finally {
+      await payload.update({
+        collection: "household-memberships",
+        id: samMembershipId,
+        data: { language: "en" },
+        overrideAccess: true,
+      });
+    }
   });
 
   it("answers already-in-progress for an open draft and already-saved for a Recipe", async () => {

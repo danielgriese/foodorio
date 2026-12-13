@@ -1,18 +1,34 @@
+import config from "@payload-config";
 import type { TFunction } from "i18next";
 import { cookies, headers } from "next/headers";
+import { createLocalReq, getPayload } from "payload";
 import { cache } from "react";
 
 import { i18nFor } from "./create-i18n";
+import { memberLanguageOf } from "./member-language";
 import { pickLanguage } from "./pick-language";
 import { LANGUAGE_COOKIE, type Namespace, type UiLanguage } from "./settings";
 
 /**
  * The Household member's language setting, or null when nobody is signed in.
- * The setting arrives with ticket #67 (`language` on the Household
- * membership); until then every request uses the fallback chain.
+ * Signed-out requests (no session cookie) do not touch the database.
  */
 async function memberLanguage(): Promise<string | null> {
-  return null;
+  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
+  if (!cookieStore.has("payload-token")) {
+    return null;
+  }
+
+  try {
+    const payload = await getPayload({ config });
+    const { user } = await payload.auth({ headers: headerList });
+    if (!user) {
+      return null;
+    }
+    return await memberLanguageOf(await createLocalReq({ user }, payload));
+  } catch {
+    return null;
+  }
 }
 
 /** The interface language of this request. See `pickLanguage` for the order. */

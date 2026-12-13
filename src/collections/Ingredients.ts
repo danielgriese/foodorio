@@ -5,6 +5,7 @@ import {
   operatorOnly,
   relationshipId,
 } from "../access/household-access";
+import { payloadRequestLanguage } from "../i18n/member-language";
 import { INGREDIENT_CATEGORIES } from "../ingredients/catalog-data";
 
 const prepareIngredient: CollectionBeforeValidateHook = ({
@@ -80,7 +81,13 @@ export const Ingredients: CollectionConfig = {
       virtual: true,
       admin: { hidden: true },
       hooks: {
-        afterRead: [({ siblingData }) => siblingData.labelEn],
+        // The label in the interface language of the request (docs/i18n.md).
+        afterRead: [
+          async ({ req, siblingData }) =>
+            (await payloadRequestLanguage(req)) === "de"
+              ? (siblingData.labelDe ?? siblingData.labelEn)
+              : siblingData.labelEn,
+        ],
       },
     },
     {

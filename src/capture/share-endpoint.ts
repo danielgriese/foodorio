@@ -4,6 +4,7 @@ import { i18nFor } from "../i18n/create-i18n";
 import { pickLanguage } from "../i18n/pick-language";
 import { memberMessage, type ServerMessageKey } from "../i18n/server-messages";
 import type { UiLanguage } from "../i18n/settings";
+import { DEFAULT_APP_LANGUAGE } from "../recipes/languages";
 import { submitLinkCapture, type LinkCaptureOutcome } from "./capture-drafts";
 import { takeShareRequest } from "./share-rate-limit";
 import { authenticateShareToken, hashShareToken } from "./share-tokens";
@@ -280,9 +281,9 @@ export async function handleShareCapture(
       "www-authenticate": 'Bearer realm="foodorio-share"',
     });
   }
-  // The membership has no language setting yet. When it has one, pass it
-  // here (`shareLanguage(request, member.language)`): it then wins over the header.
-  language = shareLanguage(request, undefined);
+  // The member's language setting wins over the request header. A membership
+  // saved before the setting existed reads in the default language.
+  language = shareLanguage(request, member.language ?? DEFAULT_APP_LANGUAGE);
 
   if (!takeShareRequest(hashShareToken(token))) {
     return fail(shareText(language, "share.rateLimited"), 429, { "retry-after": "60" });

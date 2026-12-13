@@ -379,7 +379,8 @@ describe("Voice filter: spoken foods become Ingredient filters", () => {
     );
     expect(
       facets.ingredients.filter((option) => option.value === ids["rice-noodles"]),
-    ).toEqual([{ value: ids["rice-noodles"], label: "Rice noodles", count: 0 }]);
+    // Alex reads in German (the default member language), so the label is German.
+    ).toEqual([{ value: ids["rice-noodles"], label: "Reisnudeln", count: 0 }]);
   });
 
   it("combines a cuisine, a time limit and a food ('indische Rezepte mit Kichererbsen unter 30 Minuten')", async () => {

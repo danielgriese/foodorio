@@ -146,6 +146,8 @@ export type ShareTokenMember = {
   req: PayloadRequest;
   householdId: number;
   membershipId: number;
+  /** The member's language setting ("de" or "en"); null when not set. */
+  language: string | null;
 };
 
 /**
@@ -219,5 +221,6 @@ export async function authenticateShareToken(
     req,
     householdId: Number(relationshipId(membership.household)),
     membershipId,
+    language: membership.language ?? null,
   };
 }

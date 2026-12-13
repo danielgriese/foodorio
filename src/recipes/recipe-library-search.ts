@@ -1,5 +1,7 @@
 import type { PayloadRequest } from "payload";
 
+import { payloadRequestLanguage } from "../i18n/member-language";
+import type { UiLanguage } from "../i18n/settings";
 import type { Recipe } from "../payload-types";
 import {
   relationshipId,
@@ -249,9 +251,18 @@ type FacetName =
 const keyOf = (value: string | null | undefined) =>
   value && value.trim() ? foldText(value) : null;
 
+/** The catalog label in the interface language of the request. */
+function catalogLabel(
+  entry: { labelDe?: string | null; labelEn: string },
+  language: UiLanguage,
+): string {
+  return language === "de" ? (entry.labelDe ?? entry.labelEn) : entry.labelEn;
+}
+
 function filterIngredients(
   recipe: Recipe,
   catalog: Pick<IngredientCatalog, "resolve" | "byId"> | null,
+  language: UiLanguage,
 ): FilterIngredient[] {
   return (recipe.ingredients ?? []).map(({ name, original, ingredient }) => {
     const resolved =
@@ -262,7 +273,7 @@ function filterIngredients(
       name,
       original,
       ingredientId: entry ? String(entry.id) : null,
-      ingredientLabel: entry?.labelEn ?? null,
+      ingredientLabel: entry ? catalogLabel(entry, language) : null,
       ingredientKey: entry?.key ?? null,
       ingredientCategory: entry?.category ?? null,
     };
@@ -276,12 +287,13 @@ function toCandidate(
   cookingStats: Map<string, CookingStats>,
   catalog: Pick<IngredientCatalog, "resolve" | "byId"> | null = null,
   cookSoonVotes: Map<string, RecipeCookSoonVotes> = new Map(),
+  language: UiLanguage = "en",
 ): Candidate {
   const source =
     typeof recipe.source === "object" ? recipe.source : undefined;
   const stats = cookingStats.get(String(recipe.id));
   const rows = recipe.ingredients ?? [];
-  const ingredients = filterIngredients(recipe, catalog);
+  const ingredients = filterIngredients(recipe, catalog, language);
 
   return {
     recipe,
@@ -782,11 +794,12 @@ function withSelectedIngredientLabels(
   facets: RecipeLibraryFacets,
   query: RecipeLibraryQuery,
   catalog: Pick<IngredientCatalog, "byId">,
+  language: UiLanguage,
 ): RecipeLibraryFacets {
   const known = new Set(facets.ingredients.map((option) => option.value));
   const missing = [...(query.includeIngredients ?? []), ...(query.excludeIngredients ?? [])]
     .filter((term) => !known.has(term) && catalog.byId.has(term))
-    .map((term) => ({ value: term, label: catalog.byId.get(term)!.labelEn, count: 0 }));
+    .map((term) => ({ value: term, label: catalogLabel(catalog.byId.get(term)!, language), count: 0 }));
 
   return missing.length > 0
     ? { ...facets, ingredients: [...facets.ingredients, ...missing] }
@@ -810,6 +823,7 @@ export async function searchRecipeLibrary(
 ): Promise<RecipeLibrarySearchResult> {
   await requireActiveHouseholdMembership(req);
 
+  const language = await payloadRequestLanguage(req);
   const [recipes, cookingStats, visit, catalog, cookSoonVotes, plannedDates] =
     await Promise.all([
     req.payload.find({
@@ -829,13 +843,13 @@ export async function searchRecipeLibrary(
     loadNextPlannedDates(req),
   ]);
   const library = recipes.docs.map((recipe) =>
-    toCandidate(recipe, cookingStats, catalog, cookSoonVotes),
+    toCandidate(recipe, cookingStats, catalog, cookSoonVotes, language),
   );
   const result = searchCandidates(library, query, limit);
 
   return {
     totalCount: result.totalCount,
-    facets: withSelectedIngredientLabels(result.facets, query, catalog),
+    facets: withSelectedIngredientLabels(result.facets, query, catalog, language),
     recipes: result.matches.map((entry) => {
       const { addedBy, tryQueueDiscoverySequence, ...loaded } = entry.recipe;
       // GraphQL resolves relationships itself; hand it ids, as depth 0 would.
