@@ -114,8 +114,8 @@ The shared subset of the recipe library containing Recipes the household finds i
 _Avoid_: Watchlist, backlog, want-to-cook list
 
 **Recipe folder**:
-A flat, household-defined grouping used to organize Recipes independently of their lifecycle. A Recipe may belong to multiple Recipe folders, including folders that represent different dimensions such as cuisine and course, while also remaining in the Try queue.
-_Avoid_: Lifecycle state, queue
+A flat grouping that a Household makes to find Recipes again under a name of its own, for a reason no preset says, for example "Kids" for Recipes the children like. A Recipe is in a Recipe folder only because a Household member put it there; Foodorio never fills one from tags, presets, or a guess. A Recipe may be in several Recipe folders, and a Recipe folder does not change whether the Recipe is in the Try queue, a Favorite, or Discarded. Every Household member sees and may change every Recipe folder.
+_Avoid_: Collection, tag, category, list, lifecycle state, queue
 
 **Use-now ingredients**:
 The ingredients a Household member currently wants to use as the starting point for Recipe suggestions. They are intentionally incomplete and do not claim to describe everything available in the household.
