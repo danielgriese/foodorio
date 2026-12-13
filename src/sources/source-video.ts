@@ -325,7 +325,7 @@ function recipeSourceIds(recipe: Pick<Recipe, "source" | "alsoSeenOn">): number[
 }
 
 export const NO_VIDEO_MESSAGE =
-  "Instagram did not share a video file for this post. The Instagram player still works.";
+  "Instagram does not share the video file for this post. This is usual for reels with licensed music. The Instagram player still works.";
 
 /**
  * "Get video" on a Recipe: stores the video of its first Instagram Source

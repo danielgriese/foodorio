@@ -466,7 +466,7 @@ describe("Get video on a Recipe", () => {
         saved.id,
         deps(memoryStorage().storage, { readVideo: vi.fn(async () => null) }),
       ),
-    ).rejects.toThrow(/did not share a video/);
+    ).rejects.toThrow(/does not share the video file/);
   });
 
   it("refuses a Recipe without an Instagram Source", async () => {
