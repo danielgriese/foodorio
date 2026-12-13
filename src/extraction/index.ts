@@ -52,6 +52,8 @@ export type RecipeExtraction = {
   video?: SourceVideoCandidate;
   /** Whether the post's public embed plays in place; see ./types.ts. */
   instagramPlayback?: InstagramPlayback;
+  /** The language of the recipe text (ISO 639-1), when a model call said. */
+  language?: string | null;
 };
 
 export type ClassifyRecipe = (
@@ -120,6 +122,7 @@ async function finishExtraction(
 ): Promise<RecipeExtraction> {
   let content = normalizeRecipeContent(result.content);
   let estimates = result.estimates ?? null;
+  let language = result.language ?? null;
   const warnings = [...result.warnings];
 
   if (!result.classified && hasRecipeContent(content)) {
@@ -128,6 +131,7 @@ async function finishExtraction(
 
       if (suggestion) {
         ({ content, estimates } = withClassification(content, suggestion));
+        language ??= suggestion.language ?? null;
       }
     } catch {
       // Classification is a suggestion; the Capture works without it.
@@ -159,5 +163,6 @@ async function finishExtraction(
     dishPhotoIndex: result.dishPhotoIndex ?? null,
     ...(result.video ? { video: result.video } : {}),
     ...(result.instagramPlayback ? { instagramPlayback: result.instagramPlayback } : {}),
+    ...(language ? { language } : {}),
   };
 }

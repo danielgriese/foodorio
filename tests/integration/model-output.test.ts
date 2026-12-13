@@ -32,6 +32,7 @@ function ingredient(original: string) {
 /** A caption read by the model: ingredients, no steps, and the model's own gap note. */
 const captionOutput: ExtractedRecipeOutput = {
   isRecipe: true,
+  language: "de",
   title: "Bouillonkartoffeln",
   description: null,
   servings: null,
@@ -64,6 +65,9 @@ describe("model warnings", () => {
     );
 
     expect(caption.warnings).toContain(RECIPE_CONTENT_GAP_WARNINGS.instructions);
+    // The text's language comes along, not as content (translation, issue #67).
+    expect(caption.language).toBe("de");
+    expect(caption.content).not.toHaveProperty("language");
     expect(caption.warnings).toContain("Ingredient amounts for the seasoning are not given.");
     expect(caption.warnings.join(" ")).not.toMatch(/Preparation steps are missing/);
 
@@ -101,9 +105,12 @@ describe("diet rule: a diet only when every Ingredient is compatible", () => {
       occasion: "weekday",
       tags: ["veal"],
       estimates,
+      language: "DE",
     };
 
     expect(classificationResult(output, 8).estimates.diets).toEqual(["lowCarb"]);
+    // The text's language comes along, normalized (translation, issue #67).
+    expect(classificationResult(output, 8).language).toBe("de");
   });
 
   it("no ingredients, no diet; vegan needs vegetarian", () => {
@@ -124,6 +131,8 @@ describe("models", () => {
     expect(modelId("vision", { GEMINI_VISION_MODEL: " gemini-3.8-flash " })).toBe("gemini-3.8-flash");
     expect(modelId("estimates", { GEMINI_VISION_MODEL: "gemini-3.8-flash" })).toBe(DEFAULT_MODEL_ID);
     expect(modelId("video", { GEMINI_VIDEO_MODEL: "" })).toBe(DEFAULT_MODEL_ID);
+    expect(modelId("translation", {})).toBe(DEFAULT_MODEL_ID);
+    expect(modelId("translation", { GEMINI_TRANSLATION_MODEL: "gemini-3.8-flash" })).toBe("gemini-3.8-flash");
 
     expect(isModelConfigured({ OPENAI_API_KEY: "x" })).toBe(false);
     expect(isModelConfigured({ GOOGLE_GENERATIVE_AI_API_KEY: "x" })).toBe(true);

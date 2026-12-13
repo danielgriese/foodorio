@@ -27,6 +27,7 @@ import {
   type EstimableField,
 } from "../recipes/recipe-estimates";
 import { folderIds } from "../recipes/recipe-folder-rules";
+import { normalizeLanguageCode } from "../recipes/languages";
 import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { normalizeSourceUrl } from "../sources/source-url";
 import { handDraftVideoToSource } from "../sources/source-video";
@@ -524,6 +525,9 @@ export async function confirmCapture(
       image: imageId,
       linkOnly,
       titleLookupStatus: "succeeded" as const,
+      // The text's language as the extraction read it; a Recipe enriched
+      // without one keeps its language.
+      ...extractedLanguage(draft.extracted),
     };
     const existing =
       (await findRecipeBySource(req, source.id)) ??
@@ -619,6 +623,16 @@ async function placeSources(
     overrideAccess: true,
     req,
   });
+}
+
+/** `{ language }` from a draft's extraction result, or nothing. */
+function extractedLanguage(extracted: unknown): { language?: string } {
+  const language =
+    extracted && typeof extracted === "object" && "language" in extracted
+      ? normalizeLanguageCode(extracted.language)
+      : null;
+
+  return language ? { language } : {};
 }
 
 /** Free editing of a Recipe's content; lifecycle state is untouched. */
@@ -740,6 +754,8 @@ export async function completeDraftExtraction(
         dishPhotoIndex?: number | null;
         /** The fields of `content` that hold model estimates. */
         estimated?: EstimableField[];
+        /** The language of the recipe text (ISO 639-1), when a model call said. */
+        language?: string | null;
       }
     | { ok: false; errorMessage: string },
 ): Promise<void> {
@@ -790,7 +806,11 @@ export async function completeDraftExtraction(
       warnings: result.warnings,
       estimatedFields: result.estimated ?? [],
       // The Source snapshot keeps what the Source stated, not estimates.
-      extracted: withoutEstimates(content, result.estimated ?? []),
+      // It also keeps the text's language; the Recipe gets it at confirm.
+      extracted: {
+        ...withoutEstimates(content, result.estimated ?? []),
+        language: result.language ?? null,
+      },
       ...linkedPageData(result.linkedPage ?? null),
       creatorHandle: result.sourceCreator ?? draft.creatorHandle ?? null,
       linkSearch: result.linkSearch ?? NO_LINK_SEARCH,

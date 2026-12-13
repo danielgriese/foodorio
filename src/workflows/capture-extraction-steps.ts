@@ -351,6 +351,7 @@ export async function markDraftReady(
     linkSearch,
     dishPhotoIndex: extraction.dishPhotoIndex ?? null,
     estimated: extraction.estimated,
+    language: extraction.language ?? null,
   });
 }
 

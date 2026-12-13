@@ -4,6 +4,11 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+/** The language a Household member reads Recipes in. */
+export type AppLanguage =
+  | 'DE'
+  | 'EN';
+
 export type CaptureDraft_LinkSearch_State =
   | 'blocked'
   | 'candidates'
@@ -95,6 +100,10 @@ export type CaptureDraft_Status =
   | 'failed'
   | 'processing'
   | 'ready';
+
+export type HouseholdMembership_Language =
+  | 'de'
+  | 'en';
 
 export type RecipeContentInput = {
   cookTimeMinutes?: number | null | undefined;
@@ -328,6 +337,11 @@ export type Source_Kind =
   | 'photo'
   | 'text'
   | 'url';
+
+export type TranslateRecipeStatus =
+  | 'REUSED'
+  | 'SAME_LANGUAGE'
+  | 'TRANSLATED';
 
 export type VoiceFilterStatus =
   | 'APPLIED'
@@ -596,7 +610,7 @@ export type SetCaptureDraftFoldersMutation = { setCaptureDraftFolders: { id: num
 export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MeQuery = { meProductAccess: { user: { membership: { id: number, displayName: string, household: { id: number } | null } | null } | null } | null, HouseholdMemberships: { docs: Array<{ id: number, displayName: string, createdAt: unknown, endedAt: unknown }> } | null };
+export type MeQuery = { meProductAccess: { user: { membership: { id: number, displayName: string, language: HouseholdMembership_Language | null, household: { id: number } | null } | null } | null } | null, HouseholdMemberships: { docs: Array<{ id: number, displayName: string, createdAt: unknown, endedAt: unknown }> } | null };
 
 export type RecipeCardFieldsFragment = { id: number, title: string, linkOnly: boolean | null, judgment: Recipe_Judgment, inTryQueue: boolean, createdAt: unknown, unseen: boolean | null, lastCookedOn: unknown, cookingCount: number | null, cookSoonVoters: Array<string> | null, cookSoonVotedByMe: boolean | null, plannedOn: unknown, imageUrl: string | null, servings: number | null, totalTimeMinutes: number | null, course: Recipe_Course | null, occasion: Recipe_Occasion | null, diets: Array<Recipe_Diets> | null, estimatedFields: Array<Recipe_EstimatedFields> | null, publisher: string | null, image: { id: number, url: string | null, alt: string | null, sizes: { card: { url: string | null, width: number | null, height: number | null } | null } | null } | null, source: { id: number, kind: Source_Kind | null, page: string | null, normalizedUrl: string | null } | null };
 
@@ -660,6 +674,29 @@ export type UpdateRecipeMutationVariables = Exact<{
 
 
 export type UpdateRecipeMutation = { updateRecipe: { id: number } };
+
+export type RecipeTranslationStateFieldsFragment = { recipeId: number, memberLanguage: AppLanguage, recipeLanguage: string | null, canTranslate: boolean, stale: boolean, translation: { language: AppLanguage, sourceLanguage: string | null, title: string, description: string | null, notes: string | null, translatedAt: string, ingredients: Array<{ heading: string | null, text: string, name: string | null, qualifiers: string | null, keptOriginal: boolean }>, steps: Array<{ heading: string | null, text: string, keptOriginal: boolean }> } | null };
+
+export type RecipeTranslationQueryVariables = Exact<{
+  recipeId: number;
+}>;
+
+
+export type RecipeTranslationQuery = { recipeTranslation: { recipeId: number, memberLanguage: AppLanguage, recipeLanguage: string | null, canTranslate: boolean, stale: boolean, translation: { language: AppLanguage, sourceLanguage: string | null, title: string, description: string | null, notes: string | null, translatedAt: string, ingredients: Array<{ heading: string | null, text: string, name: string | null, qualifiers: string | null, keptOriginal: boolean }>, steps: Array<{ heading: string | null, text: string, keptOriginal: boolean }> } | null } };
+
+export type TranslateRecipeMutationVariables = Exact<{
+  recipeId: number;
+}>;
+
+
+export type TranslateRecipeMutation = { translateRecipe: { status: TranslateRecipeStatus, state: { recipeId: number, memberLanguage: AppLanguage, recipeLanguage: string | null, canTranslate: boolean, stale: boolean, translation: { language: AppLanguage, sourceLanguage: string | null, title: string, description: string | null, notes: string | null, translatedAt: string, ingredients: Array<{ heading: string | null, text: string, name: string | null, qualifiers: string | null, keptOriginal: boolean }>, steps: Array<{ heading: string | null, text: string, keptOriginal: boolean }> } | null } } };
+
+export type SetMyLanguageMutationVariables = Exact<{
+  language: AppLanguage;
+}>;
+
+
+export type SetMyLanguageMutation = { setMyLanguage: AppLanguage };
 
 export type MyShareTokenQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -932,6 +969,35 @@ export const RecipeContentFieldsFragmentDoc = new TypedDocumentString(`
   instructionsHandoff
 }
     `, {"fragmentName":"RecipeContentFields"}) as unknown as TypedDocumentString<RecipeContentFieldsFragment, unknown>;
+export const RecipeTranslationStateFieldsFragmentDoc = new TypedDocumentString(`
+    fragment RecipeTranslationStateFields on RecipeTranslationState {
+  recipeId
+  memberLanguage
+  recipeLanguage
+  canTranslate
+  stale
+  translation {
+    language
+    sourceLanguage
+    title
+    description
+    notes
+    ingredients {
+      heading
+      text
+      name
+      qualifiers
+      keptOriginal
+    }
+    steps {
+      heading
+      text
+      keptOriginal
+    }
+    translatedAt
+  }
+}
+    `, {"fragmentName":"RecipeTranslationStateFields"}) as unknown as TypedDocumentString<RecipeTranslationStateFieldsFragment, unknown>;
 export const PendingCapturesDocument = new TypedDocumentString(`
     query PendingCaptures {
   CaptureDrafts(limit: 100, sort: "-createdAt") {
@@ -1432,6 +1498,7 @@ export const MeDocument = new TypedDocumentString(`
       membership {
         id
         displayName
+        language
         household {
           id
         }
@@ -1682,6 +1749,80 @@ export const UpdateRecipeDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<UpdateRecipeMutation, UpdateRecipeMutationVariables>;
+export const RecipeTranslationDocument = new TypedDocumentString(`
+    query RecipeTranslation($recipeId: Int!) {
+  recipeTranslation(recipeId: $recipeId) {
+    ...RecipeTranslationStateFields
+  }
+}
+    fragment RecipeTranslationStateFields on RecipeTranslationState {
+  recipeId
+  memberLanguage
+  recipeLanguage
+  canTranslate
+  stale
+  translation {
+    language
+    sourceLanguage
+    title
+    description
+    notes
+    ingredients {
+      heading
+      text
+      name
+      qualifiers
+      keptOriginal
+    }
+    steps {
+      heading
+      text
+      keptOriginal
+    }
+    translatedAt
+  }
+}`) as unknown as TypedDocumentString<RecipeTranslationQuery, RecipeTranslationQueryVariables>;
+export const TranslateRecipeDocument = new TypedDocumentString(`
+    mutation TranslateRecipe($recipeId: Int!) {
+  translateRecipe(recipeId: $recipeId) {
+    status
+    state {
+      ...RecipeTranslationStateFields
+    }
+  }
+}
+    fragment RecipeTranslationStateFields on RecipeTranslationState {
+  recipeId
+  memberLanguage
+  recipeLanguage
+  canTranslate
+  stale
+  translation {
+    language
+    sourceLanguage
+    title
+    description
+    notes
+    ingredients {
+      heading
+      text
+      name
+      qualifiers
+      keptOriginal
+    }
+    steps {
+      heading
+      text
+      keptOriginal
+    }
+    translatedAt
+  }
+}`) as unknown as TypedDocumentString<TranslateRecipeMutation, TranslateRecipeMutationVariables>;
+export const SetMyLanguageDocument = new TypedDocumentString(`
+    mutation SetMyLanguage($language: AppLanguage!) {
+  setMyLanguage(language: $language)
+}
+    `) as unknown as TypedDocumentString<SetMyLanguageMutation, SetMyLanguageMutationVariables>;
 export const MyShareTokenDocument = new TypedDocumentString(`
     query MyShareToken {
   myShareToken {
