@@ -48,7 +48,13 @@ import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
-import { RECIPE_LIBRARY_QUERY_KEY, useMe, useSetRecipeJudgment } from "./app-data";
+import {
+  RECIPE_LIBRARY_QUERY_KEY,
+  useMe,
+  useRecipeTranslation,
+  useSetRecipeJudgment,
+  useTranslateRecipe,
+} from "./app-data";
 import { useSetRecipeFolders } from "./folders/folder-data";
 import { FoldersSheet } from "./folders/folders-sheet";
 import { libraryHref } from "./library/library-state";
@@ -66,6 +72,7 @@ import { InstagramPlayButton, InstagramPlayer, InstagramWatchLink } from "./inst
 import { StoredVideoPlayer } from "./stored-video-player";
 import { useVideoFrameImage } from "./video-frame-image";
 import { IngredientList } from "./recipe-detail/ingredient-list";
+import { TranslationBar, translatedText } from "./recipe-detail/translation-bar";
 import { useWakeLock } from "./recipe-detail/use-wake-lock";
 import { RecipeImage } from "./recipe-image";
 import { BackLink } from "./page-layout";
@@ -611,6 +618,11 @@ export function RecipeDetailApp({
   const [foldersOpen, setFoldersOpen] = useState(false);
   const setFolders = useSetRecipeFolders(recipeId);
   const { data: me } = useMe();
+  // Translation: the stored translation into the member's language shows
+  // by default; "Show original" switches back for this visit.
+  const { data: translationState } = useRecipeTranslation(recipeId);
+  const translate = useTranslateRecipe(recipeId);
+  const [showOriginal, setShowOriginal] = useState(false);
   const { data, error, isPending } = useQuery({
     queryKey: ["recipe", recipeId],
     queryFn: () =>
@@ -707,6 +719,12 @@ export function RecipeDetailApp({
     );
   }
 
+  const translation =
+    translationState?.translation && !translationState.stale && !showOriginal
+      ? translationState.translation
+      : null;
+  // The text the member reads: the translation, or the original.
+  const text = translation ? translatedText(data.recipe, translation) : data.recipe;
   const { recipe } = data;
   const platform = sourcePlatform(source.normalizedUrl, recipe.publisher, source.kind);
   const sourceUrl = source.url ?? null;
@@ -727,8 +745,8 @@ export function RecipeDetailApp({
   const memberName = me?.meProductAccess?.user?.membership?.displayName ?? undefined;
   const image = heroImageUrl(recipe);
   const status = statusLabel(recipe);
-  const ingredients = recipe.ingredients ?? [];
-  const steps = recipe.steps ?? [];
+  const ingredients = text.ingredients ?? [];
+  const steps = text.steps ?? [];
   const isFavorite = recipe.judgment === "favorite";
   const classification = (
     [
@@ -912,9 +930,20 @@ export function RecipeDetailApp({
               ) : null}
             </div>
             <h1 className="font-heading text-[30px] leading-9 font-semibold tracking-tight sm:text-4xl lg:text-5xl lg:leading-tight">
-              {recipe.title}
+              {text.title}
             </h1>
-            {recipe.description ? <Description text={recipe.description} /> : null}
+            {text.description ? <Description text={text.description} /> : null}
+            <TranslationBar
+              state={translationState}
+              showOriginal={showOriginal}
+              onShowOriginal={setShowOriginal}
+              onTranslate={() =>
+                translate.mutate(undefined, { onSuccess: () => setShowOriginal(false) })
+              }
+              pending={translate.isPending}
+              error={translate.error}
+              sameLanguage={translate.data?.status === "SAME_LANGUAGE"}
+            />
             {classification.length + (recipe.diets ?? []).length + (recipe.tags ?? []).length > 0 ? (
               <div className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
                 {classification.map(({ label, estimated }) => (
@@ -1089,10 +1118,10 @@ export function RecipeDetailApp({
                   </section>
                 ) : null}
 
-                {recipe.notes ? (
+                {text.notes ? (
                   <section className="flex flex-col gap-2 rounded-2xl bg-highlight/25 p-5">
                     <h2 className="font-heading text-xl font-semibold">Notes</h2>
-                    <p className="whitespace-pre-line text-[15px] leading-6">{recipe.notes}</p>
+                    <p className="whitespace-pre-line text-[15px] leading-6">{text.notes}</p>
                   </section>
                 ) : null}
               </div>

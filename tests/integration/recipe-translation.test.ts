@@ -16,6 +16,7 @@ import type { AppLanguage } from "../../src/recipes/languages";
 import { saveSourceUrl } from "../../src/recipes/recipe-library";
 import {
   keepsAmounts,
+  namesFitLine,
   recipeTranslationView,
   type RecipeTranslationDeps,
   setMemberLanguage,
@@ -295,6 +296,29 @@ describe("translate on request", () => {
     expect(keepsAmounts("2-3 Tomaten", "2–3 tomatoes")).toBe(true);
     expect(keepsAmounts("2 x 2 cm", "2 cm")).toBe(false);
     expect(keepsAmounts("2 cups milk", "2 Tassen Milch", "cups")).toBe(false);
+  });
+
+  it("splits a translated line into name and amount only when nothing else is lost", () => {
+    const row = (original: string, name: string | null, qualifiers: string | null = null) => ({
+      original,
+      name,
+      qualifiers,
+    });
+    const out = (text: string, name: string | null, qualifiers: string | null = null) => ({ text, name, qualifiers });
+
+    expect(namesFitLine(row("2 cups all-purpose flour", "all-purpose flour"), out("2 cups Weizenmehl", "Weizenmehl"))).toBe(true);
+    expect(namesFitLine(row("320 g di riso Carnaroli", "di riso Carnaroli"), out("320 g Carnaroli-Reis", "Carnaroli-Reis"))).toBe(true);
+    expect(
+      namesFitLine(row("4 oz butter, melted", "butter", "melted"), out("4 oz Butter, geschmolzen", "Butter", "geschmolzen")),
+    ).toBe(true);
+    // The parser left the measure word in the name; the translated name dropped it.
+    expect(
+      namesFitLine(
+        row("2 cucchiai di olio extravergine d'oliva", "cucchiai di olio extravergine d'oliva"),
+        out("2 EL natives Olivenöl extra", "natives Olivenöl extra"),
+      ),
+    ).toBe(false);
+    expect(namesFitLine(row("2 Eier", null), out("2 eggs", "eggs"))).toBe(false);
   });
 
   it("offers no action when the Recipe is in the member's language", async () => {

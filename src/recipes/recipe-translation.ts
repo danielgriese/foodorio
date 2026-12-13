@@ -173,6 +173,36 @@ export function keepsAmounts(original: string, translated: string, unit: string 
   return true;
 }
 
+/** What a line holds besides its numbers, name and qualifiers: the unit as written. */
+function lineRest(line: string, name: string | null, qualifiers: string | null): string {
+  let rest = line.toLowerCase();
+  for (const part of [name, qualifiers]) {
+    if (part) {
+      rest = rest.replace(part.toLowerCase(), " ");
+    }
+  }
+  return rest.replace(NUMBER_PATTERN, " ").replace(/[\s,;:()/\-–.·]+/g, " ").trim();
+}
+
+/**
+ * Recipe detail shows a parsed row as name + scaled amount, the amount
+ * from the Recipe's own row. That is safe for a translated row only when
+ * the translated name and qualifiers hold everything but the amount: the
+ * rest of the translated line is the rest of the original line (the unit
+ * as written). Otherwise ("2 cucchiai di olio" → name "olive oil" without
+ * "tablespoons") the row shows its whole translated line.
+ */
+export function namesFitLine(
+  original: { original: string; name: string | null; qualifiers: string | null },
+  translated: { text: string; name: string | null; qualifiers: string | null },
+): boolean {
+  return (
+    Boolean(original.name && translated.name) &&
+    lineRest(original.original, original.name, original.qualifiers) ===
+      lineRest(translated.text, translated.name, translated.qualifiers)
+  );
+}
+
 // ---------------------------------------------------------------------------
 // The model call
 
@@ -217,7 +247,7 @@ Translate the title, description, notes, every ingredient row, and every step in
 Rules:
 1. Amounts and units stay exactly as written. Copy every number, fraction, range, and unit unchanged, in the same notation ("2 cups" stays "2 cups", "1,5 EL" stays "1,5 EL", "½ tsp" stays "½ tsp", "350°F" stays "350°F"). Never convert units, never round, never write a number as a word or a word as a number.
 2. Return exactly one ingredient row per input row and one step per input step, in the same order. Never merge, split, add, or drop rows or steps.
-3. For an ingredient row, "text" is the whole translated line. Translate "name" and "qualifiers" when the input row has them; else null.
+3. For an ingredient row, "text" is the whole translated line. Translate "name" and "qualifiers" when the input row has them; else null. Translate every word of them, measure words included ("cucchiai di olio" → "tablespoons of oil"); never move a word out of them.
 4. Keep headings as headings; null when the input has none. Keep brand names and proper names.
 5. First detect the language of the recipe and give its ISO 639-1 code in "sourceLanguage". If the recipe is already written in the target language, set alreadyInTargetLanguage to true, copy the title, and return empty lists.`;
 
@@ -334,11 +364,16 @@ export function translatedRows(text: OriginalText, answer: TranslationAnswer): T
         };
       }
 
+      const name = row.name ? clean(translated.name) : null;
+      const qualifiers = row.qualifiers ? clean(translated.qualifiers) : null;
+      const fits = namesFitLine(row, { text: line, name, qualifiers });
+
+      // Without fitting parts, Recipe detail shows the whole line.
       return {
         heading,
         text: line,
-        name: row.name ? (clean(translated.name) ?? row.name) : null,
-        qualifiers: row.qualifiers ? (clean(translated.qualifiers) ?? row.qualifiers) : null,
+        name: fits ? name : null,
+        qualifiers: fits ? qualifiers : null,
         keptOriginal: false,
       };
     }),
