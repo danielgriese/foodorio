@@ -17,7 +17,7 @@ import {
 import { randomUUID } from "node:crypto";
 
 import { normalizeSourceUrl } from "../sources/source-url";
-import { videoFields } from "./fields/video-fields";
+import { instagramPlaybackField, videoFields } from "./fields/video-fields";
 
 const prepareSource: CollectionBeforeValidateHook = async ({
   data,
@@ -199,5 +199,6 @@ export const Sources: CollectionConfig = {
     },
     // Stored video of an Instagram post (src/sources/source-video.ts).
     ...videoFields,
+    instagramPlaybackField,
   ],
 };

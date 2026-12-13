@@ -8,7 +8,7 @@ import {
   operatorOnlyField,
 } from "../access/household-access";
 import { recipeContentFields } from "./fields/recipe-content-fields";
-import { videoFields } from "./fields/video-fields";
+import { instagramPlaybackField, videoFields } from "./fields/video-fields";
 
 /**
  * A discarded draft releases its Stored video; a confirmed draft handed it
@@ -256,5 +256,6 @@ export const CaptureDrafts: CollectionConfig = {
     ...recipeContentFields,
     // The post's Stored video, until confirm hands it to the Source.
     ...videoFields,
+    instagramPlaybackField,
   ],
 };

@@ -314,6 +314,7 @@ export interface Source {
   videoBytes?: number | null;
   videoDurationSeconds?: number | null;
   videoFetchedAt?: string | null;
+  instagramPlayback?: ('playable' | 'linkOnly' | 'notVideo') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -728,6 +729,7 @@ export interface CaptureDraft {
   videoBytes?: number | null;
   videoDurationSeconds?: number | null;
   videoFetchedAt?: string | null;
+  instagramPlayback?: ('playable' | 'linkOnly' | 'notVideo') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1069,6 +1071,7 @@ export interface SourcesSelect<T extends boolean = true> {
   videoBytes?: T;
   videoDurationSeconds?: T;
   videoFetchedAt?: T;
+  instagramPlayback?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1246,6 +1249,7 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
   videoBytes?: T;
   videoDurationSeconds?: T;
   videoFetchedAt?: T;
+  instagramPlayback?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -8,6 +8,7 @@ import * as migration_20261212_205044_discovery_sources_creator_websites from '.
 import * as migration_20261212_210148_estimates_and_occasion from './20261212_210148_estimates_and_occasion';
 import * as migration_20261213_100609_share_tokens from './20261213_100609_share_tokens';
 import * as migration_20261213_102017_stored_video from './20261213_102017_stored_video';
+import * as migration_20261213_125637_instagram_playback from './20261213_125637_instagram_playback';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261213_102017_stored_video.up,
     down: migration_20261213_102017_stored_video.down,
-    name: '20261213_102017_stored_video'
+    name: '20261213_102017_stored_video',
+  },
+  {
+    up: migration_20261213_125637_instagram_playback.up,
+    down: migration_20261213_125637_instagram_playback.down,
+    name: '20261213_125637_instagram_playback'
   },
 ];

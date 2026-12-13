@@ -39,6 +39,23 @@ export const videoFields: Field[] = [
   },
 ];
 
+/**
+ * Whether Instagram's public embed plays the post in place (see
+ * `InstagramPlayback` in src/sources/instagram-embed.ts); empty while
+ * unknown. Read from the embed page at Capture, at "Get video", or by the
+ * playback check of an older Source. Kept when a Stored video is released.
+ */
+export const instagramPlaybackField: Field = {
+  name: "instagramPlayback",
+  type: "select",
+  options: [
+    { label: "Plays in the embed", value: "playable" },
+    { label: "Video only on Instagram", value: "linkOnly" },
+    { label: "Not a video", value: "notVideo" },
+  ],
+  access: { create: operatorOnlyField, update: operatorOnlyField },
+};
+
 export type StoredVideoFields = {
   videoUrl: string | null;
   videoStorageKey: string | null;
