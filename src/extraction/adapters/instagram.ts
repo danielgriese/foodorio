@@ -355,7 +355,7 @@ export const instagramAdapter: ExtractionAdapter = {
 
     const assisted = await extractWithModel({
       text: post.caption,
-      hint: `Caption of an Instagram ${permalink.kind} by @${post.author ?? "unknown"}. Hashtags and calls to action are not recipe content. If the caption only points elsewhere (link in bio, video), it holds no recipe. Give a short dish name as title.`,
+      hint: `Caption of an Instagram ${permalink.kind} by @${post.author ?? "unknown"}. Hashtags and calls to action are not recipe content. If the caption only points elsewhere (link in bio, video) and lists no ingredients and no steps, it holds no recipe. A caption that lists ingredients or describes the method is a recipe, even when it also points to the link in bio: copy what it gives. Give a short dish name as title.`,
     });
     const hasRecipe = hasRecipeContent(assisted.content);
     // Follow the link when the caption has no recipe, or only part of one
