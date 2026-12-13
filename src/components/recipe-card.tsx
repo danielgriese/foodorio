@@ -2,9 +2,14 @@
 
 import { CalendarDaysIcon, ClockIcon, HeartIcon } from "lucide-react";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import type { RecipeCardFieldsFragment } from "@/graphql/generated/graphql";
+import { i18nFor } from "@/i18n/create-i18n";
+import { enumLabel, useEnumLabel } from "@/i18n/enum-labels";
+import { useUiLanguage } from "@/i18n/format";
+import type { UiLanguage } from "@/i18n/settings";
 import { cn } from "@/lib/utils";
 import { sourcePlatform } from "@/recipes/source-platform";
 
@@ -21,10 +26,12 @@ export function cardImageUrl(recipe: RecipeCardFieldsFragment): string | null {
 }
 
 /** "Cooked today", "Cooked 3 days ago", "Cooked 2 weeks ago", … */
-export function cookedAgoLabel(lastCookedOn: unknown): string | null {
+export function cookedAgoLabel(lastCookedOn: unknown, language: UiLanguage): string | null {
   if (typeof lastCookedOn !== "string") {
     return null;
   }
+
+  const t = i18nFor(language).getFixedT(null, "library");
 
   const cooked = new Date(lastCookedOn);
   const today = new Date();
@@ -37,22 +44,36 @@ export function cookedAgoLabel(lastCookedOn: unknown): string | null {
     ),
   );
 
-  if (days === 0) return "Cooked today";
-  if (days === 1) return "Cooked yesterday";
-  if (days < 14) return `Cooked ${days} days ago`;
-  if (days < 60) return `Cooked ${Math.round(days / 7)} weeks ago`;
-  return `Cooked ${Math.round(days / 30)} months ago`;
+  if (days === 0) return t("card.cookedToday");
+  if (days === 1) return t("card.cookedYesterday");
+  if (days < 14) return t("card.cookedDaysAgo", { count: days });
+  if (days < 60) return t("card.cookedWeeksAgo", { count: Math.round(days / 7) });
+  return t("card.cookedMonthsAgo", { count: Math.round(days / 30) });
 }
 
-export function recipeSourceLabel(recipe: {
-  publisher?: string | null;
-  source?: { normalizedUrl?: string | null; kind?: string | null } | null;
-}): string {
-  return sourcePlatform(recipe.source?.normalizedUrl, recipe.publisher, recipe.source?.kind)
-    .label;
+/**
+ * The Source of a Recipe as one short name. "Pasted text", "Written by hand"
+ * and "Photo / book" show in the interface language; a platform or website
+ * name stays as it is.
+ */
+export function recipeSourceLabel(
+  recipe: {
+    publisher?: string | null;
+    source?: { normalizedUrl?: string | null; kind?: string | null } | null;
+  },
+  language: UiLanguage,
+): string {
+  const platform = sourcePlatform(
+    recipe.source?.normalizedUrl,
+    recipe.publisher,
+    recipe.source?.kind,
+  );
+
+  return enumLabel(i18nFor(language), "sourcePlatform", platform.value, platform.label);
 }
 
 function FavoriteButton({ recipe }: { recipe: RecipeCardFieldsFragment }) {
+  const { t } = useTranslation("library");
   const setJudgment = useSetRecipeJudgment();
   const pending = setJudgment.isPending ? setJudgment.variables : undefined;
   const isFavorite = pending
@@ -67,7 +88,11 @@ function FavoriteButton({ recipe }: { recipe: RecipeCardFieldsFragment }) {
     <button
       type="button"
       aria-pressed={isFavorite}
-      aria-label={isFavorite ? `Remove ${recipe.title} from Favorites` : `Add ${recipe.title} to Favorites`}
+      aria-label={
+        isFavorite
+          ? t("card.removeFavorite", { title: recipe.title })
+          : t("card.addFavorite", { title: recipe.title })
+      }
       className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-full focus-visible:outline-none"
       onClick={(event) => {
         event.preventDefault();
@@ -113,14 +138,17 @@ export function RecipeCard({
   /** The secondary line: the Source, or when it was last cooked. */
   meta?: "source" | "cooked";
 }) {
+  const { t } = useTranslation("library");
+  const label = useEnumLabel();
+  const language = useUiLanguage();
   const { data: me } = useMe();
   const timeEstimated = isEstimated(recipe, "totalTimeMinutes");
-  const time = formatEstimatedMinutes(recipe.totalTimeMinutes, timeEstimated);
+  const time = formatEstimatedMinutes(recipe.totalTimeMinutes, timeEstimated, language);
   const discarded = recipe.judgment === "discarded";
-  const planned = discarded ? null : plannedForLabel(recipe.plannedOn);
+  const planned = discarded ? null : plannedForLabel(recipe.plannedOn, language);
   const secondary =
-    (meta === "cooked" ? cookedAgoLabel(recipe.lastCookedOn) : null) ??
-    recipeSourceLabel(recipe);
+    (meta === "cooked" ? cookedAgoLabel(recipe.lastCookedOn, language) : null) ??
+    recipeSourceLabel(recipe, language);
 
   return (
     <div
@@ -159,19 +187,19 @@ export function RecipeCard({
               <ClockIcon aria-hidden="true" className="size-3.5" />
               <span aria-hidden={timeEstimated || undefined}>{time}</span>
               {timeEstimated ? (
-                <span className="sr-only">, estimated</span>
+                <span className="sr-only">{t("card.estimated")}</span>
               ) : null}
             </span>
           ) : null}
           {showNew && recipe.unseen ? (
             <span className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-highlight px-2 py-0.5 text-xs font-semibold text-highlight-foreground shadow-sm">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
-              New
+              {t("card.new")}
             </span>
           ) : null}
           {discarded ? (
             <span className="absolute top-2.5 left-2.5 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              Discarded
+              {label("view", "discarded")}
             </span>
           ) : null}
         </div>
@@ -187,11 +215,11 @@ export function RecipeCard({
           {planned ? (
             <p className="flex items-center gap-1 truncate text-[13px] leading-[18px] font-medium text-primary">
               <CalendarDaysIcon aria-hidden="true" className="size-3.5 shrink-0" />
-              Planned · {planned}
+              {t("card.planned", { date: planned })}
             </p>
           ) : (
             <p className="truncate text-[13px] leading-[18px] text-muted-foreground">
-              {recipe.linkOnly ? `Link only · ${secondary}` : secondary}
+              {recipe.linkOnly ? t("card.linkOnly", { source: secondary }) : secondary}
             </p>
           )}
         </div>

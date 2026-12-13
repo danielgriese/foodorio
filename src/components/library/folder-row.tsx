@@ -2,8 +2,9 @@
 
 import { FolderIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
-import { graphqlErrorMessage } from "@/lib/graphql-client";
+import { useServerMessage } from "@/i18n/use-server-message";
 import { cn } from "@/lib/utils";
 
 import { type RecipeFolderOption, useCreateRecipeFolder } from "../folders/folder-data";
@@ -25,6 +26,8 @@ export function FolderRow({
   activeFolder: number | null;
   onChange: (folder: number | null) => void;
 }) {
+  const { t } = useTranslation("library");
+  const { errorMessage } = useServerMessage();
   const [creating, setCreating] = useState(false);
   const create = useCreateRecipeFolder();
 
@@ -36,9 +39,9 @@ export function FolderRow({
   if (creating) {
     return (
       <FolderNameForm
-        label="New folder name"
+        label={t("folders.newFolderName")}
         pending={create.isPending}
-        error={create.error ? graphqlErrorMessage(create.error) : undefined}
+        error={create.error ? errorMessage(create.error) : undefined}
         onSubmit={(name) => create.mutate(name, { onSuccess: () => setCreating(false) })}
         onCancel={() => {
           create.reset();
@@ -51,7 +54,7 @@ export function FolderRow({
   return (
     <div
       role="group"
-      aria-label="Folders"
+      aria-label={t("folders.title")}
       className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10"
     >
       {folders.map((folder) => {
@@ -62,7 +65,7 @@ export function FolderRow({
             key={folder.id}
             type="button"
             aria-pressed={active}
-            aria-label={`Folder ${folder.name}, ${folder.recipeCount} ${folder.recipeCount === 1 ? "Recipe" : "Recipes"}`}
+            aria-label={t("folders.chipLabel", { name: folder.name, count: folder.recipeCount })}
             onClick={() => onChange(active ? null : folder.id)}
             className={filterChipClass(active)}
           >
@@ -79,7 +82,7 @@ export function FolderRow({
       })}
       <button
         type="button"
-        aria-label="New folder"
+        aria-label={t("folders.newFolder")}
         onClick={() => setCreating(true)}
         className={cn(
           filterChipClass(false),
@@ -88,7 +91,7 @@ export function FolderRow({
         )}
       >
         <PlusIcon aria-hidden="true" className="size-4 shrink-0" />
-        {folders.length === 0 ? "New folder" : null}
+        {folders.length === 0 ? t("folders.newFolder") : null}
       </button>
     </div>
   );

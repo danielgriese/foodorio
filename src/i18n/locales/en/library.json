@@ -1,1 +1,166 @@
-{}
+{
+  "title": "Recipe library",
+  "loadFailed": "The Recipe library did not load.",
+  "resultCount_one": "{{count}} Recipe",
+  "resultCount_other": "{{count}} Recipes",
+  "search": {
+    "label": "Search the Recipe library",
+    "placeholder": "Search recipes…",
+    "clear": "Clear search"
+  },
+  "sort": {
+    "buttonLabel": "Sort: {{sort}}",
+    "menuTitle": "Sort by"
+  },
+  "views": {
+    "label": "Recipe views"
+  },
+  "empty": {
+    "try": {
+      "title": "Your Try queue is empty",
+      "body": "Capture a recipe you want to try. It waits here until you cook it."
+    },
+    "all": {
+      "title": "No Recipes yet",
+      "body": "Capture your first recipe from a link to start the Recipe library."
+    },
+    "favorites": {
+      "title": "No Favorites yet",
+      "body": "Mark a Recipe as a Favorite when you want to cook it again and again."
+    },
+    "cookedRecently": {
+      "title": "Nothing cooked yet",
+      "body": "Confirm a Cooking on a Recipe and it shows up here."
+    },
+    "discarded": {
+      "title": "No Discarded Recipes",
+      "body": "Recipes you discard leave the Try queue and wait here."
+    },
+    "folderTitle": "\"{{name}}\" is empty",
+    "folderBody": "Open a Recipe and tap Folders to put it in this folder.",
+    "noMatchTitle": "No Recipes match",
+    "noMatchBody": "Try fewer filters or another search word.",
+    "clearFilters": "Clear all filters",
+    "capture": "Capture a recipe"
+  },
+  "filters": {
+    "title": "Filters",
+    "description": "Narrow the Recipe library. The result count updates as you choose.",
+    "button": "Filters",
+    "buttonActive_one": "Filters, {{count}} active",
+    "buttonActive_other": "Filters, {{count}} active",
+    "clearAll": "Clear all",
+    "showRecipes": "Show recipes",
+    "showCount_one": "Show {{count}} recipe",
+    "showCount_other": "Show {{count}} recipes",
+    "showFewer": "Show fewer",
+    "showAll": "Show all {{count}}",
+    "sections": {
+      "show": "Show",
+      "ingredients": "Ingredients",
+      "totalTime": "Total time",
+      "course": "Course",
+      "occasion": "Occasion",
+      "dishType": "Dish type",
+      "diet": "Diet",
+      "cuisine": "Cuisine",
+      "difficulty": "Difficulty",
+      "source": "Source",
+      "tags": "Tags",
+      "photo": "Photo"
+    },
+    "ingredients": {
+      "include": "Must include",
+      "includePlaceholder": "e.g. chicken",
+      "exclude": "Leave out",
+      "excludePlaceholder": "e.g. nuts",
+      "remove": "Remove {{name}}",
+      "suggestions": "{{label}} suggestions"
+    },
+    "onlyWithPhoto": "Only Recipes with a photo"
+  },
+  "chips": {
+    "label": "Active filters",
+    "remove": "Remove filter {{label}}",
+    "folder": "Folder: {{name}}",
+    "folderDeleted": "Folder: deleted",
+    "withPhoto": "With photo"
+  },
+  "quickFilters": {
+    "label": "Quick filters",
+    "chipLabel_one": "{{label}}, {{count}} Recipe",
+    "chipLabel_other": "{{label}}, {{count}} Recipes"
+  },
+  "folders": {
+    "title": "Folders",
+    "description": "Tap a folder to put this Recipe in it or to take it out. Changes save at once.",
+    "newFolder": "New folder",
+    "newFolderName": "New folder name",
+    "folderName": "Folder name",
+    "saveName": "Save folder name",
+    "chipLabel_one": "Folder {{name}}, {{count}} Recipe",
+    "chipLabel_other": "Folder {{name}}, {{count}} Recipes",
+    "lineLabel": "Folder {{name}}",
+    "rename": "Rename folder {{name}}",
+    "delete": "Delete folder {{name}}",
+    "loadFailed": "The folders did not load.",
+    "loading": "Loading folders…",
+    "empty": "No folders yet. A folder groups Recipes under a name of your own, for example \"Kids\".",
+    "deleteTitle": "Delete the folder \"{{name}}\"?",
+    "deleteBody_one": "The Recipe in this folder stays in the Recipe library. Only the folder goes.",
+    "deleteBody_other": "The {{count}} Recipes in this folder stay in the Recipe library. Only the folder goes.",
+    "deleteBodyEmpty": "Recipes stay in the Recipe library. Only the folder goes.",
+    "keep": "Keep folder",
+    "deleteConfirm": "Delete folder"
+  },
+  "voice": {
+    "start": "Filter by voice",
+    "stop": "Stop recording",
+    "reading": "Reading your filter request",
+    "readingStatus": "Reading your filter request…",
+    "listening": "Listening… {{seconds}} s. Tap to stop.",
+    "heard": "“{{text}}”",
+    "filtersApplied": "Filters applied.",
+    "unsupported": "This browser cannot record audio.",
+    "denied": "Microphone access is off. Allow it for Foodorio in the browser settings.",
+    "noMicrophone": "No microphone found.",
+    "empty": "Nothing was recorded. Try again.",
+    "nothingUnderstood": "Not understood. Nothing changed.",
+    "nothingUnderstoodHeard": "“{{heard}}”: Not understood. Nothing changed.",
+    "error": "Error."
+  },
+  "card": {
+    "cookedToday": "Cooked today",
+    "cookedYesterday": "Cooked yesterday",
+    "cookedDaysAgo_one": "Cooked {{count}} day ago",
+    "cookedDaysAgo_other": "Cooked {{count}} days ago",
+    "cookedWeeksAgo_one": "Cooked {{count}} week ago",
+    "cookedWeeksAgo_other": "Cooked {{count}} weeks ago",
+    "cookedMonthsAgo_one": "Cooked {{count}} month ago",
+    "cookedMonthsAgo_other": "Cooked {{count}} months ago",
+    "addFavorite": "Add {{title}} to Favorites",
+    "removeFavorite": "Remove {{title}} from Favorites",
+    "estimated": ", estimated",
+    "new": "New",
+    "planned": "Planned · {{date}}",
+    "linkOnly": "Link only · {{source}}"
+  },
+  "cookSoon": {
+    "label": "Cook soon",
+    "chipLabel_one": "Cook soon, {{count}} Recipe",
+    "chipLabel_other": "Cook soon, {{count}} Recipes",
+    "you": "You",
+    "youWantThis": "You want this",
+    "vote": "Vote to cook {{title}} soon",
+    "removeVote": "Remove your Cook-soon vote from {{title}}",
+    "summary": {
+      "nobody": "Nobody asked for this yet",
+      "onlyYou": "You want to cook this soon",
+      "youAndOne": "Match! You and {{name}} want this",
+      "youAndOthers_one": "Match! You and {{count}} other want this",
+      "youAndOthers_other": "Match! You and {{count}} others want this",
+      "one": "{{name}} wants to cook this soon",
+      "many": "Match! {{names}} and {{last}} want this"
+    }
+  }
+}

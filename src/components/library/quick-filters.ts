@@ -2,6 +2,7 @@ import type {
   RecipeLibraryFacetsFieldsFragment,
   RecipeTotalTimeRange,
 } from "@/graphql/generated/graphql";
+import type { EnumGroup } from "../../i18n/enum-labels";
 import { CUISINE_GROUPS } from "../../recipes/recipe-classification";
 
 import { type LibraryState, toggleValue } from "./library-state";
@@ -43,11 +44,35 @@ const GROUP_ORDER: QuickFilterGroup[] = [
   "time",
   "source",
 ];
+/** The groups of enums.json that hold the labels of the quick filter groups. */
+const ENUM_GROUPS: Partial<Record<QuickFilterGroup, EnumGroup>> = {
+  course: "course",
+  occasion: "occasion",
+  cuisine: "cuisine",
+  dishType: "dishType",
+  diet: "diet",
+  source: "sourcePlatform",
+};
+/**
+ * The time ranges the row offers, with their English labels. The interface
+ * passes `label` and shows enums.json (group `timeQuick`) instead.
+ */
 const TIME_LABELS: Record<string, string> = {
   le15: "Under 15 min",
   le30: "Under 30 min",
   le45: "Under 45 min",
   le60: "Under 1 h",
+};
+
+/**
+ * How the interface shows the labels. Without it the labels are the
+ * server's English ones, sorted by the default locale.
+ */
+export type QuickFilterLabels = {
+  /** The label of a preset value in the interface language (`useEnumLabel()`). */
+  label?: (group: EnumGroup, value: string, fallback: string) => string;
+  /** The interface language, for the A–Z order of the labels. */
+  language?: string;
 };
 
 const toTotalTime = (value: string) => value.toUpperCase() as RecipeTotalTimeRange;
@@ -75,11 +100,14 @@ function isUseful(count: number, total: number): boolean {
  *   splits of every other group (two per group), up to the limit.
  * - A cuisine group such as "Asian" selects all its cuisines in the
  *   filter state, so the filter sheet shows the same cuisines selected.
+ * - Preset values show in the interface language through `labels`; free
+ *   values (website names, Ingredients) keep the server's label.
  */
 export function buildQuickFilters(
   state: LibraryState,
   facets: Facets,
   totalCount: number,
+  { label = (_group, _value, fallback) => fallback, language }: QuickFilterLabels = {},
 ): QuickFilter[] {
   const active: QuickFilter[] = [];
   const candidates: QuickFilter[] = [];
@@ -91,12 +119,13 @@ export function buildQuickFilters(
     { narrowsWhenActive = false } = {},
   ) => {
     const selected = state[key];
+    const enumGroup = ENUM_GROUPS[group];
 
     for (const option of options) {
       const filter: QuickFilter = {
         key: `${group}:${option.value}`,
         group,
-        label: option.label,
+        label: enumGroup ? label(enumGroup, option.value, option.label) : option.label,
         count: option.count,
         active: selected.includes(option.value),
         toggle: { [key]: toggleValue(selected, option.value) },
@@ -142,7 +171,7 @@ export function buildQuickFilters(
     const filter: QuickFilter = {
       key: `cuisine-group:${group.value}`,
       group: "cuisine",
-      label: group.label,
+      label: label("cuisineGroup", group.value, group.label),
       count,
       active: isActive,
       toggle: {
@@ -192,10 +221,10 @@ export function buildQuickFilters(
 
   // Total time is one range: show the active one, else the best split.
   for (const option of facets.totalTimes) {
-    const label = TIME_LABELS[option.value];
+    const english = TIME_LABELS[option.value];
     const value = toTotalTime(option.value);
 
-    if (!label) {
+    if (!english) {
       continue;
     }
 
@@ -203,7 +232,7 @@ export function buildQuickFilters(
     const filter: QuickFilter = {
       key: `time:${option.value}`,
       group: "time",
-      label,
+      label: label("timeQuick", option.value, english),
       count: option.count,
       active: isActive,
       toggle: { totalTime: isActive ? null : value },
@@ -220,9 +249,11 @@ export function buildQuickFilters(
   const byBalance = (a: QuickFilter, b: QuickFilter) =>
     balance(b.count, totalCount) - balance(a.count, totalCount) ||
     b.count - a.count ||
-    a.label.localeCompare(b.label);
+    a.label.localeCompare(b.label, language);
 
-  active.sort((a, b) => groupRank(a) - groupRank(b) || a.label.localeCompare(b.label));
+  active.sort(
+    (a, b) => groupRank(a) - groupRank(b) || a.label.localeCompare(b.label, language),
+  );
 
   const chosen: QuickFilter[] = [];
   const perGroup = new Map<QuickFilterGroup, number>();

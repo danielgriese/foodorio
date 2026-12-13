@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -76,6 +77,7 @@ function FilterSheetBody({
   onApply: (next: LibraryState) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("library");
   const [draft, setDraft] = useState(initial);
   const { data, isFetching } = useRecipeLibrarySearch(toQueryInput(draft), {
     limit: 0,
@@ -87,9 +89,9 @@ function FilterSheetBody({
     <>
       <SheetHeader className="flex-row items-center justify-between gap-2 border-b px-5 py-3">
         <div className="flex flex-col">
-          <SheetTitle className="text-xl font-semibold">Filters</SheetTitle>
+          <SheetTitle className="text-xl font-semibold">{t("filters.title")}</SheetTitle>
           <SheetDescription className="sr-only">
-            Narrow the Recipe library. The result count updates as you choose.
+            {t("filters.description")}
           </SheetDescription>
         </div>
         <div className="flex items-center gap-1">
@@ -100,10 +102,10 @@ function FilterSheetBody({
             disabled={activeFilterCount(draft) === 0}
             onClick={() => setDraft({ ...draft, ...EMPTY_FILTERS })}
           >
-            Clear all
+            {t("filters.clearAll")}
           </Button>
           <Button variant="ghost" size="touch" onClick={onClose}>
-            Cancel
+            {t("actions.cancel", { ns: "common" })}
           </Button>
         </div>
       </SheetHeader>
@@ -123,11 +125,7 @@ function FilterSheetBody({
           aria-live="polite"
         >
           {isFetching ? <Spinner data-icon="inline-start" /> : null}
-          {count === undefined
-            ? "Show recipes"
-            : count === 1
-              ? "Show 1 recipe"
-              : `Show ${count} recipes`}
+          {count === undefined ? t("filters.showRecipes") : t("filters.showCount", { count })}
         </Button>
       </SheetFooter>
     </>

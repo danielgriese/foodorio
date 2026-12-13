@@ -13,6 +13,7 @@ import {
   SetCaptureDraftFoldersDocument,
   SetRecipeFoldersDocument,
 } from "@/graphql/generated/graphql";
+import { useUiLanguage } from "@/i18n/format";
 import { graphqlClient } from "@/lib/graphql-client";
 
 import { RECIPE_LIBRARY_QUERY_KEY } from "../app-data";
@@ -49,6 +50,7 @@ function useRefreshFolderUsers() {
 
 export function useCreateRecipeFolder() {
   const queryClient = useQueryClient();
+  const language = useUiLanguage();
 
   return useMutation({
     mutationFn: async (name: string) =>
@@ -63,7 +65,7 @@ export function useCreateRecipeFolder() {
       queryClient.setQueryData<RecipeFolderOption[]>(RECIPE_FOLDERS_QUERY_KEY, (current) =>
         current && !current.some(({ id }) => id === folder.id)
           ? [...current, { id: folder.id, name: folder.name ?? "", recipeCount: 0 }].sort(
-              (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+              (a, b) => a.name.localeCompare(b.name, language, { sensitivity: "base" }),
             )
           : current,
       );

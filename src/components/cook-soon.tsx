@@ -1,7 +1,9 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { UtensilsIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { SetCookSoonVoteDocument } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
@@ -43,6 +45,7 @@ export function useSetCookSoonVote() {
  * already shows the result, so a tap answers at once.
  */
 function useVoteState(recipe: VotedRecipe, memberName: string | undefined) {
+  const { t } = useTranslation("library");
   const setVote = useSetCookSoonVote();
   const stored = recipe.cookSoonVoters ?? [];
   const storedMine = Boolean(recipe.cookSoonVotedByMe);
@@ -51,7 +54,7 @@ function useVoteState(recipe: VotedRecipe, memberName: string | undefined) {
       ? setVote.variables.wanted
       : undefined;
   const votedByMe = pending ?? storedMine;
-  const me = memberName ?? "You";
+  const me = memberName ?? t("cookSoon.you");
   const voters =
     votedByMe === storedMine
       ? stored
@@ -67,15 +70,26 @@ function useVoteState(recipe: VotedRecipe, memberName: string | undefined) {
   };
 }
 
-export function cookSoonSummary(voters: string[], votedByMe: boolean, me?: string) {
+/** Who wants to cook the Recipe soon, as one sentence. `t` is the `library` namespace. */
+export function cookSoonSummary(
+  voters: string[],
+  votedByMe: boolean,
+  me: string | undefined,
+  t: TFunction<"library">,
+): string {
   const others = voters.filter((name) => name !== me || !votedByMe);
 
-  if (voters.length === 0) return "Nobody asked for this yet";
-  if (votedByMe && others.length === 0) return "You want to cook this soon";
-  if (votedByMe && others.length === 1) return `Match! You and ${others[0]} want this`;
-  if (votedByMe) return `Match! You and ${others.length} others want this`;
-  if (voters.length === 1) return `${voters[0]} wants to cook this soon`;
-  return `Match! ${voters.slice(0, -1).join(", ")} and ${voters.at(-1)} want this`;
+  if (voters.length === 0) return t("cookSoon.summary.nobody");
+  if (votedByMe && others.length === 0) return t("cookSoon.summary.onlyYou");
+  if (votedByMe && others.length === 1) {
+    return t("cookSoon.summary.youAndOne", { name: others[0] });
+  }
+  if (votedByMe) return t("cookSoon.summary.youAndOthers", { count: others.length });
+  if (voters.length === 1) return t("cookSoon.summary.one", { name: voters[0] });
+  return t("cookSoon.summary.many", {
+    names: voters.slice(0, -1).join(", "),
+    last: voters.at(-1),
+  });
 }
 
 function Initials({ names, className }: { names: string[]; className?: string }) {
@@ -109,6 +123,7 @@ export function CookSoonCardButton({
   memberName?: string;
   className?: string;
 }) {
+  const { t } = useTranslation("library");
   const { voters, votedByMe, isMatch, toggle } = useVoteState(recipe, memberName);
 
   return (
@@ -117,10 +132,10 @@ export function CookSoonCardButton({
       aria-pressed={votedByMe}
       aria-label={
         votedByMe
-          ? `Remove your Cook-soon vote from ${recipe.title}`
-          : `Vote to cook ${recipe.title} soon`
+          ? t("cookSoon.removeVote", { title: recipe.title })
+          : t("cookSoon.vote", { title: recipe.title })
       }
-      title={cookSoonSummary(voters, votedByMe, memberName)}
+      title={cookSoonSummary(voters, votedByMe, memberName, t)}
       data-testid="cook-soon-button"
       data-match={isMatch || undefined}
       className={cn(
@@ -175,11 +190,12 @@ export function CookSoonPanel({
   /** Further actions, shown after the vote button. */
   children?: React.ReactNode;
 }) {
+  const { t } = useTranslation("library");
   const { voters, votedByMe, isMatch, toggle } = useVoteState(recipe, memberName);
 
   return (
     <section
-      aria-label="Cook soon"
+      aria-label={t("cookSoon.label")}
       className={cn(
         "flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center",
         isMatch ? "bg-primary/10" : "bg-secondary",
@@ -198,7 +214,7 @@ export function CookSoonPanel({
           className={cn("text-[15px] leading-5 font-medium", isMatch && "text-primary")}
           role="status"
         >
-          {cookSoonSummary(voters, votedByMe, memberName)}
+          {cookSoonSummary(voters, votedByMe, memberName, t)}
         </p>
       </div>
       <div className="flex gap-2">
@@ -214,7 +230,7 @@ export function CookSoonPanel({
           )}
         >
           <UtensilsIcon aria-hidden="true" className="size-4" />
-          {votedByMe ? "You want this" : "Cook soon"}
+          {votedByMe ? t("cookSoon.youWantThis") : t("cookSoon.label")}
         </button>
         {children}
       </div>

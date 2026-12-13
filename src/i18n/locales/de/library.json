@@ -1,1 +1,166 @@
-{}
+{
+  "title": "Rezeptsammlung",
+  "loadFailed": "Die Rezeptsammlung wurde nicht geladen.",
+  "resultCount_one": "{{count}} Rezept",
+  "resultCount_other": "{{count}} Rezepte",
+  "search": {
+    "label": "Rezeptsammlung durchsuchen",
+    "placeholder": "Rezepte suchen …",
+    "clear": "Suche leeren"
+  },
+  "sort": {
+    "buttonLabel": "Sortieren: {{sort}}",
+    "menuTitle": "Sortieren nach"
+  },
+  "views": {
+    "label": "Rezeptansichten"
+  },
+  "empty": {
+    "try": {
+      "title": "Deine Probierliste ist leer",
+      "body": "Erfasse ein Rezept, das du ausprobieren willst. Es wartet hier, bis du es kochst."
+    },
+    "all": {
+      "title": "Noch keine Rezepte",
+      "body": "Erfasse dein erstes Rezept über einen Link. So beginnt deine Rezeptsammlung."
+    },
+    "favorites": {
+      "title": "Noch keine Favoriten",
+      "body": "Markiere ein Rezept als Favorit, wenn du es immer wieder kochen willst."
+    },
+    "cookedRecently": {
+      "title": "Noch nichts gekocht",
+      "body": "Bestätige bei einem Rezept das Kochen. Dann erscheint es hier."
+    },
+    "discarded": {
+      "title": "Keine verworfenen Rezepte",
+      "body": "Rezepte, die du verwirfst, verlassen die Probierliste und warten hier."
+    },
+    "folderTitle": "„{{name}}“ ist leer",
+    "folderBody": "Öffne ein Rezept und tippe auf „Ordner“, um es in diesen Ordner zu legen.",
+    "noMatchTitle": "Keine passenden Rezepte",
+    "noMatchBody": "Versuch es mit weniger Filtern oder einem anderen Suchwort.",
+    "clearFilters": "Alle Filter zurücksetzen",
+    "capture": "Rezept erfassen"
+  },
+  "filters": {
+    "title": "Filter",
+    "description": "Grenze die Rezeptsammlung ein. Die Trefferzahl ändert sich mit deiner Auswahl.",
+    "button": "Filter",
+    "buttonActive_one": "Filter, {{count}} aktiv",
+    "buttonActive_other": "Filter, {{count}} aktiv",
+    "clearAll": "Zurücksetzen",
+    "showRecipes": "Rezepte anzeigen",
+    "showCount_one": "{{count}} Rezept anzeigen",
+    "showCount_other": "{{count}} Rezepte anzeigen",
+    "showFewer": "Weniger anzeigen",
+    "showAll": "Alle {{count}} anzeigen",
+    "sections": {
+      "show": "Anzeigen",
+      "ingredients": "Zutaten",
+      "totalTime": "Gesamtzeit",
+      "course": "Gang",
+      "occasion": "Anlass",
+      "dishType": "Art des Gerichts",
+      "diet": "Ernährungsweise",
+      "cuisine": "Küche",
+      "difficulty": "Schwierigkeit",
+      "source": "Quelle",
+      "tags": "Tags",
+      "photo": "Foto"
+    },
+    "ingredients": {
+      "include": "Muss enthalten",
+      "includePlaceholder": "z. B. Hähnchen",
+      "exclude": "Weglassen",
+      "excludePlaceholder": "z. B. Nüsse",
+      "remove": "{{name}} entfernen",
+      "suggestions": "Vorschläge: {{label}}"
+    },
+    "onlyWithPhoto": "Nur Rezepte mit Foto"
+  },
+  "chips": {
+    "label": "Aktive Filter",
+    "remove": "Filter {{label}} entfernen",
+    "folder": "Ordner: {{name}}",
+    "folderDeleted": "Ordner: gelöscht",
+    "withPhoto": "Mit Foto"
+  },
+  "quickFilters": {
+    "label": "Schnellfilter",
+    "chipLabel_one": "{{label}}, {{count}} Rezept",
+    "chipLabel_other": "{{label}}, {{count}} Rezepte"
+  },
+  "folders": {
+    "title": "Ordner",
+    "description": "Tippe auf einen Ordner, um dieses Rezept hineinzulegen oder herauszunehmen. Änderungen werden sofort gespeichert.",
+    "newFolder": "Neuer Ordner",
+    "newFolderName": "Name des neuen Ordners",
+    "folderName": "Ordnername",
+    "saveName": "Ordnernamen speichern",
+    "chipLabel_one": "Ordner {{name}}, {{count}} Rezept",
+    "chipLabel_other": "Ordner {{name}}, {{count}} Rezepte",
+    "lineLabel": "Ordner {{name}}",
+    "rename": "Ordner {{name}} umbenennen",
+    "delete": "Ordner {{name}} löschen",
+    "loadFailed": "Die Ordner wurden nicht geladen.",
+    "loading": "Ordner laden …",
+    "empty": "Noch keine Ordner. Ein Ordner fasst Rezepte unter einem eigenen Namen zusammen, zum Beispiel „Kinder“.",
+    "deleteTitle": "Ordner „{{name}}“ löschen?",
+    "deleteBody_one": "Das Rezept in diesem Ordner bleibt in der Rezeptsammlung. Nur der Ordner wird gelöscht.",
+    "deleteBody_other": "Die {{count}} Rezepte in diesem Ordner bleiben in der Rezeptsammlung. Nur der Ordner wird gelöscht.",
+    "deleteBodyEmpty": "Rezepte bleiben in der Rezeptsammlung. Nur der Ordner wird gelöscht.",
+    "keep": "Ordner behalten",
+    "deleteConfirm": "Ordner löschen"
+  },
+  "voice": {
+    "start": "Per Sprache filtern",
+    "stop": "Aufnahme stoppen",
+    "reading": "Deine Filteranfrage wird gelesen",
+    "readingStatus": "Deine Filteranfrage wird gelesen …",
+    "listening": "Ich höre zu … {{seconds}} s. Zum Stoppen tippen.",
+    "heard": "„{{text}}“",
+    "filtersApplied": "Filter angewendet.",
+    "unsupported": "Dieser Browser kann kein Audio aufnehmen.",
+    "denied": "Der Mikrofonzugriff ist aus. Erlaube ihn für Foodorio in den Browser-Einstellungen.",
+    "noMicrophone": "Kein Mikrofon gefunden.",
+    "empty": "Nichts aufgenommen. Versuch es noch einmal.",
+    "nothingUnderstood": "Nicht verstanden. Nichts geändert.",
+    "nothingUnderstoodHeard": "„{{heard}}“: Nicht verstanden. Nichts geändert.",
+    "error": "Fehler."
+  },
+  "card": {
+    "cookedToday": "Heute gekocht",
+    "cookedYesterday": "Gestern gekocht",
+    "cookedDaysAgo_one": "Vor {{count}} Tag gekocht",
+    "cookedDaysAgo_other": "Vor {{count}} Tagen gekocht",
+    "cookedWeeksAgo_one": "Vor {{count}} Woche gekocht",
+    "cookedWeeksAgo_other": "Vor {{count}} Wochen gekocht",
+    "cookedMonthsAgo_one": "Vor {{count}} Monat gekocht",
+    "cookedMonthsAgo_other": "Vor {{count}} Monaten gekocht",
+    "addFavorite": "{{title}} zu den Favoriten hinzufügen",
+    "removeFavorite": "{{title}} aus den Favoriten entfernen",
+    "estimated": ", geschätzt",
+    "new": "Neu",
+    "planned": "Geplant · {{date}}",
+    "linkOnly": "Nur Link · {{source}}"
+  },
+  "cookSoon": {
+    "label": "Bald kochen",
+    "chipLabel_one": "Bald kochen, {{count}} Rezept",
+    "chipLabel_other": "Bald kochen, {{count}} Rezepte",
+    "you": "Du",
+    "youWantThis": "Du willst das",
+    "vote": "Für „Bald kochen“ stimmen: {{title}}",
+    "removeVote": "Deine Stimme für „Bald kochen“ entfernen: {{title}}",
+    "summary": {
+      "nobody": "Noch niemand will das kochen",
+      "onlyYou": "Du willst das bald kochen",
+      "youAndOne": "Treffer! Du und {{name}} wollt das",
+      "youAndOthers_one": "Treffer! Du und {{count}} weitere Person wollt das",
+      "youAndOthers_other": "Treffer! Du und {{count}} andere wollt das",
+      "one": "{{name}} will das bald kochen",
+      "many": "Treffer! {{names}} und {{last}} wollen das"
+    }
+  }
+}

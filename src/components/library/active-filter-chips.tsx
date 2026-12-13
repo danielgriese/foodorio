@@ -1,16 +1,18 @@
 "use client";
 
 import { XIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import type { RecipeLibraryFacetsFieldsFragment } from "@/graphql/generated/graphql";
+import { useEnumLabel } from "@/i18n/enum-labels";
 import { cn } from "@/lib/utils";
 
 import {
   activeFilterCount,
   EMPTY_FILTERS,
+  FACET_ENUM_GROUPS,
   type LibraryState,
   type ListFilterKey,
-  TIME_LABELS,
 } from "./library-state";
 
 type Chip = { key: string; label: string; remove: Partial<LibraryState>; tone?: "exclude" };
@@ -31,6 +33,7 @@ export function ActiveFilterChips({
   state,
   facets,
   folderName,
+  folderGone = false,
   onChange,
   className,
 }: {
@@ -38,9 +41,14 @@ export function ActiveFilterChips({
   facets: RecipeLibraryFacetsFieldsFragment | undefined;
   /** The name of the active Recipe folder, once the folders are loaded. */
   folderName?: string;
+  /** The active folder is not in the loaded folders (a member deleted it). */
+  folderGone?: boolean;
   onChange: (next: Partial<LibraryState>) => void;
   className?: string;
 }) {
+  const { t } = useTranslation("library");
+  const label = useEnumLabel();
+
   if (activeFilterCount(state) === 0) {
     return null;
   }
@@ -48,7 +56,9 @@ export function ActiveFilterChips({
   const labelFor = (key: ListFilterKey, value: string) => {
     const facetKey = FACET_KEYS[key];
     const options = facetKey ? (facets?.[facetKey] as { value: string; label: string }[] | undefined) : undefined;
-    return options?.find((option) => option.value === value)?.label ?? value;
+    const serverLabel = options?.find((option) => option.value === value)?.label ?? value;
+    const group = FACET_ENUM_GROUPS[key];
+    return group ? label(group, value, serverLabel) : serverLabel;
   };
   const ingredientLabel = (value: string) =>
     facets?.ingredients.find((option) => option.value === value)?.label ?? value;
@@ -57,7 +67,9 @@ export function ActiveFilterChips({
   if (state.folder) {
     chips.push({
       key: "folder",
-      label: `Folder: ${folderName ?? "…"}`,
+      label: folderGone
+        ? t("chips.folderDeleted")
+        : t("chips.folder", { name: folderName ?? "…" }),
       remove: { folder: null },
     });
   }
@@ -87,23 +99,23 @@ export function ActiveFilterChips({
     });
   }
   if (state.totalTime) {
-    chips.push({ key: "time", label: TIME_LABELS[state.totalTime], remove: { totalTime: null } });
+    chips.push({ key: "time", label: label("time", state.totalTime), remove: { totalTime: null } });
   }
   if (state.hasImage) {
-    chips.push({ key: "img", label: "With photo", remove: { hasImage: false } });
+    chips.push({ key: "img", label: t("chips.withPhoto"), remove: { hasImage: false } });
   }
 
   return (
     <div
       className={cn("scrollbar-none flex items-center gap-2 overflow-x-auto py-1", className)}
-      aria-label="Active filters"
+      aria-label={t("chips.label")}
     >
       {chips.map((chip) => (
         <button
           key={chip.key}
           type="button"
           onClick={() => onChange(chip.remove)}
-          aria-label={`Remove filter ${chip.label}`}
+          aria-label={t("chips.remove", { label: chip.label })}
           className={cn(
             "flex h-9 shrink-0 items-center gap-1 rounded-full pr-2 pl-3 text-sm font-medium transition-colors",
             chip.tone === "exclude"
@@ -120,7 +132,7 @@ export function ActiveFilterChips({
         onClick={() => onChange(EMPTY_FILTERS)}
         className="h-9 shrink-0 rounded-full px-3 text-sm font-medium text-primary hover:underline"
       >
-        Clear all
+        {t("filters.clearAll")}
       </button>
     </div>
   );

@@ -3,10 +3,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { LoaderCircleIcon, MicIcon, SquareIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import { VoiceFilterDocument } from "@/graphql/generated/graphql";
-import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
+import { useServerMessage } from "@/i18n/use-server-message";
+import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 import {
   VOICE_MAX_RECORDING_SECONDS,
@@ -25,13 +27,8 @@ type Phase =
 const NOTICE_MS = 5_000;
 const BITS_PER_SECOND = 64_000;
 
-const MESSAGES = {
-  unsupported: "This browser cannot record audio.",
-  denied: "Microphone access is off. Allow it for Foodorio in the browser settings.",
-  noMicrophone: "No microphone found.",
-  empty: "Nothing was recorded. Try again.",
-  nothingUnderstood: "Not understood. Nothing changed.",
-} as const;
+/** Why the microphone gave no recording: a key of library.json under `voice`. */
+type MicrophoneProblem = "unsupported" | "denied" | "noMicrophone";
 
 function recorderType(): string | undefined {
   return VOICE_RECORDER_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
@@ -46,11 +43,11 @@ async function toBase64(blob: Blob): Promise<string> {
   return btoa(binary);
 }
 
-function microphoneError(error: unknown): string {
+function microphoneError(error: unknown): MicrophoneProblem {
   const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError" || name === "SecurityError") return MESSAGES.denied;
-  if (name === "NotFoundError") return MESSAGES.noMicrophone;
-  return MESSAGES.unsupported;
+  if (name === "NotAllowedError" || name === "SecurityError") return "denied";
+  if (name === "NotFoundError") return "noMicrophone";
+  return "unsupported";
 }
 
 /**
@@ -66,6 +63,8 @@ export function VoiceFilterButton({
   state: LibraryState;
   onApply: (next: LibraryState) => void;
 }) {
+  const { t } = useTranslation("library");
+  const { errorMessage } = useServerMessage();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const recorder = useRef<MediaRecorder | null>(null);
   const timers = useRef<number[]>([]);
@@ -92,17 +91,17 @@ export function VoiceFilterButton({
     onSuccess: ({ voiceFilter }) => {
       if (voiceFilter.status === "APPLIED" && voiceFilter.filters !== null) {
         onApply(parseLibraryState(new URLSearchParams(voiceFilter.filters)));
-        notice({ kind: "heard", text: voiceFilter.heard || "Filters applied." });
+        notice({ kind: "heard", text: voiceFilter.heard || t("voice.filtersApplied") });
       } else {
         notice({
           kind: "error",
           text: voiceFilter.heard
-            ? `“${voiceFilter.heard}”: ${MESSAGES.nothingUnderstood}`
-            : MESSAGES.nothingUnderstood,
+            ? t("voice.nothingUnderstoodHeard", { heard: voiceFilter.heard })
+            : t("voice.nothingUnderstood"),
         });
       }
     },
-    onError: (error) => notice({ kind: "error", text: graphqlErrorMessage(error) ?? "Error." }),
+    onError: (error) => notice({ kind: "error", text: errorMessage(error) ?? t("voice.error") }),
   });
 
   // Stop the microphone when the library unmounts mid-recording.
@@ -124,7 +123,7 @@ export function VoiceFilterButton({
     clearTimers();
 
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      notice({ kind: "error", text: MESSAGES.unsupported });
+      notice({ kind: "error", text: t("voice.unsupported") });
       return;
     }
 
@@ -132,7 +131,7 @@ export function VoiceFilterButton({
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (error) {
-      notice({ kind: "error", text: microphoneError(error) });
+      notice({ kind: "error", text: t(`voice.${microphoneError(error)}`) });
       return;
     }
 
@@ -156,7 +155,7 @@ export function VoiceFilterButton({
         type: (next.mimeType || mimeType || "audio/mp4").split(";")[0],
       });
       if (recording.size === 0) {
-        notice({ kind: "error", text: MESSAGES.empty });
+        notice({ kind: "error", text: t("voice.empty") });
         return;
       }
       setPhase({ kind: "thinking" });
@@ -190,10 +189,10 @@ export function VoiceFilterButton({
   const recording = phase.kind === "recording";
   const thinking = phase.kind === "thinking";
   const label = recording
-    ? "Stop recording"
+    ? t("voice.stop")
     : thinking
-      ? "Reading your filter request"
-      : "Filter by voice";
+      ? t("voice.reading")
+      : t("voice.start");
 
   return (
     <div className="relative shrink-0">
@@ -233,11 +232,11 @@ export function VoiceFilterButton({
         )}
       >
         {phase.kind === "recording"
-          ? `Listening… ${VOICE_MAX_RECORDING_SECONDS - phase.seconds} s. Tap to stop.`
+          ? t("voice.listening", { seconds: VOICE_MAX_RECORDING_SECONDS - phase.seconds })
           : phase.kind === "thinking"
-            ? "Reading your filter request…"
+            ? t("voice.readingStatus")
             : phase.kind === "heard"
-              ? `“${phase.text}”`
+              ? t("voice.heard", { text: phase.text })
               : phase.kind === "error"
                 ? phase.text
                 : ""}

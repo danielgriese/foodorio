@@ -2,6 +2,7 @@
 
 import { CheckIcon, XIcon } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ export function FolderNameForm({
   onCancel: () => void;
   className?: string;
 }) {
+  const { t } = useTranslation("library");
   const [name, setName] = useState(initialName);
   const trimmed = name.trim();
 
@@ -69,7 +71,7 @@ export function FolderNameForm({
         <button
           type="submit"
           disabled={!trimmed || pending}
-          aria-label="Save folder name"
+          aria-label={t("folders.saveName")}
           className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity disabled:opacity-40"
         >
           {pending ? <Spinner /> : <CheckIcon aria-hidden="true" className="size-5" />}
@@ -77,7 +79,7 @@ export function FolderNameForm({
         <button
           type="button"
           onClick={onCancel}
-          aria-label="Cancel"
+          aria-label={t("actions.cancel", { ns: "common" })}
           className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"
         >
           <XIcon aria-hidden="true" className="size-5" />

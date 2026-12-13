@@ -17,19 +17,20 @@ import {
   XIcon,
 } from "lucide-react";
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type {
   RecipeLibraryFacetsFieldsFragment,
   RecipeTotalTimeRange,
 } from "@/graphql/generated/graphql";
+import { useEnumLabel } from "@/i18n/enum-labels";
 import { cn } from "@/lib/utils";
 
 import {
+  FACET_ENUM_GROUPS,
   type LibraryState,
   type ListFilterKey,
-  TIME_LABELS,
   toggleValue,
-  VIEW_LABELS,
   VIEW_ORDER,
 } from "./library-state";
 
@@ -118,6 +119,7 @@ function ChipGroup({
   /** Show only this many options until "Show all" is pressed. */
   collapsedCount?: number;
 }) {
+  const { t } = useTranslation("library");
   const [expanded, setExpanded] = useState(false);
   const visible =
     collapsedCount && !expanded
@@ -144,7 +146,7 @@ function ChipGroup({
           onClick={() => setExpanded((value) => !value)}
           className="h-10 rounded-full px-3 text-sm font-medium text-primary hover:underline"
         >
-          {expanded ? "Show fewer" : `Show all ${options.length}`}
+          {expanded ? t("filters.showFewer") : t("filters.showAll", { count: options.length })}
         </button>
       ) : null}
     </div>
@@ -172,6 +174,7 @@ function IngredientPicker({
   onAdd: (value: string) => void;
   onRemove: (value: string) => void;
 }) {
+  const { t } = useTranslation("library");
   const id = useId();
   const [text, setText] = useState("");
   const term = text.trim().toLowerCase();
@@ -211,7 +214,7 @@ function IngredientPicker({
               key={value}
               type="button"
               onClick={() => onRemove(value)}
-              aria-label={`Remove ${labelOf(value)}`}
+              aria-label={t("filters.ingredients.remove", { name: labelOf(value) })}
               className={cn(
                 "flex h-9 items-center gap-1 rounded-full pr-2 pl-3 text-sm font-medium",
                 tone === "include"
@@ -242,7 +245,7 @@ function IngredientPicker({
         className="h-11 rounded-xl border bg-card px-3.5 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
       />
       {matches.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5" aria-label={`${label} suggestions`}>
+        <div className="flex flex-wrap gap-1.5" aria-label={t("filters.ingredients.suggestions", { label })}>
           {matches.map((option) => (
             <button
               key={option.value}
@@ -277,6 +280,9 @@ export function FilterPanel({
   facets: RecipeLibraryFacetsFieldsFragment | undefined;
   onChange: (next: Partial<LibraryState>) => void;
 }) {
+  const { t } = useTranslation("library");
+  const label = useEnumLabel();
+
   if (!facets) {
     return null;
   }
@@ -289,27 +295,38 @@ export function FilterPanel({
     icon: LucideIcon,
     options: FacetOption[],
     collapsedCount?: number,
-  ) =>
-    options.length > 0 ? (
+  ) => {
+    // Preset values show in the interface language; free values keep the server's label.
+    const group = FACET_ENUM_GROUPS[key];
+
+    return options.length > 0 ? (
       <Section title={title} icon={icon}>
         <ChipGroup
-          options={options}
+          options={
+            group
+              ? options.map((option) => ({
+                  ...option,
+                  label: label(group, option.value, option.label),
+                }))
+              : options
+          }
           selected={state[key]}
           onToggle={toggle(key)}
           collapsedCount={collapsedCount}
         />
       </Section>
     ) : null;
+  };
   const viewCounts = new Map(facets.views.map((option) => [option.value, option.count]));
 
   return (
     <div className="flex flex-col">
-      <Section title="Show" icon={BookmarkIcon}>
+      <Section title={t("filters.sections.show")} icon={BookmarkIcon}>
         <div className="flex flex-wrap gap-2">
           {VIEW_ORDER.map((view) => (
             <FacetChip
               key={view}
-              label={VIEW_LABELS[view]}
+              label={label("view", view)}
               count={viewCounts.get(
                 {
                   TRY: "try",
@@ -327,11 +344,11 @@ export function FilterPanel({
       </Section>
 
       {facets.ingredients.length > 0 ? (
-        <Section title="Ingredients" icon={UtensilsIcon}>
+        <Section title={t("filters.sections.ingredients")} icon={UtensilsIcon}>
           <div className="flex flex-col gap-5">
             <IngredientPicker
-              label="Must include"
-              placeholder="e.g. chicken"
+              label={t("filters.ingredients.include")}
+              placeholder={t("filters.ingredients.includePlaceholder")}
               tone="include"
               selected={state.includeIngredients}
               suggestions={facets.ingredients}
@@ -346,8 +363,8 @@ export function FilterPanel({
               }
             />
             <IngredientPicker
-              label="Leave out"
-              placeholder="e.g. nuts"
+              label={t("filters.ingredients.exclude")}
+              placeholder={t("filters.ingredients.excludePlaceholder")}
               tone="exclude"
               selected={state.excludeIngredients}
               suggestions={facets.ingredients}
@@ -366,7 +383,7 @@ export function FilterPanel({
       ) : null}
 
       {facets.totalTimes.length > 0 ? (
-        <Section title="Total time" icon={ClockIcon}>
+        <Section title={t("filters.sections.totalTime")} icon={ClockIcon}>
           <div className="flex flex-wrap gap-2">
             {facets.totalTimes.map((option) => {
               const value = option.value.toUpperCase() as RecipeTotalTimeRange;
@@ -374,7 +391,7 @@ export function FilterPanel({
               return (
                 <FacetChip
                   key={value}
-                  label={TIME_LABELS[value]}
+                  label={label("time", value)}
                   count={option.count}
                   selected={state.totalTime === value}
                   disabled={option.count === 0}
@@ -388,20 +405,20 @@ export function FilterPanel({
         </Section>
       ) : null}
 
-      {list("courses", "Course", ChefHatIcon, facets.courses, 10)}
-      {list("occasions", "Occasion", CalendarDaysIcon, facets.occasions)}
-      {list("dishTypes", "Dish type", UtensilsIcon, facets.dishTypes)}
-      {list("diets", "Diet", LeafIcon, facets.diets)}
-      {list("cuisines", "Cuisine", GlobeIcon, facets.cuisines, 10)}
-      {list("difficulties", "Difficulty", GaugeIcon, facets.difficulties)}
-      {list("sources", "Source", BookmarkIcon, facets.sources, 8)}
-      {list("tags", "Tags", TagIcon, facets.tags, 12)}
+      {list("courses", t("filters.sections.course"), ChefHatIcon, facets.courses, 10)}
+      {list("occasions", t("filters.sections.occasion"), CalendarDaysIcon, facets.occasions)}
+      {list("dishTypes", t("filters.sections.dishType"), UtensilsIcon, facets.dishTypes)}
+      {list("diets", t("filters.sections.diet"), LeafIcon, facets.diets)}
+      {list("cuisines", t("filters.sections.cuisine"), GlobeIcon, facets.cuisines, 10)}
+      {list("difficulties", t("filters.sections.difficulty"), GaugeIcon, facets.difficulties)}
+      {list("sources", t("filters.sections.source"), BookmarkIcon, facets.sources, 8)}
+      {list("tags", t("filters.sections.tags"), TagIcon, facets.tags, 12)}
 
       {facets.withImage > 0 || state.hasImage ? (
-        <Section title="Photo" icon={ImageIcon}>
+        <Section title={t("filters.sections.photo")} icon={ImageIcon}>
           <div className="flex flex-wrap gap-2">
             <FacetChip
-              label="Only Recipes with a photo"
+              label={t("filters.onlyWithPhoto")}
               count={facets.withImage}
               selected={state.hasImage}
               onClick={() => onChange({ hasImage: !state.hasImage })}

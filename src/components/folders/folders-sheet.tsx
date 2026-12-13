@@ -2,6 +2,7 @@
 
 import { CheckIcon, FolderIcon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   AlertDialog,
@@ -21,7 +22,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { graphqlErrorMessage } from "@/lib/graphql-client";
+import { useServerMessage } from "@/i18n/use-server-message";
 import { cn } from "@/lib/utils";
 
 import { useMediaQuery } from "../library/use-library-state";
@@ -98,6 +99,8 @@ function FoldersSheetBody({
   error?: string;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("library");
+  const { errorMessage } = useServerMessage();
   const { data: folders, error: loadError } = useRecipeFolders();
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -113,15 +116,15 @@ function FoldersSheetBody({
         : [...selected, folderId],
     );
   const problem =
-    error ?? (remove.error ? graphqlErrorMessage(remove.error) : undefined);
+    error ?? (remove.error ? errorMessage(remove.error) : undefined);
 
   return (
     <>
       <SheetHeader className="flex-row items-center justify-between gap-2 border-b px-5 py-3">
         <div className="flex flex-col">
-          <SheetTitle className="text-xl font-semibold">Folders</SheetTitle>
+          <SheetTitle className="text-xl font-semibold">{t("folders.title")}</SheetTitle>
           <SheetDescription className="sr-only">
-            Tap a folder to put this Recipe in it or to take it out. Changes save at once.
+            {t("folders.description")}
           </SheetDescription>
         </div>
         <div className="flex items-center gap-1">
@@ -137,10 +140,10 @@ function FoldersSheetBody({
                 rename.reset();
               }}
             >
-              {editing ? "Done" : "Edit"}
+              {editing ? t("actions.done", { ns: "common" }) : t("actions.edit", { ns: "common" })}
             </Button>
           ) : null}
-          <Button variant="ghost" size="icon-touch" aria-label="Close" onClick={onClose}>
+          <Button variant="ghost" size="icon-touch" aria-label={t("actions.close", { ns: "common" })} onClick={onClose}>
             <XIcon aria-hidden="true" />
           </Button>
         </div>
@@ -154,16 +157,15 @@ function FoldersSheetBody({
         ) : null}
         {loadError ? (
           <p role="alert" className="px-5 py-3 text-sm text-destructive">
-            The folders did not load. {graphqlErrorMessage(loadError)}
+            {t("folders.loadFailed")} {errorMessage(loadError)}
           </p>
         ) : !folders ? (
-          <p className="px-5 py-3 text-sm text-muted-foreground">Loading folders…</p>
+          <p className="px-5 py-3 text-sm text-muted-foreground">{t("folders.loading")}</p>
         ) : (
           <ul className="flex flex-col divide-y divide-border/60">
             {folders.length === 0 ? (
               <li className="px-5 py-3 text-sm text-muted-foreground">
-                No folders yet. A folder groups Recipes under a name of your own, for
-                example &quot;Kids&quot;.
+                {t("folders.empty")}
               </li>
             ) : null}
             {folders.map((folder) => {
@@ -173,10 +175,10 @@ function FoldersSheetBody({
                 return (
                   <li key={folder.id} className="px-3 py-1">
                     <FolderNameForm
-                      label="Folder name"
+                      label={t("folders.folderName")}
                       initialName={folder.name}
                       pending={rename.isPending}
-                      error={rename.error ? graphqlErrorMessage(rename.error) : undefined}
+                      error={rename.error ? errorMessage(rename.error) : undefined}
                       onSubmit={(name) =>
                         rename.mutate(
                           { folderId: folder.id, name },
@@ -201,7 +203,7 @@ function FoldersSheetBody({
                       <Button
                         variant="ghost"
                         size="icon-touch"
-                        aria-label={`Rename folder ${folder.name}`}
+                        aria-label={t("folders.rename", { name: folder.name })}
                         onClick={() => {
                           rename.reset();
                           setRenaming(folder.id);
@@ -213,7 +215,7 @@ function FoldersSheetBody({
                         variant="ghost"
                         size="icon-touch"
                         className="text-destructive hover:text-destructive"
-                        aria-label={`Delete folder ${folder.name}`}
+                        aria-label={t("folders.delete", { name: folder.name })}
                         onClick={() => {
                           remove.reset();
                           setDeleting(folder);
@@ -227,7 +229,7 @@ function FoldersSheetBody({
                       type="button"
                       role="checkbox"
                       aria-checked={checked}
-                      aria-label={`Folder ${folder.name}`}
+                      aria-label={t("folders.lineLabel", { name: folder.name })}
                       onClick={() => toggle(folder.id)}
                       className={cn(LINE, "transition-colors hover:bg-secondary/60 active:bg-secondary")}
                     >
@@ -256,9 +258,9 @@ function FoldersSheetBody({
               {creating ? (
                 <div className="px-3 py-1">
                   <FolderNameForm
-                    label="New folder name"
+                    label={t("folders.newFolderName")}
                     pending={create.isPending}
-                    error={create.error ? graphqlErrorMessage(create.error) : undefined}
+                    error={create.error ? errorMessage(create.error) : undefined}
                     onSubmit={(name) =>
                       create.mutate(name, {
                         onSuccess: (folder) => {
@@ -284,7 +286,7 @@ function FoldersSheetBody({
                   className={cn(LINE, "font-medium text-primary hover:bg-secondary/60")}
                 >
                   <PlusIcon aria-hidden="true" className="size-5 shrink-0" />
-                  New folder
+                  {t("folders.newFolder")}
                 </button>
               )}
             </li>
@@ -300,15 +302,17 @@ function FoldersSheetBody({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete the folder &quot;{deleting?.name}&quot;?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("folders.deleteTitle", { name: deleting?.name ?? "" })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {deleting?.recipeCount
-                ? `The ${deleting.recipeCount === 1 ? "Recipe" : `${deleting.recipeCount} Recipes`} in this folder ${deleting.recipeCount === 1 ? "stays" : "stay"} in the Recipe library. Only the folder goes.`
-                : "Recipes stay in the Recipe library. Only the folder goes."}
+                ? t("folders.deleteBody", { count: deleting.recipeCount })
+                : t("folders.deleteBodyEmpty")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel size="touch">Keep folder</AlertDialogCancel>
+            <AlertDialogCancel size="touch">{t("folders.keep")}</AlertDialogCancel>
             <AlertDialogAction
               size="touch"
               variant="destructive"
@@ -319,7 +323,7 @@ function FoldersSheetBody({
                 setDeleting(null);
               }}
             >
-              Delete folder
+              {t("folders.deleteConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

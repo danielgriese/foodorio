@@ -4,6 +4,7 @@ import type {
   RecipeLibraryView,
   RecipeTotalTimeRange,
 } from "@/graphql/generated/graphql";
+import type { EnumGroup } from "@/i18n/enum-labels";
 
 /**
  * Recipe library screen state, kept in the URL so Back, reload, and
@@ -79,6 +80,24 @@ const LIST_PARAMS: Record<ListFilterKey, string> = {
   excludeIngredients: "exc",
 };
 
+/**
+ * The group of ./locales/<language>/enums.json that holds the labels of a
+ * list filter's preset values. Tags have free values and no group.
+ */
+export const FACET_ENUM_GROUPS: Partial<Record<ListFilterKey, EnumGroup>> = {
+  courses: "course",
+  cuisines: "cuisine",
+  occasions: "occasion",
+  dishTypes: "dishType",
+  diets: "diet",
+  difficulties: "difficulty",
+  sources: "sourcePlatform",
+};
+
+/**
+ * English names for the voice filter's model prompt (src/recipes/voice-filter.ts).
+ * The interface does not read them: it reads enums.json (group `view`).
+ */
 export const VIEW_LABELS: Record<RecipeLibraryView, string> = {
   TRY: "Try queue",
   ALL: "All Recipes",
@@ -93,13 +112,18 @@ export const VIEW_ORDER: RecipeLibraryView[] = [
   "COOKED_RECENTLY",
   "DISCARDED",
 ];
-export const SORT_LABELS: Record<RecipeLibrarySort, string> = {
-  MOST_WANTED: "Most wanted",
-  NEWEST: "Newest added",
-  RECENTLY_COOKED: "Recently cooked",
-  SHORTEST_TIME: "Shortest time",
-  TITLE: "Title A–Z",
-};
+/** The sort orders as the sort menu lists them. Labels: enums.json, group `sort`. */
+export const SORT_ORDER: RecipeLibrarySort[] = [
+  "MOST_WANTED",
+  "NEWEST",
+  "RECENTLY_COOKED",
+  "SHORTEST_TIME",
+  "TITLE",
+];
+/**
+ * English names for the voice filter's model prompt (src/recipes/voice-filter.ts).
+ * The interface does not read them: it reads enums.json (group `time`).
+ */
 export const TIME_LABELS: Record<RecipeTotalTimeRange, string> = {
   LE15: "≤ 15 min",
   LE30: "≤ 30 min",

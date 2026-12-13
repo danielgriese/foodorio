@@ -1,6 +1,10 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
+
 import type { RecipeLibraryFacetsFieldsFragment } from "@/graphql/generated/graphql";
+import { useEnumLabel } from "@/i18n/enum-labels";
+import { useUiLanguage } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 
 import type { LibraryState } from "./library-state";
@@ -35,7 +39,12 @@ export function QuickFilterRow({
   /** A filter toggle that is always shown, before the facet filters. */
   leading?: React.ReactNode;
 }) {
-  const filters = facets ? buildQuickFilters(state, facets, totalCount) : [];
+  const { t } = useTranslation("library");
+  const label = useEnumLabel();
+  const language = useUiLanguage();
+  const filters = facets
+    ? buildQuickFilters(state, facets, totalCount, { label, language })
+    : [];
 
   if (filters.length === 0 && !leading) {
     return null;
@@ -44,7 +53,7 @@ export function QuickFilterRow({
   return (
     <div
       role="group"
-      aria-label="Quick filters"
+      aria-label={t("quickFilters.label")}
       className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10"
     >
       {leading}
@@ -53,7 +62,7 @@ export function QuickFilterRow({
           key={filter.key}
           type="button"
           aria-pressed={filter.active}
-          aria-label={`${filter.label}, ${filter.count} ${filter.count === 1 ? "Recipe" : "Recipes"}`}
+          aria-label={t("quickFilters.chipLabel", { label: filter.label, count: filter.count })}
           onClick={() => onChange(filter.toggle)}
           className={filterChipClass(filter.active)}
         >
