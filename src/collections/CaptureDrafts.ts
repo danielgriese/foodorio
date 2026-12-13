@@ -1,4 +1,4 @@
-import type { CollectionConfig } from "payload";
+import type { CollectionAfterDeleteHook, CollectionConfig } from "payload";
 
 import {
   activeHouseholdMember,
@@ -8,6 +8,18 @@ import {
   operatorOnlyField,
 } from "../access/household-access";
 import { recipeContentFields } from "./fields/recipe-content-fields";
+import { videoFields } from "./fields/video-fields";
+
+/**
+ * A discarded draft releases its Stored video; a confirmed draft handed it
+ * to its Source first, so the file stays.
+ */
+const releaseDraftVideo: CollectionAfterDeleteHook = async ({ doc, req }) => {
+  if (doc?.videoStorageKey) {
+    const { releaseVideo } = await import("../sources/source-video");
+    await releaseVideo(req, doc.videoStorageKey);
+  }
+};
 
 /**
  * A Capture draft: a temporary, Household-visible record of an active
@@ -35,6 +47,7 @@ export const CaptureDrafts: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [assignActiveHousehold],
+    afterDelete: [releaseDraftVideo],
   },
   fields: [
     {
@@ -241,5 +254,7 @@ export const CaptureDrafts: CollectionConfig = {
     },
     { name: "title", type: "text" },
     ...recipeContentFields,
+    // The post's Stored video, until confirm hands it to the Source.
+    ...videoFields,
   ],
 };

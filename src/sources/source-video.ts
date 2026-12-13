@@ -1,0 +1,431 @@
+import type { PayloadRequest } from "payload";
+
+import { relationshipId, requireActiveHouseholdMembership } from "../access/household-access";
+import {
+  NO_VIDEO,
+  videoFieldsOf,
+  type StoredVideoFields,
+} from "../collections/fields/video-fields";
+import { readInstagramVideo } from "../extraction/adapters/instagram";
+import type { SourceVideoCandidate } from "../extraction/types";
+import { newVideoKey, videoStorageFromEnv, type VideoStorage } from "../media/video-storage";
+import type { Recipe, Source } from "../payload-types";
+import { instagramEmbed } from "./instagram-embed";
+import { fetchPublicStream, type PublicStreamResult } from "./public-fetch";
+
+/**
+ * Stored video: the video file of a public Instagram post, kept for the
+ * Household's own player and for taking a frame as the Recipe image.
+ *
+ * The file comes only from the signed `video_url` that Instagram's public
+ * embed page holds, fetched honestly through `fetchPublicStream` (same
+ * User-Agent, no login, no cookies). It streams into the video storage
+ * (src/media/video-storage.ts) without sitting in memory as a whole. Every
+ * failure is quiet: the Capture then finishes as before, with Instagram's
+ * embed player.
+ */
+export const VIDEO_LIMITS = {
+  /** Hard size cap. A 720p reel is about 15 MB per minute. */
+  maxBytes: 80_000_000,
+  /** Smaller files are no real video. */
+  minBytes: 20_000,
+  /** Longer videos are skipped when the embed page states the duration. */
+  maxDurationSeconds: 6 * 60,
+  /** One deadline for the whole download and upload. */
+  timeoutMs: 90_000,
+};
+
+export type VideoDeps = {
+  storage: VideoStorage | null;
+  fetchStream: typeof fetchPublicStream;
+  readVideo: typeof readInstagramVideo;
+  limits: typeof VIDEO_LIMITS;
+  now: () => Date;
+};
+
+export function defaultVideoDeps(): VideoDeps {
+  return {
+    storage: videoStorageFromEnv(),
+    fetchStream: fetchPublicStream,
+    readVideo: readInstagramVideo,
+    limits: VIDEO_LIMITS,
+    now: () => new Date(),
+  };
+}
+
+const MP4_BRAND_OFFSET = 4;
+
+/**
+ * Passes the bytes through, counts them, stops past the size cap, and
+ * checks that the file starts like an MP4 (`ftyp` box at byte 4).
+ */
+function guardedMp4(maxBytes: number) {
+  let bytes = 0;
+  let head = new Uint8Array(0);
+
+  const stream = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      bytes += chunk.byteLength;
+
+      if (bytes > maxBytes) {
+        controller.error(new Error(`The video is larger than ${maxBytes} bytes.`));
+        return;
+      }
+
+      if (head.length < 8) {
+        const joined = new Uint8Array(head.length + chunk.byteLength);
+        joined.set(head);
+        joined.set(chunk, head.length);
+        head = joined.slice(0, 8);
+
+        if (
+          head.length >= 8 &&
+          new TextDecoder().decode(head.slice(MP4_BRAND_OFFSET, 8)) !== "ftyp"
+        ) {
+          controller.error(new Error("The file is not an MP4 video."));
+          return;
+        }
+      }
+
+      controller.enqueue(chunk);
+    },
+  });
+
+  return { stream, bytes: () => bytes };
+}
+
+export type DownloadedVideo = StoredVideoFields & { videoUrl: string; videoStorageKey: string };
+
+/**
+ * Streams the MP4 at the candidate's URL into video storage. Returns the
+ * fields to record, or null when anything fails (and removes a partial
+ * object). Never throws.
+ */
+export async function downloadVideo(
+  req: PayloadRequest,
+  candidate: SourceVideoCandidate,
+  deps: VideoDeps,
+): Promise<DownloadedVideo | null> {
+  const { storage, limits } = deps;
+
+  if (!storage) {
+    return null;
+  }
+
+  if (candidate.durationSeconds != null && candidate.durationSeconds > limits.maxDurationSeconds) {
+    req.payload.logger.info(`Skipped a ${Math.round(candidate.durationSeconds)} s video: too long.`);
+    return null;
+  }
+
+  const key = newVideoKey();
+  let response: PublicStreamResult | null = null;
+  let stored = false;
+
+  try {
+    response = await deps.fetchStream(candidate.url, {
+      accept: "video/mp4,video/*;q=0.8",
+      maxBytes: limits.maxBytes,
+      timeoutMs: limits.timeoutMs,
+    });
+
+    const contentType = response.contentType?.split(";")[0].trim().toLowerCase();
+
+    if (contentType !== "video/mp4") {
+      throw new Error(`Unexpected content type ${contentType ?? "(none)"}.`);
+    }
+
+    if (response.contentLength != null && response.contentLength > limits.maxBytes) {
+      throw new Error(`The video is larger than ${limits.maxBytes} bytes.`);
+    }
+
+    const guard = guardedMp4(limits.maxBytes);
+    const result = await storage.putVideo(key, response.body.pipeThrough(guard.stream), {
+      contentType: "video/mp4",
+      size: response.contentLength,
+    });
+    stored = true;
+    const bytes = guard.bytes();
+
+    if (bytes < limits.minBytes) {
+      throw new Error(`The video has only ${bytes} bytes.`);
+    }
+
+    return {
+      videoUrl: result.url,
+      videoStorageKey: result.key,
+      videoBytes: bytes,
+      videoDurationSeconds: candidate.durationSeconds,
+      videoFetchedAt: deps.now().toISOString(),
+    };
+  } catch (error) {
+    await response?.body.cancel().catch(() => undefined);
+    // A failed upload may leave a partial object behind.
+    await storage.deleteVideo(key).catch(() => undefined);
+    req.payload.logger.warn({
+      msg: `Could not store a Source video${stored ? " (removed again)" : ""}.`,
+      err: error,
+    });
+    return null;
+  }
+}
+
+/** Deletes a stored file unless a Source or Capture draft still uses it. Best effort. */
+export async function releaseVideo(
+  req: PayloadRequest,
+  key: string | null | undefined,
+  storage: VideoStorage | null = videoStorageFromEnv(),
+): Promise<void> {
+  if (!key || !storage) {
+    return;
+  }
+
+  try {
+    const where = { videoStorageKey: { equals: key } };
+    const [sources, drafts] = await Promise.all([
+      req.payload.count({ collection: "sources", where, overrideAccess: true, req }),
+      req.payload.count({ collection: "capture-drafts", where, overrideAccess: true, req }),
+    ]);
+
+    if (sources.totalDocs + drafts.totalDocs === 0) {
+      await storage.deleteVideo(key);
+    }
+  } catch (error) {
+    req.payload.logger.warn({ msg: `Could not delete stored video ${key}.`, err: error });
+  }
+}
+
+async function sourceForDraft(req: PayloadRequest, householdId: number, normalizedUrl: string) {
+  const sources = await req.payload.find({
+    collection: "sources",
+    where: {
+      and: [{ household: { equals: householdId } }, { normalizedUrl: { equals: normalizedUrl } }],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+  return sources.docs[0] ?? null;
+}
+
+export type CaptureVideoOutcome = "stored" | "kept" | "none" | "failed" | "stale";
+
+/**
+ * The Capture workflow's video step. A draft attempt that is still
+ * processing gets the post's video:
+ * - the draft already has one (a retried attempt): kept;
+ * - its Source exists and has one ("Capture again"): the draft shows that
+ *   file, nothing is downloaded;
+ * - otherwise the file is downloaded once. It goes on the existing Source
+ *   (and the draft shows it), or on the draft, which hands it to its
+ *   Source on confirm.
+ * Never throws; every failure leaves the draft without a video.
+ */
+export async function storeCaptureVideo(
+  req: PayloadRequest,
+  draftId: number,
+  attempt: number,
+  candidate: SourceVideoCandidate | null,
+  deps: VideoDeps = defaultVideoDeps(),
+): Promise<CaptureVideoOutcome> {
+  const { loadDraftForExtraction } = await import("../capture/capture-drafts");
+
+  try {
+    const draft = await loadDraftForExtraction(req, draftId, attempt);
+
+    if (!draft) {
+      return "stale";
+    }
+
+    if (draft.videoStorageKey) {
+      return "kept";
+    }
+
+    const householdId = Number(relationshipId(draft.household));
+    const source = draft.normalizedUrl
+      ? await sourceForDraft(req, householdId, draft.normalizedUrl)
+      : null;
+
+    if (source?.videoStorageKey) {
+      await writeDraftVideo(req, draftId, videoFieldsOf(source));
+      return "kept";
+    }
+
+    if (!candidate) {
+      return "none";
+    }
+
+    const video = await downloadVideo(req, candidate, deps);
+
+    if (!video) {
+      return "failed";
+    }
+
+    // The member may have retried or deleted the draft meanwhile.
+    if (!(await loadDraftForExtraction(req, draftId, attempt))) {
+      await deps.storage?.deleteVideo(video.videoStorageKey).catch(() => undefined);
+      return "stale";
+    }
+
+    if (source) {
+      await writeSourceVideo(req, source.id, video);
+    }
+    await writeDraftVideo(req, draftId, video);
+    return "stored";
+  } catch (error) {
+    req.payload.logger.warn({ msg: `Video step failed for Capture draft ${draftId}.`, err: error });
+    return "failed";
+  }
+}
+
+async function writeDraftVideo(req: PayloadRequest, draftId: number, video: StoredVideoFields) {
+  await req.payload.update({
+    collection: "capture-drafts",
+    id: draftId,
+    data: video,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+}
+
+async function writeSourceVideo(req: PayloadRequest, sourceId: number, video: StoredVideoFields) {
+  await req.payload.update({
+    collection: "sources",
+    id: sourceId,
+    data: video,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+}
+
+/**
+ * Confirm: the draft's video goes to the submitted Source (the Instagram
+ * post), unless that Source has one already. The draft's own file is then
+ * released when the draft is deleted.
+ */
+export async function handDraftVideoToSource(
+  req: PayloadRequest,
+  draft: Partial<StoredVideoFields>,
+  source: Pick<Source, "id" | "videoStorageKey">,
+): Promise<void> {
+  if (!draft.videoStorageKey || source.videoStorageKey) {
+    return;
+  }
+
+  await writeSourceVideo(req, source.id, videoFieldsOf(draft));
+}
+
+/** The Recipe's Source first, then its Discovery Sources. */
+function recipeSourceIds(recipe: Pick<Recipe, "source" | "alsoSeenOn">): number[] {
+  return [recipe.source, ...(recipe.alsoSeenOn ?? [])].map((value) =>
+    Number(relationshipId(value)),
+  );
+}
+
+export const NO_VIDEO_MESSAGE =
+  "Instagram did not share a video file for this post. The Instagram player still works.";
+
+/**
+ * "Get video" on a Recipe: stores the video of its first Instagram Source
+ * that has none yet, so a Recipe saved before videos were kept gets one
+ * without a full Capture again. Acts for the requesting member (access
+ * control on); the video fields are written by this trusted operation.
+ * Throws a member-readable error when no video comes back.
+ */
+export async function fetchRecipeVideo(
+  req: PayloadRequest,
+  recipeId: number,
+  deps: VideoDeps = defaultVideoDeps(),
+): Promise<Recipe> {
+  await requireActiveHouseholdMembership(req);
+  const recipe = await req.payload.findByID({
+    collection: "recipes",
+    id: recipeId,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+  const sources = await req.payload.find({
+    collection: "sources",
+    where: { id: { in: recipeSourceIds(recipe) } },
+    limit: 20,
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+  const instagram = recipeSourceIds(recipe)
+    .map((id) => sources.docs.find((source) => source.id === id))
+    .filter((source): source is Source =>
+      Boolean(source && instagramEmbed(source.normalizedUrl ?? source.url)),
+    );
+
+  if (instagram.length === 0) {
+    throw new Error("This Recipe has no Instagram post.");
+  }
+
+  const source = instagram.find((candidate) => !candidate.videoStorageKey);
+
+  if (source) {
+    if (!deps.storage) {
+      throw new Error("No video storage is set up for this Foodorio.");
+    }
+
+    let candidate: SourceVideoCandidate | null = null;
+    try {
+      candidate = await deps.readVideo(source.normalizedUrl ?? source.url ?? "");
+    } catch {
+      throw new Error("Instagram could not be reached. Retry later.");
+    }
+
+    if (!candidate) {
+      throw new Error(NO_VIDEO_MESSAGE);
+    }
+
+    const video = await downloadVideo(req, candidate, deps);
+
+    if (!video) {
+      throw new Error("The video could not be stored. Retry later.");
+    }
+
+    await writeSourceVideo(req, source.id, video);
+  }
+
+  return req.payload.findByID({
+    collection: "recipes",
+    id: recipe.id,
+    depth: 1,
+    overrideAccess: false,
+    req,
+  });
+}
+
+/**
+ * Recipe deletion: its Sources stay, but their stored videos go (best
+ * effort). Runs after the Recipe row is gone.
+ */
+export async function releaseRecipeVideos(
+  req: PayloadRequest,
+  recipe: Pick<Recipe, "source" | "alsoSeenOn">,
+): Promise<void> {
+  try {
+    const sources = await req.payload.find({
+      collection: "sources",
+      where: {
+        and: [{ id: { in: recipeSourceIds(recipe) } }, { videoStorageKey: { exists: true } }],
+      },
+      limit: 20,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    });
+
+    for (const source of sources.docs) {
+      await writeSourceVideo(req, source.id, NO_VIDEO);
+      await releaseVideo(req, source.videoStorageKey);
+    }
+  } catch (error) {
+    req.payload.logger.warn({ msg: "Could not release the videos of a deleted Recipe.", err: error });
+  }
+}

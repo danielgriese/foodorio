@@ -17,8 +17,14 @@ import {
   estimatedFieldsFrom,
   pickEstimates,
 } from "../recipes/recipe-estimates";
-import { extractRecipe, type RecipeExtraction, type SourceInput } from "../extraction";
+import {
+  extractRecipe,
+  type RecipeExtraction,
+  type SourceInput,
+  type SourceVideoCandidate,
+} from "../extraction";
 import { cacheRemoteImage, readImageForModel } from "../media/media-storage";
+import { storeCaptureVideo, type CaptureVideoOutcome } from "../sources/source-video";
 
 /**
  * Durable steps of the Capture extraction workflow. Each step is retried
@@ -181,6 +187,23 @@ export async function cacheDraftImage(
   const req = await trustedReq();
   return cacheRemoteImage(req, imageUrl, title);
 }
+
+/**
+ * Optional: store the post's video file (Instagram). Bounded by a size
+ * cap and a deadline, never throws to the workflow, and retried at most
+ * once. Every failure leaves the draft without a video; the Capture
+ * finishes as before.
+ */
+export async function storeDraftVideo(
+  draftId: number,
+  attempt: number,
+  video: SourceVideoCandidate | null,
+): Promise<CaptureVideoOutcome> {
+  "use step";
+  const req = await trustedReq();
+  return storeCaptureVideo(req, draftId, attempt, video);
+}
+storeDraftVideo.maxRetries = 1;
 
 export type FollowedExtraction = {
   extraction: RecipeExtraction;

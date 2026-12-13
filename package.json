@@ -30,6 +30,7 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.134",
     "@base-ui/react": "^1.7.0",
+    "@google-cloud/storage": "9.0.0",
     "@next/env": "^16.3.0",
     "@payloadcms/db-postgres": "3.86.0",
     "@payloadcms/next": "3.86.0",

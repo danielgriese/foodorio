@@ -19,6 +19,10 @@ One uninterrupted period in which a person belongs to a Household. A person has 
 An email-bound, single-use offer to join one Household. Acceptance creates the recipient's login when needed and makes them a Household member immediately.
 _Avoid_: Shareable invite link
 
+**Share token**:
+A Household member's personal, revocable credential with which an iPhone Shortcut starts a Capture from a shared link for that member's Household. It cannot sign anyone in, read Recipes, or change anything else. A member has at most one; Foodorio shows it once when it is created and keeps only its hash.
+_Avoid_: Access key, access link, API key, password
+
 **Former member**:
 The anonymous attribution shown for retained household contributions after their author's membership ends. It does not expose the person's former or current identity.
 
@@ -92,6 +96,10 @@ _Avoid_: Recipe, current copy
 **Source media**:
 Optional externally sourced imagery or video shown through a source-supported reference or embed; Foodorio caches it only when permitted. It is not confidential Household content, and member-uploaded media is outside the first release.
 _Avoid_: Household photo, member upload
+
+**Stored video**:
+Foodorio's own copy of a public Instagram post's video file, kept on the post's Source for the Household's private use. Foodorio plays it in its own player and a Household member may take a frame of it as the Recipe image. It comes only from the file Instagram's public embed page offers; when Instagram offers none, the Source has no Stored video and Instagram's embed plays instead. It is deleted with its Recipe or Source.
+_Avoid_: Download, video cache, Source media
 
 **Capture**:
 An attempt to create a Source snapshot and initialize a Recipe from it through a Capture draft. It succeeds only when a Household member confirms the draft; an unfinished or failed draft is not a Recipe. Partial content (ingredients only, steps only) is kept with a warning that names what is missing, and a draft with no content can be confirmed as a link to its Source. When an Instagram caption points elsewhere, the Capture follows the link to the Recipe on the Creator website within a fixed budget; it picks a page by itself only when the page's Recipe name matches the dish, and otherwise lets the member pick. A server Capture never reads a Recipe behind a paywall or an email sign-up.

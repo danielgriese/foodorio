@@ -6,6 +6,7 @@ import {
   markDraftFailed,
   markDraftReady,
   rerunLinkSearch,
+  storeDraftVideo,
   type FollowedExtraction,
 } from "./capture-extraction-steps";
 
@@ -13,7 +14,8 @@ import {
  * Durable Capture extraction pipeline:
  * load draft → fetch + extract (adapter, model fallback) → follow the link
  * to the creator's website when the caption points there (own bounded
- * step) → cache image → mark the draft ready, or failed with a
+ * step) → cache image → store the post's video (optional, own bounded
+ * step) → mark the draft ready, or failed with a
  * member-readable message. A member's pick or website entry reruns only
  * the follow-the-link step.
  * Started by src/capture/capture-drafts.ts through `startCaptureExtraction`.
@@ -63,6 +65,9 @@ export async function captureExtractionWorkflow(
   }
 
   let { extraction } = result;
+  // The post's video, read with the post; a followed page has none.
+  const video = extraction.video ?? null;
+  const fromInstagram = extraction.adapter === "instagram";
   let linkSearch: FollowedExtraction["linkSearch"] | null = null;
 
   if (extraction.followUp) {
@@ -86,6 +91,17 @@ export async function captureExtractionWorkflow(
       ? null
       : ((await cacheDraftImage(extraction.content.imageUrl, extraction.content.title)) ??
         (source.kind === "page" ? source.suppliedImageId : null));
+
+  // A draft of a known Source shows its Stored video; otherwise the step
+  // downloads the post's video when the adapter found one.
+  if (video || fromInstagram) {
+    try {
+      await storeDraftVideo(draftId, attempt, video);
+    } catch {
+      // The step never throws on its own; the Capture goes on without video.
+    }
+  }
+
   await markDraftReady(draftId, attempt, extraction, imageId, linkSearch);
 
   return { status: "ready" as const };

@@ -83,6 +83,7 @@ query CaptureDraftDetail($id: Int!) {
     normalizedUrl
     linkedUrl
     creatorHandle
+    videoUrl
     linkSearch {
       state
       message
@@ -131,6 +132,12 @@ mutation CaptureRecipeSource($recipeId: Int!) {
   captureRecipeSource(recipeId: $recipeId) {
     draftId
     recipeId
+  }
+}
+
+mutation FetchRecipeVideo($recipeId: Int!) {
+  fetchRecipeVideo(recipeId: $recipeId) {
+    id
   }
 }
 

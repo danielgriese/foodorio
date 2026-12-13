@@ -1,4 +1,5 @@
 import type {
+  CollectionAfterDeleteHook,
   CollectionBeforeDeleteHook,
   CollectionBeforeValidateHook,
   CollectionConfig,
@@ -16,6 +17,7 @@ import {
 import { randomUUID } from "node:crypto";
 
 import { normalizeSourceUrl } from "../sources/source-url";
+import { videoFields } from "./fields/video-fields";
 
 const prepareSource: CollectionBeforeValidateHook = async ({
   data,
@@ -94,6 +96,14 @@ const preventDeletingUsedSource: CollectionBeforeDeleteHook = async ({
   }
 };
 
+/** A deleted Source takes its Stored video with it (best effort). */
+const releaseSourceVideo: CollectionAfterDeleteHook = async ({ doc, req }) => {
+  if (doc?.videoStorageKey) {
+    const { releaseVideo } = await import("../sources/source-video");
+    await releaseVideo(req, doc.videoStorageKey);
+  }
+};
+
 export const Sources: CollectionConfig = {
   slug: "sources",
   graphQL: {
@@ -112,6 +122,7 @@ export const Sources: CollectionConfig = {
   hooks: {
     beforeValidate: [prepareSource],
     beforeDelete: [preventDeletingUsedSource],
+    afterDelete: [releaseSourceVideo],
   },
   fields: [
     {
@@ -186,5 +197,7 @@ export const Sources: CollectionConfig = {
         update: operatorOnlyField,
       },
     },
+    // Stored video of an Instagram post (src/sources/source-video.ts).
+    ...videoFields,
   ],
 };

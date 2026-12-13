@@ -59,18 +59,24 @@ async function createDispatcher(url: URL, maxBytes: number): Promise<Agent> {
   });
 }
 
-export async function fetchPublic(
+type FetchOptions = { accept: string; maxBytes: number; timeoutMs?: number };
+
+/**
+ * Opens the response of a public URL: follows redirects, refuses private
+ * addresses, and fails on a non-2xx status. The caller reads the body and
+ * must call `close()` afterwards.
+ */
+async function openPublic(
   initialUrl: string,
-  {
-    accept,
-    maxBytes,
-    timeoutMs = 15_000,
-  }: { accept: string; maxBytes: number; timeoutMs?: number },
-): Promise<PublicFetchResult> {
+  { accept, maxBytes, timeoutMs = 15_000 }: FetchOptions,
+) {
   let url = new URL(initialUrl);
+  // One deadline for the redirects and the body.
+  const signal = AbortSignal.timeout(timeoutMs);
 
   for (let redirect = 0; redirect <= MAX_REDIRECTS; redirect += 1) {
     const dispatcher = await createDispatcher(url, maxBytes);
+    let keepOpen = false;
 
     try {
       const response = await fetch(url, {
@@ -81,7 +87,7 @@ export async function fetchPublic(
           "user-agent": USER_AGENT,
         },
         redirect: "manual",
-        signal: AbortSignal.timeout(timeoutMs),
+        signal,
       });
 
       if (response.status >= 300 && response.status < 400) {
@@ -97,18 +103,102 @@ export async function fetchPublic(
       }
 
       if (!response.ok) {
+        await response.body?.cancel();
         throw new Error(`The Source returned HTTP ${response.status}.`);
       }
 
+      keepOpen = true;
       return {
-        body: Buffer.from(await response.arrayBuffer()),
-        contentType: response.headers.get("content-type"),
+        response,
         finalUrl: url.toString(),
+        close: () => dispatcher.close(),
       };
     } finally {
-      await dispatcher.close();
+      if (!keepOpen) {
+        await dispatcher.close();
+      }
     }
   }
 
   throw new Error("The Source redirected too many times.");
+}
+
+export async function fetchPublic(
+  initialUrl: string,
+  options: FetchOptions,
+): Promise<PublicFetchResult> {
+  const { response, finalUrl, close } = await openPublic(initialUrl, options);
+
+  try {
+    return {
+      body: Buffer.from(await response.arrayBuffer()),
+      contentType: response.headers.get("content-type"),
+      finalUrl,
+    };
+  } finally {
+    await close();
+  }
+}
+
+export type PublicStreamResult = {
+  body: ReadableStream<Uint8Array>;
+  contentType: string | null;
+  /** The declared size, when the server sends Content-Length. */
+  contentLength: number | null;
+  finalUrl: string;
+};
+
+/**
+ * Like `fetchPublic`, but hands out the body as a stream, so a large file
+ * (a video) never sits in memory as a whole. Same address checks,
+ * redirects, User-Agent, size cap (`maxBytes`, enforced while reading),
+ * and one deadline (`timeoutMs`) for the whole download. The connection
+ * closes when the stream ends, fails, or is cancelled.
+ */
+export async function fetchPublicStream(
+  initialUrl: string,
+  options: FetchOptions,
+): Promise<PublicStreamResult> {
+  const { response, finalUrl, close } = await openPublic(initialUrl, options);
+
+  if (!response.body) {
+    await close();
+    throw new Error("The Source sent no body.");
+  }
+
+  const length = Number(response.headers.get("content-length"));
+  const reader = response.body.getReader();
+  let closed = false;
+  const finish = async () => {
+    if (!closed) {
+      closed = true;
+      await close().catch(() => undefined);
+    }
+  };
+
+  return {
+    body: new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          const { done, value } = await reader.read();
+          if (done) {
+            controller.close();
+            await finish();
+          } else {
+            controller.enqueue(value);
+          }
+        } catch (error) {
+          controller.error(error);
+          await finish();
+        }
+      },
+      async cancel(reason) {
+        await reader.cancel(reason).catch(() => undefined);
+        await finish();
+      },
+    }),
+    contentType: response.headers.get("content-type"),
+    contentLength: Number.isFinite(length) && length > 0 ? length : null,
+    finalUrl,
+  };
 }

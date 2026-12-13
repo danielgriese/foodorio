@@ -33,6 +33,7 @@ export function PhotoCropSheet({
   onDone,
   onCancel,
   wholePhoto,
+  initialAspect,
 }: {
   /** Image to crop (blob URL or same-origin Media URL); the sheet is open while set. */
   src: string | null;
@@ -41,10 +42,16 @@ export function PhotoCropSheet({
   onCancel: () => void;
   /** The uncropped photo, offered as "Use whole photo". */
   wholePhoto?: Blob | null;
+  /**
+   * An extra shape offered first and preselected, for example the full
+   * video frame: at zoom 1 its crop is the whole picture.
+   */
+  initialAspect?: { label: string; value: number };
 }) {
+  const aspects = initialAspect ? [initialAspect, ...ASPECTS] : ASPECTS;
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
-  const [aspect, setAspect] = useState(ASPECTS[0].value);
+  const [aspect, setAspect] = useState(aspects[0].value);
   const [area, setArea] = useState<Area | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +119,7 @@ export function PhotoCropSheet({
               />
             </label>
             <div className="flex gap-2" role="group" aria-label="Shape">
-              {ASPECTS.map((option) => (
+              {aspects.map((option) => (
                 <Button
                   key={option.label}
                   type="button"

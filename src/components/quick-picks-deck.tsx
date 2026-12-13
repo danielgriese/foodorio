@@ -16,9 +16,10 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } fro
 
 import type { QuickPicksQuery } from "@/graphql/generated/graphql";
 import { cn } from "@/lib/utils";
-import { firstInstagramEmbed } from "@/sources/instagram-embed";
+import { firstSourcePlayback } from "@/sources/instagram-embed";
 
 import { InstagramPlayButton, InstagramPlayer } from "./instagram-player";
+import { StoredVideoPlayer } from "./stored-video-player";
 import { cardImageUrl, recipeSourceLabel } from "./recipe-card";
 import { formatMinutes } from "./recipe-content-model";
 import { releaseDirection, SWIPE_DISTANCE, type SwipeDirection } from "./quick-picks-swipe";
@@ -85,13 +86,15 @@ function CardFace({
   const voters = recipe.cookSoonVoters ?? [];
   const meta = [recipe.course, recipeSourceLabel(recipe)].filter(Boolean).join(" · ");
   const time = formatMinutes(recipe.totalTimeMinutes);
-  const embed = firstInstagramEmbed([recipe.source, ...(recipe.alsoSeenOn ?? [])]);
+  const playback = firstSourcePlayback([recipe.source, ...(recipe.alsoSeenOn ?? [])]);
+  const embed = playback?.embed ?? null;
+  const image = cardImageUrl(recipe);
 
   return (
     <>
       <div className="relative min-h-40 flex-1 [&_img]:pointer-events-none">
         <RecipeImage
-          src={cardImageUrl(recipe)}
+          src={image}
           alt=""
           seed={recipe.id}
           title={recipe.title}
@@ -115,6 +118,7 @@ function CardFace({
         {embed && interactive && !match ? (
           <InstagramPlayButton
             embed={embed}
+            stored={Boolean(playback?.videoUrl)}
             size="icon"
             onPlay={() => onPlayingChange(true)}
             className="absolute right-3 bottom-3"
@@ -123,13 +127,26 @@ function CardFace({
         {embed && interactive && playing && !match ? (
           // Plays over the photo, inside the card. The swipe is off while it
           // plays; "Cook soon" and "Not now" stay below and work as usual.
-          <InstagramPlayer
-            embed={embed}
-            title={recipe.title}
-            fill
-            onClose={() => onPlayingChange(false)}
-            className="absolute inset-0 bg-card p-2 pb-0"
-          />
+          // The card leaving unmounts the player, which stops the video.
+          playback?.videoUrl ? (
+            <StoredVideoPlayer
+              src={playback.videoUrl}
+              poster={image}
+              title={recipe.title}
+              postUrl={embed.postUrl}
+              fill
+              onClose={() => onPlayingChange(false)}
+              className="absolute inset-0 bg-card p-2 pb-0"
+            />
+          ) : (
+            <InstagramPlayer
+              embed={embed}
+              title={recipe.title}
+              fill
+              onClose={() => onPlayingChange(false)}
+              className="absolute inset-0 bg-card p-2 pb-0"
+            />
+          )
         ) : null}
         {match ? (
           <div

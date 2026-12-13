@@ -1,0 +1,18 @@
+query MyShareToken {
+  myShareToken {
+    createdAt
+    lastUsedAt
+  }
+}
+
+mutation CreateShareToken {
+  createShareToken {
+    token
+    createdAt
+    lastUsedAt
+  }
+}
+
+mutation RemoveShareToken {
+  removeShareToken
+}

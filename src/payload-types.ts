@@ -73,6 +73,7 @@ export interface Config {
     households: Household;
     'household-memberships': HouseholdMembership;
     'product-accesses': ProductAccess;
+    'share-tokens': ShareToken;
     sources: Source;
     'source-snapshots': SourceSnapshot;
     recipes: Recipe;
@@ -94,6 +95,7 @@ export interface Config {
     households: HouseholdsSelect<false> | HouseholdsSelect<true>;
     'household-memberships': HouseholdMembershipsSelect<false> | HouseholdMembershipsSelect<true>;
     'product-accesses': ProductAccessesSelect<false> | ProductAccessesSelect<true>;
+    'share-tokens': ShareTokensSelect<false> | ShareTokensSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     'source-snapshots': SourceSnapshotsSelect<false> | SourceSnapshotsSelect<true>;
     recipes: RecipesSelect<false> | RecipesSelect<true>;
@@ -283,6 +285,18 @@ export interface ProductAccess {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "share-tokens".
+ */
+export interface ShareToken {
+  id: number;
+  membership: number | HouseholdMembership;
+  tokenHash: string;
+  lastUsedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sources".
  */
 export interface Source {
@@ -295,6 +309,11 @@ export interface Source {
   url?: string | null;
   normalizedUrl?: string | null;
   identityKey: string;
+  videoUrl?: string | null;
+  videoStorageKey?: string | null;
+  videoBytes?: number | null;
+  videoDurationSeconds?: number | null;
+  videoFetchedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -704,6 +723,11 @@ export interface CaptureDraft {
    * The cooking instructions stay at the Source (e.g. Cookidoo).
    */
   instructionsHandoff?: boolean | null;
+  videoUrl?: string | null;
+  videoStorageKey?: string | null;
+  videoBytes?: number | null;
+  videoDurationSeconds?: number | null;
+  videoFetchedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -806,6 +830,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'product-accesses';
         value: number | ProductAccess;
+      } | null)
+    | ({
+        relationTo: 'share-tokens';
+        value: number | ShareToken;
       } | null)
     | ({
         relationTo: 'sources';
@@ -1014,6 +1042,17 @@ export interface ProductAccessesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "share-tokens_select".
+ */
+export interface ShareTokensSelect<T extends boolean = true> {
+  membership?: T;
+  tokenHash?: T;
+  lastUsedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sources_select".
  */
 export interface SourcesSelect<T extends boolean = true> {
@@ -1025,6 +1064,11 @@ export interface SourcesSelect<T extends boolean = true> {
   url?: T;
   normalizedUrl?: T;
   identityKey?: T;
+  videoUrl?: T;
+  videoStorageKey?: T;
+  videoBytes?: T;
+  videoDurationSeconds?: T;
+  videoFetchedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1197,6 +1241,11 @@ export interface CaptureDraftsSelect<T extends boolean = true> {
   publisher?: T;
   creatorName?: T;
   instructionsHandoff?: T;
+  videoUrl?: T;
+  videoStorageKey?: T;
+  videoBytes?: T;
+  videoDurationSeconds?: T;
+  videoFetchedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

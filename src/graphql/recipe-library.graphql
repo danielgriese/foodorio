@@ -226,6 +226,8 @@ query RecipeDetail($id: Int!) {
       url
       normalizedUrl
       creatorHandle
+      videoUrl
+      videoDurationSeconds
     }
     alsoSeenOn {
       id
@@ -233,6 +235,8 @@ query RecipeDetail($id: Int!) {
       url
       normalizedUrl
       creatorHandle
+      videoUrl
+      videoDurationSeconds
     }
   }
 }

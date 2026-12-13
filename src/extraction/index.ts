@@ -21,9 +21,16 @@ import type {
   FollowUp,
   RecipeClassification,
   SourceInput,
+  SourceVideoCandidate,
 } from "./types";
 
-export type { ExtractionAdapter, ExtractionResult, FollowUp, SourceInput } from "./types";
+export type {
+  ExtractionAdapter,
+  ExtractionResult,
+  FollowUp,
+  SourceInput,
+  SourceVideoCandidate,
+} from "./types";
 
 export type RecipeExtraction = {
   adapter: string;
@@ -40,6 +47,8 @@ export type RecipeExtraction = {
   followUp?: FollowUp;
   /** Photo Captures: index of the photo that mainly shows the dish. */
   dishPhotoIndex?: number | null;
+  /** The Source's video file (signed, short-lived URL); see ./types.ts. */
+  video?: SourceVideoCandidate;
 };
 
 export type ClassifyRecipe = (
@@ -145,5 +154,6 @@ async function finishExtraction(
     ...(result.sourceCreator ? { sourceCreator: result.sourceCreator } : {}),
     ...(result.followUp ? { followUp: result.followUp } : {}),
     dishPhotoIndex: result.dishPhotoIndex ?? null,
+    ...(result.video ? { video: result.video } : {}),
   };
 }

@@ -4,15 +4,23 @@ import { fetchPublic } from "../../sources/public-fetch";
 import { hasRecipeContent, recipeContentGaps } from "../../recipes/recipe-savability";
 import { extractWithModel } from "../llm";
 import { isWebSource } from "../source-page";
-import type { ExtractionAdapter, ExtractionResult, SourceInput } from "../types";
+import type {
+  ExtractionAdapter,
+  ExtractionResult,
+  SourceInput,
+  SourceVideoCandidate,
+} from "../types";
 
 /**
  * Instagram posts and reels. Reads only what Instagram publishes without a
  * login for a public permalink: the official embed page (caption, author,
- * thumbnail) and, as a fallback, the post page's Open Graph metadata. No
- * login, no private endpoints, no video download. The caption then goes
- * through model-assisted extraction; without a recipe in the caption the
- * draft is still ready (title, thumbnail, author, link) with warnings.
+ * thumbnail, and the signed `video_url` of a video post) and, as a
+ * fallback, the post page's Open Graph metadata. No login, no private
+ * endpoints. The caption then goes through model-assisted extraction;
+ * without a recipe in the caption the draft is still ready (title,
+ * thumbnail, author, link) with warnings. The adapter only reports the
+ * video file; the Capture workflow stores it in its own optional step
+ * (src/sources/source-video.ts).
  */
 const PERMALINK = /^\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/;
 const MAX_PAGE_BYTES = 3_000_000;
@@ -26,6 +34,7 @@ type InstagramPost = {
   caption: string | null;
   author: string | null;
   imageUrl: string | null;
+  video: SourceVideoCandidate | null;
 };
 
 function parsePermalink(input: SourceInput) {
@@ -58,13 +67,86 @@ function cleanCaption(text: string): string | null {
   return cleaned || null;
 }
 
+/** Instagram's video CDN hosts; a `video_url` elsewhere is ignored. */
+const VIDEO_HOST = /(^|\.)(fbcdn\.net|cdninstagram\.com)$/i;
+
+/**
+ * The post's video file, from the JSON the embed page carries in a script.
+ * The JSON is escaped once or twice (`video_url\":\"https:\\\/\\\/…`), so
+ * slashes, quotes and `\u0026` are unescaped first. A carousel lists one
+ * `video_url` per video slide: only the first is used (the others are not
+ * handled yet). The duration is read only for a single video, where it
+ * cannot belong to another slide.
+ *
+ * The URL is signed and expires in about a day: use it at once, never
+ * store it.
+ */
+export function instagramVideoCandidate(html: string): SourceVideoCandidate | null {
+  const text = html
+    .replace(/\\+\//g, "/")
+    .replace(/\\+"/g, '"')
+    .replace(/\\+u0026/gi, "&")
+    .replace(/&amp;/g, "&");
+  const urls = [...text.matchAll(/"video_url"\s*:\s*"(https:\/\/[^"\s<>]+)"/g)]
+    .map((match) => match[1])
+    .filter((url) => {
+      try {
+        return VIDEO_HOST.test(new URL(url).hostname);
+      } catch {
+        return false;
+      }
+    });
+  const unique = [...new Set(urls)];
+
+  if (unique.length === 0) {
+    return null;
+  }
+
+  const durations = [...text.matchAll(/"video_duration"\s*:\s*([\d.]+)/g)].map((match) =>
+    Number(match[1]),
+  );
+  const duration = unique.length === 1 && durations.length === 1 ? durations[0] : null;
+
+  return {
+    url: unique[0],
+    durationSeconds: duration != null && Number.isFinite(duration) && duration > 0 ? duration : null,
+    otherVideos: unique.length - 1,
+  };
+}
+
+function embedPageUrl(shortcode: string) {
+  return `https://www.instagram.com/p/${shortcode}/embed/captioned/`;
+}
+
+/**
+ * Reads only the video file of a public post or reel: for an existing
+ * Source without a stored video ("Get video" on a Recipe). Returns null
+ * when the link is no Instagram post or the embed page has no video.
+ */
+export async function readInstagramVideo(
+  postUrl: string,
+): Promise<SourceVideoCandidate | null> {
+  const permalink = parsePermalink({ kind: "url", url: postUrl, normalizedUrl: postUrl });
+
+  if (!permalink) {
+    return null;
+  }
+
+  const page = await fetchPublic(embedPageUrl(permalink.shortcode), {
+    accept: "text/html",
+    maxBytes: MAX_PAGE_BYTES,
+  });
+  return instagramVideoCandidate(page.body.toString("utf8"));
+}
+
 /** The official public embed (blockquote embed with caption). */
 async function readEmbed(shortcode: string): Promise<Partial<InstagramPost>> {
-  const page = await fetchPublic(
-    `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
-    { accept: "text/html", maxBytes: MAX_PAGE_BYTES },
-  );
-  const $ = load(page.body.toString("utf8"));
+  const page = await fetchPublic(embedPageUrl(shortcode), {
+    accept: "text/html",
+    maxBytes: MAX_PAGE_BYTES,
+  });
+  const html = page.body.toString("utf8");
+  const $ = load(html);
   const caption = $(".Caption").first().clone();
   const author = $(".UsernameText").first().text().trim() || null;
 
@@ -75,6 +157,7 @@ async function readEmbed(shortcode: string): Promise<Partial<InstagramPost>> {
     caption: cleanCaption(caption.text()),
     author,
     imageUrl: $(".EmbeddedMediaImage").first().attr("src") ?? null,
+    video: instagramVideoCandidate(html),
   };
 }
 
@@ -174,6 +257,7 @@ export const instagramAdapter: ExtractionAdapter = {
           caption: post.caption ?? metadata.caption,
           author: post.author ?? metadata.author,
           imageUrl: post.imageUrl ?? metadata.imageUrl,
+          video: post.video ?? null,
         };
       } catch {
         // Handled below: nothing public came back.
@@ -190,12 +274,15 @@ export const instagramAdapter: ExtractionAdapter = {
       imageUrl: post.imageUrl ?? null,
     };
 
+    const video = post.video ? { video: post.video } : {};
+
     if (!post.caption) {
       return {
         content: { ...attribution, title: `Instagram ${permalink.kind}` },
         warnings: ["Instagram shared no caption for this post."],
         method: "page-metadata",
         sourceCreator: attribution.creatorName,
+        ...video,
       };
     }
 
@@ -235,6 +322,7 @@ export const instagramAdapter: ExtractionAdapter = {
       ...(hasRecipe && assisted.estimates ? { estimates: assisted.estimates } : {}),
       sourceCreator: attribution.creatorName,
       followUp,
+      ...video,
     };
   },
 };

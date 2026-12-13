@@ -23,6 +23,7 @@ import {
   RECIPE_OCCASIONS,
 } from "../recipes/recipe-classification";
 import { RECIPE_DIETS, RECIPE_DIFFICULTIES } from "../recipes/recipe-content";
+import { fetchRecipeVideo } from "../sources/source-video";
 import type { PartialRecipeContent } from "../recipes/recipe-content";
 import { withMemberErrors } from "./member-errors";
 
@@ -150,6 +151,14 @@ export function captureMutations(
       args: { recipeId: { type: nonNull(GraphQLInt) } },
       resolve: (_: unknown, { recipeId }: { recipeId: number }, { req }: Context) =>
         captureRecipeSource(req, recipeId),
+    },
+    fetchRecipeVideo: {
+      type: nonNull(types.recipe),
+      description:
+        "Keeps the video file of the Recipe's Instagram post (a Stored video), once per Source.",
+      args: { recipeId: { type: nonNull(GraphQLInt) } },
+      resolve: (_: unknown, { recipeId }: { recipeId: number }, { req }: Context) =>
+        fetchRecipeVideo(req, recipeId),
     },
     retryCapture: {
       type: nonNull(types.captureDraft),
