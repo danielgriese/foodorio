@@ -83,6 +83,7 @@ It never creates the trial or isolation Households.
 | `OPENAI_EXTRACTION_MODEL` | no | Overrides the extraction model id (see `src/extraction/llm/index.ts`). |
 | `BLOB_READ_WRITE_TOKEN` | production | Vercel Blob store for Media. Unset locally: Media is written to `media/`. |
 | `DATABASE_URL_UNPOOLED` | production | Direct Neon URL for migrations. |
+| `DATABASE_POOL_MAX` | no | Maximum open Postgres connections per process. Default 10. The integration suite sets 3. |
 
 ## How Capture works
 
