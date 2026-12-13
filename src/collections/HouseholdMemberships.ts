@@ -1,6 +1,10 @@
 import type { CollectionConfig } from "payload";
 
 import {
+  APP_LANGUAGES,
+  DEFAULT_APP_LANGUAGE,
+} from "../recipes/languages";
+import {
   activeHouseholdRecordsOnly,
   operatorOnly,
   operatorOnlyField,
@@ -44,6 +48,14 @@ export const HouseholdMemberships: CollectionConfig = {
       name: "displayName",
       type: "text",
       required: true,
+    },
+    {
+      // The language this member reads Recipes in (app setting, not the
+      // phone's language). Changed through src/recipes/recipe-translation.ts.
+      name: "language",
+      type: "select",
+      defaultValue: DEFAULT_APP_LANGUAGE,
+      options: [...APP_LANGUAGES],
     },
     {
       name: "endedAt",

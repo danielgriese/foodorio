@@ -1,5 +1,6 @@
 import type {
   CollectionAfterDeleteHook,
+  CollectionBeforeDeleteHook,
   CollectionBeforeValidateHook,
   CollectionConfig,
   PayloadRequest,
@@ -234,6 +235,16 @@ const prepareRecipe: CollectionBeforeValidateHook = async ({
   return data;
 };
 
+/** A deleted Recipe takes its stored translations along. */
+const deleteRecipeTranslations: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await req.payload.delete({
+    collection: "recipe-translations",
+    where: { recipe: { equals: id } },
+    overrideAccess: true,
+    req,
+  });
+};
+
 /** Recipe deletion removes the Stored videos of its Sources (best effort). */
 const releaseRecipeVideos: CollectionAfterDeleteHook = async ({ doc, req }) => {
   if (doc?.source) {
@@ -260,6 +271,7 @@ export const Recipes: CollectionConfig = {
   hooks: {
     beforeValidate: [prepareRecipe],
     beforeChange: [mapIngredientsOnWrite],
+    beforeDelete: [deleteRecipeTranslations],
     afterDelete: [releaseRecipeVideos],
   },
   fields: [
@@ -301,6 +313,14 @@ export const Recipes: CollectionConfig = {
       name: "title",
       type: "text",
       required: true,
+    },
+    {
+      // The original language of the Recipe's text (ISO 639-1, e.g. "it"):
+      // set at Capture from the extraction, or at the first translation
+      // request. Null while unknown.
+      name: "language",
+      type: "text",
+      admin: { description: "Original language (ISO 639-1), e.g. de, en, it." },
     },
     {
       name: "linkOnly",
