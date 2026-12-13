@@ -174,14 +174,25 @@ async function createUrlDraft(
   }
 }
 
+/** What a link submission did: started a Capture, or found the link already known. */
+export type LinkCaptureOutcome = "started" | "already-saved" | "already-in-progress";
+
+export type LinkCaptureResult = CaptureSubmission & {
+  outcome: LinkCaptureOutcome;
+  /** The title of the Recipe or Capture draft the link resolved to. */
+  title: string | null;
+};
+
 /**
- * Submits a Source URL. A known Source opens its existing Recipe or Capture
- * draft; otherwise a draft is created immediately and extraction starts.
+ * Submits a Source URL and says what happened. A known Source opens its
+ * existing Recipe or Capture draft; otherwise a draft is created immediately
+ * and extraction starts. The Link tab (`submitCapture`) and the iPhone
+ * Shortcut endpoint both use this.
  */
-export async function submitCapture(
+export async function submitLinkCapture(
   req: PayloadRequest,
   url: string,
-): Promise<CaptureSubmission> {
+): Promise<LinkCaptureResult> {
   const active = await requireActiveHouseholdMembership(req);
   const originalUrl = requireLinkFromText(url);
   const normalizedUrl = normalizeSourceUrl(originalUrl);
@@ -190,17 +201,36 @@ export async function submitCapture(
   if (source) {
     const recipe = await findRecipeBySource(req, source.id);
     if (recipe) {
-      return { draftId: null, recipeId: recipe.id };
+      return {
+        draftId: null,
+        recipeId: recipe.id,
+        outcome: "already-saved",
+        title: recipe.title ?? null,
+      };
     }
   }
 
   const existingDraft = await findDraftByUrl(req, normalizedUrl);
   if (existingDraft) {
-    return { draftId: existingDraft.id, recipeId: null };
+    return {
+      draftId: existingDraft.id,
+      recipeId: null,
+      outcome: "already-in-progress",
+      title: existingDraft.title ?? null,
+    };
   }
 
   const draft = await createUrlDraft(req, active, originalUrl, normalizedUrl);
-  return { draftId: draft.id, recipeId: null };
+  return { draftId: draft.id, recipeId: null, outcome: "started", title: draft.title ?? null };
+}
+
+/** The Link tab: like `submitLinkCapture`, without the outcome. */
+export async function submitCapture(
+  req: PayloadRequest,
+  url: string,
+): Promise<CaptureSubmission> {
+  const { draftId, recipeId } = await submitLinkCapture(req, url);
+  return { draftId, recipeId };
 }
 
 /** "Capture again" for an existing Recipe (link-only or partial): same Capture flow. */

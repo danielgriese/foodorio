@@ -22,6 +22,7 @@ import { Sources } from "./collections/Sources";
 import { Users } from "./collections/Users";
 import { captureMutations } from "./graphql/capture-mutations";
 import { householdMemberMutations } from "./graphql/household-member-mutations";
+import { shareTokenMutations, shareTokenQueries } from "./graphql/share-token-graphql";
 import { ingredientQueries } from "./graphql/ingredient-queries";
 import { databaseAdapter } from "./payload/database";
 import { confirmCooking, undoCooking } from "./recipes/cookings";
@@ -89,6 +90,7 @@ export default buildConfig({
           view: recipeLibraryView,
         }),
         ...ingredientQueries(GraphQL),
+        ...shareTokenQueries(GraphQL),
         quickPicks: {
           type: new GraphQL.GraphQLNonNull(
             new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),
@@ -158,6 +160,7 @@ export default buildConfig({
           captureDraft: collections["capture-drafts"].graphQL!.type,
         }),
         ...householdMemberMutations(GraphQL),
+        ...shareTokenMutations(GraphQL),
         ...mealPlanMutations(GraphQL, {
           plannedRecipe: collections["planned-recipes"].graphQL!.type,
           cookingConfirmation,

@@ -9,12 +9,15 @@ import {
 
 import {
   AddHouseholdMemberDocument,
+  CreateShareTokenDocument,
   MeDocument,
+  MyShareTokenDocument,
   type RecipeJudgmentInput,
   type RecipeLibraryQueryInput,
   RecipeLibrarySearchDocument,
   RegenerateMemberAccessLinkDocument,
   RemoveHouseholdMemberDocument,
+  RemoveShareTokenDocument,
   SetRecipeJudgmentDocument,
   StartTryQueueVisitDocument,
 } from "@/graphql/generated/graphql";
@@ -160,5 +163,37 @@ export function useRemoveHouseholdMember() {
         variables: { membershipId },
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
+  });
+}
+
+const SHARE_TOKEN_QUERY_KEY = ["share-token"] as const;
+
+/** The signed-in member's share token (created and last-used times, never the token). */
+export function useMyShareToken() {
+  return useQuery({
+    queryKey: SHARE_TOKEN_QUERY_KEY,
+    queryFn: async () =>
+      (await graphqlClient.request({ document: MyShareTokenDocument })).myShareToken ?? null,
+  });
+}
+
+/** Creates or replaces the member's share token. The token exists only in this result. */
+export function useCreateShareToken() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () =>
+      (await graphqlClient.request({ document: CreateShareTokenDocument })).createShareToken,
+    onSuccess: ({ createdAt, lastUsedAt }) =>
+      queryClient.setQueryData(SHARE_TOKEN_QUERY_KEY, { createdAt, lastUsedAt }),
+  });
+}
+
+export function useRemoveShareToken() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => graphqlClient.request({ document: RemoveShareTokenDocument }),
+    onSuccess: () => queryClient.setQueryData(SHARE_TOKEN_QUERY_KEY, null),
   });
 }
