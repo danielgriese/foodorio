@@ -1,0 +1,7 @@
+mutation VoiceFilter($audio: String!, $mimeType: String!, $filters: String!) {
+  voiceFilter(audio: $audio, mimeType: $mimeType, filters: $filters) {
+    status
+    heard
+    filters
+  }
+}

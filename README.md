@@ -87,7 +87,7 @@ It never creates the trial or isolation Households.
 | `GCS_PRIVATE_KEY` | with `GCS_BUCKET` | Service account private key (PEM, `\n` escapes allowed). A credential. |
 | `VIDEO_DOWNLOADER_URL` | no | URL of the video download service (`https://foodorio-video-downloader-x74ph32sda-ey.a.run.app`), no path. Needs the `GCS_*` values: the service writes into that bucket, and `GCS_CLIENT_EMAIL` signs the ID token it requires. Unset: Foodorio uses only the direct video link, as before. Not a secret. |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | for full Capture | Gemini API key for every model call (see "Models" below). Use a paid-tier key only: on the free tier Google may use the content to improve its products. Unset: Instagram captions, photos, pasted text, and pages without recipe data fall back to basic page data, no Estimates are suggested, and no video is read. A credential. |
-| `GEMINI_TEXT_MODEL`, `GEMINI_VISION_MODEL`, `GEMINI_ESTIMATES_MODEL`, `GEMINI_VIDEO_MODEL` | no | Override the model id for one kind of call. Default `gemini-3.5-flash-lite`; photos `gemini-4-hydrogen` (`src/extraction/models.ts`). |
+| `GEMINI_TEXT_MODEL`, `GEMINI_VISION_MODEL`, `GEMINI_ESTIMATES_MODEL`, `GEMINI_VIDEO_MODEL`, `GEMINI_VOICE_MODEL` | no | Override the model id for one kind of call. Default `gemini-3.5-flash-lite`; photos `gemini-4-hydrogen` (`src/extraction/models.ts`). |
 | `DATABASE_POOL_MAX` | no | Maximum open Postgres connections per process. Default 10. The integration suite sets 3. |
 
 ## How Capture works
@@ -179,8 +179,9 @@ Every model call goes to Google Gemini through the AI SDK Google provider
 | vision | Photos of printed pages | `GEMINI_VISION_MODEL` |
 | estimates | Diets, course, cuisine, Occasion, tags, and Estimates for content read without the model; `npm run recipes:estimate` | `GEMINI_ESTIMATES_MODEL` |
 | video | Read from video | `GEMINI_VIDEO_MODEL` |
+| voice | Voice filter in the Recipe library | `GEMINI_VOICE_MODEL` |
 
-- **Default:** `gemini-3.5-flash-lite` for text, estimates and video ($0.30
+- **Default:** `gemini-3.5-flash-lite` for text, estimates, video and voice ($0.30
   input, $2.50 output per 1M tokens, paid tier, December 2026). Photos use
   `gemini-4-hydrogen` ($1.50 / $7.50): about 22 s and $0.03 a photo. In a
   test on one old printed page it read a small fraction right in 5 of 5
@@ -233,6 +234,35 @@ call). Code: `src/extraction/video-reader.ts` (model call, merge) and
 - **Log:** one line per read: `[video-read] model=… seconds=… bytes=… ms=…
   result=found|nothingFound|failed inputTokens=… outputTokens=…`. No key, no
   content.
+
+### Voice filter
+
+The microphone button in the Recipe library sets filters from a spoken
+sentence, in German or English: "Zeig mir indische Rezepte unter fünfzig
+Minuten von Cookidoo". Code: `src/recipes/voice-filter.ts` (server),
+`src/components/library/voice-filter-button.tsx` (button).
+
+- **Flow:** tap to record, tap to stop (stops by itself after 15 s). The
+  browser records with `MediaRecorder` (`audio/mp4` on iPhone). The
+  `voiceFilter` mutation sends the audio and the current library URL query
+  to one Gemini call with audio input and structured output. The answer is
+  the new library URL query; the filter chips show it, and the heard
+  sentence shows for a moment.
+- **Only what exists:** the prompt lists the Household's values per filter
+  kind (view, time limit, cuisine, course, Occasion, diet, Source kind,
+  tag). Code drops any other value. Words that match no value, such as a
+  dish name, become the search text. One function owns the mapping:
+  `applyVoiceAnswer`; filter kinds are the entries of `VOICE_FACETS`.
+- **Follow-up:** the call gets the active filters, so "only vegetarian",
+  "remove Cookidoo" and "clear all" refine or reset them.
+- **Guards:** members only; at most 600 KB of audio; 10 requests per member
+  a minute (in memory, per server instance). Without
+  `GOOGLE_GENERATIVE_AI_API_KEY` the button does not show.
+- **Cost** (measured, `gemini-3.5-flash-lite`): about 650-710 input and
+  80-130 output tokens, about $0.0005 and 1.1-1.5 s a request.
+- **Log:** one line per call: `[voice-filter] model=… bytes=… ms=…
+  result=applied|nothingUnderstood|failed dropped=… inputTokens=…
+  outputTokens=…`. No audio, no heard text.
 
 ### Share from iPhone (Apple Shortcut)
 

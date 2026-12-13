@@ -1,0 +1,506 @@
+import { google } from "@ai-sdk/google";
+import { generateText, NoObjectGeneratedError, Output } from "ai";
+import type { PayloadRequest } from "payload";
+import { z } from "zod";
+
+import { requireActiveHouseholdMembership } from "../access/household-access";
+import {
+  DEFAULT_VIEW,
+  EMPTY_FILTERS,
+  libraryHref,
+  type LibraryState,
+  parseLibraryState,
+  TIME_LABELS,
+  VIEW_LABELS,
+  VIEW_ORDER,
+} from "../components/library/library-state";
+import { isModelConfigured, MODEL_MAX_RETRIES, modelId } from "../extraction/models";
+import { foldText } from "./ingredient-filter";
+import { type RecipeLibraryFacets, searchRecipeLibrary } from "./recipe-library-search";
+import { VOICE_MAX_AUDIO_BYTES, voiceAudioType } from "./voice-filter-limits";
+import { takeVoiceFilterRequest } from "./voice-filter-rate-limit";
+
+/**
+ * Voice filter: a member speaks ("Zeig mir indische Rezepte unter fünfzig
+ * Minuten von Cookidoo") and the Recipe library filters apply.
+ *
+ * Interface:
+ * - `voiceFilterRequest(req, args)`: the GraphQL entry. Checks member auth,
+ *   the feature switch, the audio size cap and the per-member rate limit,
+ *   reads the Household's allowed values from the library facets, and
+ *   returns the new filter set as a library URL query string.
+ * - `readVoiceFilter(input, deps)`: one Gemini call with native audio
+ *   input and structured output → applied (new filter set, heard
+ *   sentence), nothingUnderstood, failed, or off. Never throws.
+ * - `applyVoiceAnswer(answer, active, options)`: THE mapping from the model
+ *   answer to the library filter state. Drops every value not in the
+ *   allowed lists.
+ *
+ * Filter kinds are entries of `VOICE_FACETS`. A new kind (for example the
+ * Recipe folder) is one more entry there; the prompt, the answer schema and
+ * the mapping follow from the list.
+ *
+ * Off when GOOGLE_GENERATIVE_AI_API_KEY is unset. The model is
+ * `modelId("voice")` (GEMINI_VOICE_MODEL).
+ */
+
+type VoiceOption = { value: string; label: string };
+
+/** LibraryState keys that hold a list of values. */
+type ListKey = {
+  [K in keyof LibraryState]: LibraryState[K] extends string[] ? K : never;
+}[keyof LibraryState];
+
+type VoiceFacet = {
+  /** Description for the model: what the filter means and how it combines. */
+  meaning: string;
+  options: (facets: RecipeLibraryFacets) => VoiceOption[];
+} & (
+  | { key: ListKey; many: true }
+  | { key: "view" | "totalTime"; many: false; empty: string | null }
+);
+
+const facetOptions = (options: { value: string; label: string }[]): VoiceOption[] =>
+  options.map(({ value, label }) => ({ value, label }));
+
+/**
+ * The filter kinds a member can set by voice, in the library's URL state
+ * shape (`LibraryState`). Add a new kind here.
+ */
+export const VOICE_FACETS: VoiceFacet[] = [
+  {
+    key: "view",
+    many: false,
+    empty: DEFAULT_VIEW,
+    meaning:
+      "Which list to show. TRY is the Try queue (recipes saved to try, not cooked yet; 'zum Ausprobieren', 'noch nicht gekocht'). null means all Recipes.",
+    options: () => VIEW_ORDER.map((view) => ({ value: view, label: VIEW_LABELS[view] })),
+  },
+  {
+    key: "totalTime",
+    many: false,
+    empty: null,
+    meaning:
+      "One total time limit. For a spoken limit pick the longest range whose upper end is at or below it: 'under 50 minutes' → LE45, 'unter einer Stunde' → LE60, 'unter 20 Minuten' → LE15; below 15 minutes → LE15. GT60 is 'more than an hour'. null means no limit.",
+    options: () =>
+      (Object.keys(TIME_LABELS) as (keyof typeof TIME_LABELS)[]).map((range) => ({
+        value: range,
+        label: TIME_LABELS[range],
+      })),
+  },
+  {
+    key: "cuisines",
+    many: true,
+    meaning: "Cuisines; a Recipe matches any selected cuisine.",
+    options: (facets) => facetOptions(facets.cuisines),
+  },
+  {
+    key: "courses",
+    many: true,
+    meaning: "Courses such as main course or dessert; a Recipe matches any selected course.",
+    options: (facets) => facetOptions(facets.courses),
+  },
+  {
+    key: "occasions",
+    many: true,
+    meaning: "Occasions in the household's week (weekday, weekend, dinner party); a Recipe matches any selected Occasion.",
+    options: (facets) => facetOptions(facets.occasions),
+  },
+  {
+    key: "diets",
+    many: true,
+    meaning: "Diets such as vegetarian or vegan; a Recipe must carry every selected diet.",
+    options: (facets) => facetOptions(facets.diets),
+  },
+  {
+    key: "sources",
+    many: true,
+    meaning:
+      "Source kinds: where the recipe comes from (Cookidoo is the Thermomix platform, Instagram, a website, a photo or book). A Recipe matches any selected Source kind.",
+    options: (facets) => facetOptions(facets.sources),
+  },
+  {
+    key: "tags",
+    many: true,
+    meaning: "Tags; a Recipe must carry every selected tag. Use a tag only when the member names it or a clear translation of it.",
+    options: (facets) => facetOptions(facets.tags),
+  },
+];
+
+/** Allowed values per filter kind, as the Household's library offers them. */
+export type VoiceFilterOptions = Partial<Record<VoiceFacet["key"], VoiceOption[]>>;
+
+export function voiceFilterOptions(facets: RecipeLibraryFacets): VoiceFilterOptions {
+  return Object.fromEntries(VOICE_FACETS.map((facet) => [facet.key, facet.options(facets)]));
+}
+
+/** The model's answer: the complete new filter set, not a change list. */
+export type VoiceAnswer = {
+  heard: string;
+  understood: boolean;
+  startOver: boolean;
+  filters: Partial<Record<VoiceFacet["key"], string[] | string | null>>;
+  text: string;
+};
+
+function answerSchema() {
+  const filterFields = Object.fromEntries(
+    VOICE_FACETS.map((facet) => [
+      facet.key,
+      facet.many
+        ? z.array(z.string()).describe(`${facet.meaning} Values from the "${facet.key}" list only.`)
+        : z.string().nullable().describe(`${facet.meaning} A value from the "${facet.key}" list, or null.`),
+    ]),
+  );
+
+  return z.object({
+    heard: z.string().describe("The spoken sentence, word for word, in the spoken language."),
+    understood: z
+      .boolean()
+      .describe("False when the recording holds no request about recipes or filters (silence, noise, other talk)."),
+    startOver: z
+      .boolean()
+      .describe("True when the member wants to drop all current filters ('clear all', 'alles zurücksetzen', 'start over')."),
+    filters: z.object(filterFields).describe("The complete new filter set after the request."),
+    text: z
+      .string()
+      .describe("Search words for what matches no listed value, such as a dish or an ingredient; else the current search text; '' for none."),
+  });
+}
+
+const SYSTEM_PROMPT = `You turn a spoken request into Recipe library filters for a household recipe app. The member speaks German or English.
+1. Write the sentence you hear into "heard", word for word, in the spoken language.
+2. Return the complete new filter set: start from the current filters and apply the request.
+   - A follow-up refines: "only vegetarian" / "nur vegetarisch" sets that filter and keeps the other filters.
+   - "remove Cookidoo" / "ohne Cookidoo" / "nimm Cookidoo raus" removes that value and keeps the rest.
+   - "only X" / "nur X" for a filter that already has values replaces that filter's values with X.
+   - "clear all" / "alle Filter löschen" / "start over": set startOver to true and return empty filters, view null, text "".
+   - A new request for the same filter kind (another cuisine) replaces that kind's values.
+3. Use only the listed values, written exactly as the value before " = ". Map synonyms and translations ("indisch" → the Indian cuisine, "Nachtisch" → dessert, "Thermomix" → Cookidoo). Never invent a value.
+4. Words that name food but match no listed value (a dish such as "Lasagne", an ingredient such as "Kichererbsen") go into "text" as short search words, as spoken. Otherwise "text" keeps the current search text. Do not put filler words ("recipes", "show me", "Rezepte") or words you mapped to a filter into "text".
+5. If the recording holds no request about recipes or filters, set understood to false and return the current filters unchanged.`;
+
+function promptText(active: LibraryState, options: VoiceFilterOptions): string {
+  const current = Object.fromEntries([
+    ...VOICE_FACETS.map((facet) => [
+      facet.key,
+      facet.many ? active[facet.key] : active[facet.key] === facet.empty ? null : active[facet.key],
+    ]),
+    ["text", active.text],
+  ]);
+  const lists = VOICE_FACETS.map((facet) => {
+    const values = options[facet.key] ?? [];
+    return `${facet.key}: ${
+      values.length > 0
+        ? values.map((option) => `${option.value} = ${option.label}`).join("; ")
+        : "(no values in this library)"
+    }`;
+  });
+
+  return [
+    `Current filters:\n${JSON.stringify(current)}`,
+    `Allowed values per filter (value = label):\n${lists.join("\n")}`,
+    "Apply the spoken request in the recording.",
+  ].join("\n\n");
+}
+
+/** A listed value: exact, else the same value or label ignoring case and accents. */
+function matchOption(raw: string, options: VoiceOption[]): string | null {
+  const exact = options.find((option) => option.value === raw);
+  if (exact) {
+    return exact.value;
+  }
+  const folded = foldText(raw);
+  return (
+    options.find((option) => foldText(option.value) === folded || foldText(option.label) === folded)
+      ?.value ?? null
+  );
+}
+
+export type VoiceFilterOutcome =
+  | { status: "applied"; heard: string; filters: LibraryState; dropped: number }
+  | { status: "nothingUnderstood"; heard: string | null; dropped: number };
+
+/**
+ * THE mapping from the model answer to the library filter state.
+ *
+ * - Starts from the active set (or the empty set on "start over"), so
+ *   filters without a voice kind (dish type, ingredients, image) stay.
+ * - Each voice kind takes the answer's values that are in the allowed
+ *   list; any other value is dropped. A single value that is not allowed
+ *   keeps the active value.
+ * - A changed view resets the sort to the view's default, as a tap does.
+ * - Nothing understood: the model says so, or every value was dropped and
+ *   nothing changed. Then the active set stays as it is.
+ */
+export function applyVoiceAnswer(
+  answer: VoiceAnswer,
+  active: LibraryState,
+  options: VoiceFilterOptions,
+): VoiceFilterOutcome {
+  const heard = answer.heard?.trim() || null;
+
+  if (!answer.understood) {
+    return { status: "nothingUnderstood", heard, dropped: 0 };
+  }
+
+  const base: LibraryState = answer.startOver
+    ? { ...active, ...EMPTY_FILTERS, view: DEFAULT_VIEW, text: "", sort: null }
+    : active;
+  const next: LibraryState = { ...base };
+  const writable = next as Record<VoiceFacet["key"], unknown>;
+  let dropped = 0;
+
+  for (const facet of VOICE_FACETS) {
+    const allowed = options[facet.key] ?? [];
+    const raw = answer.filters?.[facet.key];
+
+    if (facet.many) {
+      const values = (Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : []).filter(
+        (value): value is string => typeof value === "string" && value.trim() !== "",
+      );
+      const kept = values.flatMap((value) => matchOption(value, allowed) ?? []);
+      dropped += values.length - kept.length;
+      writable[facet.key] = [...new Set(kept)];
+      continue;
+    }
+
+    if (raw === null || raw === undefined || raw === "") {
+      writable[facet.key] = facet.empty;
+      continue;
+    }
+
+    const value = typeof raw === "string" ? matchOption(raw, allowed) : null;
+    if (value) {
+      writable[facet.key] = value;
+    } else {
+      dropped += 1;
+    }
+  }
+
+  next.text = typeof answer.text === "string" ? answer.text.trim() : base.text;
+
+  if (next.view !== active.view) {
+    next.sort = null;
+  }
+
+  if (dropped > 0 && libraryHref(next) === libraryHref(active)) {
+    return { status: "nothingUnderstood", heard, dropped };
+  }
+
+  return { status: "applied", heard: heard ?? "", filters: next, dropped };
+}
+
+export type VoiceUsage = { inputTokens: number | null; outputTokens: number | null };
+
+/** The model seam: one call with the audio and the prompt. */
+export type VoiceModelCall = (input: {
+  modelId: string;
+  audio: Uint8Array;
+  mediaType: string;
+  system: string;
+  prompt: string;
+  schema: ReturnType<typeof answerSchema>;
+  abortSignal: AbortSignal;
+}) => Promise<{ output: VoiceAnswer; usage: VoiceUsage }>;
+
+export type VoiceFilterDeps = {
+  configured: boolean;
+  modelId: string;
+  callModel: VoiceModelCall;
+  log: (line: string) => void;
+  now: () => number;
+};
+
+export function defaultVoiceFilterDeps(): VoiceFilterDeps {
+  return {
+    configured: isModelConfigured(),
+    modelId: modelId("voice"),
+    callModel: callGemini,
+    log: (line) => console.info(line),
+    now: () => Date.now(),
+  };
+}
+
+/** Retries back off 2, 4, 8 s; a member waits at most this long. */
+const CALL_TIMEOUT_MS = 45_000;
+
+const callGemini: VoiceModelCall = async ({ modelId, audio, mediaType, system, prompt, schema, abortSignal }) => {
+  const result = await generateText({
+    model: google(modelId),
+    output: Output.object({ schema }),
+    system,
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "file", data: audio, mediaType },
+          { type: "text", text: prompt },
+        ],
+      },
+    ],
+    maxRetries: MODEL_MAX_RETRIES,
+    abortSignal,
+  });
+
+  return {
+    output: result.output as VoiceAnswer,
+    usage: {
+      inputTokens: result.usage.inputTokens ?? null,
+      outputTokens: result.usage.outputTokens ?? null,
+    },
+  };
+};
+
+export type VoiceFilterRead =
+  | VoiceFilterOutcome
+  | { status: "failed"; error: string }
+  | { status: "off" };
+
+export type VoiceFilterInput = {
+  audio: Uint8Array;
+  /** The recorder's type, e.g. `audio/mp4;codecs=mp4a.40.2`. */
+  mimeType: string;
+  active: LibraryState;
+  options: VoiceFilterOptions;
+};
+
+/**
+ * One voice filter read. Never throws. Logs one line per call: model,
+ * audio bytes, duration, result, dropped values, token usage. No audio,
+ * no heard text, no key.
+ */
+export async function readVoiceFilter(
+  input: VoiceFilterInput,
+  deps: VoiceFilterDeps = defaultVoiceFilterDeps(),
+): Promise<VoiceFilterRead> {
+  if (!deps.configured) {
+    return { status: "off" };
+  }
+
+  const started = deps.now();
+  let usage: VoiceUsage = { inputTokens: null, outputTokens: null };
+  let read: VoiceFilterRead;
+
+  try {
+    const called = await deps.callModel({
+      modelId: deps.modelId,
+      audio: input.audio,
+      mediaType: voiceAudioType(input.mimeType) ?? input.mimeType,
+      system: SYSTEM_PROMPT,
+      prompt: promptText(input.active, input.options),
+      schema: answerSchema(),
+      abortSignal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    });
+    usage = called.usage;
+    read = applyVoiceAnswer(called.output, input.active, input.options);
+  } catch (error) {
+    read = {
+      status: "failed",
+      error: NoObjectGeneratedError.isInstance(error)
+        ? "NoObjectGeneratedError"
+        : error instanceof Error
+          ? error.name
+          : "Error",
+    };
+  }
+
+  deps.log(
+    [
+      "[voice-filter]",
+      `model=${deps.modelId}`,
+      `bytes=${input.audio.byteLength}`,
+      `ms=${deps.now() - started}`,
+      `result=${read.status}`,
+      ...(read.status === "failed" ? [`error=${read.error}`] : []),
+      ...("dropped" in read ? [`dropped=${read.dropped}`] : []),
+      `inputTokens=${usage.inputTokens ?? "unknown"}`,
+      `outputTokens=${usage.outputTokens ?? "unknown"}`,
+    ].join(" "),
+  );
+
+  return read;
+}
+
+export const VOICE_FILTER_MESSAGES = {
+  off: "The voice filter is off.",
+  empty: "The recording is empty.",
+  tooLarge: "The recording is too long. Speak for at most 15 seconds.",
+  unsupportedType: "This recording format is not supported.",
+  rateLimited: "Too many voice requests. Wait a minute and try again.",
+  failed: "The voice filter did not answer. Try again.",
+} as const;
+
+export type VoiceFilterArgs = {
+  /** The recording, base64. */
+  audio: string;
+  mimeType: string;
+  /** The library's current URL query, e.g. `cuisine=indian&time=45`. */
+  filters: string;
+};
+
+export type VoiceFilterResponse = {
+  status: "applied" | "nothingUnderstood";
+  heard: string | null;
+  /** The new library URL query (without `?`); null when nothing changed. */
+  filters: string | null;
+};
+
+/** Upper bound of the base64 length for VOICE_MAX_AUDIO_BYTES. */
+const MAX_BASE64_LENGTH = Math.ceil(VOICE_MAX_AUDIO_BYTES / 3) * 4;
+
+export function libraryQuery(state: LibraryState): string {
+  return libraryHref(state).split("?")[1] ?? "";
+}
+
+/**
+ * The GraphQL entry. Throws member-readable errors: not a member, off,
+ * empty, too large, unsupported type, rate limited, failed.
+ */
+export async function voiceFilterRequest(
+  req: PayloadRequest,
+  args: VoiceFilterArgs,
+  deps: VoiceFilterDeps = defaultVoiceFilterDeps(),
+): Promise<VoiceFilterResponse> {
+  const member = await requireActiveHouseholdMembership(req);
+
+  if (!deps.configured) {
+    throw new Error(VOICE_FILTER_MESSAGES.off);
+  }
+  if (args.audio.length > MAX_BASE64_LENGTH) {
+    throw new Error(VOICE_FILTER_MESSAGES.tooLarge);
+  }
+  if (!voiceAudioType(args.mimeType)) {
+    throw new Error(VOICE_FILTER_MESSAGES.unsupportedType);
+  }
+
+  const audio = new Uint8Array(Buffer.from(args.audio, "base64"));
+
+  if (audio.byteLength === 0) {
+    throw new Error(VOICE_FILTER_MESSAGES.empty);
+  }
+  if (audio.byteLength > VOICE_MAX_AUDIO_BYTES) {
+    throw new Error(VOICE_FILTER_MESSAGES.tooLarge);
+  }
+  if (!takeVoiceFilterRequest(String(member.membershipId))) {
+    throw new Error(VOICE_FILTER_MESSAGES.rateLimited);
+  }
+
+  const active = parseLibraryState(new URLSearchParams(args.filters));
+  const { facets } = await searchRecipeLibrary(req, { view: "all" }, { limit: 0 });
+  const read = await readVoiceFilter(
+    { audio, mimeType: args.mimeType, active, options: voiceFilterOptions(facets) },
+    deps,
+  );
+
+  if (read.status === "off") {
+    throw new Error(VOICE_FILTER_MESSAGES.off);
+  }
+  if (read.status === "failed") {
+    throw new Error(VOICE_FILTER_MESSAGES.failed);
+  }
+
+  return read.status === "applied"
+    ? { status: "applied", heard: read.heard, filters: libraryQuery(read.filters) }
+    : { status: "nothingUnderstood", heard: read.heard, filters: null };
+}

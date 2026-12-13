@@ -327,6 +327,10 @@ export type Source_Kind =
   | 'text'
   | 'url';
 
+export type VoiceFilterStatus =
+  | 'APPLIED'
+  | 'NOTHING_UNDERSTOOD';
+
 export type CaptureDraftContentFieldsFragment = { title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: CaptureDraft_Course | null, cuisine: CaptureDraft_Cuisine | null, occasion: CaptureDraft_Occasion | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, estimatedFields: Array<CaptureDraft_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null };
 
 export type PendingCapturesQueryVariables = Exact<{ [key: string]: never; }>;
@@ -624,6 +628,15 @@ export type RemoveShareTokenMutationVariables = Exact<{ [key: string]: never; }>
 
 
 export type RemoveShareTokenMutation = { removeShareToken: boolean };
+
+export type VoiceFilterMutationVariables = Exact<{
+  audio: string;
+  mimeType: string;
+  filters: string;
+}>;
+
+
+export type VoiceFilterMutation = { voiceFilter: { status: VoiceFilterStatus, heard: string | null, filters: string | null } };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -1564,3 +1577,12 @@ export const RemoveShareTokenDocument = new TypedDocumentString(`
   removeShareToken
 }
     `) as unknown as TypedDocumentString<RemoveShareTokenMutation, RemoveShareTokenMutationVariables>;
+export const VoiceFilterDocument = new TypedDocumentString(`
+    mutation VoiceFilter($audio: String!, $mimeType: String!, $filters: String!) {
+  voiceFilter(audio: $audio, mimeType: $mimeType, filters: $filters) {
+    status
+    heard
+    filters
+  }
+}
+    `) as unknown as TypedDocumentString<VoiceFilterMutation, VoiceFilterMutationVariables>;

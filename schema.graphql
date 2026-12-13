@@ -18342,6 +18342,7 @@ type Mutation {
   Removes the signed-in member's share token. The Shortcut stops working.
   """
   removeShareToken: Boolean!
+  voiceFilter(audio: String!, mimeType: String!, filters: String!): VoiceFilterResult!
   planRecipe(recipeId: Int!, date: String!): PlannedRecipe!
   movePlannedRecipe(plannedRecipeId: Int!, date: String!): PlannedRecipe!
   removePlannedRecipe(plannedRecipeId: Int!): Boolean!
@@ -18879,6 +18880,17 @@ type NewShareToken {
   createdAt: String!
   lastUsedAt: String
   token: String!
+}
+
+type VoiceFilterResult {
+  status: VoiceFilterStatus!
+  heard: String
+  filters: String
+}
+
+enum VoiceFilterStatus {
+  APPLIED
+  NOTHING_UNDERSTOOD
 }
 
 type CookingConfirmation {

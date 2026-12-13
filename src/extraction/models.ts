@@ -9,7 +9,8 @@
  *   model without touching the others.
  * - `isModelConfigured()`: whether model calls are on at all
  *   (`GOOGLE_GENERATIVE_AI_API_KEY` is set). Without it, model-assisted
- *   extraction, photo Captures, estimates and the video read are off.
+ *   extraction, photo Captures, estimates, the video read and the voice
+ *   filter are off.
  * - `MODEL_MAX_RETRIES`: retries for a model call (Gemini answers 503
  *   "high demand" in short spikes).
  *
@@ -35,7 +36,9 @@ export type ModelKind =
   /** Classification and estimates for content read without the model. */
   | "estimates"
   /** A Stored video with its sound. */
-  | "video";
+  | "video"
+  /** A spoken Recipe library filter request (audio input). */
+  | "voice";
 
 type Env = Record<string, string | undefined>;
 
@@ -49,6 +52,7 @@ export const MODEL_ENV_VARS: Record<ModelKind, string> = {
   vision: "GEMINI_VISION_MODEL",
   estimates: "GEMINI_ESTIMATES_MODEL",
   video: "GEMINI_VIDEO_MODEL",
+  voice: "GEMINI_VOICE_MODEL",
 };
 
 export const MODEL_MAX_RETRIES = 3;

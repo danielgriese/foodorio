@@ -40,6 +40,7 @@ import {
   VIEW_ORDER,
 } from "./library/library-state";
 import { useLibraryState } from "./library/use-library-state";
+import { VoiceFilterButton } from "./library/voice-filter-button";
 import { PAGE_WIDTH, PAGE_X, PageHeader } from "./page-layout";
 import { RecipeCard, RecipeCardSkeleton } from "./recipe-card";
 
@@ -184,7 +185,7 @@ function SortMenu({
   );
 }
 
-export function RecipeLibraryApp() {
+export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolean }) {
   const [state, setState] = useLibraryState();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { open: openCapture } = useCaptureSheet();
@@ -221,6 +222,7 @@ export function RecipeLibraryApp() {
               ) : null}
             </Button>
             <SortMenu state={state} onChange={(next) => setState({ sort: next })} />
+            {voiceFilter ? <VoiceFilterButton state={state} onApply={(next) => setState(next)} /> : null}
           </div>
           <nav
             aria-label="Recipe views"

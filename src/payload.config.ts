@@ -36,6 +36,7 @@ import {
 } from "./recipes/recipe-library";
 import { mealPlanMutations } from "./graphql/meal-plan-mutations";
 import { recipeLibrarySearchQuery } from "./graphql/recipe-library-search-query";
+import { voiceFilterMutations } from "./graphql/voice-filter-mutation";
 import { quickPicks } from "./recipes/quick-picks";
 import { startTryQueueVisit } from "./recipes/try-queue-visits";
 
@@ -161,6 +162,7 @@ export default buildConfig({
         }),
         ...householdMemberMutations(GraphQL),
         ...shareTokenMutations(GraphQL),
+        ...voiceFilterMutations(GraphQL),
         ...mealPlanMutations(GraphQL, {
           plannedRecipe: collections["planned-recipes"].graphQL!.type,
           cookingConfirmation,
