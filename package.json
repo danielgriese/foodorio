@@ -20,6 +20,7 @@
     "provision:trial": "payload run src/provisioning/provision-trial-household.cli.ts",
     "provision:household": "payload run src/provisioning/provision-home-household.cli.ts",
     "access:links": "payload run scripts/print-access-links.ts",
+    "storage:check": "payload run scripts/storage-check.ts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
