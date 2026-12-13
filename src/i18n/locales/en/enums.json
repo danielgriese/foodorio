@@ -1,1 +1,108 @@
-{}
+{
+  "course": {
+    "breakfast": "Breakfast",
+    "starter": "Starter",
+    "soup": "Soup",
+    "salad": "Salad",
+    "main": "Main",
+    "side": "Side",
+    "dessert": "Dessert",
+    "baking": "Baking",
+    "snack": "Snack",
+    "drink": "Drink",
+    "sauce": "Sauce & basics"
+  },
+  "cuisine": {
+    "german": "German",
+    "austrian": "Austrian",
+    "italian": "Italian",
+    "french": "French",
+    "spanish": "Spanish",
+    "greek": "Greek",
+    "turkish": "Turkish",
+    "middleEastern": "Middle Eastern",
+    "northAfrican": "North African",
+    "indian": "Indian",
+    "chinese": "Chinese",
+    "japanese": "Japanese",
+    "korean": "Korean",
+    "thai": "Thai",
+    "vietnamese": "Vietnamese",
+    "mexican": "Mexican",
+    "latinAmerican": "Latin American",
+    "american": "American",
+    "british": "British",
+    "scandinavian": "Scandinavian",
+    "easternEuropean": "Eastern European",
+    "mediterranean": "Mediterranean",
+    "other": "Other"
+  },
+  "cuisineGroup": {
+    "asian": "Asian"
+  },
+  "occasion": {
+    "weekday": "Weekday",
+    "weekend": "Weekend",
+    "dinnerParty": "Dinner party"
+  },
+  "occasionDescription": {
+    "weekday": "quick and easy, for when time is short",
+    "weekend": "takes time, for example a four-hour stew",
+    "dinnerParty": "menu-worthy, for guests"
+  },
+  "dishType": {
+    "pasta": "Pasta",
+    "noodles": "Noodles",
+    "rice": "Rice"
+  },
+  "diet": {
+    "vegetarian": "Vegetarian",
+    "vegan": "Vegan",
+    "glutenFree": "Gluten-free",
+    "dairyFree": "Dairy-free",
+    "lowCarb": "Low-carb"
+  },
+  "difficulty": {
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard"
+  },
+  "view": {
+    "try": "Try queue",
+    "all": "All Recipes",
+    "favorites": "Favorites",
+    "cookedRecently": "Cooked recently",
+    "discarded": "Discarded"
+  },
+  "sort": {
+    "mostWanted": "Most wanted",
+    "newest": "Newest added",
+    "recentlyCooked": "Recently cooked",
+    "shortestTime": "Shortest time",
+    "title": "Title A–Z"
+  },
+  "time": {
+    "le15": "≤ 15 min",
+    "le30": "≤ 30 min",
+    "le45": "≤ 45 min",
+    "le60": "≤ 1 h",
+    "gt60": "> 1 h"
+  },
+  "timeQuick": {
+    "le15": "Under 15 min",
+    "le30": "Under 30 min",
+    "le45": "Under 45 min",
+    "le60": "Under 1 h"
+  },
+  "estimableField": {
+    "servings": "Servings",
+    "prepTimeMinutes": "Preparation time",
+    "cookTimeMinutes": "Cooking time",
+    "totalTimeMinutes": "Total time",
+    "difficulty": "Difficulty",
+    "occasion": "Occasion",
+    "course": "Course",
+    "cuisine": "Cuisine",
+    "diets": "Diets"
+  }
+}

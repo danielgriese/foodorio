@@ -1,1 +1,108 @@
-{}
+{
+  "course": {
+    "breakfast": "Frühstück",
+    "starter": "Vorspeise",
+    "soup": "Suppe",
+    "salad": "Salat",
+    "main": "Hauptgericht",
+    "side": "Beilage",
+    "dessert": "Dessert",
+    "baking": "Backen",
+    "snack": "Snack",
+    "drink": "Getränk",
+    "sauce": "Saucen & Basics"
+  },
+  "cuisine": {
+    "german": "Deutsch",
+    "austrian": "Österreichisch",
+    "italian": "Italienisch",
+    "french": "Französisch",
+    "spanish": "Spanisch",
+    "greek": "Griechisch",
+    "turkish": "Türkisch",
+    "middleEastern": "Nahöstlich",
+    "northAfrican": "Nordafrikanisch",
+    "indian": "Indisch",
+    "chinese": "Chinesisch",
+    "japanese": "Japanisch",
+    "korean": "Koreanisch",
+    "thai": "Thailändisch",
+    "vietnamese": "Vietnamesisch",
+    "mexican": "Mexikanisch",
+    "latinAmerican": "Lateinamerikanisch",
+    "american": "Amerikanisch",
+    "british": "Britisch",
+    "scandinavian": "Skandinavisch",
+    "easternEuropean": "Osteuropäisch",
+    "mediterranean": "Mediterran",
+    "other": "Andere"
+  },
+  "cuisineGroup": {
+    "asian": "Asiatisch"
+  },
+  "occasion": {
+    "weekday": "Unter der Woche",
+    "weekend": "Wochenende",
+    "dinnerParty": "Für Gäste"
+  },
+  "occasionDescription": {
+    "weekday": "schnell und einfach, wenn die Zeit knapp ist",
+    "weekend": "braucht Zeit, zum Beispiel ein Schmorgericht über vier Stunden",
+    "dinnerParty": "menütauglich, für Gäste"
+  },
+  "dishType": {
+    "pasta": "Pasta",
+    "noodles": "Nudeln",
+    "rice": "Reis"
+  },
+  "diet": {
+    "vegetarian": "Vegetarisch",
+    "vegan": "Vegan",
+    "glutenFree": "Glutenfrei",
+    "dairyFree": "Laktosefrei",
+    "lowCarb": "Low Carb"
+  },
+  "difficulty": {
+    "easy": "Einfach",
+    "medium": "Mittel",
+    "hard": "Schwer"
+  },
+  "view": {
+    "try": "Probierliste",
+    "all": "Alle Rezepte",
+    "favorites": "Favoriten",
+    "cookedRecently": "Zuletzt gekocht",
+    "discarded": "Verworfen"
+  },
+  "sort": {
+    "mostWanted": "Am meisten gewünscht",
+    "newest": "Neueste zuerst",
+    "recentlyCooked": "Zuletzt gekocht",
+    "shortestTime": "Kürzeste Zeit",
+    "title": "Titel A–Z"
+  },
+  "time": {
+    "le15": "≤ 15 Min.",
+    "le30": "≤ 30 Min.",
+    "le45": "≤ 45 Min.",
+    "le60": "≤ 1 Std.",
+    "gt60": "> 1 Std."
+  },
+  "timeQuick": {
+    "le15": "Unter 15 Min.",
+    "le30": "Unter 30 Min.",
+    "le45": "Unter 45 Min.",
+    "le60": "Unter 1 Std."
+  },
+  "estimableField": {
+    "servings": "Portionen",
+    "prepTimeMinutes": "Vorbereitungszeit",
+    "cookTimeMinutes": "Kochzeit",
+    "totalTimeMinutes": "Gesamtzeit",
+    "difficulty": "Schwierigkeit",
+    "occasion": "Anlass",
+    "course": "Gang",
+    "cuisine": "Küche",
+    "diets": "Ernährungsweise"
+  }
+}

@@ -4,6 +4,8 @@ Foodorio gives a household a curated recipe library and a shared queue of recipe
 
 ## Language
 
+The German interface words for these terms are in the glossary of [`docs/i18n.md`](docs/i18n.md).
+
 **Household**:
 The private ownership boundary shared by one or more people who manage recipes and meal decisions together. Its content remains with the Household when a member leaves and is isolated from every other Household.
 _Avoid_: Tenant, workspace, account
