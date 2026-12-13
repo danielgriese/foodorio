@@ -62,7 +62,7 @@
   },
   "share": {
     "title": "Vom iPhone teilen",
-    "intro": "Schick Instagram-Beiträge und Rezeptlinks mit einem Tipp aus dem Teilen-Menü deines iPhones an Foodorio. Das erledigt ein Apple-Kurzbefehl mit deinem persönlichen Teilen-Token.",
+    "intro": "Schick Instagram-Beiträge und Rezeptlinks mit einem Fingertipp aus dem Teilen-Menü deines iPhones an Foodorio. Das erledigt ein Apple-Kurzbefehl mit deinem persönlichen Teilen-Token.",
     "tokenLabel": "Dein Teilen-Token",
     "shownOnce": "Foodorio zeigt dieses Token nur jetzt. Kopiere es in den Kurzbefehl.",
     "scope": "Es kann nur Erfassungen für diesen Haushalt starten. Es kann keine Rezepte lesen und niemanden anmelden.",
