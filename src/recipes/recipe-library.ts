@@ -9,6 +9,7 @@ import type { Recipe } from "../payload-types";
 import {
   requireActiveHouseholdMembership,
 } from "../access/household-access";
+import { requireLinkFromText } from "../capture/shared-url";
 import { linkOnlyRecipeTitle, normalizeSourceUrl } from "../sources/source-url";
 import {
   recipeCookingStats,
@@ -156,7 +157,7 @@ export async function saveSourceUrl(
   const active = await requireActiveHouseholdMembership(req);
   const householdId = Number(active.householdId);
   const membershipId = Number(active.membershipId);
-  const originalUrl = url.trim();
+  const originalUrl = requireLinkFromText(url);
   const normalizedUrl = normalizeSourceUrl(originalUrl);
   const identityKey = `${householdId}:${normalizedUrl}`;
   const existingSources = await req.payload.find({

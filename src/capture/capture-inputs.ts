@@ -25,6 +25,7 @@ import {
 import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { PAGE_HTML_BUDGET_BYTES } from "./page-capture-budget";
 import { normalizeSourceUrl } from "../sources/source-url";
+import { requireLinkFromText } from "./shared-url";
 import { queueExtraction, submitCapture, type CaptureSubmission } from "./capture-drafts";
 
 /**
@@ -86,7 +87,7 @@ export async function submitTextCapture(
 ): Promise<CaptureSubmission> {
   const active = await requireActiveHouseholdMembership(req);
   const pastedText = cleanPastedText(text);
-  const sourceUrl = url?.trim() || null;
+  const sourceUrl = url?.trim() ? requireLinkFromText(url) : null;
   const normalizedUrl = sourceUrl ? normalizeSourceUrl(sourceUrl) : null;
 
   if (sourceUrl && normalizedUrl) {

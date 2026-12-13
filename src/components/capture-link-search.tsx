@@ -16,6 +16,7 @@ import {
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { pasteLinkOnly } from "./link-input";
 
 /**
  * Follow the link on the Capture review screen: what the search on the
@@ -151,6 +152,7 @@ export function CaptureLinkSearch({ draft }: { draft: Draft }) {
               name="website"
               inputMode="url"
               autoComplete="url"
+              onPaste={pasteLinkOnly}
               placeholder="example.com"
               required
               defaultValue={search.state === "notFound" && search.site ? search.site : undefined}

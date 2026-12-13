@@ -16,7 +16,8 @@ import type { ExtractionAdapter, ExtractionResult, SourceInput } from "../types"
  * restricted to Cookidoo members, so the Recipe hands off to Cookidoo for
  * cooking (`instructionsHandoff`) instead of copying them.
  */
-const RECIPE_PATH = /^\/recipes\/recipe\/([a-z]{2}-[A-Z]{2})\/(r\d+)/;
+// The locale segment is `nl-BE`, `fr-BE`, `en-GB`, `de-DE`, ...; some hosts use a bare language (`en`).
+const RECIPE_PATH = /^\/recipes\/recipe\/([a-z]{2}(?:-[A-Za-z]{2})?)\/(r\d+)/;
 const MAX_PAGE_BYTES = 4_000_000;
 
 const DIFFICULTIES: Record<string, RecipeDifficulty> = {

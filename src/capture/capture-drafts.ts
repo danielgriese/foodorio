@@ -28,6 +28,7 @@ import {
 } from "../recipes/recipe-estimates";
 import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { normalizeSourceUrl } from "../sources/source-url";
+import { requireLinkFromText } from "./shared-url";
 import type { LinkSearchData } from "./link-search";
 
 /**
@@ -182,7 +183,7 @@ export async function submitCapture(
   url: string,
 ): Promise<CaptureSubmission> {
   const active = await requireActiveHouseholdMembership(req);
-  const originalUrl = url.trim();
+  const originalUrl = requireLinkFromText(url);
   const normalizedUrl = normalizeSourceUrl(originalUrl);
   const source = await findSourceByUrl(req, normalizedUrl);
 

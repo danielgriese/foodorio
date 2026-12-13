@@ -6,6 +6,7 @@ import {
 } from "../access/household-access";
 import type { CaptureDraft } from "../payload-types";
 import { normalizeSourceUrl } from "../sources/source-url";
+import { requireLinkFromText } from "./shared-url";
 import { queueExtraction } from "./capture-drafts";
 import { normalizeWebsiteInput, rememberCreatorWebsite } from "./creator-websites";
 
@@ -67,7 +68,7 @@ export async function pickCaptureCandidate(
   url: string,
 ): Promise<CaptureDraft> {
   const draft = await loadSearchableDraft(req, draftId);
-  const picked = normalizeSourceUrl(url);
+  const picked = normalizeSourceUrl(requireLinkFromText(url));
   const candidate = (draft.linkSearch?.candidates ?? []).find(
     (item) => normalizeSourceUrl(item.url) === picked,
   );

@@ -92,6 +92,24 @@ describe("Capture", () => {
     expect(started).toContainEqual([first.draftId, 1]);
   });
 
+  it("finds the link in a pasted share sentence and keeps country domains apart", async () => {
+    const req = await memberReq();
+    const be = await submitCapture(
+      req,
+      "Hey, look at this recipe from Cookidoo: Basilicumpesto https://cookidoo.be/recipes/recipe/nl-BE/r39178\nGroeten!",
+    );
+    const beAgain = await submitCapture(req, "https://cookidoo.be/recipes/recipe/nl-BE/r39178");
+    const de = await submitCapture(req, "Schau mal: https://cookidoo.de/recipes/recipe/de-DE/r39178.");
+    const bare = await submitCapture(req, "cookidoo.de/recipes/recipe/de-DE/r59322");
+    const draft = await payload.findByID({ collection: "capture-drafts", id: be.draftId! });
+
+    expect(draft.normalizedUrl).toBe("https://cookidoo.be/recipes/recipe/nl-BE/r39178");
+    expect(beAgain).toEqual(be);
+    expect(de.draftId).not.toBe(be.draftId);
+    expect(bare.draftId).not.toBe(de.draftId);
+    await expect(submitCapture(req, "no link in this sentence")).rejects.toThrow(/found no link/);
+  });
+
   it("confirms a ready draft into a queued Recipe with one Source snapshot", async () => {
     const req = await memberReq();
     const { draftId } = await submitCapture(req, "https://example.com/pancakes");

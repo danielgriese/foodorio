@@ -3,9 +3,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClipboardPasteIcon, LinkIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 
-import { extractFirstUrl } from "@/capture/shared-url";
+import { extractLinkFromText, NO_LINK_MESSAGE } from "@/capture/shared-url";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { SubmitCaptureDocument } from "@/graphql/generated/graphql";
 import { graphqlClient, graphqlErrorMessage } from "@/lib/graphql-client";
 
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { pasteLinkOnly } from "./link-input";
 
 /** Starts a Capture from a link, then opens the new draft (or the existing Recipe/draft). */
 export function useSubmitCapture(onCaptured?: () => void) {
@@ -48,6 +49,7 @@ export function CaptureForm({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const submit = useSubmitCapture(onCaptured);
+  const [noLink, setNoLink] = useState(false);
   // The Clipboard API is missing on some browsers and insecure origins.
   const canPaste = useSyncExternalStore(
     () => () => {},
@@ -58,9 +60,10 @@ export function CaptureForm({
   // Runs only on a tap: reading the clipboard on open would show an iOS permission bubble.
   const pasteLink = async () => {
     try {
-      const link = extractFirstUrl(await navigator.clipboard.readText());
+      const link = extractLinkFromText(await navigator.clipboard.readText());
       if (inputRef.current && link) {
         inputRef.current.value = link;
+        setNoLink(false);
         inputRef.current.focus();
       }
     } catch {
@@ -71,13 +74,21 @@ export function CaptureForm({
 
   return (
     <form
+      noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        const url = String(new FormData(event.currentTarget).get("sourceUrl") ?? "");
-        submit.mutate(url);
+        // A pasted share sentence keeps only its link; the field shows what is captured.
+        const link = extractLinkFromText(
+          String(new FormData(event.currentTarget).get("sourceUrl") ?? ""),
+        );
+        setNoLink(!link);
+        if (link) {
+          if (inputRef.current) inputRef.current.value = link;
+          submit.mutate(link);
+        }
       }}
     >
-      <Field data-invalid={Boolean(submit.error)}>
+      <Field data-invalid={noLink || Boolean(submit.error)}>
         <FieldLabel htmlFor="source-url" className="text-[15px]">
           Paste a recipe link
         </FieldLabel>
@@ -91,13 +102,17 @@ export function CaptureForm({
               ref={inputRef}
               id="source-url"
               name="sourceUrl"
-              type="url"
+              type="text"
               inputMode="url"
               autoComplete="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               autoFocus={autoFocus}
               placeholder="https://…"
-              required
-              aria-invalid={Boolean(submit.error)}
+              onPaste={pasteLinkOnly}
+              onChange={() => setNoLink(false)}
+              aria-invalid={noLink || Boolean(submit.error)}
               className="h-12 rounded-xl bg-background pr-3 pl-10 text-base"
             />
           </div>
@@ -112,7 +127,7 @@ export function CaptureForm({
             Capture
           </Button>
         </div>
-        <FieldError>{graphqlErrorMessage(submit.error)}</FieldError>
+        <FieldError>{noLink ? NO_LINK_MESSAGE : graphqlErrorMessage(submit.error)}</FieldError>
       </Field>
     </form>
   );

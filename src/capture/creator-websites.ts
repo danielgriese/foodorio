@@ -1,5 +1,6 @@
 import type { PayloadRequest } from "payload";
 
+import { extractLinkFromText } from "./shared-url";
 import { hostKind } from "../extraction/link-follow/hosts";
 
 /**
@@ -18,7 +19,8 @@ export function normalizeHandle(handle: string): string {
  * or a recipe page URL. Refuses Instagram and non-HTTP(S) values.
  */
 export function normalizeWebsiteInput(value: string): string {
-  const trimmed = value.trim();
+  // A pasted sentence with a link keeps only the link; a bare domain stays as typed.
+  const trimmed = extractLinkFromText(value) ?? value.trim();
   let url: URL;
 
   try {

@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { extractLinkFromText, NO_LINK_MESSAGE } from "@/capture/shared-url";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
 import { BookmarkletInstall } from "./bookmarklet-install";
 import { CaptureForm } from "./capture-form";
+import { pasteLinkOnly } from "./link-input";
 
 /**
  * Every way to add a Recipe: paste a link, photograph printed pages, paste
@@ -265,6 +267,7 @@ function TextCapture({ onCaptured }: { onCaptured?: () => void }) {
       graphqlClient.request({ document: SubmitTextCaptureDocument, variables }),
     onSuccess: ({ submitTextCapture }) => open(submitTextCapture),
   });
+  const [noLink, setNoLink] = useState(false);
 
   return (
     <form
@@ -272,10 +275,13 @@ function TextCapture({ onCaptured }: { onCaptured?: () => void }) {
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        submit.mutate({
-          text: String(data.get("recipeText") ?? ""),
-          url: String(data.get("sourceUrl") ?? "").trim() || null,
-        });
+        const entered = String(data.get("sourceUrl") ?? "").trim();
+        const link = entered ? extractLinkFromText(entered) : null;
+        setNoLink(Boolean(entered) && !link);
+        if (entered && !link) {
+          return;
+        }
+        submit.mutate({ text: String(data.get("recipeText") ?? ""), url: link });
       }}
     >
       <Field data-invalid={Boolean(submit.error)}>
@@ -296,13 +302,17 @@ function TextCapture({ onCaptured }: { onCaptured?: () => void }) {
         <Input
           id="capture-text-url"
           name="sourceUrl"
-          type="url"
+          type="text"
           inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          onPaste={pasteLinkOnly}
           placeholder="https://…"
           className="h-12 rounded-xl bg-background text-base"
         />
         <FieldDescription>Where the text comes from, so the Recipe links back to it.</FieldDescription>
-        <FieldError>{graphqlErrorMessage(submit.error)}</FieldError>
+        <FieldError>{noLink ? NO_LINK_MESSAGE : graphqlErrorMessage(submit.error)}</FieldError>
       </Field>
       <Button type="submit" size="xl" className="sm:self-start" disabled={submit.isPending}>
         {submit.isPending ? <Spinner data-icon="inline-start" /> : null}
