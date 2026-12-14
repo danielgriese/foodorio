@@ -499,6 +499,46 @@ These ideas are also on the map, [issue 30](https://github.com/danielgriese/food
 
 ---
 
+## 9. Ideas for an own channel on Instagram and TikTok (added 2026-12-14)
+
+**Goal:** traction of Foodorio's own, without a user base yet. **Limits set by the owner:** the owner stays faceless and films no own cooking. Generated content is allowed as an experiment.
+
+### What not to post
+
+**No montage of Stored videos.** A public post with clips of other creators' videos is republication. The private-copy rule covers no public post. The platforms remove such posts on a creator's report, and repeated reports can close the account. It also turns creators into opponents; in 2021 food bloggers forced the site Recipeasly offline within hours. This is a reading of the sources in section 5, not legal advice.
+
+### Faceless formats, ranked
+
+1. **The app in action.** A screen recording with text or a voice: share a reel, the Recipe appears, two members vote, a Match. It is faceless by nature. ReciMe's ads work this way; all 39 sampled ads were video. Show an own Recipe or a partner creator's reel on the screen, not a stranger's.
+2. **Useful cards from Foodorio's own knowledge.** Picture series such as "5 substitutes for red curry paste" or "what Weekday dinners need under 30 minutes". They come from the Ingredient catalog and the planned substitutes function. People save such posts, and they need no video and no user base.
+3. **Curation with the platforms' own functions.** A weekly theme ("Asian week") as a series of shared posts: reshare to a story, Remix on Instagram, Stitch or Duet on TikTok, each with the creator tagged. The platform shows the original and credits the creator, where the creator allows it.
+4. **Paid partnerships with small creators.** The creator posts an own recipe and shows how to save it in Foodorio. 21 of 39 sampled ReciMe ads carried a paid-partnership label. This needs a budget, not a face.
+5. **Clips from the friends-test Households**, with their consent: hands and a pan, no faces. "Saved 4 months ago, cooked tonight" is the pitch as a video.
+
+### The chicken-and-egg problem with data posts
+
+"Most liked Recipes of the week" or "most cooked this week" need many Households. Before that:
+
+- **Present it as curation, not as statistics.** "Our test kitchens' three favourites this week" is honest with 5 to 8 Households. Do not show invented numbers.
+- **Start the data posts when they carry weight,** for example from 100 active Households. Use the pointer model of section 7: the post links to the creator's original.
+- **Each post needs the Households' consent** for the use of combined data (section 7).
+
+### Generated video, as an experiment
+
+- **Risks named before:** generated food looks slightly wrong, the platforms require a label for realistic generated content, and Kitchen Stories gets 1-star reviews for AI images.
+- **A form that avoids the worst of it:** clearly drawn or animated pictures instead of fake photo-real food, for a Recipe that the owner or a member wrote. Label it as generated.
+- **Run it as a test with a stop rule:** 10 generated posts against 10 posts of format 1 or 2 in the same 4 weeks. Compare saves, profile visits, and taps on the link. Stop the generated posts if they reach less than half of the other format.
+
+### When to start
+
+- **Now:** reserve the account names. Collect clips and screenshots in the friends test.
+- **With a waitlist page:** formats 2 and 3, about 3 posts per week. A channel needs months of steady posts; this is time that the product does not get.
+- **With one-tap saving (native share entry):** formats 1 and 4, and the link in the bio to the app. Without one-tap saving, a viewer who follows the link meets the Shortcut setup and leaves.
+
+Sources: section 6 and 8 for ReciMe's ads and growth; section 5 for the copyright and platform rules; https://www.plagiarismtoday.com/?p=34981 for Recipeasly (search snippet).
+
+---
+
 ## Sources
 
 All fetched 2026-12-13. The detailed notes with one source per fact are in the shared session notes (`market-research-*.md`, outside the repository).
