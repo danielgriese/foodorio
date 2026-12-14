@@ -226,7 +226,7 @@ function inView(entry: Candidate, view: RecipeLibraryView): boolean {
     case "discarded":
       return recipe.judgment === "discarded";
     case "all":
-      return true;
+      return recipe.judgment !== "discarded";
   }
 }
 

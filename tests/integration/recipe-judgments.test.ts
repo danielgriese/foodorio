@@ -146,7 +146,7 @@ describe("Household Recipe judgments", () => {
       ]);
 
     expect(discarded.map(({ id }) => id)).toContain(recipe.id);
-    expect(allRecipes.map(({ id }) => id)).toContain(recipe.id);
+    expect(allRecipes.map(({ id }) => id)).not.toContain(recipe.id);
     expect(tryRecipes.map(({ id }) => id)).not.toContain(recipe.id);
     expect(cookedRecently.map(({ id }) => id)).not.toContain(recipe.id);
 
