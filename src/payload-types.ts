@@ -502,6 +502,7 @@ export interface Recipe {
   addedBy: number | HouseholdMembership;
   tryQueueDiscoverySequence?: number | null;
   pendingCookingUndoTokenHash?: string | null;
+  includeTermsUsed?: string[] | null;
   unseen?: boolean | null;
   lastCookedOn?: string | null;
   cookSoonVoters?: string[] | null;
@@ -1240,6 +1241,7 @@ export interface RecipesSelect<T extends boolean = true> {
   addedBy?: T;
   tryQueueDiscoverySequence?: T;
   pendingCookingUndoTokenHash?: T;
+  includeTermsUsed?: T;
   unseen?: T;
   lastCookedOn?: T;
   cookSoonVoters?: T;

@@ -444,6 +444,101 @@ Sources for this section: https://developers.tiktok.com/doc/data-portability-dat
 
 ---
 
+## 8. ReciMe's business model, and the owner's decisions (added 2026-12-14)
+
+Sources: ReciMe's help centre, store pages, founder statements in SmartCompany, and 2,424 App Store reviews (see section 6). Not verified: subscriber numbers, the exact monthly price, current revenue.
+
+### How ReciMe earns money
+
+- **One subscription, "ReciMe Plus".** No one-time purchase and no lifetime plan were found. The wish for one is the largest complaint group (171 of 2,424 reviews).
+- **Price:** 39.99 USD per year in the US (help centre). In the German store about 35 to 40 EUR per year and 5,99 EUR, most likely per month; the store does not label the periods. One German reviewer reports a lower price on Android.
+- **No ads in the app** were found. ReciMe buys ads; it does not sell ad space.
+- **Possible second income:** "Grocery Checkout" hands the list to Instacart, Kroger, and Walmart in the US. A commission is likely. This is an inference.
+- **Reported revenue:** more than 1 million USD per month since January 2025, and about 2.78 million USD in 30 days in late 2026 (36kr with AppMagic data, secondary).
+
+### Where the paywall stands
+
+1. **At the first start:** a screen with a 7-day free trial of the yearly plan. The trial runs through the App Store and turns into a paid year unless the user cancels. Reviewers in 4 countries say they could not skip the screen.
+2. **In daily use:** the free plan allows 5 saves per 7 days, counted from the day of sign-up, for every kind of import. A slot counts only when the user saves.
+3. **Free:** cookbooks, tags, search, the meal plan for one week, the grocery list.
+4. **Plus:** unlimited imports, nutrition, scaling and unit conversion, the AI week plan, the chat in a recipe, PDF and print, bulk import of a creator's recipes. Cook mode is Plus in two help articles.
+5. **After a cancellation** the saved recipes stay. Some reviewers still fear to lose them, because no full export exists.
+
+### Why people pay
+
+- **The limit hits at the moment of highest wish:** the sixth save of the week, directly after a tap on "share" in Instagram.
+- **The trial converts by inertia.** 117 reviews report a charge they did not expect. This brings income and 1-star reviews at the same time.
+- **The paid parts are chosen on purpose.** The founders said that paid functions must not hurt how the app spreads. Free users keep sharing; heavy savers pay.
+- **ReciMe charges for the intake, not for the kept library.** The comparison with playlists in a music service fits only in part: the growing library keeps people in the app, but the money comes from new imports.
+
+### How ReciMe grows
+
+- Creators and paid ads: about 296 live Meta ads in September 2026 (third-party tracker); 21 of 39 sampled UK ads carried a paid-partnership label.
+- An ambassador programme without a follower minimum; the commission rate is not published.
+- An own TikTok account with about 212,800 followers (search snippet, not verified).
+- A job listing for a German-language recipe micro-creator shows the next market.
+
+### The owner's decisions (2026-12-14)
+
+| Topic | Decision | Note |
+|---|---|---|
+| **Gate** | Like ReciMe: a limit on new Captures on the free plan. The first 7 days are full, so a new Household can build its collection. Build it later. | The gate matches the cost: Captures are the part that costs model money. Difference to ReciMe to keep in mind: ReciMe's full week is a trial that turns into a paid year. A full first week without a payment method avoids ReciMe's largest complaint group. |
+| **Kept library** | Not gated. | |
+| **Export** | Not at the start. The library keeps members in the app. Add it if members complain. | Point for the lawyer's agenda: the GDPR gives a right to receive the data a person provided (Art. 20). How far this reaches for captured Recipes is a legal question. A simple export on request may be a duty in any case. |
+| **Shopping list** | Not needed by the owner. Plan it for a larger rollout. | ReciMe gives it away free, and its users praise it. |
+| **More Sources** | Add one by one when needed (TikTok, YouTube, Facebook, Pinterest). | Text and link first; Stored video stays a private-use function (section 5). |
+| **Translation** | In work. | |
+| **Unit conversion** | Future enhancement. Today a hint only. | |
+| **Nutrition** | Only where the Source states it, for example Cookidoo. No model guesses. | ReciMe's reviews report wrong values (28 mentions). This fits the Estimate rule: never an invented amount. |
+| **Chat in the Recipe** | No. | |
+| **Ingredient substitutes** | New idea for the map, after the private release: a menu on each Recipe ingredient with "Propose substitutes". | The glossary keeps substitutes apart from Ingredients and Ingredient aliases. The function needs its own term. The Ingredient catalog can hold checked substitutes, so common ones need no model call. |
+| **"Today" deck** | Low priority. The Cook-soon list and the ingredient search cover the need. | Cheaper idea: a weekly reminder with three Recipes that the Household saved and never cooked. Not decided. |
+| **Bulk import** | Not at the start. Discover area with platform Recipes later (section 7). | |
+
+These ideas are also on the map, [issue 30](https://github.com/danielgriese/foodorio/issues/30), under "Not yet specified".
+
+---
+
+## 9. Ideas for an own channel on Instagram and TikTok (added 2026-12-14)
+
+**Goal:** traction of Foodorio's own, without a user base yet. **Limits set by the owner:** the owner stays faceless and films no own cooking. Generated content is allowed as an experiment.
+
+### What not to post
+
+**No montage of Stored videos.** A public post with clips of other creators' videos is republication. The private-copy rule covers no public post. The platforms remove such posts on a creator's report, and repeated reports can close the account. It also turns creators into opponents; in 2021 food bloggers forced the site Recipeasly offline within hours. This is a reading of the sources in section 5, not legal advice.
+
+### Faceless formats, ranked
+
+1. **The app in action.** A screen recording with text or a voice: share a reel, the Recipe appears, two members vote, a Match. It is faceless by nature. ReciMe's ads work this way; all 39 sampled ads were video. Show an own Recipe or a partner creator's reel on the screen, not a stranger's.
+2. **Useful cards from Foodorio's own knowledge.** Picture series such as "5 substitutes for red curry paste" or "what Weekday dinners need under 30 minutes". They come from the Ingredient catalog and the planned substitutes function. People save such posts, and they need no video and no user base.
+3. **Curation with the platforms' own functions.** A weekly theme ("Asian week") as a series of shared posts: reshare to a story, Remix on Instagram, Stitch or Duet on TikTok, each with the creator tagged. The platform shows the original and credits the creator, where the creator allows it.
+4. **Paid partnerships with small creators.** The creator posts an own recipe and shows how to save it in Foodorio. 21 of 39 sampled ReciMe ads carried a paid-partnership label. This needs a budget, not a face.
+5. **Clips from the friends-test Households**, with their consent: hands and a pan, no faces. "Saved 4 months ago, cooked tonight" is the pitch as a video.
+
+### The chicken-and-egg problem with data posts
+
+"Most liked Recipes of the week" or "most cooked this week" need many Households. Before that:
+
+- **Present it as curation, not as statistics.** "Our test kitchens' three favourites this week" is honest with 5 to 8 Households. Do not show invented numbers.
+- **Start the data posts when they carry weight,** for example from 100 active Households. Use the pointer model of section 7: the post links to the creator's original.
+- **Each post needs the Households' consent** for the use of combined data (section 7).
+
+### Generated video, as an experiment
+
+- **Risks named before:** generated food looks slightly wrong, the platforms require a label for realistic generated content, and Kitchen Stories gets 1-star reviews for AI images.
+- **A form that avoids the worst of it:** clearly drawn or animated pictures instead of fake photo-real food, for a Recipe that the owner or a member wrote. Label it as generated.
+- **Run it as a test with a stop rule:** 10 generated posts against 10 posts of format 1 or 2 in the same 4 weeks. Compare saves, profile visits, and taps on the link. Stop the generated posts if they reach less than half of the other format.
+
+### When to start
+
+- **Now:** reserve the account names. Collect clips and screenshots in the friends test.
+- **With a waitlist page:** formats 2 and 3, about 3 posts per week. A channel needs months of steady posts; this is time that the product does not get.
+- **With one-tap saving (native share entry):** formats 1 and 4, and the link in the bio to the app. Without one-tap saving, a viewer who follows the link meets the Shortcut setup and leaves.
+
+Sources: section 6 and 8 for ReciMe's ads and growth; section 5 for the copyright and platform rules; https://www.plagiarismtoday.com/?p=34981 for Recipeasly (search snippet).
+
+---
+
 ## Sources
 
 All fetched 2026-12-13. The detailed notes with one source per fact are in the shared session notes (`market-research-*.md`, outside the repository).

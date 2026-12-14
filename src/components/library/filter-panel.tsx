@@ -3,6 +3,7 @@
 import {
   BookmarkIcon,
   CalendarDaysIcon,
+  CheckIcon,
   ChefHatIcon,
   CircleMinusIcon,
   CirclePlusIcon,
@@ -28,6 +29,7 @@ import { cn } from "@/lib/utils";
 
 import {
   FACET_ENUM_GROUPS,
+  includeModeApplies,
   type LibraryState,
   type ListFilterKey,
   toggleValue,
@@ -154,6 +156,55 @@ function ChipGroup({
 }
 
 /**
+ * The "Must contain all" toggle for two or more include Ingredients. Off
+ * (the default): Recipes that use at least one, those that use the most
+ * first. Renders nothing with fewer than two include Ingredients.
+ */
+export function IncludeModeToggle({
+  state,
+  onChange,
+  className,
+}: {
+  state: Pick<LibraryState, "includeIngredients" | "includeMode">;
+  onChange: (next: Partial<LibraryState>) => void;
+  className?: string;
+}) {
+  const { t } = useTranslation("library");
+
+  if (!includeModeApplies(state)) {
+    return null;
+  }
+
+  const all = state.includeMode === "ALL";
+
+  return (
+    <button
+      type="button"
+      aria-pressed={all}
+      onClick={() => onChange({ includeMode: all ? "ANY" : "ALL" })}
+      className={cn(
+        "relative flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        all
+          ? "border-success/40 bg-success/15 text-success"
+          : "border-border bg-card text-foreground hover:bg-secondary",
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex size-4 items-center justify-center rounded-[5px] border",
+          all ? "border-success bg-success text-background" : "border-muted-foreground/50",
+        )}
+      >
+        {all ? <CheckIcon className="size-3" strokeWidth={3} /> : null}
+      </span>
+      {t("filters.ingredients.allToggle")}
+    </button>
+  );
+}
+
+/**
  * Ingredient include or exclude: pick a catalog Ingredient used in the
  * Household, or press Enter to use the typed text as a free-text match.
  */
@@ -165,6 +216,7 @@ function IngredientPicker({
   suggestions,
   onAdd,
   onRemove,
+  after,
 }: {
   label: string;
   placeholder: string;
@@ -173,6 +225,8 @@ function IngredientPicker({
   suggestions: FacetOption[];
   onAdd: (value: string) => void;
   onRemove: (value: string) => void;
+  /** Shown right after the selected chips. */
+  after?: React.ReactNode;
 }) {
   const { t } = useTranslation("library");
   const id = useId();
@@ -228,6 +282,7 @@ function IngredientPicker({
           ))}
         </div>
       ) : null}
+      {after}
       <input
         id={id}
         type="text"
@@ -360,6 +415,18 @@ export function FilterPanel({
               }
               onRemove={(value) =>
                 onChange({ includeIngredients: state.includeIngredients.filter((item) => item !== value) })
+              }
+              after={
+                includeModeApplies(state) ? (
+                  <div className="flex flex-col items-start gap-1.5">
+                    <IncludeModeToggle state={state} onChange={onChange} />
+                    {state.includeMode === "ALL" ? null : (
+                      <p className="text-xs text-muted-foreground">
+                        {t("filters.ingredients.allHint")}
+                      </p>
+                    )}
+                  </div>
+                ) : null
               }
             />
             <IngredientPicker

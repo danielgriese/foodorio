@@ -3,6 +3,7 @@ import type { GraphQLEnumType, GraphQLObjectType } from "graphql";
 import type { PayloadRequest } from "payload";
 
 import {
+  INCLUDE_MODES,
   RECIPE_LIBRARY_SORTS,
   searchRecipeLibrary,
   TOTAL_TIME_RANGES,
@@ -44,6 +45,14 @@ export function recipeLibrarySearchQuery(
       TITLE: { value: RECIPE_LIBRARY_SORTS[4] },
     },
   });
+  const includeMode = new EnumType({
+    name: "RecipeIncludeMode",
+    description:
+      "How several included ingredients combine. ANY (default): a Recipe uses at least one, Recipes that use more come first. ALL: a Recipe uses every one.",
+    values: Object.fromEntries(
+      INCLUDE_MODES.map((mode) => [mode.toUpperCase(), { value: mode }]),
+    ),
+  });
   const queryInput = new GraphQLInputObjectType({
     name: "RecipeLibraryQueryInput",
     fields: {
@@ -59,6 +68,7 @@ export function recipeLibrarySearchQuery(
       sources: { type: stringList },
       tags: { type: stringList },
       includeIngredients: { type: stringList },
+      includeMode: { type: includeMode },
       excludeIngredients: { type: stringList },
       hasImage: { type: GraphQLBoolean },
       cookSoon: { type: GraphQLBoolean },

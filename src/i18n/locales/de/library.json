@@ -10,7 +10,8 @@
   },
   "sort": {
     "buttonLabel": "Sortieren: {{sort}}",
-    "menuTitle": "Sortieren nach"
+    "menuTitle": "Sortieren nach",
+    "includeRanked": "Meiste Zutaten, dann {{sort}}"
   },
   "views": {
     "label": "Rezeptansichten"
@@ -70,12 +71,14 @@
       "photo": "Foto"
     },
     "ingredients": {
-      "include": "Muss enthalten",
+      "include": "Verwenden",
       "includePlaceholder": "z. B. Hähnchen",
       "exclude": "Weglassen",
       "excludePlaceholder": "z. B. Nüsse",
       "remove": "{{name}} entfernen",
-      "suggestions": "Vorschläge: {{label}}"
+      "suggestions": "Vorschläge: {{label}}",
+      "allToggle": "Muss alle enthalten",
+      "allHint": "Aus: Rezepte mit den meisten davon zuerst."
     },
     "onlyWithPhoto": "Nur Rezepte mit Foto"
   },
@@ -143,7 +146,9 @@
     "estimated": ", geschätzt",
     "new": "Neu",
     "planned": "Geplant · {{date}}",
-    "linkOnly": "Nur Link · {{source}}"
+    "linkOnly": "Nur Link · {{source}}",
+    "includeUsed": "{{used}} von {{total}}",
+    "includeUsedLabel": "Enthält {{used}} von {{total}} Zutaten: {{names}}"
   },
   "cookSoon": {
     "label": "Bald kochen",
@@ -162,5 +167,9 @@
       "one": "{{name}} will das bald kochen",
       "many": "Treffer! {{names}} und {{last}} wollen das"
     }
+  },
+  "includeGroups": {
+    "all": "Enthält alle {{total}}",
+    "some": "Enthält einige"
   }
 }

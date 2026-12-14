@@ -3944,6 +3944,7 @@ type Recipe {
   addedBy: HouseholdMembership
   tryQueueDiscoverySequence: Float
   pendingCookingUndoTokenHash: String
+  includeTermsUsed: [String!]
   unseen: Boolean
   lastCookedOn: DateTime
   cookSoonVoters: [String!]
@@ -4185,6 +4186,7 @@ input Recipe_where {
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
   judgment: Recipe_judgment_operator
+  includeTermsUsed: Recipe_includeTermsUsed_operator
   unseen: Recipe_unseen_operator
   lastCookedOn: Recipe_lastCookedOn_operator
   cookSoonVoters: Recipe_cookSoonVoters_operator
@@ -4703,6 +4705,17 @@ enum Recipe_judgment_Input {
   discarded
 }
 
+input Recipe_includeTermsUsed_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
 input Recipe_unseen_operator {
   equals: Boolean
   not_equals: Boolean
@@ -4835,6 +4848,7 @@ input Recipe_where_and {
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
   judgment: Recipe_judgment_operator
+  includeTermsUsed: Recipe_includeTermsUsed_operator
   unseen: Recipe_unseen_operator
   lastCookedOn: Recipe_lastCookedOn_operator
   cookSoonVoters: Recipe_cookSoonVoters_operator
@@ -4893,6 +4907,7 @@ input Recipe_where_or {
   titleLookupStatus: Recipe_titleLookupStatus_operator
   inTryQueue: Recipe_inTryQueue_operator
   judgment: Recipe_judgment_operator
+  includeTermsUsed: Recipe_includeTermsUsed_operator
   unseen: Recipe_unseen_operator
   lastCookedOn: Recipe_lastCookedOn_operator
   cookSoonVoters: Recipe_cookSoonVoters_operator
@@ -4952,6 +4967,7 @@ type RecipesDocAccessFields {
   titleLookupStatus: RecipesDocAccessFields_titleLookupStatus
   inTryQueue: RecipesDocAccessFields_inTryQueue
   judgment: RecipesDocAccessFields_judgment
+  includeTermsUsed: RecipesDocAccessFields_includeTermsUsed
   unseen: RecipesDocAccessFields_unseen
   lastCookedOn: RecipesDocAccessFields_lastCookedOn
   cookSoonVoters: RecipesDocAccessFields_cookSoonVoters
@@ -6038,6 +6054,29 @@ type RecipesDocAccessFields_judgment_Update {
 }
 
 type RecipesDocAccessFields_judgment_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_includeTermsUsed {
+  create: RecipesDocAccessFields_includeTermsUsed_Create
+  read: RecipesDocAccessFields_includeTermsUsed_Read
+  update: RecipesDocAccessFields_includeTermsUsed_Update
+  delete: RecipesDocAccessFields_includeTermsUsed_Delete
+}
+
+type RecipesDocAccessFields_includeTermsUsed_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_includeTermsUsed_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_includeTermsUsed_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_includeTermsUsed_Delete {
   permission: Boolean!
 }
 
@@ -14164,6 +14203,7 @@ type RecipesFields {
   titleLookupStatus: RecipesFields_titleLookupStatus
   inTryQueue: RecipesFields_inTryQueue
   judgment: RecipesFields_judgment
+  includeTermsUsed: RecipesFields_includeTermsUsed
   unseen: RecipesFields_unseen
   lastCookedOn: RecipesFields_lastCookedOn
   cookSoonVoters: RecipesFields_cookSoonVoters
@@ -15250,6 +15290,29 @@ type RecipesFields_judgment_Update {
 }
 
 type RecipesFields_judgment_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_includeTermsUsed {
+  create: RecipesFields_includeTermsUsed_Create
+  read: RecipesFields_includeTermsUsed_Read
+  update: RecipesFields_includeTermsUsed_Update
+  delete: RecipesFields_includeTermsUsed_Delete
+}
+
+type RecipesFields_includeTermsUsed_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_includeTermsUsed_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_includeTermsUsed_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_includeTermsUsed_Delete {
   permission: Boolean!
 }
 
@@ -19307,6 +19370,7 @@ input RecipeLibraryQueryInput {
   sources: [String!]
   tags: [String!]
   includeIngredients: [String!]
+  includeMode: RecipeIncludeMode
   excludeIngredients: [String!]
   hasImage: Boolean
   cookSoon: Boolean
@@ -19332,6 +19396,14 @@ enum RecipeTotalTimeRange {
   LE45
   LE60
   GT60
+}
+
+"""
+How several included ingredients combine. ANY (default): a Recipe uses at least one, Recipes that use more come first. ALL: a Recipe uses every one.
+"""
+enum RecipeIncludeMode {
+  ANY
+  ALL
 }
 
 enum RecipeLibrarySort {
