@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import sharp from "sharp";
 
 /**
  * Member journeys through Capture → review → confirm, the Recipe library,
@@ -13,8 +14,10 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
  * - A member's default language is German. `enter` sets English, so the
  *   journeys can name controls by their English texts; the language
  *   journey checks German.
- * - Recipes come from a local Source server with schema.org data, so no
- *   model is called.
+ * - Link Captures read a local Source server with schema.org data. Text
+ *   and photo Captures need the model: the dev server answers those calls
+ *   itself (tests/browser/fake-model.mjs), so no model call leaves the
+ *   machine.
  */
 test.setTimeout(120_000);
 
@@ -205,6 +208,117 @@ test("a Capture that cannot be read needs attention and can be deleted", async (
   await alex.getByRole("button", { name: "Delete draft" }).click();
   await expect(alex).toHaveURL(/\/captures$/);
   await expect(alex.getByText("Nothing waiting for review")).toBeVisible();
+});
+
+const captureMode = (page: Page, mode: "Photo" | "Text") =>
+  page.getByRole("group", { name: "How to add a recipe" }).getByRole("button", { name: mode });
+
+test("a member pastes recipe text and saves the Recipe that Foodorio reads from it", async ({
+  browser,
+}) => {
+  const alex = await enter(browser, "alex");
+
+  await alex.goto("/captures");
+  await captureMode(alex, "Text").click();
+
+  // Something that is no link is refused before anything is sent.
+  await alex.getByLabel("Paste the recipe text").fill("Pasted Tomato Soup");
+  await alex.getByLabel("Source link (optional)").fill("a cookbook");
+  await alex.getByRole("button", { name: "Read recipe" }).click();
+  await expect(alex.getByText(/Foodorio found no link in that text/)).toBeVisible();
+  await expect(alex).toHaveURL(/\/captures$/);
+
+  await alex
+    .getByLabel("Paste the recipe text")
+    .fill(
+      [
+        "Pasted Tomato Soup",
+        "- 400 g tomatoes",
+        "- 1 onion",
+        "1. Cook the onion until soft.",
+        "2. Add the tomatoes and simmer.",
+      ].join("\n"),
+    );
+  await alex.getByLabel("Source link (optional)").fill("https://soup.example/tomato-soup");
+  await alex.getByRole("button", { name: "Read recipe" }).click();
+
+  await expect(alex).toHaveURL(/\/captures\/\d+$/);
+  await expect(alex.getByLabel("Title")).toHaveValue("Pasted Tomato Soup", { timeout: 60_000 });
+  await expect(alex.getByLabel("Ingredients")).toHaveValue(/400 g tomatoes\n1 onion/);
+
+  // The member corrects the draft in review; the Recipe keeps the correction.
+  await alex.getByLabel("Title").fill("Tomato Soup from the Blog");
+  await alex.getByRole("button", { name: "Save to Try queue" }).click();
+  await expect(alex).toHaveURL(/\/recipes\/\d+$/);
+  await expect(alex.getByRole("heading", { name: "Tomato Soup from the Blog" })).toBeVisible();
+  await expect(alex.getByText("Add the tomatoes and simmer.")).toBeVisible();
+  await expect(alex.getByRole("link", { name: "Open original" }).first()).toHaveAttribute(
+    "href",
+    "https://soup.example/tomato-soup",
+  );
+
+  const sam = await enter(browser, "sam");
+  await openView(sam, /Try queue/);
+  await expect(card(sam, "Tomato Soup from the Blog")).toBeVisible();
+});
+
+/** A photo a phone could have taken: a plain JPEG, larger than the upload size limit of one side. */
+async function photo(name: string, color: string) {
+  const buffer = await sharp({
+    create: { width: 2400, height: 1800, channels: 3, background: color },
+  })
+    .jpeg()
+    .toBuffer();
+
+  return { name, mimeType: "image/jpeg", buffer };
+}
+
+test("a member photographs recipe pages and a dish photo; the Recipe keeps the dish photo", async ({
+  browser,
+}) => {
+  const alex = await enter(browser, "alex");
+
+  await alex.goto("/captures");
+  await captureMode(alex, "Photo").click();
+  await expect(alex.getByRole("button", { name: "Read pages" })).toBeDisabled();
+
+  await alex
+    .getByTestId("photo-pages-input")
+    .setInputFiles([
+      await photo("page-a.jpg", "#f4efe6"),
+      await photo("page-b.jpg", "#e9e2d4"),
+      await photo("wrong-page.jpg", "#333333"),
+    ]);
+  const pages = alex.getByRole("list", { name: "Recipe pages" }).getByRole("listitem");
+  await expect(pages).toHaveCount(3);
+
+  // The member takes a wrong photo out and adds the dish photo.
+  await alex.getByRole("button", { name: "Remove page 3 (wrong-page.jpg)" }).click();
+  await expect(pages).toHaveCount(2);
+  await alex.getByTestId("photo-dish-input").setInputFiles(await photo("dish.jpg", "#c8553d"));
+  await expect(alex.getByRole("button", { name: "Remove dish photo (dish.jpg)" })).toBeVisible();
+
+  await alex.getByRole("button", { name: "Read 2 pages" }).click();
+
+  await expect(alex).toHaveURL(/\/captures\/\d+$/, { timeout: 30_000 });
+  await expect(alex.getByLabel("Title")).toHaveValue("Photo Page Pancakes", { timeout: 60_000 });
+  await expect(alex.getByLabel("Ingredients")).toHaveValue(/250 g flour/);
+
+  await alex.getByRole("button", { name: "Save to Try queue" }).click();
+  await expect(alex).toHaveURL(/\/recipes\/\d+$/);
+  await expect(alex.getByRole("heading", { name: "Photo Page Pancakes" })).toBeVisible();
+  await expect(alex.getByText("Fry thin pancakes in a hot pan.")).toBeVisible();
+
+  // The dish photo is the Recipe image: reddish, not the pale page photos.
+  const imageUrl = await alex.locator("img[src]").first().getAttribute("src");
+  const image = await alex.request.get(imageUrl!);
+  expect(image.ok()).toBe(true);
+  const { dominant } = await sharp(await image.body()).stats();
+  expect(dominant.r).toBeGreaterThan(dominant.g + 50);
+
+  const sam = await enter(browser, "sam");
+  await openView(sam, /Try queue/);
+  await expect(card(sam, "Photo Page Pancakes")).toBeVisible();
 });
 
 test("a Cooking is deliberate, undoable and shared", async ({ browser }) => {
