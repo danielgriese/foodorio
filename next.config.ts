@@ -26,6 +26,12 @@ const nextConfig: NextConfig = {
 
     return webpackConfig;
   },
+  // Browser tests only (playwright.config.ts sets the variable): undici
+  // stays outside the bundle, so tests/browser/fake-outside.mjs can answer
+  // the public fetch for Instagram. Never set in development or production.
+  ...(process.env.BROWSER_TEST_FAKE_OUTSIDE === "true"
+    ? { serverExternalPackages: ["undici"] }
+    : {}),
   turbopack: {
     root: path.dirname(fileURLToPath(import.meta.url)),
   },

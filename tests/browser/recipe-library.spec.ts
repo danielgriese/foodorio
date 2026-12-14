@@ -14,10 +14,10 @@ import sharp from "sharp";
  * - A member's default language is German. `enter` sets English, so the
  *   journeys can name controls by their English texts; the language
  *   journey checks German.
- * - Link Captures read a local Source server with schema.org data. Text
- *   and photo Captures need the model: the dev server answers those calls
- *   itself (tests/browser/fake-model.mjs), so no model call leaves the
- *   machine.
+ * - Link Captures read a local Source server with schema.org data. Text,
+ *   photo and Instagram Captures need the model, and Instagram Captures
+ *   need Instagram: the dev server answers those calls itself
+ *   (tests/browser/fake-outside.mjs), so none of them leaves the machine.
  */
 test.setTimeout(120_000);
 
@@ -239,7 +239,7 @@ test("a member pastes recipe text and saves the Recipe that Foodorio reads from 
         "2. Add the tomatoes and simmer.",
       ].join("\n"),
     );
-  await alex.getByLabel("Source link (optional)").fill("https://soup.example/tomato-soup");
+  await alex.getByLabel("Source link (optional)").fill(`${sourceOrigin}/tomato-soup-blog`);
   await alex.getByRole("button", { name: "Read recipe" }).click();
 
   await expect(alex).toHaveURL(/\/captures\/\d+$/);
@@ -254,7 +254,7 @@ test("a member pastes recipe text and saves the Recipe that Foodorio reads from 
   await expect(alex.getByText("Add the tomatoes and simmer.")).toBeVisible();
   await expect(alex.getByRole("link", { name: "Open original" }).first()).toHaveAttribute(
     "href",
-    "https://soup.example/tomato-soup",
+    `${sourceOrigin}/tomato-soup-blog`,
   );
 
   const sam = await enter(browser, "sam");
@@ -319,6 +319,69 @@ test("a member photographs recipe pages and a dish photo; the Recipe keeps the d
   const sam = await enter(browser, "sam");
   await openView(sam, /Try queue/);
   await expect(card(sam, "Photo Page Pancakes")).toBeVisible();
+});
+
+test("a member captures an Instagram post; the Recipe keeps the caption recipe, creator and image", async ({
+  browser,
+}) => {
+  const alex = await enter(browser, "alex");
+  // The post that tests/browser/fake-outside.mjs serves, as the Instagram app shares it.
+  const shared = "https://www.instagram.com/p/BrowserTestPost/?igsh=abc123";
+  const permalink = "https://www.instagram.com/p/BrowserTestPost/";
+
+  await alex.goto("/captures");
+  await alex.getByLabel("Paste a recipe link").fill(shared);
+  await alex.getByRole("button", { name: "Capture", exact: true }).click();
+
+  await expect(alex).toHaveURL(/\/captures\/\d+$/);
+  await expect(alex.getByLabel("Title")).toHaveValue("Insta Lemon Pasta", { timeout: 60_000 });
+  // Hashtags are not ingredients.
+  await expect(alex.getByLabel("Ingredients")).toHaveValue("200 g pasta\n1 lemon");
+
+  await alex.getByRole("button", { name: "Save to Try queue" }).click();
+  await expect(alex).toHaveURL(/\/recipes\/\d+$/);
+  await expect(alex.getByRole("heading", { name: "Insta Lemon Pasta" })).toBeVisible();
+  await expect(alex.getByText("Toss it with lemon juice.")).toBeVisible();
+  // The Recipe names the creator and links to the post.
+  await expect(alex.getByRole("link", { name: "Instagram · @browser.cook" })).toHaveAttribute(
+    "href",
+    shared,
+  );
+  await expect(alex.getByRole("link", { name: "Open in Instagram" })).toHaveAttribute("href", shared);
+
+  // Foodorio stores the post image: Instagram's own image links expire.
+  const imageUrl = await alex.locator("img[src]").first().getAttribute("src");
+  expect(imageUrl).not.toContain("cdninstagram");
+  const image = await alex.request.get(imageUrl!);
+  expect(image.ok()).toBe(true);
+  const { dominant } = await sharp(await image.body()).stats();
+  expect(dominant.g).toBeGreaterThan(dominant.r + 30);
+
+  // The same post again, as a plain link, makes no second Recipe.
+  await alex.goto("/captures");
+  await alex.getByLabel("Paste a recipe link").fill(permalink);
+  await alex.getByRole("button", { name: "Capture", exact: true }).click();
+  await expect(alex).toHaveURL(/\/(recipes|captures)\/\d+$/);
+  await openView(alex, /All Recipes/);
+  await expect(card(alex, "Insta Lemon Pasta")).toHaveCount(1);
+});
+
+test("an Instagram post that Instagram does not share tells the member to paste the caption", async ({
+  browser,
+}) => {
+  const alex = await enter(browser, "alex");
+
+  await alex.goto("/captures");
+  await alex.getByLabel("Paste a recipe link").fill("https://www.instagram.com/reel/PrivateReel/");
+  await alex.getByRole("button", { name: "Capture", exact: true }).click();
+
+  await expect(alex).toHaveURL(/\/captures\/\d+$/);
+  await expect(alex.getByText("The recipe could not be read")).toBeVisible({ timeout: 60_000 });
+  await expect(alex.getByText(/Instagram did not share this post without a login/)).toBeVisible();
+
+  alex.once("dialog", (dialog) => dialog.accept());
+  await alex.getByRole("button", { name: "Delete draft" }).click();
+  await expect(alex).toHaveURL(/\/captures$/);
 });
 
 test("a Cooking is deliberate, undoable and shared", async ({ browser }) => {

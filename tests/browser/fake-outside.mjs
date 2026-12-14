@@ -1,16 +1,28 @@
 /**
- * A fake Gemini for the browser tests. playwright.config.ts preloads this
- * file into the dev server (`NODE_OPTIONS=--import`), so no model call
- * leaves the machine and every answer is deterministic.
+ * Fakes for the outside services the browser tests reach: Gemini and
+ * Instagram. playwright.config.ts preloads this file into the dev server
+ * (`NODE_OPTIONS=--import`), so no such call leaves the machine and every
+ * answer is deterministic. It replaces `fetch` for these hosts only: the
+ * global `fetch` (the AI SDK) and the `fetch` of undici (the public fetch
+ * of src/sources/public-fetch.ts). For the second, next.config.ts keeps
+ * undici outside the bundle in the browser tests, so the server loads the
+ * same module object as this file.
  *
- * It replaces `fetch` for the Gemini host only and answers a
- * `generateContent` call with an object that fits the requested JSON schema:
+ * Gemini: a `generateContent` call gets an object that fits the requested
+ * JSON schema:
  * - A recipe extraction from text: the first line is the title, lines that
  *   start with "- " are ingredients, lines that start with "1." are steps.
  * - A recipe extraction from photos: one fixed recipe.
  * - Any other call (estimates, Ingredient pick, …): the emptiest valid
  *   object (null, [], "", false, 0, or the first allowed value).
+ *
+ * Instagram: the public embed page of the post `INSTAGRAM_POST` (a photo
+ * post by @browser.cook with a recipe caption) and its thumbnail, a plain
+ * green JPEG. Every other Instagram page answers 404, as a private or
+ * deleted post does.
  */
+import { createRequire } from "node:module";
+
 const MODEL_HOST = "generativelanguage.googleapis.com";
 
 export const PHOTO_RECIPE = {
@@ -93,25 +105,72 @@ function answer(request) {
   };
 }
 
-function hostOf(input) {
+export const INSTAGRAM_POST = "BrowserTestPost";
+
+const INSTAGRAM_EMBED = `<!DOCTYPE html><html><head><title>Instagram</title></head><body>
+<div class="Embed" data-media-type="GraphImage">
+<div class="Header"><span class="UsernameText">browser.cook</span></div>
+<img class="EmbeddedMediaImage" src="https://scontent.cdninstagram.com/v/t51/browser-test.jpg" />
+<div class="Caption"><a class="CaptionUsername">browser.cook</a>Insta Lemon Pasta<br>- 200 g pasta<br>- 1 lemon<br>1. Cook the pasta.<br>2. Toss it with lemon juice.<br>#pasta #dinner<div class="CaptionComments">View all 12 comments</div></div>
+</div>
+<script type="text/javascript">window.__additionalDataLoaded('extra',{"contextJSON":"{\\"context\\": {\\"media\\": {\\"__typename\\": \\"GraphImage\\", \\"is_video\\": false}}}"});</script>
+</body></html>`;
+
+async function instagramAnswer(url) {
+  if (url.hostname.endsWith("cdninstagram.com")) {
+    const { default: sharp } = await import("sharp");
+    const jpeg = await sharp({
+      create: { width: 1080, height: 1080, channels: 3, background: "#3f8f4f" },
+    })
+      .jpeg()
+      .toBuffer();
+
+    return { status: 200, type: "image/jpeg", body: jpeg };
+  }
+
+  if (url.pathname === `/p/${INSTAGRAM_POST}/embed/captioned/`) {
+    return { status: 200, type: "text/html; charset=utf-8", body: INSTAGRAM_EMBED };
+  }
+
+  return { status: 404, type: "text/html", body: "Not found" };
+}
+
+function urlOf(input) {
   try {
-    return new URL(typeof input === "string" ? input : (input.url ?? String(input))).hostname;
+    return new URL(typeof input === "string" ? input : (input.url ?? String(input)));
   } catch {
     return null;
   }
 }
 
-const realFetch = globalThis.fetch;
+/** The fake answer for a request to an outside service; null for every other request. */
+async function outsideAnswer(input, init) {
+  const url = urlOf(input);
 
-globalThis.fetch = async (input, init) => {
-  if (hostOf(input) !== MODEL_HOST) {
-    return realFetch(input, init);
+  if (url && /(^|\.)(instagram\.com|cdninstagram\.com)$/.test(url.hostname)) {
+    return instagramAnswer(url);
+  }
+
+  if (url?.hostname !== MODEL_HOST) {
+    return null;
   }
 
   const body = typeof init?.body === "string" ? init.body : await new Request(input, init).text();
 
-  return new Response(JSON.stringify(answer(JSON.parse(body || "{}"))), {
-    status: 200,
-    headers: { "content-type": "application/json" },
-  });
-};
+  return { status: 200, type: "application/json", body: JSON.stringify(answer(JSON.parse(body || "{}"))) };
+}
+
+function withFakes(realFetch, ResponseClass) {
+  return async (input, init) => {
+    const fake = await outsideAnswer(input, init);
+
+    return fake
+      ? new ResponseClass(fake.body, { status: fake.status, headers: { "content-type": fake.type } })
+      : realFetch(input, init);
+  };
+}
+
+globalThis.fetch = withFakes(globalThis.fetch, Response);
+
+const undici = createRequire(import.meta.url)("undici");
+undici.fetch = withFakes(undici.fetch, undici.Response);

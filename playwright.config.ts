@@ -6,9 +6,10 @@ import { fixedPostgresTestDatabaseUrl } from "./tests/helpers/postgres-test-data
 
 const browserTestPort = process.env.BROWSER_TEST_PORT ?? "3000";
 const browserTestOrigin = `http://127.0.0.1:${browserTestPort}`;
-// The dev server answers Gemini calls itself (tests/browser/fake-model.mjs),
-// so photo and text Captures are deterministic and no model call leaves the machine.
-const fakeModel = pathToFileURL(`${import.meta.dirname}/tests/browser/fake-model.mjs`).href;
+// The dev server answers Gemini and Instagram calls itself
+// (tests/browser/fake-outside.mjs), so those Captures are deterministic and
+// no such call leaves the machine.
+const fakeOutside = pathToFileURL(`${import.meta.dirname}/tests/browser/fake-outside.mjs`).href;
 
 export default defineConfig({
   testDir: "./tests/browser",
@@ -30,8 +31,9 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       DATABASE_URL: fixedPostgresTestDatabaseUrl("foodorio_browser_test"),
+      BROWSER_TEST_FAKE_OUTSIDE: "true",
       GOOGLE_GENERATIVE_AI_API_KEY: "browser-test-fake-model",
-      NODE_OPTIONS: `--import ${fakeModel}`,
+      NODE_OPTIONS: `--import ${fakeOutside}`,
       APP_ORIGIN: browserTestOrigin,
       NEXT_PUBLIC_APP_URL: browserTestOrigin,
       PAYLOAD_SECRET: "ticket-22-browser-test-secret",
