@@ -292,6 +292,12 @@ keeps its original text; the translation is stored per Recipe and language
   so it does not scale with the servings.
 - **Stale:** a translation is made again when the Recipe's text changed or
   the rules version (`TRANSLATION_VERSION`) went up since.
+- **Titles in lists:** the Recipe field `translatedTitle` (virtual) holds
+  the title of the stored, fresh translation into the signed-in member's
+  language (`src/recipes/recipe-translated-titles.ts`). One query per
+  request loads the titles. Library cards, Home, Quick picks, the Meal plan
+  and search results show it (`src/components/list-title.ts`); library
+  text search matches the original and the translated title.
 
 ### Share from iPhone (Apple Shortcut)
 

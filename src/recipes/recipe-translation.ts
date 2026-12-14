@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import { google } from "@ai-sdk/google";
 import { generateText, NoObjectGeneratedError, Output } from "ai";
 import type { PayloadRequest } from "payload";
@@ -8,6 +6,7 @@ import { z } from "zod";
 import { relationshipId, requireActiveHouseholdMembership } from "../access/household-access";
 import { isModelConfigured, MODEL_MAX_RETRIES, modelId } from "../extraction/models";
 import type { Recipe, RecipeTranslation } from "../payload-types";
+import { type OriginalText, originalText, recipeTextHash } from "./recipe-text-hash";
 import {
   keepsUnit,
   withIngredientHint,
@@ -112,57 +111,9 @@ export type TranslateOutcome =
   | { status: "failed"; error: string };
 
 // ---------------------------------------------------------------------------
-// The original text and its hash
+// The original text and its hash: `recipe-text-hash.ts`
 
-type OriginalText = {
-  title: string;
-  description: string | null;
-  notes: string | null;
-  ingredients: {
-    heading: string | null;
-    original: string;
-    unit: string | null;
-    name: string | null;
-    qualifiers: string | null;
-  }[];
-  steps: { heading: string | null; text: string }[];
-};
-
-function originalText(recipe: Recipe): OriginalText {
-  const text = (value: string | null | undefined) => value?.trim() || null;
-
-  return {
-    title: recipe.title,
-    description: text(recipe.description),
-    notes: text(recipe.notes),
-    ingredients: (recipe.ingredients ?? []).map((row) => ({
-      heading: text(row.heading),
-      original: row.original,
-      unit: text(row.unit),
-      name: text(row.name),
-      qualifiers: text(row.qualifiers),
-    })),
-    steps: (recipe.steps ?? []).map((step) => ({ heading: text(step.heading), text: step.text })),
-  };
-}
-
-/**
- * The translation rules version. Version 2: unit words are translated.
- * Raise it when a rule change should make every stored translation stale.
- */
-export const TRANSLATION_VERSION = 2;
-
-/**
- * The hash of the member-visible original text and the rules version; a
- * change of either makes a translation stale. Version 1 hashed the text
- * alone.
- */
-export function recipeTextHash(recipe: Recipe, version: number = TRANSLATION_VERSION): string {
-  const text = JSON.stringify(originalText(recipe));
-  return createHash("sha256")
-    .update(version <= 1 ? text : `v${version}\n${text}`)
-    .digest("hex");
-}
+export { recipeTextHash, TRANSLATION_VERSION } from "./recipe-text-hash";
 
 function hasTranslatableText(recipe: Recipe): boolean {
   return (recipe.ingredients ?? []).length > 0 || (recipe.steps ?? []).length > 0;

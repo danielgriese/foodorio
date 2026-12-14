@@ -28,6 +28,8 @@ import {
 } from "@/graphql/generated/graphql";
 import { graphqlClient } from "@/lib/graphql-client";
 
+import { withListTitle } from "./list-title";
+
 export const RECIPE_LIBRARY_QUERY_KEY = ["recipe-library"] as const;
 
 /** The active Household member and the Household's members. */
@@ -88,15 +90,24 @@ export function useRecipeLibrarySearch(
       limit ?? null,
       needsVisit ? visitId : null,
     ],
-    queryFn: () =>
-      graphqlClient.request({
+    queryFn: async () => {
+      const data = await graphqlClient.request({
         document: RecipeLibrarySearchDocument,
         variables: {
           query,
           limit,
           visitId: needsVisit ? visitId : undefined,
         },
-      }),
+      });
+
+      return {
+        ...data,
+        recipeLibrarySearch: {
+          ...data.recipeLibrarySearch,
+          recipes: data.recipeLibrarySearch.recipes.map(withListTitle),
+        },
+      };
+    },
     enabled: enabled && (!needsVisit || Boolean(visitId)),
     placeholderData: keepPreviousData,
   });

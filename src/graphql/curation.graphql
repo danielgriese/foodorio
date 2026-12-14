@@ -15,6 +15,7 @@ fragment PlannedRecipeFields on PlannedRecipe {
   recipe {
     id
     title
+    translatedTitle
     judgment
     course
     totalTimeMinutes

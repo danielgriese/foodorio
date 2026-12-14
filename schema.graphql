@@ -3913,6 +3913,7 @@ type Recipe {
   alsoSeenOn: [Source!]
   title: String!
   language: String
+  translatedTitle: String
   linkOnly: Boolean
   description: String
   image: Media
@@ -4145,6 +4146,7 @@ input Recipe_where {
   alsoSeenOn: Recipe_alsoSeenOn_operator
   title: Recipe_title_operator
   language: Recipe_language_operator
+  translatedTitle: Recipe_translatedTitle_operator
   linkOnly: Recipe_linkOnly_operator
   description: Recipe_description_operator
   image: Recipe_image_operator
@@ -4232,6 +4234,17 @@ input Recipe_title_operator {
 }
 
 input Recipe_language_operator {
+  equals: String
+  not_equals: String
+  like: String
+  contains: String
+  in: [String]
+  not_in: [String]
+  all: [String]
+  exists: Boolean
+}
+
+input Recipe_translatedTitle_operator {
   equals: String
   not_equals: String
   like: String
@@ -4783,6 +4796,7 @@ input Recipe_where_and {
   alsoSeenOn: Recipe_alsoSeenOn_operator
   title: Recipe_title_operator
   language: Recipe_language_operator
+  translatedTitle: Recipe_translatedTitle_operator
   linkOnly: Recipe_linkOnly_operator
   description: Recipe_description_operator
   image: Recipe_image_operator
@@ -4840,6 +4854,7 @@ input Recipe_where_or {
   alsoSeenOn: Recipe_alsoSeenOn_operator
   title: Recipe_title_operator
   language: Recipe_language_operator
+  translatedTitle: Recipe_translatedTitle_operator
   linkOnly: Recipe_linkOnly_operator
   description: Recipe_description_operator
   image: Recipe_image_operator
@@ -4909,6 +4924,7 @@ type RecipesDocAccessFields {
   alsoSeenOn: RecipesDocAccessFields_alsoSeenOn
   title: RecipesDocAccessFields_title
   language: RecipesDocAccessFields_language
+  translatedTitle: RecipesDocAccessFields_translatedTitle
   linkOnly: RecipesDocAccessFields_linkOnly
   description: RecipesDocAccessFields_description
   image: RecipesDocAccessFields_image
@@ -5058,6 +5074,29 @@ type RecipesDocAccessFields_language_Update {
 }
 
 type RecipesDocAccessFields_language_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_translatedTitle {
+  create: RecipesDocAccessFields_translatedTitle_Create
+  read: RecipesDocAccessFields_translatedTitle_Read
+  update: RecipesDocAccessFields_translatedTitle_Update
+  delete: RecipesDocAccessFields_translatedTitle_Delete
+}
+
+type RecipesDocAccessFields_translatedTitle_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_translatedTitle_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_translatedTitle_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_translatedTitle_Delete {
   permission: Boolean!
 }
 
@@ -14097,6 +14136,7 @@ type RecipesFields {
   alsoSeenOn: RecipesFields_alsoSeenOn
   title: RecipesFields_title
   language: RecipesFields_language
+  translatedTitle: RecipesFields_translatedTitle
   linkOnly: RecipesFields_linkOnly
   description: RecipesFields_description
   image: RecipesFields_image
@@ -14246,6 +14286,29 @@ type RecipesFields_language_Update {
 }
 
 type RecipesFields_language_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_translatedTitle {
+  create: RecipesFields_translatedTitle_Create
+  read: RecipesFields_translatedTitle_Read
+  update: RecipesFields_translatedTitle_Update
+  delete: RecipesFields_translatedTitle_Delete
+}
+
+type RecipesFields_translatedTitle_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_translatedTitle_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_translatedTitle_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_translatedTitle_Delete {
   permission: Boolean!
 }
 

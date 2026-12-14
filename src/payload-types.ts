@@ -376,6 +376,7 @@ export interface Recipe {
    * Original language (ISO 639-1), e.g. de, en, it.
    */
   language?: string | null;
+  translatedTitle?: string | null;
   /**
    * A POC link-only stub without parsed content. Parsing the Source enriches it in place.
    */
@@ -1189,6 +1190,7 @@ export interface RecipesSelect<T extends boolean = true> {
   alsoSeenOn?: T;
   title?: T;
   language?: T;
+  translatedTitle?: T;
   linkOnly?: T;
   description?: T;
   image?: T;

@@ -305,6 +305,8 @@ function toCandidate(
     haystack: foldText(
       [
         recipe.title,
+        // The member's translated title (virtual field): search finds both.
+        recipe.translatedTitle,
         ...rows.flatMap(({ name, original }) => [name, original]),
         ...(recipe.tags ?? []),
         source?.normalizedUrl,
@@ -698,9 +700,11 @@ function sortCandidates(
         (x, y) => x - y,
       ) || newest(a, b),
     title: (a, b) =>
-      a.recipe.title.localeCompare(b.recipe.title, undefined, {
-        sensitivity: "base",
-      }),
+      (a.recipe.translatedTitle ?? a.recipe.title).localeCompare(
+        b.recipe.translatedTitle ?? b.recipe.title,
+        undefined,
+        { sensitivity: "base" },
+      ),
   };
 
   return [...entries].sort(comparators[sort]);

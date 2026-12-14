@@ -24,6 +24,7 @@ query Me {
 fragment RecipeCardFields on Recipe {
   id
   title
+  translatedTitle
   linkOnly
   judgment
   inTryQueue

@@ -1,6 +1,6 @@
 import type { Payload, TypedUser } from "payload";
 import { createLocalReq } from "payload";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createPostgresTestDatabase } from "../helpers/postgres-test-database";
 
@@ -14,6 +14,9 @@ import {
 import { provisionTrialHousehold } from "../../src/provisioning/provision-trial-household";
 import type { AppLanguage } from "../../src/recipes/languages";
 import { saveSourceUrl } from "../../src/recipes/recipe-library";
+import { searchRecipeLibrary } from "../../src/recipes/recipe-library-search";
+import { planRecipe } from "../../src/recipes/meal-plan";
+import { quickPicks } from "../../src/recipes/quick-picks";
 import { measureHint, withIngredientHint, withTemperatureHints } from "../../src/recipes/measure-hints";
 import {
   keepsAmounts,
@@ -595,6 +598,62 @@ describe("unit words, metric hints, and the rules version", () => {
     expect(await recipeTranslationView(await reqOf(alex), recipeId, model)).toMatchObject({
       stale: false,
       canTranslate: false,
+    });
+  });
+});
+
+describe("translated titles in lists", () => {
+  it("shows the member's translated title in the library, Quick picks and the Meal plan, and search finds both titles", async () => {
+    const first = await newRecipe(alex, { ...ENGLISH_RECIPE, title: "Blueberry pancakes" });
+    const second = await newRecipe(alex, { ...ENGLISH_RECIPE, title: "Buttermilk pancakes" });
+    const untranslated = await newRecipe(alex, { ...ENGLISH_RECIPE, title: "Waffles" });
+    await translateRecipe(await reqOf(alex), { recipeId: first }, fakeModel({ ...GERMAN_ANSWER, title: "Heidelbeer-Pfannkuchen" }));
+    await translateRecipe(await reqOf(alex), { recipeId: second }, fakeModel({ ...GERMAN_ANSWER, title: "Buttermilch-Pfannkuchen" }));
+
+    const find = vi.spyOn(payload, "find");
+    const library = await searchRecipeLibrary(await reqOf(alex), { view: "all" });
+    // One query loads every translated title of the list (no query per Recipe).
+    expect(find.mock.calls.filter(([options]) => options.collection === "recipe-translations")).toHaveLength(1);
+    find.mockRestore();
+
+    const titleOf = (id: number) => library.recipes.find((recipe) => recipe.id === id);
+    expect(titleOf(first)).toMatchObject({ title: "Blueberry pancakes", translatedTitle: "Heidelbeer-Pfannkuchen" });
+    expect(titleOf(second)?.translatedTitle).toBe("Buttermilch-Pfannkuchen");
+    expect(titleOf(untranslated)?.translatedTitle).toBeNull();
+
+    // Text search finds a Recipe by its original and by its translated title.
+    const ids = async (text: string) =>
+      (await searchRecipeLibrary(await reqOf(alex), { view: "all", text })).recipes.map((recipe) => recipe.id);
+    expect(await ids("Heidelbeer")).toEqual([first]);
+    expect(await ids("Blueberry")).toEqual([first]);
+    expect(await ids("Buttermilch-Pfannkuchen")).toEqual([second]);
+
+    // Another member reads English: no German title for them.
+    await useLanguage(sam, "en");
+    const samLibrary = await searchRecipeLibrary(await reqOf(sam), { view: "all" });
+    expect(samLibrary.recipes.find((recipe) => recipe.id === first)?.translatedTitle).toBeNull();
+    expect((await searchRecipeLibrary(await reqOf(sam), { view: "all", text: "Heidelbeer" })).recipes).toHaveLength(0);
+    await useLanguage(sam, "de");
+
+    // Quick picks and the Meal plan read the same field.
+    const picks = await quickPicks(await reqOf(sam), { limit: 30 });
+    expect(picks.find((recipe) => recipe.id === first)?.translatedTitle).toBe("Heidelbeer-Pfannkuchen");
+    const planned = await planRecipe(await reqOf(alex), second, "2026-12-20");
+    const plan = await payload.findByID({
+      collection: "planned-recipes",
+      id: planned.id,
+      depth: 1,
+      overrideAccess: false,
+      user: alex,
+    });
+    expect(typeof plan.recipe === "object" ? plan.recipe.translatedTitle : null).toBe("Buttermilch-Pfannkuchen");
+
+    // A stale translation gives no title, as Recipe detail shows the original then.
+    await updateRecipeContent(await reqOf(alex), first, { ...ENGLISH_RECIPE, title: "Blueberry pancakes deluxe" });
+    const after = await searchRecipeLibrary(await reqOf(alex), { view: "all", text: "Blueberry" });
+    expect(after.recipes.find((recipe) => recipe.id === first)).toMatchObject({
+      title: "Blueberry pancakes deluxe",
+      translatedTitle: null,
     });
   });
 });
