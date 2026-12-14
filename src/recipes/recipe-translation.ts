@@ -39,9 +39,6 @@ import {
  *   detected Recipe language), or a typed failure: off, nothingToTranslate,
  *   failed. Never throws for a model problem.
  * - `setMemberLanguage(req, language)`: the calling member's app language.
- * - `translateRecipeInto(req, recipe, language, deps, { force })`: the one
- *   translation path, without a member check; the member functions above
- *   and the operator batch (`recipe-translation-batch.ts`) call it.
  *
  * Rules:
  * - Numbers stay exactly as written; unit words are translated (owner
@@ -372,7 +369,7 @@ export function translatedRows(text: OriginalText, answer: TranslationAnswer): T
 // ---------------------------------------------------------------------------
 // Stored records
 
-export const translationKey = (recipeId: number, language: AppLanguage) => `${recipeId}:${language}`;
+const translationKey = (recipeId: number, language: AppLanguage) => `${recipeId}:${language}`;
 
 /**
  * A stored translation as the member reads it: metric hints inserted when
@@ -454,7 +451,7 @@ async function findStored(req: PayloadRequest, recipeId: number, language: AppLa
 }
 
 /** A stored translation is fresh when it was made from the Recipe's current text under the current rules. */
-export function isFreshTranslation(stored: Pick<RecipeTranslation, "sourceHash">, recipe: Recipe): boolean {
+function isFreshTranslation(stored: Pick<RecipeTranslation, "sourceHash">, recipe: Recipe): boolean {
   return stored.sourceHash === recipeTextHash(recipe);
 }
 
@@ -508,8 +505,8 @@ async function storeRecipeLanguage(req: PayloadRequest, recipe: Recipe, language
   recipe.language = language;
 }
 
-/** What one translation run did: for the member outcome, the log, and the batch. */
-export type TranslationRun = {
+/** What one translation run did: for the member outcome and the log. */
+type TranslationRun = {
   status: "translated" | "reused" | "sameLanguage" | "off" | "nothingToTranslate" | "failed";
   error: string | null;
   /** The Recipe's language: detected in the call, else as stored. */
@@ -522,16 +519,15 @@ export type TranslationRun = {
 
 /**
  * THE translation path: translates `recipe` into `target` and stores it,
- * or reuses the stored, fresh translation (`force` makes it again). No
- * member check: the caller has read the Recipe with its access rules, or
- * is the operator batch. Never throws for a model problem.
+ * or reuses the stored, fresh translation. No member check: the caller
+ * has read the Recipe with its access rules. Never throws for a model
+ * problem.
  */
-export async function translateRecipeInto(
+async function translateRecipeInto(
   req: PayloadRequest,
   recipe: Recipe,
   target: AppLanguage,
-  deps: RecipeTranslationDeps = defaultRecipeTranslationDeps(),
-  { force = false }: { force?: boolean } = {},
+  deps: RecipeTranslationDeps,
 ): Promise<TranslationRun> {
   const run = (status: TranslationRun["status"], extra: Partial<TranslationRun> = {}): TranslationRun => ({
     status,
@@ -550,7 +546,7 @@ export async function translateRecipeInto(
   const existing = await findStored(req, recipe.id, target);
   const hash = recipeTextHash(recipe);
 
-  if (existing && existing.sourceHash === hash && !force) {
+  if (existing && existing.sourceHash === hash) {
     return run("reused");
   }
   if (!deps.configured) {
