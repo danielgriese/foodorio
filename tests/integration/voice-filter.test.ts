@@ -469,6 +469,83 @@ describe("Voice filter: spoken foods become Ingredient filters", () => {
   });
 });
 
+describe("Voice filter: how several foods combine", () => {
+  let ids: Record<string, string>;
+  let three: string;
+
+  beforeAll(async () => {
+    const catalog = await loadIngredientCatalog(payload);
+    ids = Object.fromEntries(
+      [...catalog.byId.values()].map((ingredient) => [ingredient.key, String(ingredient.id)]),
+    );
+    three = `inc=${ids["cabbage"]}&inc=${ids["rice-noodles"]}&inc=${ids["soy-sauce"]}`;
+  });
+
+  const owner = { include: ["Spitzkohl", "Reisbandnudeln", "Sojasoße"], exclude: [] };
+
+  it("offers the model the include mode, with the current value", async () => {
+    const { calls } = await ask(
+      answer({ heard: "Ich habe Spitzkohl, Reisbandnudeln und Sojasoße", foods: owner }),
+      `${three}&incmode=all`,
+    );
+
+    expect(calls[0]!.prompt).toContain('"includeMode":"ALL"');
+    expect(calls[0]!.prompt).toContain("includeMode: ANY = ");
+    expect(calls[0]!.prompt).toContain("; ALL = ");
+    expect(Object.keys(calls[0]!.schema.shape.filters.shape)).toContain("includeMode");
+  });
+
+  it("'ich habe X, Y und Z' sets the default: most used first", async () => {
+    const { result } = await ask(
+      answer({
+        heard: "Ich habe Spitzkohl, Reisbandnudeln und Sojasoße",
+        filters: { includeMode: "ANY" },
+        foods: owner,
+      }),
+      `${three}&incmode=all`,
+    );
+
+    expect(result.filters).toBe(three);
+  });
+
+  it("'Rezepte mit X und Y' keeps the default", async () => {
+    const { result } = await ask(
+      answer({
+        heard: "Rezepte mit Spitzkohl und Sojasoße",
+        filters: { includeMode: null },
+        foods: { include: ["Spitzkohl", "Sojasoße"], exclude: [] },
+      }),
+    );
+
+    expect(result.filters).toBe(`inc=${ids["cabbage"]}&inc=${ids["soy-sauce"]}`);
+  });
+
+  it("'nur Rezepte, die alles enthalten' sets must contain all and keeps the foods", async () => {
+    const { result } = await ask(
+      answer({
+        heard: "Nur Rezepte, die alles enthalten",
+        filters: { includeMode: "ALL" },
+        foods: owner,
+      }),
+      three,
+    );
+
+    expect(result.filters).toBe(`${three}&incmode=all`);
+  });
+
+  it("'I have X and Y, must contain all' in English", async () => {
+    const { result } = await ask(
+      answer({
+        heard: "I have cabbage and soy sauce, must contain all",
+        filters: { includeMode: "all" },
+        foods: { include: ["cabbage", "soy sauce"], exclude: [] },
+      }),
+    );
+
+    expect(result.filters).toBe(`inc=${ids["cabbage"]}&inc=${ids["soy-sauce"]}&incmode=all`);
+  });
+});
+
 describe("Voice filter: request guards", () => {
   it("requires an active Household member", async () => {
     const fake = fakeModel(answer({}));

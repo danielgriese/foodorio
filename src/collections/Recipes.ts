@@ -399,6 +399,17 @@ export const Recipes: CollectionConfig = {
       },
     },
     {
+      // Filled by the Recipe-library search: the search's include
+      // ingredient terms that the Recipe uses, in the search's order.
+      name: "includeTermsUsed",
+      type: "text",
+      hasMany: true,
+      virtual: true,
+      admin: {
+        hidden: true,
+      },
+    },
+    {
       name: "unseen",
       type: "checkbox",
       virtual: true,
