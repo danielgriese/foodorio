@@ -308,8 +308,9 @@ A 56px Olive circle with a white plus icon. It sits in the center of the tab bar
 
 ### Chips
 
-- **View chip** (single choice, "which list"): 36px high pill, 14px medium text, with a count. Inactive: Oat. Active: Espresso with Warm Paper text. Only the lifecycle views of the library use it.
-- **Filter chip** (toggle, many can be on): 36px high pill, 14px horizontal padding, 14px medium text, with a count in Driftwood. Inactive: Card White with a Linen Line border. Active: Olive Tint with an Olive border at 45% opacity. Quick filters and the Cook soon toggle share this style through `filterChipClass` in `src/components/library/quick-filter-row.tsx`. The row scrolls sideways and never wraps.
+- **View switch** (single choice, "which list"): one Oat pill with two parts, 32px high inside a 2px inset, 14px medium text, each part with a count. The active part is Espresso with Warm Paper text. The parts are Try queue and All Recipes; a chevron on the second part opens Favorites, Cooked recently and Discarded, and the active one takes that part's label. Only the library header uses it (`ViewSwitch` in `src/components/library/library-header-controls.tsx`).
+- **Filter chip** (toggle, many can be on): 36px high pill, 14px horizontal padding, 14px medium text, with a count in Driftwood. Inactive: Card White with a Linen Line border. Active: Olive Tint with an Olive border at 45% opacity. The folder chip and the Cook soon toggle share this style through `filterChipClass` in `src/components/library/library-header-controls.tsx`.
+- **Library header:** one row under the search: the view switch, then the folder chip. The Cook soon toggle sits in the result line, left of the sort menu, because it narrows the list below. Facet filters live only in the filter sheet.
 - **Tag:** 28px high pill, 12px semibold. Neutral tags use Oat. Diet tags use Herb Green text on a 12% Herb Green background.
 - **Badge:** 20px high pill, 12px medium (the shadcn `Badge`).
 - **Count badge:** a Olive pill with white tabular numbers, min 20px.

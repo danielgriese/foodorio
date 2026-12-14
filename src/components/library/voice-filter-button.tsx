@@ -204,7 +204,7 @@ export function VoiceFilterButton({
         disabled={thinking}
         onClick={() => (recording ? stop() : void start())}
         className={cn(
-          "bg-card shadow-card",
+          "size-9 rounded-full border-0 bg-transparent text-muted-foreground shadow-none hover:text-foreground",
           recording && "border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/15",
         )}
       >
