@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowDownUpIcon,
   PlusIcon,
   SearchIcon,
   SearchXIcon,
@@ -13,57 +12,44 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import type { RecipeLibrarySort } from "@/graphql/generated/graphql";
-import { useEnumLabel } from "@/i18n/enum-labels";
 import { useServerMessage } from "@/i18n/use-server-message";
 import { cn } from "@/lib/utils";
 
 import { useRecipeLibrarySearch } from "./app-data";
 import { useCaptureSheet } from "./capture-sheet";
+import { useRecipeFolders } from "./folders/folder-data";
 import { ActiveFilterChips } from "./library/active-filter-chips";
 import { FilterSheet } from "./library/filter-sheet";
-import { FolderRow } from "./library/folder-row";
-import { useRecipeFolders } from "./folders/folder-data";
-import { filterChipClass, QuickFilterRow } from "./library/quick-filter-row";
+import {
+  filterChipClass,
+  FolderMenu,
+  SortMenu,
+  VIEW_FACET,
+  ViewSwitch,
+} from "./library/library-header-controls";
 import {
   activeFilterCount,
   defaultSort,
   EMPTY_FILTERS,
-  type LibraryState,
   ranksByIncludeIngredients,
-  SORT_ORDER,
   toQueryInput,
-  VIEW_ORDER,
 } from "./library/library-state";
 import { useLibraryState } from "./library/use-library-state";
 import { VoiceFilterButton } from "./library/voice-filter-button";
 import { PAGE_WIDTH, PAGE_X, PageHeader } from "./page-layout";
 import { RecipeCard, RecipeCardSkeleton } from "./recipe-card";
 
-const VIEW_FACET_VALUES = {
-  TRY: "try",
-  ALL: "all",
-  FAVORITES: "favorites",
-  COOKED_RECENTLY: "cookedRecently",
-  DISCARDED: "discarded",
-} as const;
 
 
 function SearchField({
   value,
   onChange,
+  trailing,
 }: {
   value: string;
   onChange: (text: string) => void;
+  /** An icon button inside the field, at the right (the voice filter). */
+  trailing?: React.ReactNode;
 }) {
   const { t } = useTranslation("library");
   const [text, setText] = useState(value);
@@ -111,9 +97,23 @@ function SearchField({
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder={t("search.placeholder")}
-        className="h-11 w-full rounded-full border bg-card pr-11 pl-11 text-base shadow-card outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 [&::-webkit-search-cancel-button]:hidden"
+        className={cn("h-11 w-full rounded-full border bg-card pl-11", trailing ? (text ? "pr-20" : "pr-12") : "pr-11", " text-base shadow-card outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 [&::-webkit-search-cancel-button]:hidden")}
       />
-      {text ? (
+      {trailing ? (
+        <div className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center">
+          {text ? (
+            <button
+              type="button"
+              aria-label={t("search.clear")}
+              onClick={() => setText("")}
+              className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+            >
+              <XIcon aria-hidden="true" className="size-4" />
+            </button>
+          ) : null}
+          {trailing}
+        </div>
+      ) : text ? (
         <button
           type="button"
           aria-label={t("search.clear")}
@@ -127,53 +127,8 @@ function SearchField({
   );
 }
 
-function SortMenu({
-  state,
-  onChange,
-}: {
-  state: LibraryState;
-  onChange: (sort: RecipeLibrarySort) => void;
-}) {
-  const { t } = useTranslation("library");
-  const label = useEnumLabel();
-  const sort = state.sort ?? defaultSort(state.view, state.cookSoon);
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon-touch"
-            className="bg-card shadow-card"
-            aria-label={t("sort.buttonLabel", { sort: label("sort", sort) })}
-          />
-        }
-      >
-        <ArrowDownUpIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t("sort.menuTitle")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={sort}
-            onValueChange={(value) => onChange(value as RecipeLibrarySort)}
-          >
-            {SORT_ORDER.map((option) => (
-              <DropdownMenuRadioItem key={option} value={option} className="min-h-11">
-                {label("sort", option)}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolean }) {
   const { t } = useTranslation("library");
-  const label = useEnumLabel();
   const { errorMessage } = useServerMessage();
   const [state, setState] = useLibraryState();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -215,97 +170,56 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
     <>
       <PageHeader title={t("title")} className="border-b-border/60">
         <div className={cn(PAGE_WIDTH, PAGE_X, "flex flex-col gap-2 pb-2")}>
-          <div className="flex items-center gap-2">
-            <SearchField
-              value={state.text}
-              onChange={(text) => setState({ text }, { replace: true })}
-            />
-            <Button
-              variant="outline"
-              size="icon-touch"
-              className="relative bg-card shadow-card"
-              aria-label={
-                filterCount
-                  ? t("filters.buttonActive", { count: filterCount })
-                  : t("filters.button")
-              }
-              onClick={() => setFiltersOpen(true)}
-            >
-              <SlidersHorizontalIcon aria-hidden="true" />
-              {filterCount ? (
-                <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
-                  {filterCount}
-                </span>
-              ) : null}
-            </Button>
-            <SortMenu state={state} onChange={(next) => setState({ sort: next })} />
-            {voiceFilter ? <VoiceFilterButton state={state} onApply={(next) => setState(next)} /> : null}
-          </div>
-          <nav
-            aria-label={t("views.label")}
-            className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10"
-          >
-            {VIEW_ORDER.map((view) => {
-              const active = state.view === view;
-              const count = viewCounts.get(VIEW_FACET_VALUES[view]);
-
-              return (
-                <button
-                  key={view}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setState({ view, sort: null })}
-                  className={cn(
-                    "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                    active
-                      ? "bg-foreground text-background"
-                      : "bg-secondary text-secondary-foreground hover:bg-accent",
-                  )}
-                >
-                  {label("view", view)}
-                  {count !== undefined ? (
-                    <span className={cn("text-xs tabular-nums", active ? "opacity-70" : "text-muted-foreground")}>
-                      {count}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-          <FolderRow
-            folders={folders}
-            activeFolder={state.folder}
-            onChange={(folder) => setState({ folder })}
-          />
-          <QuickFilterRow
-            state={state}
-            facets={result?.facets}
-            totalCount={result?.totalCount ?? 0}
-            onChange={(next) => setState(next)}
-            leading={
-              <button
-                type="button"
-                aria-pressed={state.cookSoon}
-                aria-label={
-                  result
-                    ? t("cookSoon.chipLabel", { count: result.facets.cookSoon })
-                    : t("cookSoon.label")
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
+            <div className="flex items-center gap-2 lg:w-[28rem] lg:shrink-0">
+              <SearchField
+                value={state.text}
+                onChange={(text) => setState({ text }, { replace: true })}
+                trailing={
+                  voiceFilter ? (
+                    <VoiceFilterButton state={state} onApply={(next) => setState(next)} />
+                  ) : undefined
                 }
-                onClick={() => setState({ cookSoon: !state.cookSoon, sort: null })}
-                className={filterChipClass(state.cookSoon)}
+              />
+              <Button
+                variant="outline"
+                size="icon-touch"
+                className="relative shrink-0 bg-card shadow-card"
+                aria-label={
+                  filterCount
+                    ? t("filters.buttonActive", { count: filterCount })
+                    : t("filters.button")
+                }
+                onClick={() => setFiltersOpen(true)}
               >
-                <UtensilsIcon aria-hidden="true" className="size-4 text-primary" />
-                {t("cookSoon.label")}
-                {result ? (
-                  <span aria-hidden="true" className="text-xs tabular-nums text-muted-foreground">
-                    {result.facets.cookSoon}
+                <SlidersHorizontalIcon aria-hidden="true" />
+                {filterCount ? (
+                  <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                    {filterCount}
                   </span>
                 ) : null}
-              </button>
-            }
-          />
+              </Button>
+            </div>
+            <div className="scrollbar-none -mx-4 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+              <ViewSwitch
+                view={state.view}
+                counts={viewCounts}
+                onChange={(view) => setState({ view, sort: null })}
+              />
+              <span
+                aria-hidden="true"
+                className="mx-0.5 hidden h-5 w-px shrink-0 self-center bg-border sm:block"
+              />
+              <FolderMenu
+                folders={folders}
+                activeFolder={state.folder}
+                onChange={(folder) => setState({ folder })}
+              />
+            </div>
+          </div>
           <ActiveFilterChips
-            state={state}
+            // The folder chip shows the active folder; only a deleted one shows here.
+            state={folderGone ? state : { ...state, folder: null }}
             facets={result?.facets}
             folderName={activeFolder?.name}
             folderGone={folderGone}
@@ -315,15 +229,31 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
       </PageHeader>
 
       <main className={cn(PAGE_WIDTH, PAGE_X, "flex flex-1 flex-col gap-4 pt-3 pb-10")}>
-        <div className="flex min-h-6 items-center justify-between gap-3 text-sm text-muted-foreground">
-          <p aria-live="polite" className="shrink-0">
-            {result ? t("resultCount", { count: result.totalCount }) : " "}
+        <div className="flex min-h-9 items-center justify-between gap-3 text-sm text-muted-foreground">
+          {/* The view switch shows the count; screen readers hear it here. */}
+          <p aria-live="polite" className="sr-only">
+            {result ? t("resultCount", { count: result.totalCount }) : null}
           </p>
-          <p className="truncate">
-            {ranked
-              ? t("sort.includeRanked", { sort: label("sort", sort) })
-              : label("sort", sort)}
-          </p>
+          <button
+            type="button"
+            aria-pressed={state.cookSoon}
+            aria-label={
+              result
+                ? t("cookSoon.chipLabel", { count: result.facets.cookSoon })
+                : t("cookSoon.label")
+            }
+            onClick={() => setState({ cookSoon: !state.cookSoon, sort: null })}
+            className={filterChipClass(state.cookSoon)}
+          >
+            <UtensilsIcon aria-hidden="true" className="size-4 text-primary" />
+            {t("cookSoon.label")}
+            {result ? (
+              <span aria-hidden="true" className="text-xs tabular-nums text-muted-foreground">
+                {result.facets.cookSoon}
+              </span>
+            ) : null}
+          </button>
+          <SortMenu sort={sort} ranked={ranked} onChange={(next) => setState({ sort: next })} />
         </div>
 
         {error ? (
@@ -350,14 +280,14 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
                   ? t("empty.folderTitle", { name: activeFolder.name })
                   : searching
                     ? t("empty.noMatchTitle")
-                    : t(`empty.${VIEW_FACET_VALUES[state.view]}.title`)}
+                    : t(`empty.${VIEW_FACET[state.view]}.title`)}
               </h2>
               <p className="text-sm text-muted-foreground">
                 {emptyFolder
                   ? t("empty.folderBody")
                   : searching
                     ? t("empty.noMatchBody")
-                    : t(`empty.${VIEW_FACET_VALUES[state.view]}.body`)}
+                    : t(`empty.${VIEW_FACET[state.view]}.body`)}
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">

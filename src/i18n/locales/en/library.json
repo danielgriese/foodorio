@@ -89,11 +89,6 @@
     "folderDeleted": "Folder: deleted",
     "withPhoto": "With photo"
   },
-  "quickFilters": {
-    "label": "Quick filters",
-    "chipLabel_one": "{{label}}, {{count}} Recipe",
-    "chipLabel_other": "{{label}}, {{count}} Recipes"
-  },
   "folders": {
     "title": "Folders",
     "description": "Tap a folder to put this Recipe in it or to take it out. Changes save at once.",
@@ -114,7 +109,8 @@
     "deleteBody_other": "The {{count}} Recipes in this folder stay in the Recipe library. Only the folder goes.",
     "deleteBodyEmpty": "Recipes stay in the Recipe library. Only the folder goes.",
     "keep": "Keep folder",
-    "deleteConfirm": "Delete folder"
+    "deleteConfirm": "Delete folder",
+    "any": "All folders"
   },
   "voice": {
     "start": "Filter by voice",

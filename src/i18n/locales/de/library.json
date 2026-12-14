@@ -89,11 +89,6 @@
     "folderDeleted": "Ordner: gelöscht",
     "withPhoto": "Mit Foto"
   },
-  "quickFilters": {
-    "label": "Schnellfilter",
-    "chipLabel_one": "{{label}}, {{count}} Rezept",
-    "chipLabel_other": "{{label}}, {{count}} Rezepte"
-  },
   "folders": {
     "title": "Ordner",
     "description": "Tippe auf einen Ordner, um dieses Rezept hineinzulegen oder herauszunehmen. Änderungen werden sofort gespeichert.",
@@ -114,7 +109,8 @@
     "deleteBody_other": "Die {{count}} Rezepte in diesem Ordner bleiben in der Rezeptsammlung. Nur der Ordner wird gelöscht.",
     "deleteBodyEmpty": "Rezepte bleiben in der Rezeptsammlung. Nur der Ordner wird gelöscht.",
     "keep": "Ordner behalten",
-    "deleteConfirm": "Ordner löschen"
+    "deleteConfirm": "Ordner löschen",
+    "any": "Alle Ordner"
   },
   "voice": {
     "start": "Per Sprache filtern",

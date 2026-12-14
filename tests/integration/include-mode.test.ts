@@ -13,7 +13,6 @@ import {
   ranksByIncludeIngredients,
   toQueryInput,
 } from "../../src/components/library/library-state";
-import { buildQuickFilters } from "../../src/components/library/quick-filters";
 import { provisionTrialHousehold } from "../../src/provisioning/provision-trial-household";
 import {
   type Candidate,
@@ -254,29 +253,6 @@ describe("Include mode in the library URL", () => {
     const all: LibraryState = { ...three, includeMode: "ALL" };
 
     expect({ ...all, ...EMPTY_FILTERS }.includeMode).toBe("ANY");
-  });
-
-  it("offers no second main Ingredient as a quick filter in the default mode: it would widen", () => {
-    const chicken = { value: "chicken", label: "Chicken", count: 3 };
-    const facets = {
-      ...searchCandidates(library, { view: "all" }).facets,
-      mainIngredients: [chicken, { value: "beef", label: "Beef", count: 2 }],
-    };
-    const keys = (state: LibraryState) =>
-      buildQuickFilters(state, facets, 8)
-        .filter((filter) => filter.group === "mainIngredient")
-        .map((filter) => [filter.key, filter.active]);
-    const withChicken = { ...base, includeIngredients: ["chicken"] };
-
-    expect(keys(base)).toEqual([
-      ["mainIngredient:chicken", false],
-      ["mainIngredient:beef", false],
-    ]);
-    expect(keys(withChicken)).toEqual([["mainIngredient:chicken", true]]);
-    expect(keys({ ...base, includeIngredients: ["chicken", "rice"], includeMode: "ALL" })).toEqual([
-      ["mainIngredient:chicken", true],
-      ["mainIngredient:beef", false],
-    ]);
   });
 });
 
