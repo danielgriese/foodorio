@@ -5,9 +5,14 @@ import { generateText, NoObjectGeneratedError, Output } from "ai";
 import type { PayloadRequest } from "payload";
 import { z } from "zod";
 
-import { requireActiveHouseholdMembership } from "../access/household-access";
+import { relationshipId, requireActiveHouseholdMembership } from "../access/household-access";
 import { isModelConfigured, MODEL_MAX_RETRIES, modelId } from "../extraction/models";
 import type { Recipe, RecipeTranslation } from "../payload-types";
+import {
+  keepsUnit,
+  withIngredientHint,
+  withTemperatureHints,
+} from "./measure-hints";
 import {
   type AppLanguage,
   DEFAULT_APP_LANGUAGE,
@@ -35,12 +40,22 @@ import {
  *   detected Recipe language), or a typed failure: off, nothingToTranslate,
  *   failed. Never throws for a model problem.
  * - `setMemberLanguage(req, language)`: the calling member's app language.
+ * - `translateRecipeInto(req, recipe, language, deps, { force })`: the one
+ *   translation path, without a member check; the member functions above
+ *   and the operator batch (`recipe-translation-batch.ts`) call it.
  *
  * Rules:
- * - Amounts and units stay exactly as written. The prompt forbids
- *   converting or rounding, and `keepsAmounts` checks every translated
- *   line: a line that lost a number (or the unit) of its original keeps
- *   the original line (`keptOriginal`).
+ * - Numbers stay exactly as written; unit words are translated (owner
+ *   decision 2026-12-14): "2 EL Öl" → "2 tbsp oil", "3 cucchiai" → "3 EL".
+ *   The prompt forbids converting or rounding, and `keepsAmounts` checks
+ *   every translated line: a line that lost a number of its original, or
+ *   its unit (as written or as a known equivalent, `keepsUnit` in
+ *   `measure-hints.ts`), keeps the original line (`keptOriginal`).
+ * - Metric hints are computed in code at view time, never by the model:
+ *   "1 cup (240 ml)", "8 oz (230 g)", "350°F (175 °C)" (`measure-hints.ts`).
+ *   The stored translation and the Recipe's text stay without them.
+ * - `TRANSLATION_VERSION` is part of the source hash: a translation made
+ *   under an older version counts as stale and can be made again.
  * - The action is not offered when the Recipe's language is the member's
  *   language. A Recipe whose language is unknown (saved before Captures
  *   stored it) gets the action; the model then detects the language, and
@@ -131,9 +146,22 @@ function originalText(recipe: Recipe): OriginalText {
   };
 }
 
-/** The hash of the member-visible original text; a change makes a translation stale. */
-export function recipeTextHash(recipe: Recipe): string {
-  return createHash("sha256").update(JSON.stringify(originalText(recipe))).digest("hex");
+/**
+ * The translation rules version. Version 2: unit words are translated.
+ * Raise it when a rule change should make every stored translation stale.
+ */
+export const TRANSLATION_VERSION = 2;
+
+/**
+ * The hash of the member-visible original text and the rules version; a
+ * change of either makes a translation stale. Version 1 hashed the text
+ * alone.
+ */
+export function recipeTextHash(recipe: Recipe, version: number = TRANSLATION_VERSION): string {
+  const text = JSON.stringify(originalText(recipe));
+  return createHash("sha256")
+    .update(version <= 1 ? text : `v${version}\n${text}`)
+    .digest("hex");
 }
 
 function hasTranslatableText(recipe: Recipe): boolean {
@@ -153,7 +181,8 @@ function numbersIn(text: string): string[] {
 /**
  * THE amount rule: the translated line still holds every number of the
  * original line, as written, as often as the original holds it; and the
- * unit, when the original line names it. Otherwise the original line stays.
+ * unit, when the original line names it, as written or as a known
+ * equivalent in another language. Otherwise the original line stays.
  */
 export function keepsAmounts(original: string, translated: string, unit: string | null = null): boolean {
   const left = [...numbersIn(translated)];
@@ -166,11 +195,7 @@ export function keepsAmounts(original: string, translated: string, unit: string 
     left.splice(index, 1);
   }
 
-  if (unit && original.toLowerCase().includes(unit.toLowerCase())) {
-    return translated.toLowerCase().includes(unit.toLowerCase());
-  }
-
-  return true;
+  return keepsUnit(original, translated, unit);
 }
 
 /** What a line holds besides its numbers, name and qualifiers: the unit as written. */
@@ -223,7 +248,9 @@ function answerSchema() {
       .array(
         z.object({
           heading: nullableString.describe("The translated group heading; null when the input row has none."),
-          text: z.string().describe("The whole ingredient line, translated; every number and unit exactly as in the input."),
+          text: z
+            .string()
+            .describe("The whole ingredient line, translated; every number exactly as in the input, unit words in the target language."),
           name: nullableString.describe("The translated ingredient name; null when the input row has none."),
           qualifiers: nullableString.describe("The translated qualifiers; null when the input row has none."),
         }),
@@ -233,7 +260,7 @@ function answerSchema() {
       .array(
         z.object({
           heading: nullableString.describe("The translated heading; null when the input step has none."),
-          text: z.string().describe("The translated step; every number and unit exactly as in the input."),
+          text: z.string().describe("The translated step; every number exactly as in the input."),
         }),
       )
       .describe("One entry per input step, same order and count."),
@@ -245,9 +272,11 @@ export type TranslationAnswer = z.infer<ReturnType<typeof answerSchema>>;
 const SYSTEM_PROMPT = `You translate cooking recipes for a household recipe app.
 Translate the title, description, notes, every ingredient row, and every step into the target language. Write natural, plain cooking language that a home cook in that language uses.
 Rules:
-1. Amounts and units stay exactly as written. Copy every number, fraction, range, and unit unchanged, in the same notation ("2 cups" stays "2 cups", "1,5 EL" stays "1,5 EL", "½ tsp" stays "½ tsp", "350°F" stays "350°F"). Never convert units, never round, never write a number as a word or a word as a number.
+1. Numbers stay exactly as written. Copy every number, fraction, and range unchanged, in the same notation ("1,5" stays "1,5", "½" stays "½", "1 1/2" stays "1 1/2", "350°F" stays "350°F"). Never convert units, never round, never write a number as a word or a word as a number, never add a metric value.
+   Translate unit words into the usual word or abbreviation of the target language. German: EL, TL, Prise, Msp., Zehe, Stange, Bund, Zweig, Scheibe, Dose, Pck., Handvoll, Stück, Glas; write a US cup as "Tasse (cup)", plural "Tassen (cups)". English: tbsp, tsp, pinch, clove, stalk, bunch, sprig, slice, can, package, handful, piece, jar, cup. Examples: "2 EL Öl" → "2 tbsp oil"; "3 cucchiai di olio" → "3 EL Öl"; "2 spicchi d'aglio" → "2 Zehen Knoblauch"; "1 cup flour" → "1 Tasse (cup) Mehl".
+   Keep these unit symbols as written: g, kg, mg, ml, cl, dl, l, oz, fl oz, lb, pint, quart, gallon, °C, °F.
 2. Return exactly one ingredient row per input row and one step per input step, in the same order. Never merge, split, add, or drop rows or steps.
-3. For an ingredient row, "text" is the whole translated line. Translate "name" and "qualifiers" when the input row has them; else null. Translate every word of them, measure words included ("cucchiai di olio" → "tablespoons of oil"); never move a word out of them.
+3. For an ingredient row, "text" is the whole translated line. Translate "name" and "qualifiers" when the input row has them; else null. Translate every word of them, measure words included ("cucchiai di olio" → "tbsp oil"); never move a word out of them.
 4. Keep headings as headings; null when the input has none. Keep brand names and proper names.
 5. First detect the language of the recipe and give its ISO 639-1 code in "sourceLanguage". If the recipe is already written in the target language, set alreadyInTargetLanguage to true, copy the title, and return empty lists.`;
 
@@ -392,25 +421,41 @@ export function translatedRows(text: OriginalText, answer: TranslationAnswer): T
 // ---------------------------------------------------------------------------
 // Stored records
 
-const translationKey = (recipeId: number, language: AppLanguage) => `${recipeId}:${language}`;
+export const translationKey = (recipeId: number, language: AppLanguage) => `${recipeId}:${language}`;
 
-function storedTranslation(doc: RecipeTranslation): StoredTranslation {
+/**
+ * A stored translation as the member reads it: metric hints inserted when
+ * the rows line up with the Recipe's rows. A line that got a hint shows
+ * whole (no name + scaled amount), so the hint is seen.
+ */
+function storedTranslation(doc: RecipeTranslation, recipe: Recipe): StoredTranslation {
+  const rows = recipe.ingredients ?? [];
+  const steps = recipe.steps ?? [];
+  const docRows = doc.ingredients ?? [];
+  const docSteps = doc.steps ?? [];
+  const aligned = docRows.length === rows.length && docSteps.length === steps.length;
+
   return {
     language: doc.language,
     sourceLanguage: doc.sourceLanguage ?? null,
     title: doc.title,
     description: doc.description ?? null,
     notes: doc.notes ?? null,
-    ingredients: (doc.ingredients ?? []).map((row) => ({
-      heading: row.heading ?? null,
-      text: row.text,
-      name: row.name ?? null,
-      qualifiers: row.qualifiers ?? null,
-      keptOriginal: row.keptOriginal === true,
-    })),
-    steps: (doc.steps ?? []).map((step) => ({
+    ingredients: docRows.map((row, index) => {
+      const text = aligned ? withIngredientHint(row.text, rows[index], doc.language) : row.text;
+      const hinted = text !== row.text;
+
+      return {
+        heading: row.heading ?? null,
+        text,
+        name: hinted ? null : (row.name ?? null),
+        qualifiers: hinted ? null : (row.qualifiers ?? null),
+        keptOriginal: row.keptOriginal === true,
+      };
+    }),
+    steps: docSteps.map((step) => ({
       heading: step.heading ?? null,
-      text: step.text,
+      text: aligned ? withTemperatureHints(step.text) : step.text,
       keptOriginal: step.keptOriginal === true,
     })),
     translatedAt: doc.translatedAt,
@@ -439,22 +484,27 @@ async function loadForMember(req: PayloadRequest, recipeId: number) {
 
   return {
     recipe,
-    householdId: Number(active.householdId),
     memberLanguage: isAppLanguage(membership.language) ? membership.language : DEFAULT_APP_LANGUAGE,
   };
 }
 
+/** The stored translation of a Recipe the caller may read (checked before). */
 async function findStored(req: PayloadRequest, recipeId: number, language: AppLanguage) {
   const found = await req.payload.find({
     collection: "recipe-translations",
     where: { key: { equals: translationKey(recipeId, language) } },
     limit: 1,
     depth: 0,
-    overrideAccess: false,
+    overrideAccess: true,
     req,
   });
 
   return found.docs[0] ?? null;
+}
+
+/** A stored translation is fresh when it was made from the Recipe's current text under the current rules. */
+export function isFreshTranslation(stored: Pick<RecipeTranslation, "sourceHash">, recipe: Recipe): boolean {
+  return stored.sourceHash === recipeTextHash(recipe);
 }
 
 function viewOf(
@@ -464,7 +514,7 @@ function viewOf(
   configured: boolean,
 ): RecipeTranslationView {
   const recipeLanguage = normalizeLanguageCode(recipe.language);
-  const stale = stored ? stored.sourceHash !== recipeTextHash(recipe) : false;
+  const stale = stored ? !isFreshTranslation(stored, recipe) : false;
 
   return {
     recipeId: recipe.id,
@@ -475,7 +525,7 @@ function viewOf(
       hasTranslatableText(recipe) &&
       recipeLanguage !== memberLanguage &&
       (!stored || stale),
-    translation: stored ? storedTranslation(stored) : null,
+    translation: stored ? storedTranslation(stored, recipe) : null,
     stale,
   };
 }
@@ -507,35 +557,56 @@ async function storeRecipeLanguage(req: PayloadRequest, recipe: Recipe, language
   recipe.language = language;
 }
 
+/** What one translation run did: for the member outcome, the log, and the batch. */
+export type TranslationRun = {
+  status: "translated" | "reused" | "sameLanguage" | "off" | "nothingToTranslate" | "failed";
+  error: string | null;
+  /** The Recipe's language: detected in the call, else as stored. */
+  from: string | null;
+  /** A model call was made. */
+  called: boolean;
+  usage: TranslationUsage;
+  ms: number;
+};
+
 /**
- * Translates the Recipe into `language` (default: the member's app
- * language) and stores it, or reuses the stored, fresh translation.
+ * THE translation path: translates `recipe` into `target` and stores it,
+ * or reuses the stored, fresh translation (`force` makes it again). No
+ * member check: the caller has read the Recipe with its access rules, or
+ * is the operator batch. Never throws for a model problem.
  */
-export async function translateRecipe(
+export async function translateRecipeInto(
   req: PayloadRequest,
-  { recipeId, language }: { recipeId: number; language?: AppLanguage },
+  recipe: Recipe,
+  target: AppLanguage,
   deps: RecipeTranslationDeps = defaultRecipeTranslationDeps(),
-): Promise<TranslateOutcome> {
-  const { recipe, householdId, memberLanguage } = await loadForMember(req, recipeId);
-  const target = language ?? memberLanguage;
-  const view = async () =>
-    viewOf(recipe, memberLanguage, await findStored(req, recipe.id, memberLanguage), deps.configured);
+  { force = false }: { force?: boolean } = {},
+): Promise<TranslationRun> {
+  const run = (status: TranslationRun["status"], extra: Partial<TranslationRun> = {}): TranslationRun => ({
+    status,
+    error: null,
+    from: normalizeLanguageCode(recipe.language),
+    called: false,
+    usage: { inputTokens: null, outputTokens: null },
+    ms: 0,
+    ...extra,
+  });
 
   if (normalizeLanguageCode(recipe.language) === target) {
-    return { status: "sameLanguage", view: await view() };
+    return run("sameLanguage");
   }
 
   const existing = await findStored(req, recipe.id, target);
   const hash = recipeTextHash(recipe);
 
-  if (existing && existing.sourceHash === hash) {
-    return { status: "reused", view: await view() };
+  if (existing && existing.sourceHash === hash && !force) {
+    return run("reused");
   }
   if (!deps.configured) {
-    return { status: "off" };
+    return run("off");
   }
   if (!hasTranslatableText(recipe)) {
-    return { status: "nothingToTranslate" };
+    return run("nothingToTranslate");
   }
 
   const text = originalText(recipe);
@@ -572,14 +643,17 @@ export async function translateRecipe(
         : "Error";
   }
 
+  const ms = deps.now() - started;
+  const from = detected ?? normalizeLanguageCode(recipe.language);
+
   deps.log(
     [
       "[recipe-translation]",
       `model=${deps.modelId}`,
       `recipe=${recipe.id}`,
-      `from=${detected ?? normalizeLanguageCode(recipe.language) ?? "unknown"}`,
+      `from=${from ?? "unknown"}`,
       `to=${target}`,
-      `ms=${deps.now() - started}`,
+      `ms=${ms}`,
       `result=${result}`,
       ...(error ? [`error=${error}`] : []),
       `ingredients=${text.ingredients.length}`,
@@ -597,6 +671,9 @@ export async function translateRecipe(
     ].join(" "),
   );
 
+  const done = (status: TranslationRun["status"]) =>
+    run(status, { error: status === "failed" ? (error ?? "Error") : null, from, called: true, usage, ms });
+
   // The detected language is stored for a Recipe saved before Captures
   // stored it; a known language stays.
   if (detected && !normalizeLanguageCode(recipe.language)) {
@@ -604,24 +681,18 @@ export async function translateRecipe(
   }
 
   if (result === "sameLanguage") {
-    if (normalizeLanguageCode(recipe.language) !== target) {
-      // The model says the text is in the target language, though the
-      // stored language says otherwise: nothing to store, no action.
-      return { status: "sameLanguage", view: { ...(await view()), canTranslate: false } };
-    }
-    return { status: "sameLanguage", view: await view() };
+    return done("sameLanguage");
   }
-
   if (!rows) {
-    return { status: "failed", error: error ?? "Error" };
+    return done("failed");
   }
 
   const data = {
-    household: householdId,
+    household: Number(relationshipId(recipe.household)),
     recipe: recipe.id,
     language: target,
     key: translationKey(recipe.id, target),
-    sourceLanguage: detected ?? normalizeLanguageCode(recipe.language),
+    sourceLanguage: from,
     ...rows,
     sourceHash: hash,
     model: deps.modelId,
@@ -640,14 +711,48 @@ export async function translateRecipe(
     try {
       await req.payload.create({ collection: "recipe-translations", data, overrideAccess: true, req });
     } catch (caught) {
-      // Another member's request stored it first: keep theirs.
+      // Another request stored it first: keep theirs.
       if (!(await findStored(req, recipe.id, target))) {
         throw caught;
       }
     }
   }
 
-  return { status: "translated", view: await view() };
+  return done("translated");
+}
+
+/**
+ * Translates the Recipe into `language` (default: the member's app
+ * language) and stores it, or reuses the stored, fresh translation.
+ */
+export async function translateRecipe(
+  req: PayloadRequest,
+  { recipeId, language }: { recipeId: number; language?: AppLanguage },
+  deps: RecipeTranslationDeps = defaultRecipeTranslationDeps(),
+): Promise<TranslateOutcome> {
+  const { recipe, memberLanguage } = await loadForMember(req, recipeId);
+  const target = language ?? memberLanguage;
+  const view = async () =>
+    viewOf(recipe, memberLanguage, await findStored(req, recipe.id, memberLanguage), deps.configured);
+
+  const run = await translateRecipeInto(req, recipe, target, deps);
+
+  switch (run.status) {
+    case "off":
+    case "nothingToTranslate":
+      return { status: run.status };
+    case "failed":
+      return { status: "failed", error: run.error ?? "Error" };
+    case "sameLanguage":
+      if (normalizeLanguageCode(recipe.language) !== target) {
+        // The model says the text is in the target language, though the
+        // stored language says otherwise: nothing to store, no action.
+        return { status: "sameLanguage", view: { ...(await view()), canTranslate: false } };
+      }
+      return { status: "sameLanguage", view: await view() };
+    default:
+      return { status: run.status, view: await view() };
+  }
 }
 
 /** Sets the calling member's app language. */
