@@ -38,7 +38,8 @@ test("trial sessions share one Household without exposing other tenants", async 
     householdId!,
   );
   await samPage.goto("/household");
-  const members = samPage.getByRole("region", { name: /members/i });
+  // The interface shows in the member's language; the default is German.
+  const members = samPage.getByRole("region", { name: /mitglieder/i });
   await expect(members.getByText("Alex", { exact: true })).toBeVisible();
   await expect(members.getByText("Sam", { exact: true })).toBeVisible();
   await expect(samPage.locator("body")).not.toContainText("Taylor");
