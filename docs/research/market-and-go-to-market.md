@@ -444,6 +444,61 @@ Sources for this section: https://developers.tiktok.com/doc/data-portability-dat
 
 ---
 
+## 8. ReciMe's business model, and the owner's decisions (added 2026-12-14)
+
+Sources: ReciMe's help centre, store pages, founder statements in SmartCompany, and 2,424 App Store reviews (see section 6). Not verified: subscriber numbers, the exact monthly price, current revenue.
+
+### How ReciMe earns money
+
+- **One subscription, "ReciMe Plus".** No one-time purchase and no lifetime plan were found. The wish for one is the largest complaint group (171 of 2,424 reviews).
+- **Price:** 39.99 USD per year in the US (help centre). In the German store about 35 to 40 EUR per year and 5,99 EUR, most likely per month; the store does not label the periods. One German reviewer reports a lower price on Android.
+- **No ads in the app** were found. ReciMe buys ads; it does not sell ad space.
+- **Possible second income:** "Grocery Checkout" hands the list to Instacart, Kroger, and Walmart in the US. A commission is likely. This is an inference.
+- **Reported revenue:** more than 1 million USD per month since January 2025, and about 2.78 million USD in 30 days in late 2026 (36kr with AppMagic data, secondary).
+
+### Where the paywall stands
+
+1. **At the first start:** a screen with a 7-day free trial of the yearly plan. The trial runs through the App Store and turns into a paid year unless the user cancels. Reviewers in 4 countries say they could not skip the screen.
+2. **In daily use:** the free plan allows 5 saves per 7 days, counted from the day of sign-up, for every kind of import. A slot counts only when the user saves.
+3. **Free:** cookbooks, tags, search, the meal plan for one week, the grocery list.
+4. **Plus:** unlimited imports, nutrition, scaling and unit conversion, the AI week plan, the chat in a recipe, PDF and print, bulk import of a creator's recipes. Cook mode is Plus in two help articles.
+5. **After a cancellation** the saved recipes stay. Some reviewers still fear to lose them, because no full export exists.
+
+### Why people pay
+
+- **The limit hits at the moment of highest wish:** the sixth save of the week, directly after a tap on "share" in Instagram.
+- **The trial converts by inertia.** 117 reviews report a charge they did not expect. This brings income and 1-star reviews at the same time.
+- **The paid parts are chosen on purpose.** The founders said that paid functions must not hurt how the app spreads. Free users keep sharing; heavy savers pay.
+- **ReciMe charges for the intake, not for the kept library.** The comparison with playlists in a music service fits only in part: the growing library keeps people in the app, but the money comes from new imports.
+
+### How ReciMe grows
+
+- Creators and paid ads: about 296 live Meta ads in September 2026 (third-party tracker); 21 of 39 sampled UK ads carried a paid-partnership label.
+- An ambassador programme without a follower minimum; the commission rate is not published.
+- An own TikTok account with about 212,800 followers (search snippet, not verified).
+- A job listing for a German-language recipe micro-creator shows the next market.
+
+### The owner's decisions (2026-12-14)
+
+| Topic | Decision | Note |
+|---|---|---|
+| **Gate** | Like ReciMe: a limit on new Captures on the free plan. The first 7 days are full, so a new Household can build its collection. Build it later. | The gate matches the cost: Captures are the part that costs model money. Difference to ReciMe to keep in mind: ReciMe's full week is a trial that turns into a paid year. A full first week without a payment method avoids ReciMe's largest complaint group. |
+| **Kept library** | Not gated. | |
+| **Export** | Not at the start. The library keeps members in the app. Add it if members complain. | Point for the lawyer's agenda: the GDPR gives a right to receive the data a person provided (Art. 20). How far this reaches for captured Recipes is a legal question. A simple export on request may be a duty in any case. |
+| **Shopping list** | Not needed by the owner. Plan it for a larger rollout. | ReciMe gives it away free, and its users praise it. |
+| **More Sources** | Add one by one when needed (TikTok, YouTube, Facebook, Pinterest). | Text and link first; Stored video stays a private-use function (section 5). |
+| **Translation** | In work. | |
+| **Unit conversion** | Future enhancement. Today a hint only. | |
+| **Nutrition** | Only where the Source states it, for example Cookidoo. No model guesses. | ReciMe's reviews report wrong values (28 mentions). This fits the Estimate rule: never an invented amount. |
+| **Chat in the Recipe** | No. | |
+| **Ingredient substitutes** | New idea for the map, after the private release: a menu on each Recipe ingredient with "Propose substitutes". | The glossary keeps substitutes apart from Ingredients and Ingredient aliases. The function needs its own term. The Ingredient catalog can hold checked substitutes, so common ones need no model call. |
+| **"Today" deck** | Low priority. The Cook-soon list and the ingredient search cover the need. | Cheaper idea: a weekly reminder with three Recipes that the Household saved and never cooked. Not decided. |
+| **Bulk import** | Not at the start. Discover area with platform Recipes later (section 7). | |
+
+These ideas are also on the map, [issue 30](https://github.com/danielgriese/foodorio/issues/30), under "Not yet specified".
+
+---
+
 ## Sources
 
 All fetched 2026-12-13. The detailed notes with one source per fact are in the shared session notes (`market-research-*.md`, outside the repository).
