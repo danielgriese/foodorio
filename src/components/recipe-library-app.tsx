@@ -9,7 +9,7 @@ import {
   UtensilsIcon,
   XIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,7 @@ import {
   defaultSort,
   EMPTY_FILTERS,
   type LibraryState,
+  ranksByIncludeIngredients,
   SORT_ORDER,
   toQueryInput,
   VIEW_ORDER,
@@ -195,6 +196,20 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
   const viewCounts = new Map(result?.facets.views.map((option) => [option.value, option.count]));
   const searching = Boolean(state.text.trim()) || filterCount > 0 || state.cookSoon;
   const sort = state.sort ?? defaultSort(state.view, state.cookSoon);
+  const ranked = ranksByIncludeIngredients(state);
+  const includeTotal = state.includeIngredients.length;
+  const ingredientName = (term: string) =>
+    result?.facets.ingredients.find((option) => option.value === term)?.label ?? term;
+  const usesAll = (recipe: { includeTermsUsed?: string[] | null }) =>
+    (recipe.includeTermsUsed?.length ?? 0) >= includeTotal;
+  const someStart = ranked
+    ? (result?.recipes.findIndex((recipe) => !usesAll(recipe)) ?? -1)
+    : -1;
+  const groupHeading = (text: string) => (
+    <li className="col-span-full -mb-3 text-sm font-semibold text-foreground/80">
+      <h2>{text}</h2>
+    </li>
+  );
 
   return (
     <>
@@ -301,10 +316,14 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
 
       <main className={cn(PAGE_WIDTH, PAGE_X, "flex flex-1 flex-col gap-4 pt-3 pb-10")}>
         <div className="flex min-h-6 items-center justify-between gap-3 text-sm text-muted-foreground">
-          <p aria-live="polite">
+          <p aria-live="polite" className="shrink-0">
             {result ? t("resultCount", { count: result.totalCount }) : " "}
           </p>
-          <p>{label("sort", sort)}</p>
+          <p className="truncate">
+            {ranked
+              ? t("sort.includeRanked", { sort: label("sort", sort) })
+              : label("sort", sort)}
+          </p>
         </div>
 
         {error ? (
@@ -365,14 +384,30 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
             )}
           >
             {result?.recipes.map((recipe, index) => (
-              <li key={recipe.id}>
-                <RecipeCard
-                  recipe={recipe}
-                  showNew={state.view === "TRY"}
-                  meta={sort === "RECENTLY_COOKED" ? "cooked" : "source"}
-                  priority={index < 4}
-                />
-              </li>
+              <Fragment key={recipe.id}>
+                {ranked && index === 0 && usesAll(recipe)
+                  ? groupHeading(t("includeGroups.all", { total: includeTotal }))
+                  : null}
+                {ranked && index === someStart && index > 0
+                  ? groupHeading(t("includeGroups.some"))
+                  : null}
+                <li>
+                  <RecipeCard
+                    recipe={recipe}
+                    showNew={state.view === "TRY"}
+                    meta={sort === "RECENTLY_COOKED" ? "cooked" : "source"}
+                    priority={index < 4}
+                    includeUse={
+                      ranked
+                        ? {
+                            names: (recipe.includeTermsUsed ?? []).map(ingredientName),
+                            total: includeTotal,
+                          }
+                        : undefined
+                    }
+                  />
+                </li>
+              </Fragment>
             ))}
           </ul>
         )}

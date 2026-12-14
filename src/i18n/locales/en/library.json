@@ -10,7 +10,8 @@
   },
   "sort": {
     "buttonLabel": "Sort: {{sort}}",
-    "menuTitle": "Sort by"
+    "menuTitle": "Sort by",
+    "includeRanked": "Most ingredients, then {{sort}}"
   },
   "views": {
     "label": "Recipe views"
@@ -70,12 +71,14 @@
       "photo": "Photo"
     },
     "ingredients": {
-      "include": "Must include",
+      "include": "Use",
       "includePlaceholder": "e.g. chicken",
       "exclude": "Leave out",
       "excludePlaceholder": "e.g. nuts",
       "remove": "Remove {{name}}",
-      "suggestions": "{{label}} suggestions"
+      "suggestions": "{{label}} suggestions",
+      "allToggle": "Must contain all",
+      "allHint": "Off: recipes that use the most of them come first."
     },
     "onlyWithPhoto": "Only Recipes with a photo"
   },
@@ -143,7 +146,9 @@
     "estimated": ", estimated",
     "new": "New",
     "planned": "Planned · {{date}}",
-    "linkOnly": "Link only · {{source}}"
+    "linkOnly": "Link only · {{source}}",
+    "includeUsed": "{{used}} of {{total}}",
+    "includeUsedLabel": "Uses {{used}} of {{total}} ingredients: {{names}}"
   },
   "cookSoon": {
     "label": "Cook soon",
@@ -162,5 +167,9 @@
       "one": "{{name}} wants to cook this soon",
       "many": "Match! {{names}} and {{last}} want this"
     }
+  },
+  "includeGroups": {
+    "all": "Uses all {{total}}",
+    "some": "Uses some"
   }
 }
