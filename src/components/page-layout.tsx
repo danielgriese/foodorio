@@ -17,6 +17,7 @@ export function PageHeader({
   leading,
   actions,
   className,
+  roomy = false,
   children,
 }: {
   title: React.ReactNode;
@@ -24,6 +25,8 @@ export function PageHeader({
   leading?: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
+  /** More air above the title, for a page that opens with it, like Home. */
+  roomy?: boolean;
   children?: React.ReactNode;
 }) {
   return (
@@ -33,7 +36,14 @@ export function PageHeader({
         className,
       )}
     >
-      <div className={cn(PAGE_WIDTH, PAGE_X, "flex min-h-14 items-center gap-3 py-2 lg:min-h-20 lg:py-4")}>
+      <div
+        className={cn(
+          PAGE_WIDTH,
+          PAGE_X,
+          "flex min-h-14 items-center gap-3 py-2 lg:min-h-20 lg:py-4",
+          roomy && "pt-5 lg:pt-8",
+        )}
+      >
         {leading}
         <div className="flex min-w-0 flex-1 flex-col">
           {eyebrow ? (

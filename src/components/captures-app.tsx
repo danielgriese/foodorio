@@ -10,7 +10,7 @@ import { useServerMessage } from "@/i18n/use-server-message";
 import { sourcePlatform } from "@/recipes/source-platform";
 import { cn } from "@/lib/utils";
 
-import { usePendingCaptures } from "./app-header";
+import { usePendingCaptures } from "./capture-drafts-data";
 import { CaptureEntry } from "./capture-entry";
 import { PageBody, PageHeader } from "./page-layout";
 import { RecipeImage } from "./recipe-image";

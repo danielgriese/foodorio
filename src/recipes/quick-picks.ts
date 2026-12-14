@@ -11,6 +11,7 @@ import {
   type RecipeCookSoonVotes,
 } from "./cook-soon-votes";
 import { loadNextPlannedDates } from "./meal-plan";
+import { QUICK_PICKS_DECK_SIZE } from "./quick-picks-deck";
 
 /**
  * Quick picks: a short deck of Recipes one Household member answers alone
@@ -26,7 +27,7 @@ import { loadNextPlannedDates } from "./meal-plan";
  * device's recent "Not now" answers; the Household does not keep those).
  */
 
-export const QUICK_PICKS_DECK_SIZE = 10;
+export { QUICK_PICKS_DECK_SIZE };
 const NEW_RECIPE_DAYS = 14;
 const NEW_RECIPE_SHARE = 4;
 

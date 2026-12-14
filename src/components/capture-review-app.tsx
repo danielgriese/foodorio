@@ -29,7 +29,7 @@ import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 import { instagramEmbed, watchOnInstagramOnly } from "@/sources/instagram-embed";
 
-import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { PENDING_CAPTURES_QUERY_KEY } from "./capture-drafts-data";
 import { useSetCaptureDraftFolders } from "./folders/folder-data";
 import { FoldersSheet } from "./folders/folders-sheet";
 import { CaptureLinkSearch } from "./capture-link-search";

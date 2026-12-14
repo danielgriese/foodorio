@@ -77,6 +77,11 @@ export function recipeLibrarySearchQuery(
         description:
           "A Recipe folder id: only Recipes in that folder. Discarded Recipes show only in the Discarded view.",
       },
+      plannedOn: {
+        type: GraphQLString,
+        description:
+          "A calendar date, YYYY-MM-DD: only Recipes whose next uncooked Planned Recipe is on that date.",
+      },
       sort: { type: sort },
     },
   });

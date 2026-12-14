@@ -15,7 +15,7 @@ import { SubmitCaptureDocument } from "@/graphql/generated/graphql";
 import { useServerMessage } from "@/i18n/use-server-message";
 import { graphqlClient } from "@/lib/graphql-client";
 
-import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { PENDING_CAPTURES_QUERY_KEY } from "./capture-drafts-data";
 import { pasteLinkOnly } from "./link-input";
 
 /** Starts a Capture from a link, then opens the new draft (or the existing Recipe/draft). */

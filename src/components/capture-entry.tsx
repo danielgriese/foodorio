@@ -28,7 +28,7 @@ import { graphqlClient } from "@/lib/graphql-client";
 import { jpegName, shrinkForUpload } from "@/lib/photo-upload";
 import { cn } from "@/lib/utils";
 
-import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { PENDING_CAPTURES_QUERY_KEY } from "./capture-drafts-data";
 import { BookmarkletInstall } from "./bookmarklet-install";
 import { CaptureForm } from "./capture-form";
 import { pasteLinkOnly } from "./link-input";

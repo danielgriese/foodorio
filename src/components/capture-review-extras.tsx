@@ -21,7 +21,7 @@ import { PhotoError, uploadPhoto } from "@/lib/photo-upload";
 import { cn } from "@/lib/utils";
 import { hasRecipeContent } from "@/recipes/recipe-savability";
 
-import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { PENDING_CAPTURES_QUERY_KEY } from "./capture-drafts-data";
 import { BookmarkletInstall } from "./bookmarklet-install";
 import { PhotoCropSheet, usePhotoErrorMessage } from "./photo-crop-sheet";
 import { RecipeImage } from "./recipe-image";

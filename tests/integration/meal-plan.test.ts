@@ -13,6 +13,7 @@ import {
   removePlannedRecipe,
 } from "../../src/recipes/meal-plan";
 import { addDays, isPlanDate, weekStart } from "../../src/recipes/plan-dates";
+import { searchRecipeLibrary } from "../../src/recipes/recipe-library-search";
 import {
   getRecipe,
   saveSourceUrl,
@@ -249,5 +250,22 @@ describe("Meal plan", () => {
     await expect(
       planRecipe(await reqOf(alex), recipe.id, addDays(today(), 1)),
     ).rejects.toThrow("Discarded");
+  });
+
+  it("finds the Recipes planned for one date through the library search", async () => {
+    const tonight = await newRecipe();
+    const tomorrow = await newRecipe();
+    await planRecipe(await reqOf(alex), tonight.id, today());
+    await planRecipe(await reqOf(sam), tomorrow.id, addDays(today(), 1));
+
+    const result = await searchRecipeLibrary(await reqOf(sam), {
+      view: "all",
+      plannedOn: today(),
+    });
+    const ids = result.recipes.map(({ id }) => id);
+
+    expect(ids).toContain(tonight.id);
+    expect(ids).not.toContain(tomorrow.id);
+    expect(result.recipes.find(({ id }) => id === tonight.id)?.cookSoonVoters).toEqual([]);
   });
 });

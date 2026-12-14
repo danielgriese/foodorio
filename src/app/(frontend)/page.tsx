@@ -1,5 +1,6 @@
 import { HomeApp } from "@/components/home-app";
+import { isModelConfigured } from "@/extraction/models";
 
 export default function Home() {
-  return <HomeApp />;
+  return <HomeApp voiceFilter={isModelConfigured()} />;
 }

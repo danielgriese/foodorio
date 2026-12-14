@@ -319,7 +319,7 @@ A 56px Olive circle with a white plus icon. It sits in the center of the tab bar
 
 - An image tile on top (4:5, 28.8px radius, `shadow-card`), then the title (two lines max) and one meta line (Source or "Cooked 3 days ago").
 - The text sits below the image, not on it.
-- On the image: a time chip bottom-left (glass), the Favorite heart top-right (glass; white with a Olive heart when active), and the "New" marker top-left (Saffron).
+- On the image: a time chip bottom-left (glass, 60% black so its white text keeps 4.5:1), the Favorite heart top-right (glass; white with a Olive heart when active), and one marker top-left: "Today" (Olive, for a Recipe planned today) or "New" (Saffron).
 - The whole card is one link. The heart is the only nested control.
 - Hover lifts the image 2px over 200ms.
 - A Discarded Recipe shows the image in greyscale at 60% opacity, with a "Discarded" label.
@@ -327,10 +327,18 @@ A 56px Olive circle with a white plus icon. It sits in the center of the tab bar
 
 ### Inputs
 
-- 16px radius, 1px Field Line border, transparent background, 16px text on mobile.
+- 16px radius, 1px Field Line border, Card White background, 16px text on mobile. A field is a surface of its own, so it reads on Warm Paper and on Oat alike.
+- 44px high on phones (the touch size), 32px from 768px. A screen that needs a taller field sets its own height.
 - Focus: ring-colored border plus a 3px ring at 50% opacity.
 - Error: Chili Red border plus a 3px Chili Red ring at 20% opacity.
-- The Home search field is a taller pill on Card White.
+- The Home search field is a taller pill on Card White, with the voice filter inside it on the right. Both open the Recipe library.
+
+### Home
+
+- Food first: the search, then rails. The first rail is "Cook soon" when it has Recipes, else the Try queue. Today's Planned Recipes lead that rail with the "Today" marker.
+- No banners above the food. Capture drafts show as the count on the Captures tab; a missed plan shows on the Plan tab.
+- Quick picks is a quiet text link under the "Cook soon" heading. Only when that list is empty does it become the action of the empty panel.
+- From 1024px a rail is one grid row (5 cards, or 3 wide cards) and "See all" leads to the rest; below it scrolls sideways.
 
 ### Navigation
 

@@ -130,6 +130,7 @@ export function RecipeCard({
   priority = false,
   meta = "source",
   includeUse,
+  today = false,
 }: {
   recipe: RecipeCardFieldsFragment;
   variant?: "grid" | "rail" | "wide";
@@ -143,6 +144,8 @@ export function RecipeCard({
    * given, a line "2 of 3 · names" replaces the Source line.
    */
   includeUse?: { names: string[]; total: number };
+  /** Planned for today: a "Today" marker on the photo replaces the plan line. */
+  today?: boolean;
 }) {
   const { t } = useTranslation("library");
   const label = useEnumLabel();
@@ -151,7 +154,8 @@ export function RecipeCard({
   const timeEstimated = isEstimated(recipe, "totalTimeMinutes");
   const time = formatEstimatedMinutes(recipe.totalTimeMinutes, timeEstimated, language);
   const discarded = recipe.judgment === "discarded";
-  const planned = discarded ? null : plannedForLabel(recipe.plannedOn, language);
+  const planned =
+    discarded || today ? null : plannedForLabel(recipe.plannedOn, language);
   const secondary =
     (meta === "cooked" ? cookedAgoLabel(recipe.lastCookedOn, language) : null) ??
     recipeSourceLabel(recipe, language);
@@ -160,8 +164,8 @@ export function RecipeCard({
     <div
       className={cn(
         "group/card @container relative flex flex-col gap-2.5",
-        variant === "rail" && "w-40 shrink-0 snap-start sm:w-48",
-        variant === "wide" && "w-[78vw] max-w-80 shrink-0 snap-start sm:w-72",
+        variant === "rail" && "w-40 shrink-0 snap-start sm:w-48 lg:w-auto",
+        variant === "wide" && "w-[78vw] max-w-80 shrink-0 snap-start sm:w-72 lg:w-auto lg:max-w-none",
       )}
       data-testid="recipe-card"
     >
@@ -189,7 +193,7 @@ export function RecipeCard({
             )}
           />
           {time ? (
-            <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 text-xs font-medium text-white backdrop-blur-md">
+            <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-xs font-medium text-white backdrop-blur-md">
               <ClockIcon aria-hidden="true" className="size-3.5" />
               <span aria-hidden={timeEstimated || undefined}>{time}</span>
               {timeEstimated ? (
@@ -197,7 +201,12 @@ export function RecipeCard({
               ) : null}
             </span>
           ) : null}
-          {showNew && recipe.unseen ? (
+          {today ? (
+            <span className="absolute top-2.5 left-2.5 flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground shadow-sm">
+              <CalendarDaysIcon aria-hidden="true" className="size-3.5" />
+              {t("card.today")}
+            </span>
+          ) : showNew && recipe.unseen ? (
             <span className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-highlight px-2 py-0.5 text-xs font-semibold text-highlight-foreground shadow-sm">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
               {t("card.new")}
@@ -282,8 +291,8 @@ export function RecipeCardSkeleton({
     <div
       className={cn(
         "flex flex-col gap-2.5",
-        variant === "rail" && "w-40 shrink-0 sm:w-48",
-        variant === "wide" && "w-[78vw] max-w-80 shrink-0 sm:w-72",
+        variant === "rail" && "w-40 shrink-0 sm:w-48 lg:w-auto",
+        variant === "wide" && "w-[78vw] max-w-80 shrink-0 sm:w-72 lg:w-auto lg:max-w-none",
       )}
       aria-hidden="true"
     >

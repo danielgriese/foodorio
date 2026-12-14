@@ -219,6 +219,8 @@ export type RecipeLibraryQueryInput = {
   includeIngredients?: Array<string> | null | undefined;
   includeMode?: RecipeIncludeMode | null | undefined;
   occasions?: Array<string> | null | undefined;
+  /** A calendar date, YYYY-MM-DD: only Recipes whose next uncooked Planned Recipe is on that date. */
+  plannedOn?: string | null | undefined;
   sort?: RecipeLibrarySort | null | undefined;
   sources?: Array<string> | null | undefined;
   tags?: Array<string> | null | undefined;

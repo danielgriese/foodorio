@@ -144,7 +144,8 @@
     "planned": "Planned · {{date}}",
     "linkOnly": "Link only · {{source}}",
     "includeUsed": "{{used}} of {{total}}",
-    "includeUsedLabel": "Uses {{used}} of {{total}} ingredients: {{names}}"
+    "includeUsedLabel": "Uses {{used}} of {{total}} ingredients: {{names}}",
+    "today": "Today"
   },
   "cookSoon": {
     "label": "Cook soon",

@@ -22,13 +22,3 @@ export function usePendingCaptures() {
         : 30_000,
   });
 }
-
-/**
- * The app shell (src/components/app-shell.tsx) now renders navigation for
- * every screen. Kept as a no-op so screens that still render it keep working.
- * @deprecated Remove the `<AppHeader />` usage.
- */
-export function AppHeader(props: { memberName?: string | null }) {
-  void props;
-  return null;
-}

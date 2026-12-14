@@ -32,6 +32,7 @@ import {
   type RecipeCookSoonVotes,
 } from "./cook-soon-votes";
 import { loadNextPlannedDates } from "./meal-plan";
+import { storedToPlanDate } from "./plan-dates";
 import { folderIds } from "./recipe-folder-rules";
 import { getTryQueueVisit } from "./try-queue-visits";
 
@@ -117,6 +118,11 @@ export type RecipeLibraryQuery = {
    * keeps its folders but shows in a folder only in the Discarded view.
    */
   folder?: number | null;
+  /**
+   * A calendar date, `YYYY-MM-DD`: only Recipes whose next uncooked Planned
+   * Recipe falls on that date, for example today's dinner.
+   */
+  plannedOn?: string | null;
   /**
    * Defaults to mostWanted for the Try queue and the Cook-soon list,
    * recentlyCooked for the Cooked recently view, else newest.
@@ -903,9 +909,15 @@ export async function searchRecipeLibrary(
     loadCookSoonVotes(req),
     loadNextPlannedDates(req),
   ]);
-  const library = recipes.docs.map((recipe) =>
-    toCandidate(recipe, cookingStats, catalog, cookSoonVotes, language),
-  );
+  const library = recipes.docs
+    .map((recipe) => toCandidate(recipe, cookingStats, catalog, cookSoonVotes, language))
+    .filter((entry) => {
+      if (!query.plannedOn) {
+        return true;
+      }
+      const planned = plannedDates.get(String(entry.recipe.id));
+      return planned !== undefined && storedToPlanDate(planned) === query.plannedOn;
+    });
   const result = searchCandidates(library, query, limit);
 
   return {

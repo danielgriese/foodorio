@@ -50,7 +50,7 @@ import { useServerMessage } from "@/i18n/use-server-message";
 import { graphqlClient } from "@/lib/graphql-client";
 import { cn } from "@/lib/utils";
 
-import { PENDING_CAPTURES_QUERY_KEY } from "./app-header";
+import { PENDING_CAPTURES_QUERY_KEY } from "./capture-drafts-data";
 import {
   RECIPE_LIBRARY_QUERY_KEY,
   useMe,

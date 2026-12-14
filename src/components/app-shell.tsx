@@ -18,7 +18,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
 import { AccessLinkForm } from "./access-link-form";
-import { usePendingCaptures } from "./app-header";
+import { usePendingCaptures } from "./capture-drafts-data";
 import { useMe } from "./app-data";
 import { CaptureSheetProvider, useCaptureSheet } from "./capture-sheet";
 import { Logo } from "./logo";
@@ -186,7 +186,6 @@ function BottomTabBar({ pathname }: { pathname: string }) {
         key={item.href}
         href={item.href}
         aria-current={active ? "page" : undefined}
-        aria-label={t(`items.${item.key}`)}
         className={cn(
           "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors",
           active && "text-foreground",

@@ -7,19 +7,6 @@
     "label": "Search the Recipe library",
     "placeholder": "Search recipes, ingredients, tags…"
   },
-  "quickViews": "Quick views",
-  "today": {
-    "title": "Today",
-    "missed_one": "{{count}} Planned Recipe was not cooked",
-    "missed_other": "{{count}} Planned Recipes were not cooked"
-  },
-  "drafts": {
-    "awaiting_one": "{{count}} Capture draft awaits review",
-    "awaiting_other": "{{count}} Capture drafts await review",
-    "processing_one": "{{count}} still being read…",
-    "processing_other": "{{count}} still being read…",
-    "review": "Review and confirm them."
-  },
   "cookSoon": {
     "title": "Cook soon",
     "emptyTitle": "Nothing on the Cook-soon list yet",
@@ -27,7 +14,7 @@
   },
   "quickPicks": {
     "title": "Quick picks",
-    "text": "10 Recipes, one tap each. Find your Matches."
+    "text": "{{count}} Recipes, one tap each. Find your Matches."
   },
   "tryQueue": {
     "emptyTitle": "Your Try queue is empty",
@@ -37,5 +24,6 @@
   "welcome": {
     "title": "Start your Recipe library",
     "text": "Paste a link to any recipe you want to try. Foodorio reads the ingredients and steps, and you confirm the Capture draft."
-  }
+  },
+  "loadFailed": "This list did not load."
 }

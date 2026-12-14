@@ -19,8 +19,8 @@ const PLACEHOLDER_TINTS = [
   "bg-[oklch(0.9_0.05_40)] text-[oklch(0.45_0.12_37)] dark:bg-[oklch(0.32_0.05_40)] dark:text-[oklch(0.8_0.08_40)]",
   "bg-[oklch(0.92_0.06_85)] text-[oklch(0.45_0.08_70)] dark:bg-[oklch(0.33_0.05_80)] dark:text-[oklch(0.85_0.08_85)]",
   "bg-[oklch(0.9_0.04_145)] text-[oklch(0.42_0.07_150)] dark:bg-[oklch(0.3_0.04_150)] dark:text-[oklch(0.82_0.06_145)]",
-  "bg-[oklch(0.9_0.035_340)] text-[oklch(0.42_0.08_340)] dark:bg-[oklch(0.3_0.04_340)] dark:text-[oklch(0.82_0.06_340)]",
-  "bg-[oklch(0.9_0.025_250)] text-[oklch(0.42_0.05_250)] dark:bg-[oklch(0.3_0.03_250)] dark:text-[oklch(0.82_0.04_250)]",
+  "bg-[oklch(0.91_0.045_105)] text-[oklch(0.43_0.07_110)] dark:bg-[oklch(0.31_0.04_105)] dark:text-[oklch(0.83_0.06_105)]",
+  "bg-[oklch(0.9_0.03_70)] text-[oklch(0.44_0.06_60)] dark:bg-[oklch(0.31_0.03_70)] dark:text-[oklch(0.83_0.05_70)]",
   "bg-[oklch(0.91_0.04_60)] text-[oklch(0.45_0.08_55)] dark:bg-[oklch(0.32_0.04_60)] dark:text-[oklch(0.84_0.06_60)]",
 ];
 

@@ -7,19 +7,6 @@
     "label": "Rezeptsammlung durchsuchen",
     "placeholder": "Rezepte, Zutaten, Tags suchen …"
   },
-  "quickViews": "Schnellzugriff",
-  "today": {
-    "title": "Heute",
-    "missed_one": "{{count}} geplantes Rezept wurde nicht gekocht",
-    "missed_other": "{{count}} geplante Rezepte wurden nicht gekocht"
-  },
-  "drafts": {
-    "awaiting_one": "{{count}} Entwurf wartet auf deine Prüfung",
-    "awaiting_other": "{{count}} Entwürfe warten auf deine Prüfung",
-    "processing_one": "{{count}} wird noch gelesen …",
-    "processing_other": "{{count}} werden noch gelesen …",
-    "review": "Prüfe und bestätige sie."
-  },
   "cookSoon": {
     "title": "Bald kochen",
     "emptyTitle": "Noch nichts auf der „Bald kochen“-Liste",
@@ -27,7 +14,7 @@
   },
   "quickPicks": {
     "title": "Schnellauswahl",
-    "text": "10 Rezepte, je ein Fingertipp. Findet eure Treffer."
+    "text": "{{count}} Rezepte, je ein Fingertipp. Findet eure Treffer."
   },
   "tryQueue": {
     "emptyTitle": "Deine Probierliste ist leer",
@@ -37,5 +24,6 @@
   "welcome": {
     "title": "Starte deine Rezeptsammlung",
     "text": "Füge einen Link zu einem Rezept ein, das du ausprobieren möchtest. Foodorio liest Zutaten und Schritte, und du bestätigst den Entwurf."
-  }
+  },
+  "loadFailed": "Diese Liste wurde nicht geladen."
 }

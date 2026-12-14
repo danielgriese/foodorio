@@ -19379,6 +19379,11 @@ input RecipeLibraryQueryInput {
   A Recipe folder id: only Recipes in that folder. Discarded Recipes show only in the Discarded view.
   """
   folder: Int
+
+  """
+  A calendar date, YYYY-MM-DD: only Recipes whose next uncooked Planned Recipe is on that date.
+  """
+  plannedOn: String
   sort: RecipeLibrarySort
 }
 
