@@ -129,6 +129,7 @@ export function RecipeCard({
   showNew = false,
   priority = false,
   meta = "source",
+  includeUse,
 }: {
   recipe: RecipeCardFieldsFragment;
   variant?: "grid" | "rail" | "wide";
@@ -137,6 +138,11 @@ export function RecipeCard({
   priority?: boolean;
   /** The secondary line: the Source, or when it was last cooked. */
   meta?: "source" | "cooked";
+  /**
+   * The include Ingredients this Recipe uses, by name, out of `total`. When
+   * given, a line "2 of 3 · names" replaces the Source line.
+   */
+  includeUse?: { names: string[]; total: number };
 }) {
   const { t } = useTranslation("library");
   const label = useEnumLabel();
@@ -212,12 +218,36 @@ export function RecipeCard({
           >
             {recipe.title}
           </h3>
+          {includeUse ? (
+            <p
+              className="truncate text-[13px] leading-[18px] text-muted-foreground"
+              title={includeUse.names.join(", ")}
+            >
+              <span className="sr-only">
+                {t("card.includeUsedLabel", {
+                  used: includeUse.names.length,
+                  total: includeUse.total,
+                  names: includeUse.names.join(", "),
+                })}
+              </span>
+              <span aria-hidden="true">
+                <span className="font-semibold text-success tabular-nums">
+                  {t("card.includeUsed", {
+                    used: includeUse.names.length,
+                    total: includeUse.total,
+                  })}
+                </span>
+                {" · "}
+                {includeUse.names.join(", ")}
+              </span>
+            </p>
+          ) : null}
           {planned ? (
             <p className="flex items-center gap-1 truncate text-[13px] leading-[18px] font-medium text-primary">
               <CalendarDaysIcon aria-hidden="true" className="size-3.5 shrink-0" />
               {t("card.planned", { date: planned })}
             </p>
-          ) : (
+          ) : includeUse ? null : (
             <p className="truncate text-[13px] leading-[18px] text-muted-foreground">
               {recipe.linkOnly ? t("card.linkOnly", { source: secondary }) : secondary}
             </p>

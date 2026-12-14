@@ -17,6 +17,7 @@ import {
 } from "../access/household-access";
 import { mapIngredientsOnWrite } from "../ingredients/recipe-ingredient-mapping";
 import { requireHouseholdFolders } from "../recipes/recipe-folder-rules";
+import { translatedTitleOf } from "../recipes/recipe-translated-titles";
 import { allocateTryQueueDiscoverySequence } from "../recipes/try-queue-visits";
 import { recipeContentFields } from "./fields/recipe-content-fields";
 
@@ -323,6 +324,18 @@ export const Recipes: CollectionConfig = {
       admin: { description: "Original language (ISO 639-1), e.g. de, en, it." },
     },
     {
+      // The title of the stored, fresh translation into the signed-in
+      // member's language; null otherwise. Lists show it instead of the
+      // title; library text search matches both.
+      name: "translatedTitle",
+      type: "text",
+      virtual: true,
+      admin: { hidden: true },
+      hooks: {
+        afterRead: [({ req, siblingData }) => translatedTitleOf(req, siblingData)],
+      },
+    },
+    {
       name: "linkOnly",
       type: "checkbox",
       defaultValue: true,
@@ -396,6 +409,17 @@ export const Recipes: CollectionConfig = {
         read: ({ req }) =>
           isPayloadOperator(req) ||
           req.context.allowCookingUndoMutation === true,
+      },
+    },
+    {
+      // Filled by the Recipe-library search: the search's include
+      // ingredient terms that the Recipe uses, in the search's order.
+      name: "includeTermsUsed",
+      type: "text",
+      hasMany: true,
+      virtual: true,
+      admin: {
+        hidden: true,
       },
     },
     {

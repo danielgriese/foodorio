@@ -376,6 +376,7 @@ export interface Recipe {
    * Original language (ISO 639-1), e.g. de, en, it.
    */
   language?: string | null;
+  translatedTitle?: string | null;
   /**
    * A POC link-only stub without parsed content. Parsing the Source enriches it in place.
    */
@@ -501,6 +502,7 @@ export interface Recipe {
   addedBy: number | HouseholdMembership;
   tryQueueDiscoverySequence?: number | null;
   pendingCookingUndoTokenHash?: string | null;
+  includeTermsUsed?: string[] | null;
   unseen?: boolean | null;
   lastCookedOn?: string | null;
   cookSoonVoters?: string[] | null;
@@ -1189,6 +1191,7 @@ export interface RecipesSelect<T extends boolean = true> {
   alsoSeenOn?: T;
   title?: T;
   language?: T;
+  translatedTitle?: T;
   linkOnly?: T;
   description?: T;
   image?: T;
@@ -1238,6 +1241,7 @@ export interface RecipesSelect<T extends boolean = true> {
   addedBy?: T;
   tryQueueDiscoverySequence?: T;
   pendingCookingUndoTokenHash?: T;
+  includeTermsUsed?: T;
   unseen?: T;
   lastCookedOn?: T;
   cookSoonVoters?: T;

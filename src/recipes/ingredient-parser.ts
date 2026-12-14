@@ -494,6 +494,17 @@ export function formatQuantity(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
+/**
+ * Every accepted spelling (lowercase) of a canonical unit, the canonical
+ * label included: "cup" → ["cup", "cups", "c.", "cupful", "cupfuls"].
+ * Empty for a unit the table does not know.
+ */
+export function unitSpellings(canonical: string): string[] {
+  return Object.entries(UNIT_ALIASES)
+    .filter(([, label]) => label === canonical)
+    .map(([alias]) => alias);
+}
+
 /** Maps a unit spelling ("tablespoons", "Esslöffel") to its canonical label. */
 export function canonicalUnit(unit: string | null): string | null {
   if (!unit) {

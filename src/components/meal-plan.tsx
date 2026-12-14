@@ -47,6 +47,7 @@ import { cn } from "@/lib/utils";
 import { addDays, planDateToStored, storedToPlanDate } from "@/recipes/plan-dates";
 
 import { RECIPE_LIBRARY_QUERY_KEY, useRecipeLibrarySearch } from "./app-data";
+import { withListTitle } from "./list-title";
 import { formatMinutes } from "./recipe-content-model";
 import { RecipeImage } from "./recipe-image";
 
@@ -128,7 +129,7 @@ export function useMealPlan(from: string, to: string) {
           ? [
               {
                 ...planned,
-                recipe: planned.recipe,
+                recipe: withListTitle(planned.recipe),
                 date: storedToPlanDate(String(planned.plannedOn)),
               },
             ]

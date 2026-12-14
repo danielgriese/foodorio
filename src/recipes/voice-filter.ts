@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { requireActiveHouseholdMembership } from "../access/household-access";
 import {
+  DEFAULT_INCLUDE_MODE,
   DEFAULT_VIEW,
   EMPTY_FILTERS,
   libraryHref,
@@ -56,7 +57,10 @@ import { memberMessage } from "../i18n/server-messages";
  * mapping, then one model pick (high confidence only) for the rest, and
  * sets the library's include and exclude Ingredient filters. An included
  * name with no match goes into the search text; an excluded one stays a
- * free-text exclude term.
+ * free-text exclude term. The `includeMode` kind says how several included
+ * foods combine: ANY (the default, "ich habe X, Y und Z") ranks Recipes
+ * that use more of them first; ALL ("nur Rezepte, die alles enthalten")
+ * keeps only Recipes that use every one.
  *
  * Off when GOOGLE_GENERATIVE_AI_API_KEY is unset. The model is
  * `modelId("voice")` (GEMINI_VOICE_MODEL).
@@ -81,7 +85,7 @@ type VoiceFacet = {
   options: (sources: VoiceFilterSources) => VoiceOption[];
 } & (
   | { key: ListKey; many: true }
-  | { key: "view" | "totalTime"; many: false; empty: string | null }
+  | { key: "view" | "totalTime" | "includeMode"; many: false; empty: string | null }
   | { key: "folder"; many: false; empty: null }
 );
 
@@ -156,6 +160,17 @@ export const VOICE_FACETS: VoiceFacet[] = [
     options: ({ facets }) => facetOptions(facets.tags),
   },
   {
+    key: "includeMode",
+    many: false,
+    empty: DEFAULT_INCLUDE_MODE,
+    meaning:
+      "How several included foods combine. ANY: Recipes that use at least one of them, those that use the most first; set it when the member lists foods they have ('ich habe X, Y und Z', 'I have X, Y and Z'). ALL: only Recipes that use every included food ('nur Rezepte, die alles enthalten', 'must contain all', 'mit allem davon'). Otherwise keep the current value; null means ANY.",
+    options: () => [
+      { value: "ANY", label: "Any of the foods, the most first" },
+      { value: "ALL", label: "Must contain all foods" },
+    ],
+  },
+  {
     key: "folder",
     many: false,
     empty: null,
@@ -207,7 +222,7 @@ function answerSchema() {
       .object({
         include: z
           .array(z.string())
-          .describe("Foods the Recipes must use ('ich habe X', 'mit X', 'with X'): one short food name each, in the spoken form."),
+          .describe("Foods the Recipes should use ('ich habe X', 'mit X', 'with X'): one short food name each, in the spoken form. How several combine is includeMode."),
         exclude: z
           .array(z.string())
           .describe("Foods the Recipes must not use ('ohne X', 'without X', 'no X'): one short food name each, in the spoken form."),
@@ -228,7 +243,7 @@ const SYSTEM_PROMPT = `You turn a spoken request into Recipe library filters for
    - "clear all" / "alle Filter löschen" / "start over": set startOver to true and return empty filters, view null, text "".
    - A new request for the same filter kind (another cuisine) replaces that kind's values.
 3. Use only the listed values, written exactly as the value before " = ". Map synonyms and translations ("indisch" → the Indian cuisine, "Nachtisch" → dessert, "Thermomix" → Cookidoo). Never invent a value.
-4. Foods (ingredients such as "Spitzkohl", "Kichererbsen", "soy sauce") go into "foods": "include" for foods the member has or wants ("ich habe X, Y und Z", "mit X"), "exclude" for "ohne X" / "without X". One food per entry, in the spoken form ("Reisbandnudeln", not "Reisbandnudel"). Return the complete new lists: keep current foods unless the member removes them ("nimm die Sojasoße raus", "remove soy sauce" drops it from the list).
+4. Foods (ingredients such as "Spitzkohl", "Kichererbsen", "soy sauce") go into "foods": "include" for foods the member has or wants ("ich habe X, Y und Z", "mit X"), "exclude" for "ohne X" / "without X". One food per entry, in the spoken form ("Reisbandnudeln", not "Reisbandnudel"). Return the complete new lists: keep current foods unless the member removes them ("nimm die Sojasoße raus", "remove soy sauce" drops it from the list). Set the includeMode filter for how several foods combine: ANY for "ich habe X, Y und Z", ALL for "nur Rezepte, die alles enthalten" / "must contain all".
 5. Words that name a dish ("Lasagne", "Curry") and match no listed value go into "text" as short search words, as spoken. Otherwise "text" keeps the current search text. Do not put foods, filler words ("recipes", "show me", "Rezepte", "ich habe") or words you mapped to a filter into "text".
 6. If the recording holds no request about recipes or filters, set understood to false and return the current filters unchanged.`;
 

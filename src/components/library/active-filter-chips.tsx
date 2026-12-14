@@ -1,12 +1,14 @@
 "use client";
 
 import { XIcon } from "lucide-react";
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { RecipeLibraryFacetsFieldsFragment } from "@/graphql/generated/graphql";
 import { useEnumLabel } from "@/i18n/enum-labels";
 import { cn } from "@/lib/utils";
 
+import { IncludeModeToggle } from "./filter-panel";
 import {
   activeFilterCount,
   EMPTY_FILTERS,
@@ -83,6 +85,8 @@ export function ActiveFilterChips({
       });
     }
   }
+  // The "Must contain all" toggle goes right before the include chips.
+  const toggleAt = chips.length;
   for (const value of state.includeIngredients) {
     chips.push({
       key: `inc:${value}`,
@@ -110,22 +114,24 @@ export function ActiveFilterChips({
       className={cn("scrollbar-none flex items-center gap-2 overflow-x-auto py-1", className)}
       aria-label={t("chips.label")}
     >
-      {chips.map((chip) => (
-        <button
-          key={chip.key}
-          type="button"
-          onClick={() => onChange(chip.remove)}
-          aria-label={t("chips.remove", { label: chip.label })}
-          className={cn(
-            "flex h-9 shrink-0 items-center gap-1 rounded-full pr-2 pl-3 text-sm font-medium transition-colors",
-            chip.tone === "exclude"
-              ? "bg-destructive/10 text-destructive hover:bg-destructive/15"
-              : "bg-accent text-accent-foreground hover:bg-accent/70",
-          )}
-        >
-          {chip.label}
-          <XIcon aria-hidden="true" className="size-4 opacity-70" />
-        </button>
+      {chips.map((chip, index) => (
+        <Fragment key={chip.key}>
+          {index === toggleAt ? <IncludeModeToggle state={state} onChange={onChange} /> : null}
+          <button
+            type="button"
+            onClick={() => onChange(chip.remove)}
+            aria-label={t("chips.remove", { label: chip.label })}
+            className={cn(
+              "flex h-9 shrink-0 items-center gap-1 rounded-full pr-2 pl-3 text-sm font-medium transition-colors",
+              chip.tone === "exclude"
+                ? "bg-destructive/10 text-destructive hover:bg-destructive/15"
+                : "bg-accent text-accent-foreground hover:bg-accent/70",
+            )}
+          >
+            {chip.label}
+            <XIcon aria-hidden="true" className="size-4 opacity-70" />
+          </button>
+        </Fragment>
       ))}
       <button
         type="button"

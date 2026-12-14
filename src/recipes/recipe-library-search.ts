@@ -70,6 +70,14 @@ export const RECIPE_LIBRARY_SORTS = [
 ] as const;
 export type RecipeLibrarySort = (typeof RECIPE_LIBRARY_SORTS)[number];
 
+/**
+ * How several include Ingredients combine. `any` (the default): a Recipe
+ * uses at least one, and Recipes that use more come first. `all`: a Recipe
+ * uses every one. With one include Ingredient both give the same list.
+ */
+export const INCLUDE_MODES = ["any", "all"] as const;
+export type IncludeMode = (typeof INCLUDE_MODES)[number];
+
 export type RecipeLibraryQuery = {
   view: RecipeLibraryView;
   /** Free text over title, ingredient names, tags and the Source URL. */
@@ -88,8 +96,17 @@ export type RecipeLibraryQuery = {
   sources?: string[] | null;
   /** A Recipe must carry every selected tag. */
   tags?: string[] | null;
-  /** A Recipe must contain every included ingredient. */
+  /**
+   * Included ingredients: catalog Ingredient ids or free text. How they
+   * combine is `includeMode`.
+   */
   includeIngredients?: string[] | null;
+  /**
+   * Defaults to `any`: a Recipe uses at least one included ingredient, and
+   * Recipes that use more of them come first (before the sort). `all`: a
+   * Recipe must contain every included ingredient.
+   */
+  includeMode?: IncludeMode | null;
   /** A Recipe must contain none of the excluded ingredients. */
   excludeIngredients?: string[] | null;
   hasImage?: boolean | null;
@@ -117,8 +134,9 @@ export type RecipeLibraryFacets = {
   /** Derived from mapped Ingredients: pasta, noodles, rice. */
   dishTypes: FacetOption[];
   /**
-   * Mapped meat, fish, and legume Ingredients. Counts are exact for adding
-   * the Ingredient to the current filters.
+   * Mapped meat, fish, and legume Ingredients. Each count is the number of
+   * current results that use the Ingredient: with `all` include mode, or
+   * no include Ingredient yet, that is exact for adding it.
    */
   mainIngredients: FacetOption[];
   diets: FacetOption[];
@@ -144,6 +162,8 @@ export type RecipeLibraryEntry = Omit<
   cookSoonVotedByMe: boolean;
   /** The next date the Recipe is planned for and not cooked yet. */
   plannedOn: string | null;
+  /** The query's include terms this Recipe uses, in query order. */
+  includeTermsUsed: string[];
 };
 
 export type RecipeLibrarySearchResult = {
@@ -305,6 +325,8 @@ function toCandidate(
     haystack: foldText(
       [
         recipe.title,
+        // The member's translated title (virtual field): search finds both.
+        recipe.translatedTitle,
         ...rows.flatMap(({ name, original }) => [name, original]),
         ...(recipe.tags ?? []),
         source?.normalizedUrl,
@@ -328,6 +350,21 @@ const votesOf = (entry: Candidate) => entry.cookSoon ?? NO_COOK_SOON_VOTES;
 
 function lowerAll(values: string[] | null | undefined): string[] {
   return (values ?? []).flatMap((value) => keyOf(value) ?? []);
+}
+
+/** The query's include terms, without blank ones (they filter nothing). */
+function includeTerms(query: RecipeLibraryQuery): string[] {
+  return (query.includeIngredients ?? []).filter((term) => foldText(term) !== "");
+}
+
+/** The include terms of the query that the candidate uses, in query order. */
+export function includeTermsUsedBy(
+  entry: Candidate,
+  query: RecipeLibraryQuery,
+): string[] {
+  return includeTerms(query).filter((term) =>
+    recipeHasIngredient(entry.ingredients, term),
+  );
 }
 
 /** Whether a candidate passes every filter except the skipped facet. */
@@ -426,11 +463,14 @@ function matches(
 
   const { ingredients } = entry;
 
+  const included = includeTerms(query);
+
   if (
     skip !== "includeIngredients" &&
-    !(query.includeIngredients ?? []).every((term) =>
-      recipeHasIngredient(ingredients, term),
-    )
+    included.length > 0 &&
+    !(query.includeMode === "all"
+      ? included.every((term) => recipeHasIngredient(ingredients, term))
+      : included.some((term) => recipeHasIngredient(ingredients, term)))
   ) {
     return false;
   }
@@ -698,12 +738,29 @@ function sortCandidates(
         (x, y) => x - y,
       ) || newest(a, b),
     title: (a, b) =>
-      a.recipe.title.localeCompare(b.recipe.title, undefined, {
-        sensitivity: "base",
-      }),
+      (a.recipe.translatedTitle ?? a.recipe.title).localeCompare(
+        b.recipe.translatedTitle ?? b.recipe.title,
+        undefined,
+        { sensitivity: "base" },
+      ),
   };
 
   return [...entries].sort(comparators[sort]);
+}
+
+/**
+ * With `any` include mode: Recipes that use more include terms first. The
+ * sort is stable, so the member's sort orders each group.
+ */
+function rankByIncludeTermsUsed(
+  sorted: Candidate[],
+  query: RecipeLibraryQuery,
+): Candidate[] {
+  const used = new Map(
+    sorted.map((entry) => [entry, includeTermsUsedBy(entry, query).length]),
+  );
+
+  return [...sorted].sort((a, b) => used.get(b)! - used.get(a)!);
 }
 
 /**
@@ -724,11 +781,15 @@ export function searchCandidates(
         ? "recentlyCooked"
         : "newest");
   const sorted = sortCandidates(matching, sort);
+  const ranked =
+    query.includeMode !== "all" && includeTerms(query).length > 1
+      ? rankByIncludeTermsUsed(sorted, query)
+      : sorted;
 
   return {
     totalCount: matching.length,
     matches:
-      limit === null || limit === undefined ? sorted : sorted.slice(0, limit),
+      limit === null || limit === undefined ? ranked : ranked.slice(0, limit),
     facets: computeFacets(library, query),
   };
 }
@@ -875,6 +936,7 @@ export async function searchRecipeLibrary(
         cookingCount: entry.cookingCount,
         ...cookSoonFields(entry.cookSoon),
         plannedOn: plannedDates.get(String(entry.recipe.id)) ?? null,
+        includeTermsUsed: includeTermsUsedBy(entry, query),
       };
     }),
   };

@@ -24,6 +24,7 @@ query Me {
 fragment RecipeCardFields on Recipe {
   id
   title
+  translatedTitle
   linkOnly
   judgment
   inTryQueue
@@ -34,6 +35,7 @@ fragment RecipeCardFields on Recipe {
   cookSoonVoters
   cookSoonVotedByMe
   plannedOn
+  includeTermsUsed
   image {
     id
     url

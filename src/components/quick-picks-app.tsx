@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 
 import { useMe } from "./app-data";
 import { MATCH_VOTE_COUNT, useSetCookSoonVote } from "./cook-soon";
+import { withListTitle } from "./list-title";
 import { PlanRecipeButton } from "./meal-plan";
 import { PAGE_X, PageHeader } from "./page-layout";
 import {
@@ -239,7 +240,7 @@ export function QuickPicksApp() {
           document: QuickPicksDocument,
           variables: { limit: DECK_SIZE, exclude: notNowStore(memberId).ids() },
         })
-      ).quickPicks,
+      ).quickPicks.map(withListTitle),
     enabled: memberId !== undefined,
     staleTime: Infinity,
     gcTime: 0,

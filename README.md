@@ -266,6 +266,39 @@ Minuten von Cookidoo". Code: `src/recipes/voice-filter.ts` (server),
   result=applied|nothingUnderstood|failed dropped=… inputTokens=…
   outputTokens=…`. No audio, no heard text.
 
+### Recipe translation
+
+A member translates a Recipe into their app language (German or English)
+on Recipe detail. Code: `src/recipes/recipe-translation.ts`. The Recipe
+keeps its original text; the translation is stored per Recipe and language
+(`recipe-translations`) and every member of the Household sees it.
+
+- **Numbers never change.** The model translates the words; every number
+  of a line must come back as written ("1,5" stays "1,5"). A line that lost
+  or changed a number keeps the original line.
+- **Unit words are translated** to the usual word of the target language:
+  EL ↔ tbsp, TL ↔ tsp, Prise ↔ pinch, Stange ↔ stalk, cucchiai → EL,
+  spicchi → Zehen, cup → "Tasse (cup)". The check accepts the unit as
+  written or a known equivalent; the equivalence groups are built from the
+  parser's unit table (`src/recipes/measure-hints.ts`). Symbols stay: g,
+  kg, ml, l, oz, lb, fl oz, pint, quart, gallon, °C, °F.
+- **Metric hints** are computed in code when the translation is shown,
+  never by the model, and never stored: cup (240 ml, the US legal cup),
+  fl oz, pint, quart and gallon get ml or l; oz and lb get g or kg; °F in
+  steps gets °C. Volume stays volume and weight stays weight. Rounding:
+  below 50 to 1, below 250 to 5, below 1000 to 10, from 1000 on in l or kg
+  to 0.05; °C to 5. tbsp and tsp get no hint. A line that already holds a
+  metric value of the same kind gets none. A line with a hint shows whole,
+  so it does not scale with the servings.
+- **Stale:** a translation is made again when the Recipe's text changed or
+  the rules version (`TRANSLATION_VERSION`) went up since.
+- **Titles in lists:** the Recipe field `translatedTitle` (virtual) holds
+  the title of the stored, fresh translation into the signed-in member's
+  language (`src/recipes/recipe-translated-titles.ts`). One query per
+  request loads the titles. Library cards, Home, Quick picks, the Meal plan
+  and search results show it (`src/components/list-title.ts`); library
+  text search matches the original and the translated title.
+
 ### Share from iPhone (Apple Shortcut)
 
 iOS Safari has no Web Share Target, so an Apple Shortcut sends shared links

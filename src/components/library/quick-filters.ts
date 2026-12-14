@@ -198,7 +198,12 @@ export function buildQuickFilters(
 
   addListFacet("cuisine", "cuisines", loose);
 
-  // Main Ingredients narrow like "must include"; counts are exact.
+  // A main Ingredient narrows only while it is the first include
+  // Ingredient or the member wants Recipes with all of them; in the default
+  // include mode a second one widens the list, like another cuisine.
+  const mainIngredientNarrows =
+    state.includeIngredients.length === 0 || state.includeMode === "ALL";
+
   for (const option of facets.mainIngredients) {
     const isActive = state.includeIngredients.includes(option.value);
     const filter: QuickFilter = {
@@ -214,7 +219,7 @@ export function buildQuickFilters(
 
     if (isActive) {
       active.push(filter);
-    } else if (isUseful(option.count, totalCount)) {
+    } else if (mainIngredientNarrows && isUseful(option.count, totalCount)) {
       candidates.push(filter);
     }
   }

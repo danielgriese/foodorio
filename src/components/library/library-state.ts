@@ -1,4 +1,5 @@
 import type {
+  RecipeIncludeMode,
   RecipeLibraryQueryInput,
   RecipeLibrarySort,
   RecipeLibraryView,
@@ -23,6 +24,12 @@ export type LibraryState = {
   sources: string[];
   tags: string[];
   includeIngredients: string[];
+  /**
+   * How two or more include Ingredients combine. ANY (default): Recipes
+   * that use at least one, those that use more first. ALL: Recipes that
+   * use every one.
+   */
+  includeMode: RecipeIncludeMode;
   excludeIngredients: string[];
   hasImage: boolean;
   /** Only the Cook-soon list: Recipes with at least one Cook-soon vote. */
@@ -45,6 +52,9 @@ export type ListFilterKey =
   | "excludeIngredients";
 
 export const DEFAULT_VIEW: RecipeLibraryView = "ALL";
+export const DEFAULT_INCLUDE_MODE: RecipeIncludeMode = "ANY";
+/** The URL value of the include mode that is not the default. */
+const INCLUDE_ALL_PARAM = "all";
 
 const VIEW_PARAMS: Record<RecipeLibraryView, string> = {
   TRY: "try",
@@ -132,6 +142,22 @@ export const TIME_LABELS: Record<RecipeTotalTimeRange, string> = {
   GT60: "> 1 h",
 };
 
+/**
+ * Whether the include mode matters: with two or more include Ingredients.
+ * Only then the interface shows the mode toggle, the URL keeps the mode,
+ * and the list ranks Recipes that use more include Ingredients first.
+ */
+export function includeModeApplies(state: Pick<LibraryState, "includeIngredients">): boolean {
+  return state.includeIngredients.length > 1;
+}
+
+/** True when the list ranks Recipes that use more include Ingredients first. */
+export function ranksByIncludeIngredients(
+  state: Pick<LibraryState, "includeIngredients" | "includeMode">,
+): boolean {
+  return includeModeApplies(state) && state.includeMode === "ANY";
+}
+
 /** The view's own default sort, used when the member picks none. */
 export function defaultSort(
   view: RecipeLibraryView,
@@ -152,6 +178,7 @@ function parseFolder(value: string | null): number | null {
 export function parseLibraryState(params: URLSearchParams): LibraryState {
   const list = (key: ListFilterKey) =>
     params.getAll(LIST_PARAMS[key]).filter(Boolean);
+  const includeIngredients = list("includeIngredients");
 
   return {
     view: reverse(VIEW_PARAMS, params.get("view")) ?? DEFAULT_VIEW,
@@ -165,7 +192,11 @@ export function parseLibraryState(params: URLSearchParams): LibraryState {
     totalTime: reverse(TIME_PARAMS, params.get("time")),
     sources: list("sources"),
     tags: list("tags"),
-    includeIngredients: list("includeIngredients"),
+    includeIngredients,
+    includeMode:
+      includeIngredients.length > 1 && params.get("incmode") === INCLUDE_ALL_PARAM
+        ? "ALL"
+        : DEFAULT_INCLUDE_MODE,
     excludeIngredients: list("excludeIngredients"),
     hasImage: params.get("img") === "1",
     cookSoon: params.get("soon") === "1",
@@ -182,6 +213,9 @@ export function libraryHref(state: Partial<LibraryState>): string {
   if (full.text.trim()) params.set("q", full.text.trim());
   for (const key of Object.keys(LIST_PARAMS) as ListFilterKey[]) {
     for (const value of full[key]) params.append(LIST_PARAMS[key], value);
+  }
+  if (includeModeApplies(full) && full.includeMode === "ALL") {
+    params.set("incmode", INCLUDE_ALL_PARAM);
   }
   if (full.totalTime) params.set("time", TIME_PARAMS[full.totalTime]);
   if (full.hasImage) params.set("img", "1");
@@ -206,6 +240,7 @@ export const EMPTY_FILTERS: Omit<LibraryState, "view" | "text" | "sort"> = {
   sources: [],
   tags: [],
   includeIngredients: [],
+  includeMode: DEFAULT_INCLUDE_MODE,
   excludeIngredients: [],
   hasImage: false,
   cookSoon: false,
@@ -239,6 +274,7 @@ export function toQueryInput(state: LibraryState): RecipeLibraryQueryInput {
     sources: state.sources,
     tags: state.tags,
     includeIngredients: state.includeIngredients,
+    includeMode: includeModeApplies(state) ? state.includeMode : DEFAULT_INCLUDE_MODE,
     excludeIngredients: state.excludeIngredients,
     hasImage: state.hasImage || null,
     cookSoon: state.cookSoon || null,
