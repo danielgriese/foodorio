@@ -1,3 +1,4 @@
+import { recipeRows, rowItems, type RecipeRow } from "./recipe-rows";
 import type { RecipeContentInput } from "@/graphql/generated/graphql";
 import type {
   RecipeCourse,
@@ -71,10 +72,9 @@ export type RecipeFormState = {
   prepTimeMinutes: string;
   cookTimeMinutes: string;
   totalTimeMinutes: string;
-  /** One ingredient per line; "# Heading" lines start a group. */
-  ingredientsText: string;
-  /** One step per line; "# Heading" lines start a section. */
-  stepsText: string;
+  /** Capture review and creation accept plain text. Editing keeps stable row identities. */
+  ingredientsText: string | RecipeRow[];
+  stepsText: string | RecipeRow[];
   tags: string;
   course: RecipeCourse | "";
   cuisine: RecipeCuisine | "";
@@ -95,7 +95,8 @@ function linesWithHeadings(
     .join("\n");
 }
 
-function parseLinesWithHeadings(text: string): { heading: string | null; text: string }[] {
+function parseLinesWithHeadings(text: string | RecipeRow[]): { heading: string | null; text: string }[] {
+  if (Array.isArray(text)) return rowItems(text);
   const items: { heading: string | null; text: string }[] = [];
   let pendingHeading: string | null = null;
 
@@ -121,7 +122,8 @@ function parseLinesWithHeadings(text: string): { heading: string | null; text: s
 const numberText = (value: Maybe<number>) =>
   value === null || value === undefined ? "" : String(value);
 
-export function toFormState(source: ContentSource): RecipeFormState {
+export function toFormState(source: ContentSource, structured = false): RecipeFormState {
+  const lines = structured ? recipeRows : linesWithHeadings;
   return {
     ingredientChoices: {},
     title: source.title ?? "",
@@ -132,13 +134,13 @@ export function toFormState(source: ContentSource): RecipeFormState {
     prepTimeMinutes: numberText(source.prepTimeMinutes),
     cookTimeMinutes: numberText(source.cookTimeMinutes),
     totalTimeMinutes: numberText(source.totalTimeMinutes),
-    ingredientsText: linesWithHeadings(
+    ingredientsText: lines(
       (source.ingredients ?? []).map((ingredient) => ({
         heading: ingredient.heading,
         text: ingredient.original ?? "",
       })),
     ),
-    stepsText: linesWithHeadings(
+    stepsText: lines(
       (source.steps ?? []).map((step) => ({
         heading: step.heading,
         text: (step.text ?? "").replace(/\s*\n\s*/g, " "),

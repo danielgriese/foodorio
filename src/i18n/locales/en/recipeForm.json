@@ -41,18 +41,46 @@
   "edit": {
     "back": "Recipe",
     "title": "Edit Recipe",
-    "loading": "Loading Recipe…"
+    "loading": "Loading Recipe…",
+    "timing": "Time and servings",
+    "classification": "Categories and tags",
+    "source": "Source",
+    "discard": "Discard your unsaved changes?"
   },
   "photo": {
     "take": "Take or choose a photo",
     "cropTitle": "Crop the Recipe image",
     "remove": "Remove image",
-    "removeFailed": "The image could not be removed."
+    "removeFailed": "The image could not be removed.",
+    "change": "Change photo",
+    "add": "Add photo",
+    "immediate": "Photo changes save immediately.",
+    "confirmRemove": "Remove this photo from the recipe now?"
   },
   "linkOnly": {
     "title": "Save as a link?",
     "description": "This Recipe has no ingredients or steps. Foodorio saves it as a link to its Source. You can capture it again later from the Recipe.",
     "back": "Go back",
     "confirm": "Save as link"
+  },
+  "rows": {
+    "addStep": "Add step",
+    "addIngredient": "Add ingredient",
+    "pasteSteps": "Paste steps",
+    "pasteIngredients": "Paste ingredients",
+    "heading": "Heading",
+    "step": "Step {{number}}",
+    "ingredient": "Ingredient {{number}}",
+    "options": "Options for {{label}}",
+    "headingBefore": "Insert heading above",
+    "up": "Move up",
+    "down": "Move down",
+    "paste": "Paste",
+    "drag": "Reorder {{label}}",
+    "instructions": "Press Space to pick up a row, use the arrow keys to move it, then press Space to drop it or Escape to cancel.",
+    "picked": "Picked up row {{position}}.",
+    "over": "Position {{position}} of {{total}}.",
+    "dropped": "Dropped at position {{position}}.",
+    "cancelled": "Reordering cancelled."
   }
 }

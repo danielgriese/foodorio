@@ -151,7 +151,9 @@
     "searchPlaceholder": "Search Ingredients (German or English)",
     "searchLabel": "Search Ingredients",
     "noMatch": "No matching Ingredient.",
-    "twoLabels": "{{first}} / {{second}}"
+    "twoLabels": "{{first}} / {{second}}",
+    "onlyMissing": "Only show unmapped",
+    "showAll": "Show all ingredients"
   },
   "languageSetting": {
     "title": "Language",

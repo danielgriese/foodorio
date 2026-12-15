@@ -41,18 +41,46 @@
   "edit": {
     "back": "Rezept",
     "title": "Rezept bearbeiten",
-    "loading": "Rezept lädt …"
+    "loading": "Rezept lädt …",
+    "timing": "Zeit und Menge",
+    "classification": "Kategorien und Tags",
+    "source": "Quelle",
+    "discard": "Ungespeicherte Änderungen verwerfen?"
   },
   "photo": {
     "take": "Foto aufnehmen oder wählen",
     "cropTitle": "Rezeptbild zuschneiden",
     "remove": "Bild entfernen",
-    "removeFailed": "Das Bild konnte nicht entfernt werden."
+    "removeFailed": "Das Bild konnte nicht entfernt werden.",
+    "change": "Foto ändern",
+    "add": "Foto hinzufügen",
+    "immediate": "Fotos werden sofort gespeichert.",
+    "confirmRemove": "Das Foto sofort vom Rezept entfernen?"
   },
   "linkOnly": {
     "title": "Als Link speichern?",
     "description": "Dieses Rezept hat keine Zutaten und keine Schritte. Foodorio speichert es als Link zu seiner Quelle. Du kannst es später vom Rezept aus erneut erfassen.",
     "back": "Zurück",
     "confirm": "Als Link speichern"
+  },
+  "rows": {
+    "addStep": "Schritt hinzufügen",
+    "addIngredient": "Zutat hinzufügen",
+    "pasteSteps": "Schritte einfügen",
+    "pasteIngredients": "Zutaten einfügen",
+    "heading": "Überschrift",
+    "step": "Schritt {{number}}",
+    "ingredient": "Zutat {{number}}",
+    "options": "Optionen für {{label}}",
+    "headingBefore": "Überschrift davor",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "paste": "Einfügen",
+    "drag": "{{label}} verschieben",
+    "instructions": "Mit der Leertaste aufnehmen, mit den Pfeiltasten verschieben und mit der Leertaste ablegen. Mit Escape abbrechen.",
+    "picked": "Zeile {{position}} aufgenommen.",
+    "over": "Position {{position}} von {{total}}.",
+    "dropped": "An Position {{position}} abgelegt.",
+    "cancelled": "Verschieben abgebrochen."
   }
 }

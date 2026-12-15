@@ -342,7 +342,7 @@ export function CaptureEntry({
   return (
     <section className="flex flex-col gap-5" aria-label={t("entry.label")}>
       <div
-        className="grid grid-cols-4 gap-1 rounded-2xl bg-muted p-1"
+        className="grid grid-cols-4 gap-0.5 rounded-2xl bg-muted p-1"
         role="group"
         aria-label={t("entry.modesLabel")}
       >
@@ -353,13 +353,13 @@ export function CaptureEntry({
             aria-pressed={mode === option}
             onClick={() => setMode(option)}
             className={cn(
-              "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold text-muted-foreground transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm",
+              "flex min-h-14 min-w-0 flex-col max-[365px]:text-[11px] items-center justify-center gap-0.5 rounded-xl text-xs font-semibold text-muted-foreground transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm",
               mode === option
-                ? "bg-card text-foreground shadow-card"
+                ? "bg-primary text-primary-foreground shadow-card"
                 : "hover:text-foreground",
             )}
           >
-            <Icon aria-hidden="true" className={cn("size-5 sm:size-4", mode === option && "text-primary")} />
+            <Icon aria-hidden="true" className="size-5 sm:size-4" />
             {t(label)}
           </button>
         ))}

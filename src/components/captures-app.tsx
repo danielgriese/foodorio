@@ -31,8 +31,8 @@ export function CapturesApp() {
   return (
     <>
       <PageHeader title={t("list.title")} />
-      <PageBody className="max-w-3xl gap-8 pt-2 pb-10 lg:mx-0">
-        <div className="rounded-3xl bg-secondary p-5">
+      <PageBody className="max-w-3xl gap-6 pt-2 pb-10 lg:mx-0">
+        <div className="rounded-2xl bg-card p-3 shadow-card sm:p-5">
           <CaptureEntry />
         </div>
 
@@ -46,12 +46,12 @@ export function CapturesApp() {
               <Spinner /> {t("list.loading")}
             </div>
           ) : drafts.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed px-6 py-10 text-center">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+            <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 py-3">
+              <span className="row-span-2 flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
                 <InboxIcon aria-hidden="true" className="size-6" />
               </span>
               <p className="font-semibold">{t("list.emptyTitle")}</p>
-              <p className="max-w-xs text-sm text-muted-foreground">
+              <p className="max-w-prose text-sm text-muted-foreground">
                 {t("list.emptyHint")}
               </p>
             </div>

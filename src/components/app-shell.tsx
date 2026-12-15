@@ -256,7 +256,7 @@ function AccessNeeded({ message }: { message?: string }) {
 
 /** Screens where a sticky action bar replaces the mobile tab bar. */
 function hidesTabBar(pathname: string): boolean {
-  return /^\/recipes\/\d+\/?$/.test(pathname);
+  return /^\/recipes\/\d+(?:\/edit)?\/?$/.test(pathname);
 }
 
 function ShellFrame({ children }: { children: React.ReactNode }) {

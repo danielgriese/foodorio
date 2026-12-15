@@ -64,6 +64,7 @@ import { libraryHref } from "./library/library-state";
 import { CookSoonPanel } from "./cook-soon";
 import { PlanRecipeButton } from "./meal-plan";
 import { cookedAgoLabel } from "./recipe-card";
+import { rememberShownRecipe } from "./recipe-edit-return";
 import { formatMinutes, heroImageUrl, isEstimated } from "./recipe-content-model";
 import { InstagramPlayButton, InstagramPlayer, InstagramWatchLink } from "./instagram-player";
 import { StoredVideoPlayer } from "./stored-video-player";
@@ -316,8 +317,8 @@ function StepList({
 
         return (
           <Fragment key={step.id ?? index}>
-            {step.heading ? (
-              <li className="-mb-2 pt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {step.heading && step.heading !== steps[index - 1]?.heading ? (
+              <li className="-mb-2 pt-2 text-base font-semibold text-primary">
                 {step.heading}
               </li>
             ) : null}
@@ -348,7 +349,16 @@ function StepList({
   );
 }
 
-function CookBar({ recipe, hasSteps }: { recipe: DetailRecipe; hasSteps: boolean }) {
+/** Scroll to a section without a history entry, so Back still leaves the Recipe. */
+function jumpTo(event: React.MouseEvent<HTMLAnchorElement>) {
+  const target = document.getElementById(event.currentTarget.hash.slice(1));
+  if (!target) return;
+  event.preventDefault();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+}
+
+function CookBar({ recipe, hasSteps, hasIngredients }: { recipe: DetailRecipe; hasSteps: boolean; hasIngredients: boolean }) {
   const { t } = useTranslation("recipe");
   const language = useUiLanguage();
   const { errorMessage } = useServerMessage();
@@ -387,7 +397,7 @@ function CookBar({ recipe, hasSteps }: { recipe: DetailRecipe; hasSteps: boolean
     },
   });
   const confirmed = confirmCooking.data?.confirmCooking;
-  const showStepsLink = hasSteps && !undoCooking.isSuccess;
+  const showLinks = (hasSteps || hasIngredients) && !undoCooking.isSuccess;
   const error = confirmCooking.error ?? undoCooking.error;
 
   return (
@@ -436,7 +446,7 @@ function CookBar({ recipe, hasSteps }: { recipe: DetailRecipe; hasSteps: boolean
             </Button>
           </div>
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             {undoCooking.isSuccess ? (
               <p className="flex-1 text-sm text-muted-foreground" role="status">
                 {t("cookBar.undone")}
@@ -446,10 +456,20 @@ function CookBar({ recipe, hasSteps }: { recipe: DetailRecipe; hasSteps: boolean
                 {cookedAgoLabel(recipe.lastCookedOn, language)}
               </p>
             ) : null}
-            {showStepsLink ? (
+            {showLinks && hasIngredients ? (
+              <a
+                href="#ingredients-title"
+                onClick={jumpTo}
+                className={cn(buttonVariants({ variant: "secondary", size: "touch" }), "h-14 flex-1 rounded-2xl px-1.5 max-[360px]:text-xs lg:hidden")}
+              >
+                {t("ingredients.title")}
+              </a>
+            ) : null}
+            {showLinks && hasSteps ? (
               <a
                 href="#steps-title"
-                className={cn(buttonVariants({ size: "xl" }), "h-14 flex-1 rounded-2xl px-3 lg:hidden")}
+                onClick={jumpTo}
+                className={cn(buttonVariants({ size: "touch" }), "h-14 flex-1 rounded-2xl px-1.5 max-[360px]:text-xs lg:hidden")}
               >
                 {t("cookBar.steps")}
               </a>
@@ -458,7 +478,7 @@ function CookBar({ recipe, hasSteps }: { recipe: DetailRecipe; hasSteps: boolean
               size="xl"
               className={cn(
                 "h-14 flex-1 rounded-2xl text-base sm:flex-none sm:px-8",
-                showStepsLink && "max-lg:flex-[1.4] max-lg:border-border max-lg:bg-card max-lg:px-2 max-lg:text-sm max-lg:whitespace-normal max-lg:text-foreground",
+                showLinks && "max-[360px]:text-xs max-lg:flex-[1.4] max-lg:border-border max-lg:bg-card max-lg:px-2 max-lg:text-sm max-lg:whitespace-normal max-lg:text-foreground",
               )}
               disabled={confirmCooking.isPending || undoCooking.isPending}
               onClick={() => confirmCooking.mutate()}
@@ -466,7 +486,7 @@ function CookBar({ recipe, hasSteps }: { recipe: DetailRecipe; hasSteps: boolean
               {confirmCooking.isPending ? (
                 <Spinner data-icon="inline-start" />
               ) : (
-                <ChefHatIcon data-icon="inline-start" aria-hidden="true" className={cn(showStepsLink && "max-sm:hidden")} />
+                <ChefHatIcon data-icon="inline-start" aria-hidden="true" className={cn(showLinks && "max-sm:hidden")} />
               )}
               {t("cookBar.confirm")}
             </Button>
@@ -711,6 +731,8 @@ export function RecipeDetailApp({
     },
   });
 
+  useEffect(() => rememberShownRecipe(recipeId), [recipeId]);
+
   const goBack = () => {
     if (window.history.length > 1) router.back();
     else router.push("/library");
@@ -873,7 +895,7 @@ export function RecipeDetailApp({
                     judgment: isFavorite ? "NEUTRAL" : "FAVORITE",
                   })
                 }
-                className={cn(GLASS_BUTTON, isFavorite && "bg-white text-primary hover:bg-white")}
+                className={cn(GLASS_BUTTON, isFavorite && "bg-card text-primary hover:bg-card")}
               >
                 <HeartIcon aria-hidden="true" className={cn("size-5", isFavorite && "fill-current")} />
               </button>
@@ -1257,7 +1279,7 @@ export function RecipeDetailApp({
             </div>
           </footer>
         </div>
-        <CookBar recipe={recipe} hasSteps={steps.length > 0} />
+        <CookBar recipe={recipe} hasSteps={steps.length > 0} hasIngredients={ingredients.length > 0} />
         {frameImage.sheet}
         <FoldersSheet
           open={foldersOpen}

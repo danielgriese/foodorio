@@ -151,7 +151,9 @@
     "searchPlaceholder": "Zutaten suchen (Deutsch oder Englisch)",
     "searchLabel": "Zutaten suchen",
     "noMatch": "Keine passende Zutat.",
-    "twoLabels": "{{first}} / {{second}}"
+    "twoLabels": "{{first}} / {{second}}",
+    "onlyMissing": "Nur fehlende anzeigen",
+    "showAll": "Alle Zutaten anzeigen"
   },
   "languageSetting": {
     "title": "Sprache",

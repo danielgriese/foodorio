@@ -70,7 +70,7 @@ export function IngredientMappingPanel({
   const isUnmapped = (line: string) => isKnown(line) && !current(line);
   const unmapped = lines.filter(isUnmapped).length;
   const [open, setOpen] = useState(
-    () => unmapped > 0 || (typeof window !== "undefined" && window.location.hash === HASH),
+    () => typeof window !== "undefined" && window.location.hash === HASH,
   );
   const ref = useRef<HTMLDetailsElement>(null);
 
@@ -80,9 +80,10 @@ export function IngredientMappingPanel({
     }
   }, []);
 
+  const [showAll, setShowAll] = useState(false);
   const ordered = [
     ...lines.filter(isUnmapped),
-    ...lines.filter((line) => !isUnmapped(line)),
+    ...(showAll || !unmapped ? lines.filter((line) => !isUnmapped(line)) : []),
   ];
   const suggestionFor = (line: string) =>
     line in choices || stored.get(line) ? undefined : suggested[line];
@@ -130,9 +131,9 @@ export function IngredientMappingPanel({
       id="ingredient-mapping"
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="scroll-mt-4 rounded-2xl bg-secondary/70 px-4 py-3 text-sm"
+      className="scroll-mt-24 rounded-xl bg-secondary/60 px-3 py-1.5 text-sm"
     >
-      <summary className="min-h-9 cursor-pointer content-center font-medium text-secondary-foreground">
+      <summary className="min-h-11 cursor-pointer content-center font-medium text-secondary-foreground">
         {unmapped > 0
           ? t("mapping.summaryUnmapped", { mapped, total: lines.length, unmapped })
           : t("mapping.summary", { mapped, total: lines.length })}
@@ -159,16 +160,16 @@ export function IngredientMappingPanel({
           ) : null}
         </div>
       ) : null}
-      <ul className="mt-3 flex flex-col gap-2">
-        {ordered.map((line) => {
+      <ul className="mt-3 flex flex-col divide-y">
+        {ordered.map((line, index) => {
           const mapping = current(line);
           const known = isKnown(line);
           const suggestion = suggestionFor(line);
 
           return (
-            <li key={line} className="flex flex-col gap-2">
+            <li key={index} className="flex flex-col gap-2 py-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0 flex-1 truncate" title={line}>
+                <span className="w-full font-medium [overflow-wrap:anywhere]" title={line}>
                   {line}
                 </span>
                 {mapping ? (
@@ -183,7 +184,7 @@ export function IngredientMappingPanel({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="xs"
+                  size="touch"
                   onClick={() => setPicking(picking === line ? null : line)}
                 >
                   {t("mapping.change")}
@@ -192,7 +193,7 @@ export function IngredientMappingPanel({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="touch"
                     onClick={() => onChoose(line, { id: null, label: null })}
                   >
                     {t("mapping.clear")}
@@ -206,7 +207,7 @@ export function IngredientMappingPanel({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="touch"
                     onClick={() => {
                       onChoose(line, { id: suggestion.id, label: suggestion.label });
                       dismiss(line);
@@ -217,7 +218,7 @@ export function IngredientMappingPanel({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="touch"
                     onClick={() => {
                       onChoose(line, { id: null, label: null });
                       dismiss(line);
@@ -239,6 +240,11 @@ export function IngredientMappingPanel({
           );
         })}
       </ul>
+      {unmapped > 0 && unmapped < lines.length ? (
+        <Button type="button" size="touch" variant="ghost" onClick={() => setShowAll(!showAll)}>
+          {showAll ? t("mapping.onlyMissing") : t("mapping.showAll")}
+        </Button>
+      ) : null}
     </details>
   );
 }
@@ -293,7 +299,7 @@ function IngredientPicker({
               <Button
                 type="button"
                 variant="outline"
-                size="xs"
+                size="touch"
                 onClick={() => onPick({ id: ingredient.id, label: ingredient.label })}
               >
                 {second !== first ? t("mapping.twoLabels", { first, second }) : first}

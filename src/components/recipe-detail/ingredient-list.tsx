@@ -90,7 +90,7 @@ export function IngredientList({
   return (
     <section className="flex flex-col gap-4" aria-labelledby="ingredients-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="ingredients-title" className="font-heading text-2xl font-semibold tracking-tight">
+        <h2 id="ingredients-title" tabIndex={-1} className="scroll-mt-5 font-heading text-2xl font-semibold tracking-tight">
           {t("ingredients.title")}
         </h2>
         {servings && target ? (
@@ -133,8 +133,8 @@ export function IngredientList({
 
           return (
             <Fragment key={ingredient.id ?? index}>
-              {ingredient.heading ? (
-                <li className="pt-5 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              {ingredient.heading && ingredient.heading !== ingredients[index - 1]?.heading ? (
+                <li className="pt-5 pb-1 text-base font-semibold text-primary">
                   {ingredient.heading}
                 </li>
               ) : null}
@@ -159,7 +159,7 @@ export function IngredientList({
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-border",
+                      "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/60",
                       done && "border-success bg-success text-success-foreground",
                     )}
                   >

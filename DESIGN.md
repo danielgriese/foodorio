@@ -327,7 +327,7 @@ A 56px Olive circle with a white plus icon. It sits in the center of the tab bar
 
 ### Inputs
 
-- 16px radius, 1px Field Line border, Card White background, 16px text on mobile. A field is a surface of its own, so it reads on Warm Paper and on Oat alike.
+- 16px radius, 1px Field Line border, Warm Paper background, 16px text on mobile. On Card White panels the field reads as a soft inset; on Warm Paper the border marks it.
 - 44px high on phones (the touch size), 32px from 768px. A screen that needs a taller field sets its own height.
 - Focus: ring-colored border plus a 3px ring at 50% opacity.
 - Error: Chili Red border plus a 3px Chili Red ring at 20% opacity.

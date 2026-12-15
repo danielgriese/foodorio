@@ -69,6 +69,9 @@ export function CaptureForm({
         inputRef.current.value = link;
         setNoLink(false);
         inputRef.current.focus();
+      } else {
+        setNoLink(true);
+        inputRef.current?.focus();
       }
     } catch {
       // Refused or unreadable: the member can still type or long-press paste.
@@ -96,8 +99,8 @@ export function CaptureForm({
         <FieldLabel htmlFor="source-url" className="text-[15px]">
           {t("entry.link.label")}
         </FieldLabel>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap gap-2">
+          <div className="relative min-w-0 basis-full sm:flex-1">
             <LinkIcon
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -121,12 +124,12 @@ export function CaptureForm({
             />
           </div>
           {canPaste ? (
-            <Button type="button" variant="outline" size="xl" onClick={pasteLink}>
+            <Button type="button" variant="outline" size="xl" className="flex-1 px-2 sm:flex-none" onClick={pasteLink}>
               <ClipboardPasteIcon aria-hidden="true" data-icon="inline-start" />
               {t("entry.link.paste")}
             </Button>
           ) : null}
-          <Button type="submit" size="xl" disabled={submit.isPending}>
+          <Button type="submit" size="xl" className="flex-1 px-2 sm:flex-none" disabled={submit.isPending}>
             {submit.isPending ? <Spinner data-icon="inline-start" /> : null}
             {t("entry.link.submit")}
           </Button>

@@ -40,10 +40,11 @@ export function RecipePhotoActions({
   });
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex flex-wrap gap-1">
         <TakeOrChoosePhoto
-          label={t("photo.take")}
+          className="px-2.5 max-[380px]:text-xs"
+          label={hasImage ? t("photo.change") : t("photo.add")}
           uploadUrl={uploadUrl}
           cropTitle={t("photo.cropTitle")}
           testId="recipe-photo-input"
@@ -54,8 +55,11 @@ export function RecipePhotoActions({
             type="button"
             variant="ghost"
             size="touch"
+            className="px-2.5 max-[380px]:text-xs"
             disabled={remove.isPending}
-            onClick={() => remove.mutate()}
+            onClick={() => {
+              if (window.confirm(t("photo.confirmRemove"))) remove.mutate();
+            }}
           >
             {remove.isPending ? (
               <Spinner data-icon="inline-start" />
@@ -66,6 +70,7 @@ export function RecipePhotoActions({
           </Button>
         ) : null}
       </div>
+      <p className="text-xs text-muted-foreground">{t("photo.immediate")}</p>
       {remove.error ? (
         <p className="text-sm text-destructive" role="alert">
           {remove.error.message}
