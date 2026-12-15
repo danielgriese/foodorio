@@ -33,6 +33,33 @@ Domain terms are defined in [CONTEXT.md](CONTEXT.md).
 
 7. Open a printed access URL. It signs that member in for 30 days.
 
+### Demo Household (test data)
+
+```bash
+npm run seed:demo
+```
+
+The command resets the demo Household (`demo-household`) to the same state
+every time. Use it for design sessions, screenshots, and manual tests.
+
+- 50 complete Recipes in German, English and Italian, with photos.
+- Two members: Lena (German interface) and Tom (English interface).
+- Cookings, Favorites, Discarded Recipes, Cook-soon votes, a Meal plan and
+  four folders. All dates count from the day of the seed.
+- Access links: `/enter/demo-household-lena-local` and
+  `/enter/demo-household-tom-local` on your `APP_ORIGIN`.
+
+It needs only the database schema (start the dev server once). It loads the
+Ingredient catalog itself, needs no operator, and makes no model calls. It
+refuses a `DATABASE_URL` that is not on this machine, and leaves every other
+Household alone.
+
+The Recipe data is in `src/demo/demo-recipes.ts`. The photos are public
+Media files of the production app, listed with a short description in
+`src/demo/demo-images.ts`. Reuse that list for any new test data that needs
+a dish photo. Recipes link the photos by `imageUrl`, so the seed uploads
+nothing and needs no storage access.
+
 ### Your own Household
 
 Members are managed in the app, on the **Household** screen. Any member can:
