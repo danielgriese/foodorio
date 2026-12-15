@@ -54,7 +54,7 @@
     "draftsTitle": "Capture drafts",
     "loading": "Loading Captures…",
     "emptyTitle": "Nothing waiting for review",
-    "emptyHint": "Paste a recipe link above. It appears here while Foodorio reads it.",
+    "emptyHint": "Your drafts appear here as Foodorio reads each recipe.",
     "status": {
       "processing": "Reading…",
       "ready": "Ready for review",

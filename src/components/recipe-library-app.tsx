@@ -262,7 +262,7 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
             <p className="text-muted-foreground">{errorMessage(error) ?? error.message}</p>
           </div>
         ) : isPending ? (
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <ul className="grid grid-cols-2 gap-3 sm:gap-y-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {Array.from({ length: 8 }, (_, index) => (
               <li key={index}>
                 <RecipeCardSkeleton />
@@ -309,7 +309,7 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
         ) : (
           <ul
             className={cn(
-              "grid grid-cols-2 gap-x-3 gap-y-6 transition-opacity sm:grid-cols-3 sm:gap-x-4 xl:grid-cols-4 2xl:grid-cols-5",
+              "grid grid-cols-2 gap-3 sm:gap-y-4 transition-opacity sm:grid-cols-3 sm:gap-x-4 xl:grid-cols-4 2xl:grid-cols-5",
               isPlaceholderData && "opacity-60",
             )}
           >

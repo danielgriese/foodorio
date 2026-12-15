@@ -34,6 +34,7 @@
     "cookModeNoWakeLock": "Larger text. This browser cannot keep the screen awake."
   },
   "cookBar": {
+    "steps": "Steps",
     "judgmentQuestion": "How was it? Your Household's judgment:",
     "notNow": "Not now",
     "recorded": "Cooking recorded for today",

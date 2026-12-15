@@ -54,7 +54,7 @@
     "draftsTitle": "Entwürfe",
     "loading": "Erfassungen laden …",
     "emptyTitle": "Nichts zu prüfen",
-    "emptyHint": "Füge oben einen Rezeptlink ein. Er erscheint hier, während Foodorio ihn liest.",
+    "emptyHint": "Hier erscheinen deine Entwürfe, während Foodorio die Rezepte liest.",
     "status": {
       "processing": "Liest …",
       "ready": "Bereit zum Prüfen",

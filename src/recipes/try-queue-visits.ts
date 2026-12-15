@@ -69,7 +69,7 @@ export async function startTryQueueVisit(
 export async function getTryQueueVisit(
   req: PayloadRequest,
   visitId: string,
-): Promise<TryQueueVisit> {
+): Promise<TryQueueVisit | undefined> {
   requireVisitId(visitId);
   const active = await requireActiveHouseholdMembership(req);
   const membership = await req.payload.findByID({
@@ -81,7 +81,9 @@ export async function getTryQueueVisit(
   });
 
   if (membership.tryQueueVisitId !== visitId) {
-    throw new Error("The Try queue visit has not been started.");
+    // A newer tab can replace this visit. Only the New markers need the
+    // original baseline, so keep the queue readable without guessing it.
+    return undefined;
   }
 
   return {

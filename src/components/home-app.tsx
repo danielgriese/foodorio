@@ -46,7 +46,7 @@ function SectionHeading({
   const { t } = useTranslation("home");
 
   return (
-    <div className={cn(PAGE_X, "flex items-end justify-between gap-3")}>
+    <div className={cn(PAGE_X, "flex items-center justify-between gap-3")}>
       <h2 className="font-heading text-xl leading-7 font-semibold tracking-tight lg:text-2xl">
         {title}
         {count ? (
@@ -144,7 +144,7 @@ function RecipeRail({
   }
 
   return (
-    <section className="flex flex-col gap-3" aria-label={title}>
+    <section className="flex flex-col gap-2" aria-label={title}>
       <SectionHeading
         title={title}
         count={result?.totalCount}
@@ -307,13 +307,14 @@ function QuickPicksLink() {
   return (
     <Link
       href="/picks"
-      className="-ml-1 inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-1 text-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="flex min-h-11 items-center gap-2 rounded-xl bg-secondary px-3 py-2 text-sm text-secondary-foreground hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
     >
       <SparklesIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
-      <span className="font-semibold text-primary">{t("quickPicks.title")}</span>
-      <span className="truncate">
-        {t("quickPicks.text", { count: QUICK_PICKS_DECK_SIZE })}
+      <span className="flex flex-1 flex-wrap items-baseline gap-x-2">
+        <span className="font-semibold">{t("quickPicks.title")}</span>
+        <span>{t("quickPicks.text", { count: QUICK_PICKS_DECK_SIZE })}</span>
       </span>
+      <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0" />
     </Link>
   );
 }
@@ -375,7 +376,7 @@ export function HomeApp({ voiceFilter = false }: { voiceFilter?: boolean }) {
           ) : null
         }
       />
-      <main className={cn(PAGE_WIDTH, "flex flex-1 flex-col gap-8 pt-2 pb-10 lg:gap-10")}>
+      <main className={cn(PAGE_WIDTH, "flex flex-1 flex-col gap-5 pt-2 pb-10 lg:gap-10")}>
         <SearchLauncher voiceFilter={voiceFilter} />
         {isPending ? (
           // One neutral placeholder until the library size is known, so a
@@ -410,7 +411,7 @@ export function HomeApp({ voiceFilter = false }: { voiceFilter?: boolean }) {
               meta="cooked"
             />
             {cookSoonFirst ? null : (
-              <section className="flex flex-col gap-3" aria-label={t("cookSoon.title")}>
+              <section className="flex flex-col gap-2" aria-label={t("cookSoon.title")}>
                 <SectionHeading title={t("cookSoon.title")} />
                 <div className={PAGE_X}>
                   <EmptyCookSoon />

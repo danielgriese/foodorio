@@ -34,6 +34,7 @@
     "cookModeNoWakeLock": "Größere Schrift. Dieser Browser kann den Bildschirm nicht anlassen."
   },
   "cookBar": {
+    "steps": "Schritte",
     "judgmentQuestion": "Wie war es? Die Bewertung deines Haushalts:",
     "notNow": "Jetzt nicht",
     "recorded": "Für heute als gekocht eingetragen",

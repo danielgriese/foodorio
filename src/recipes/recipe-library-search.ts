@@ -878,8 +878,8 @@ function withSelectedIngredientLabels(
  *
  * - `visitId`: the member's current Try queue visit. When it is given and
  *   the view is the Try queue, Recipes another member added since the
- *   member's previous visit are marked `unseen`. The visit must have been
- *   started with `startTryQueueVisit`.
+ *   member's previous visit are marked `unseen`. A superseded visit
+ *   returns the same Recipes without markers.
  * - `limit`: return at most this many Recipes (0 returns only the count
  *   and facets, for a live "Show N recipes" button).
  */

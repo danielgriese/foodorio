@@ -5,7 +5,7 @@
   "seeAll": "See all",
   "search": {
     "label": "Search the Recipe library",
-    "placeholder": "Search recipes, ingredients, tags…"
+    "placeholder": "Search recipes…"
   },
   "cookSoon": {
     "title": "Cook soon",
@@ -14,7 +14,7 @@
   },
   "quickPicks": {
     "title": "Quick picks",
-    "text": "{{count}} Recipes, one tap each. Find your Matches."
+    "text": "Vote on {{count}} recipes"
   },
   "tryQueue": {
     "emptyTitle": "Your Try queue is empty",

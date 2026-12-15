@@ -185,6 +185,22 @@ describe("Recipe library", () => {
     ).toBe(false);
   });
 
+  it("keeps the Try queue readable when another tab starts a newer visit", async () => {
+    const recipe = await saveSourceUrl(
+      await createLocalReq({ user: alex }, payload),
+      "https://recipes.example/two-tabs",
+    );
+    await startTryQueueVisit(await createLocalReq({ user: sam }, payload), "older-tab");
+    await startTryQueueVisit(await createLocalReq({ user: sam }, payload), "newer-tab");
+
+    const recipes = await listRecipeLibrary(
+      await createLocalReq({ user: sam }, payload),
+      "try",
+      "older-tab",
+    );
+    expect(recipes.find(({ id }) => id === recipe.id)).toMatchObject({ unseen: false });
+  });
+
   it("keeps Try queue visit state private to the authenticated membership", async () => {
     const otherHousehold = await payload.create({
       collection: "households",

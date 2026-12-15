@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { withWorkflow } from "workflow/next";
 
 const nextConfig: NextConfig = {
+  // The default dev badge covers the first mobile tab and the Steps action.
+  devIndicators: false,
   // sharp loads libvips from a sibling @img package at runtime; the tracer
   // misses it, so include the whole @img scope in every function bundle.
   outputFileTracingIncludes: {

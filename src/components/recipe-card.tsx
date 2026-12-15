@@ -105,9 +105,9 @@ function FavoriteButton({ recipe }: { recipe: RecipeCardFieldsFragment }) {
     >
       <span
         className={cn(
-          "flex size-8 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition-colors",
+          "flex size-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors",
           "ring-ring/60 [button:focus-visible>&]:ring-3",
-          isFavorite && "bg-white text-primary",
+          isFavorite && "bg-card text-primary",
         )}
       >
         <HeartIcon
@@ -120,8 +120,7 @@ function FavoriteButton({ recipe }: { recipe: RecipeCardFieldsFragment }) {
 }
 
 /**
- * Image-led Recipe card. The whole card is one link; the Favorite heart
- * is the only nested control.
+ * The link covers the card. Favorite and Cook soon are separate tap targets.
  */
 export function RecipeCard({
   recipe,
@@ -163,7 +162,8 @@ export function RecipeCard({
   return (
     <div
       className={cn(
-        "group/card @container relative flex flex-col gap-2.5",
+        "group/card @container relative flex flex-col",
+        variant === "grid" && "h-full rounded-2xl bg-card text-card-foreground shadow-card",
         variant === "rail" && "w-40 shrink-0 snap-start sm:w-48 lg:w-auto",
         variant === "wide" && "w-[78vw] max-w-80 shrink-0 snap-start sm:w-72 lg:w-auto lg:max-w-none",
       )}
@@ -171,7 +171,7 @@ export function RecipeCard({
     >
       <Link
         href={`/recipes/${recipe.id}`}
-        className="flex flex-col gap-2.5 rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="flex flex-1 flex-col gap-2 rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <div className="relative">
           <RecipeImage
@@ -187,20 +187,12 @@ export function RecipeCard({
                 : "320px"
             }
             className={cn(
-              "w-full rounded-2xl shadow-card ring-1 ring-black/5 transition-transform duration-200 ease-out group-hover/card:-translate-y-0.5 dark:ring-white/5",
-              variant === "wide" ? "aspect-[4/3]" : "aspect-[4/5]",
+              "w-full",
+              variant === "grid" ? "rounded-t-2xl" : "rounded-2xl shadow-card",
+              variant === "wide" ? "aspect-[4/3]" : "aspect-square",
               discarded && "opacity-60 grayscale",
             )}
           />
-          {time ? (
-            <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-xs font-medium text-white backdrop-blur-md">
-              <ClockIcon aria-hidden="true" className="size-3.5" />
-              <span aria-hidden={timeEstimated || undefined}>{time}</span>
-              {timeEstimated ? (
-                <span className="sr-only">{t("card.estimated")}</span>
-              ) : null}
-            </span>
-          ) : null}
           {today ? (
             <span className="absolute top-2.5 left-2.5 flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground shadow-sm">
               <CalendarDaysIcon aria-hidden="true" className="size-3.5" />
@@ -218,55 +210,89 @@ export function RecipeCard({
             </span>
           ) : null}
         </div>
-        <div className="flex flex-col gap-0.5 px-0.5">
+        <div
+          className={cn(
+            "gap-1",
+            variant === "grid" && "flex flex-1 flex-col px-2.5 pb-2.5",
+            variant === "rail" && "flex flex-col px-0.5",
+            variant === "wide" && "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 px-0.5",
+          )}
+        >
           <h3
             className={cn(
-              "line-clamp-2 text-[15px] leading-5 font-semibold",
+              "line-clamp-2 font-semibold [overflow-wrap:anywhere]",
+              variant === "wide"
+                ? "col-span-full font-heading text-xl leading-6 tracking-tight"
+                : "text-[15px] leading-5",
+              variant === "grid" && "mb-auto line-clamp-3",
               discarded && "text-muted-foreground",
             )}
           >
             {recipe.title}
           </h3>
-          {includeUse ? (
-            <p
-              className="truncate text-[13px] leading-[18px] text-muted-foreground"
-              title={includeUse.names.join(", ")}
-            >
-              <span className="sr-only">
-                {t("card.includeUsedLabel", {
-                  used: includeUse.names.length,
-                  total: includeUse.total,
-                  names: includeUse.names.join(", "),
-                })}
+          <div
+            className={cn(
+              "text-[13px] leading-[18px]",
+              variant === "grid"
+                ? "flex flex-wrap items-center gap-x-1.5 gap-y-1 max-sm:text-xs max-sm:leading-[18px]"
+                : "contents",
+            )}
+          >
+            {time ? (
+              <span className="flex items-center gap-1 font-medium text-primary">
+                <ClockIcon aria-hidden="true" className="size-3.5" />
+                <span aria-hidden={timeEstimated || undefined}>{time}</span>
+                {timeEstimated ? (
+                  <span className="sr-only">{t("card.estimated")}</span>
+                ) : null}
               </span>
-              <span aria-hidden="true">
-                <span className="font-semibold text-success tabular-nums">
-                  {t("card.includeUsed", {
+            ) : null}
+            {includeUse ? (
+              <p
+                className="basis-full truncate text-muted-foreground"
+                title={includeUse.names.join(", ")}
+              >
+                <span className="sr-only">
+                  {t("card.includeUsedLabel", {
                     used: includeUse.names.length,
                     total: includeUse.total,
+                    names: includeUse.names.join(", "),
                   })}
                 </span>
-                {" · "}
-                {includeUse.names.join(", ")}
-              </span>
-            </p>
-          ) : null}
-          {planned ? (
-            <p className="flex items-center gap-1 truncate text-[13px] leading-[18px] font-medium text-primary">
-              <CalendarDaysIcon aria-hidden="true" className="size-3.5 shrink-0" />
-              {t("card.planned", { date: planned })}
-            </p>
-          ) : includeUse ? null : (
-            <p className="truncate text-[13px] leading-[18px] text-muted-foreground">
-              {recipe.linkOnly ? t("card.linkOnly", { source: secondary }) : secondary}
-            </p>
-          )}
+                <span aria-hidden="true">
+                  <span className="font-semibold text-success tabular-nums">
+                    {t("card.includeUsed", {
+                      used: includeUse.names.length,
+                      total: includeUse.total,
+                    })}
+                  </span>
+                  {" · "}
+                  {includeUse.names.join(", ")}
+                </span>
+              </p>
+            ) : null}
+            {planned ? (
+              <p className={cn("flex items-center gap-1 font-medium text-primary", variant === "grid" && time && "ml-auto")}>
+                <CalendarDaysIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="sr-only">{t("card.planned", { date: planned })}</span>
+                <span aria-hidden="true">{planned}</span>
+              </p>
+            ) : includeUse ? null : (
+              <p className={cn(
+                "truncate text-muted-foreground",
+                !time && "col-span-full",
+                variant === "grid" && time && "min-w-0 flex-[1_0_3rem] text-right",
+              )}>
+                {recipe.linkOnly ? t("card.linkOnly", { source: secondary }) : secondary}
+              </p>
+            )}
+          </div>
         </div>
       </Link>
       <FavoriteButton recipe={recipe} />
       {discarded ? null : (
         // Sits on the image's bottom right corner: the image is as tall as
-        // 125% (4:5) or 75% (4:3) of the card's width.
+        // 100% (square) or 75% (4:3) of the card's width.
         <CookSoonCardButton
           recipe={recipe}
           memberName={me?.meProductAccess?.user?.membership?.displayName ?? undefined}
@@ -274,7 +300,7 @@ export function RecipeCard({
             "right-0",
             variant === "wide"
               ? "top-[calc(75cqw-2.75rem)]"
-              : "top-[calc(125cqw-2.75rem)]",
+              : "top-[calc(100cqw-2.75rem)]",
           )}
         />
       )}
@@ -299,7 +325,7 @@ export function RecipeCardSkeleton({
       <Skeleton
         className={cn(
           "w-full rounded-2xl",
-          variant === "wide" ? "aspect-[4/3]" : "aspect-[4/5]",
+          variant === "wide" ? "aspect-[4/3]" : "aspect-square",
         )}
       />
       <Skeleton className="h-4 w-4/5 rounded-md" />

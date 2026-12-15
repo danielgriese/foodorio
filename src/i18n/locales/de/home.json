@@ -5,7 +5,7 @@
   "seeAll": "Alle ansehen",
   "search": {
     "label": "Rezeptsammlung durchsuchen",
-    "placeholder": "Rezepte, Zutaten, Tags suchen …"
+    "placeholder": "Rezepte suchen …"
   },
   "cookSoon": {
     "title": "Bald kochen",
@@ -14,7 +14,7 @@
   },
   "quickPicks": {
     "title": "Schnellauswahl",
-    "text": "{{count}} Rezepte, je ein Fingertipp. Findet eure Treffer."
+    "text": "{{count}} Rezepte bewerten"
   },
   "tryQueue": {
     "emptyTitle": "Deine Probierliste ist leer",

@@ -155,8 +155,8 @@ export function CookSoonCardButton({
           isMatch
             ? "bg-primary text-primary-foreground"
             : voters.length > 0
-              ? "bg-white text-primary"
-              : "bg-black/35 text-white",
+              ? "bg-card text-primary"
+              : "bg-black/55 text-white",
         )}
       >
         <UtensilsIcon
@@ -170,7 +170,7 @@ export function CookSoonCardButton({
             className={
               isMatch
                 ? "bg-primary-foreground text-primary ring-primary"
-                : "bg-primary text-primary-foreground ring-white"
+                : "bg-primary text-primary-foreground ring-card"
             }
           />
         ) : null}

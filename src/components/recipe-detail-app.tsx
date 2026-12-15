@@ -180,17 +180,16 @@ function MetaRow({ recipe }: { recipe: DetailRecipe }) {
   const compact = cells.length <= 2;
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="@container flex flex-col gap-1.5">
     <dl
       className={cn(
-        "divide-x divide-border rounded-2xl bg-card py-3 shadow-card",
-        compact ? "flex w-fit max-w-full self-start" : "grid",
-      )}
-      style={
+        "rounded-2xl bg-card py-3 shadow-card",
         compact
-          ? undefined
-          : { gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }
-      }
+          ? "flex w-fit max-w-full self-start divide-x"
+          : "grid grid-flow-col auto-cols-fr gap-y-3 divide-x",
+        cells.length === 5 && "@max-[24rem]:grid-flow-row @max-[24rem]:grid-cols-6 @max-[24rem]:divide-x-0 @max-[24rem]:[&>*]:col-span-2 @max-[24rem]:[&>*:nth-child(n+4)]:col-span-3",
+        cells.length === 4 && "@max-[20rem]:grid-flow-row @max-[20rem]:grid-cols-2 @max-[20rem]:divide-x-0",
+      )}
       data-testid="recipe-meta"
     >
       {cells.map(({ icon: Icon, label, value, estimated }) => (
@@ -208,7 +207,7 @@ function MetaRow({ recipe }: { recipe: DetailRecipe }) {
             className={cn("size-[18px] text-primary", compact && "row-span-2 size-5")}
           />
           <dd
-            className="truncate text-sm font-semibold sm:text-base"
+            className="max-w-full text-sm font-semibold [overflow-wrap:anywhere] sm:text-base"
             data-estimated={estimated || undefined}
             title={estimated ? t("meta.estimatedTitle") : undefined}
           >
@@ -349,7 +348,7 @@ function StepList({
   );
 }
 
-function CookBar({ recipe }: { recipe: DetailRecipe }) {
+function CookBar({ recipe, hasSteps }: { recipe: DetailRecipe; hasSteps: boolean }) {
   const { t } = useTranslation("recipe");
   const language = useUiLanguage();
   const { errorMessage } = useServerMessage();
@@ -388,6 +387,7 @@ function CookBar({ recipe }: { recipe: DetailRecipe }) {
     },
   });
   const confirmed = confirmCooking.data?.confirmCooking;
+  const showStepsLink = hasSteps && !undoCooking.isSuccess;
   const error = confirmCooking.error ?? undoCooking.error;
 
   return (
@@ -446,16 +446,27 @@ function CookBar({ recipe }: { recipe: DetailRecipe }) {
                 {cookedAgoLabel(recipe.lastCookedOn, language)}
               </p>
             ) : null}
+            {showStepsLink ? (
+              <a
+                href="#steps-title"
+                className={cn(buttonVariants({ size: "xl" }), "h-14 flex-1 rounded-2xl px-3 lg:hidden")}
+              >
+                {t("cookBar.steps")}
+              </a>
+            ) : null}
             <Button
               size="xl"
-              className="h-14 flex-1 rounded-2xl text-base sm:flex-none sm:px-8"
+              className={cn(
+                "h-14 flex-1 rounded-2xl text-base sm:flex-none sm:px-8",
+                showStepsLink && "max-lg:flex-[1.4] max-lg:border-border max-lg:bg-card max-lg:px-2 max-lg:text-sm max-lg:whitespace-normal max-lg:text-foreground",
+              )}
               disabled={confirmCooking.isPending || undoCooking.isPending}
               onClick={() => confirmCooking.mutate()}
             >
               {confirmCooking.isPending ? (
                 <Spinner data-icon="inline-start" />
               ) : (
-                <ChefHatIcon data-icon="inline-start" aria-hidden="true" />
+                <ChefHatIcon data-icon="inline-start" aria-hidden="true" className={cn(showStepsLink && "max-sm:hidden")} />
               )}
               {t("cookBar.confirm")}
             </Button>
@@ -1077,7 +1088,7 @@ export function RecipeDetailApp({
                 {steps.length > 0 ? (
                   <section className="flex flex-col gap-5" aria-labelledby="steps-title">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <h2 id="steps-title" className="font-heading text-2xl font-semibold tracking-tight">
+                      <h2 id="steps-title" tabIndex={-1} className="scroll-mt-5 font-heading text-2xl font-semibold tracking-tight">
                         {t("steps.title")}
                       </h2>
                       <button
@@ -1086,7 +1097,7 @@ export function RecipeDetailApp({
                         aria-checked={cookMode}
                         onClick={() => setCookMode((value) => !value)}
                         className={cn(
-                          "flex h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors",
+                          "flex h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors",
                           cookMode
                             ? "border-primary bg-primary text-primary-foreground"
                             : "bg-card hover:bg-accent",
@@ -1246,7 +1257,7 @@ export function RecipeDetailApp({
             </div>
           </footer>
         </div>
-        <CookBar recipe={recipe} />
+        <CookBar recipe={recipe} hasSteps={steps.length > 0} />
         {frameImage.sheet}
         <FoldersSheet
           open={foldersOpen}

@@ -88,20 +88,20 @@ export function ViewSwitch({
         type="button"
         aria-pressed={view === "TRY"}
         onClick={() => onChange("TRY")}
-        className={cn(segment(view === "TRY"), "rounded-full px-3")}
+        className={cn(segment(view === "TRY"), "rounded-full px-3 max-[375px]:px-2")}
       >
         {label("view", "TRY")}
-        <span className="text-xs tabular-nums opacity-70">{counts.get("try")}</span>
+        <span className="text-xs tabular-nums opacity-70 max-[375px]:sr-only">{counts.get("try")}</span>
       </button>
       <div className={cn("flex items-center rounded-full", view !== "TRY" && "bg-foreground")}>
         <button
           type="button"
           aria-pressed={view !== "TRY"}
           onClick={() => onChange(slot)}
-          className={cn(segment(view !== "TRY"), "rounded-l-full pr-1.5 pl-3")}
+          className={cn(segment(view !== "TRY"), "rounded-l-full pr-1.5 pl-3 max-[375px]:pl-2")}
         >
           {label("view", slot)}
-          <span className="text-xs tabular-nums opacity-70">{counts.get(VIEW_FACET[slot])}</span>
+          <span className="text-xs tabular-nums opacity-70 max-[375px]:sr-only">{counts.get(VIEW_FACET[slot])}</span>
         </button>
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -252,11 +252,11 @@ export function SortMenu({
           <button
             type="button"
             aria-label={t("sort.buttonLabel", { sort: label("sort", sort) })}
-            className="-mr-2 flex h-9 min-w-0 items-center gap-1 rounded-full px-2 text-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="-mr-2 flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 text-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           />
         }
       >
-        <span className="truncate">
+        <span className="line-clamp-2 text-right">
           {ranked ? t("sort.includeRanked", { sort: label("sort", sort) }) : label("sort", sort)}
         </span>
         <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0" />

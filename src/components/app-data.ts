@@ -55,7 +55,7 @@ function tryQueueVisitId(): string {
 }
 
 export function useTryQueueVisit() {
-  const { data } = useQuery({
+  return useQuery({
     queryKey: ["try-queue-visit"],
     queryFn: async () => {
       const visitId = tryQueueVisitId();
@@ -68,8 +68,6 @@ export function useTryQueueVisit() {
     staleTime: Infinity,
     gcTime: Infinity,
   });
-
-  return data;
 }
 
 /**
@@ -80,7 +78,7 @@ export function useRecipeLibrarySearch(
   query: RecipeLibraryQueryInput,
   { limit, enabled = true }: { limit?: number; enabled?: boolean } = {},
 ) {
-  const visitId = useTryQueueVisit();
+  const { data: visitId, isPending: startingVisit } = useTryQueueVisit();
   const needsVisit = query.view === "TRY";
 
   return useQuery({
@@ -108,7 +106,8 @@ export function useRecipeLibrarySearch(
         },
       };
     },
-    enabled: enabled && (!needsVisit || Boolean(visitId)),
+    // If the visit failed, still show the queue without New markers.
+    enabled: enabled && (!needsVisit || !startingVisit),
     placeholderData: keepPreviousData,
   });
 }
