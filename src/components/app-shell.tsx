@@ -8,6 +8,7 @@ import {
   KeyRoundIcon,
   PlusIcon,
   UsersIcon,
+  WineIcon, // PROTOTYPE
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -31,6 +32,8 @@ type NavItem = {
   key: NavKey;
   icon: LucideIcon;
   match: (pathname: string) => boolean;
+  /** PROTOTYPE: a plain label for the temporary Wine item (no i18n key yet). */
+  prototypeLabel?: string;
 };
 
 const NAV_ITEMS: NavItem[] = [
@@ -60,6 +63,14 @@ const NAV_ITEMS: NavItem[] = [
     key: "household",
     icon: UsersIcon,
     match: (path) => path.startsWith("/household"),
+  },
+  // PROTOTYPE: temporary Wine item for the Wine screens sketch (#75).
+  {
+    href: "/prototype/wine",
+    key: "household",
+    icon: WineIcon,
+    match: (path) => path.startsWith("/prototype/wine"),
+    prototypeLabel: "Wine",
   },
 ];
 
@@ -126,7 +137,7 @@ function SideNav({ pathname }: { pathname: string }) {
               data-testid={item.href === "/captures" ? "pending-captures" : undefined}
             >
               <Icon aria-hidden="true" className="size-5" />
-              <span className="flex-1">{t(`items.${item.key}`)}</span>
+              <span className="flex-1">{item.prototypeLabel ?? t(`items.${item.key}`)}</span>
               {item.href === "/captures" ? <CountBadge count={pending} /> : null}
             </Link>
           );
@@ -175,7 +186,7 @@ function BottomTabBar({ pathname }: { pathname: string }) {
   const pending = usePendingCount();
   const { open } = useCaptureSheet();
   // Household is not a tab on phones: Home links to it from the avatar.
-  const [home, library, plan, captures] = NAV_ITEMS;
+  const [home, library, plan, captures, , wine] = NAV_ITEMS; // PROTOTYPE: `wine`
 
   const tab = (item: NavItem) => {
     const active = item.match(pathname);
@@ -203,7 +214,7 @@ function BottomTabBar({ pathname }: { pathname: string }) {
             <CountBadge count={pending} className="absolute -top-1.5 right-0.5 h-4 min-w-4 px-1" />
           ) : null}
         </span>
-        {t(`tabs.${item.key}`)}
+        {item.prototypeLabel ?? t(`tabs.${item.key}`)}
       </Link>
     );
   };
@@ -228,6 +239,7 @@ function BottomTabBar({ pathname }: { pathname: string }) {
         </div>
         {tab(plan)}
         {tab(captures)}
+        {tab(wine) /* PROTOTYPE */}
       </div>
     </nav>
   );
