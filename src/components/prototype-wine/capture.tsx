@@ -192,8 +192,8 @@ export function WineCapture() {
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-8">
         {step === "front" ? (
           <div className="flex flex-1 flex-col gap-5">
-            <div className="relative mt-2 flex aspect-[3/4] items-center justify-center overflow-hidden rounded-[2rem] bg-[oklch(0.2_0.015_50)]">
-              <div className="aspect-[4/5] w-3/5 rounded-xl border-2 border-dashed border-white/50" />
+            <div className="relative mt-2 flex aspect-[5/4] items-center justify-center overflow-hidden rounded-[2rem] bg-[oklch(0.2_0.015_50)]">
+              <div className="aspect-[4/5] h-4/5 rounded-xl border-2 border-dashed border-white/50" />
               <p className="absolute bottom-5 text-sm text-white/80">Fit the front label in the frame</p>
             </div>
             <div>
@@ -301,7 +301,7 @@ export function WineCapture() {
               <dd>
                 <Input inputMode="numeric" value={vintage} onChange={(e) => setVintage(e.target.value)} className="h-9 w-28" />
               </dd>
-              <ReviewRow label="Wine style" value={picked.style} estimate={picked.estimates.includes("style")} />
+              <ReviewRow label="Wine style" value={picked.style.charAt(0).toUpperCase() + picked.style.slice(1)} estimate={picked.estimates.includes("style")} />
               <ReviewRow
                 label="Grapes"
                 value={picked.grapes.map((g) => `${g.written}${g.share ? ` ${g.share}%` : ""}${g.grape ? "" : " (not in the Grape catalog)"}`).join(", ")}
@@ -337,12 +337,6 @@ export function WineCapture() {
             <p className="text-sm text-muted-foreground">
               You read “{producer}{name ? ` / ${name}` : ""}”. Foodorio never merges on its own.
             </p>
-            {targetId ? (
-              <label className="flex items-center gap-3 text-sm">
-                <input type="checkbox" checked={usePhoto} onChange={(e) => setUsePhoto(e.target.checked)} className="size-5" />
-                Use this photo as the label image
-              </label>
-            ) : null}
             <div className="mt-auto grid gap-2">
               <Button
                 size="xl"
@@ -373,6 +367,12 @@ export function WineCapture() {
               {existing ? wineTitle(existing) : `${producer}${name ? ` ${name}` : ""}`}
             </h2>
             {existing ? <p className="-mt-2 text-sm text-muted-foreground">Adds to the Wine you already have.</p> : null}
+            {existing ? (
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="checkbox" checked={usePhoto} onChange={(e) => setUsePhoto(e.target.checked)} className="size-5" />
+                Use this photo as the label image
+              </label>
+            ) : null}
             <div className="grid gap-2">
               {(
                 [

@@ -161,14 +161,25 @@ const JUDGMENT_ICON: Record<WineJudgment, React.ComponentType<{ className?: stri
 export function JudgmentBadge({
   judgment,
   showUnrated = false,
+  compact = false,
   className,
 }: {
   judgment: WineJudgment;
   showUnrated?: boolean;
+  /** Icon only, with the judgment as its accessible name. */
+  compact?: boolean;
   className?: string;
 }) {
   if (judgment === "Unrated" && !showUnrated) return null;
   const Icon = JUDGMENT_ICON[judgment];
+  if (compact && Icon) {
+    return (
+      <span title={judgment} className={cn("flex size-7 shrink-0 items-center justify-center rounded-full", judgment === "Favorite" ? "bg-accent" : "bg-secondary text-muted-foreground", className)}>
+        <Icon className={cn("size-3.5", judgment === "Favorite" && "fill-primary text-primary")} />
+        <span className="sr-only">{judgment}</span>
+      </span>
+    );
+  }
   return (
     <span
       className={cn(

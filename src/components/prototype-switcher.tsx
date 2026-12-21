@@ -59,7 +59,7 @@ export function PrototypeSwitcher({
   const variant = variants[index];
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[60] flex justify-center lg:bottom-6">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(9.75rem+env(safe-area-inset-bottom))] z-[60] flex justify-center lg:bottom-24">
       <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-[oklch(0.2_0.02_260)] p-1 text-white shadow-[0_8px_24px_-6px_oklch(0_0_0/50%)] ring-2 ring-[oklch(0.75_0.15_200)]">
         <button
           type="button"

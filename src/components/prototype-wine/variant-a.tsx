@@ -150,7 +150,7 @@ export function VariantA() {
       <Sheet open={!!openId} onOpenChange={(open) => (open ? null : setOpenId(undefined))}>
         <SheetContent
           side="bottom"
-          className="h-[92dvh] gap-0 overflow-y-auto rounded-t-[2.2rem] p-0 sm:inset-x-auto sm:left-1/2 sm:w-[34rem] sm:-translate-x-1/2"
+          className="data-[side=bottom]:h-[92dvh] gap-0 overflow-y-auto rounded-t-[2.2rem] p-0 sm:inset-x-auto sm:left-1/2 sm:w-[34rem] sm:-translate-x-1/2"
         >
           {openId && store.wine(openId) ? <WineSheetBody wine={store.wine(openId)!} /> : null}
         </SheetContent>
@@ -195,7 +195,7 @@ function WineRow({ wine, view, onOpen }: { wine: Wine; view: View; onOpen: () =>
         {view === "shops" && count === 0 ? (
           <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">None left</span>
         ) : (
-          <JudgmentBadge judgment={wine.judgment} className="max-[389px]:hidden" />
+          <JudgmentBadge judgment={wine.judgment} compact />
         )}
       </button>
       {count > 0 ? (
@@ -227,7 +227,7 @@ function WineSheetBody({ wine }: { wine: Wine }) {
         </div>
         <div className="min-w-0">
           <SheetTitle className="font-heading text-2xl leading-tight font-semibold tracking-tight">{wine.producer}</SheetTitle>
-          <p className="text-muted-foreground">{wine.name ?? "No name"}</p>
+          {wine.name ? <p className="text-muted-foreground">{wine.name}</p> : null}
           <p className="mt-2 text-sm capitalize">
             {wine.style}
             {isEstimate(wine, "style") ? <EstimateMark /> : null}

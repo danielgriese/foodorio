@@ -44,7 +44,9 @@ export function VariantC() {
     [registerOpenWine],
   );
 
-  useEffect(() => window.scrollTo(0, 0), [screen]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
 
   const openWine = (wineId: string) => setScreen({ kind: "wine", wineId, from: screen });
 
@@ -96,7 +98,7 @@ function WineHome({ go, openWine }: { go: (s: Screen) => void; openWine: (id: st
               Cellar <ChevronRightIcon className="size-4" />
             </span>
           </button>
-          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 scrollbar-none sm:-mx-6 sm:px-6">
+          <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:scroll-px-6 scrollbar-none sm:-mx-6 sm:px-6">
             {cellarWines.map((wine) => (
               <div key={wine.id} className="relative w-28 shrink-0 snap-start">
                 <button type="button" onClick={() => openWine(wine.id)} className="block w-full text-left">
@@ -346,7 +348,7 @@ function WineTimeline({ wine, back }: { wine: Wine; back: () => void }) {
             <WineLabel wine={wine} />
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <p className="font-heading text-xl leading-tight font-semibold">{wine.name ?? "No name"}</p>
+            <p className="font-heading text-xl leading-tight font-semibold">{wine.name ?? wine.appellation ?? wine.producer}</p>
             <p className="text-sm text-muted-foreground capitalize">
               {wine.style} · {wine.region ?? wine.country}
             </p>
@@ -411,7 +413,7 @@ function WineTimeline({ wine, back }: { wine: Wine; back: () => void }) {
               ))}
             </div>
           ) : (
-            <p className="mt-1 text-sm text-muted-foreground">No Bottles. Tap a vintage to take a Bottle out once you have some.</p>
+            <p className="mt-1 text-sm text-muted-foreground">No Bottles in the Cellar.</p>
           )}
           {vintages.length ? <p className="mt-2 text-xs text-muted-foreground">Tap a vintage to take a Bottle out.</p> : null}
         </section>

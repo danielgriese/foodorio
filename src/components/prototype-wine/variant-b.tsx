@@ -200,7 +200,7 @@ function WinePage({ wine, onBack }: { wine: Wine; onBack: () => void }) {
 
   return (
     <div className="flex flex-1 flex-col pb-[calc(8rem+env(safe-area-inset-bottom))]">
-      <div className="relative pt-safe" style={{ background: `color-mix(in oklch, ${wine.label.paper} 70%, var(--background))` }}>
+      <div className="relative bg-secondary pt-safe">
         <button
           type="button"
           onClick={onBack}
@@ -220,7 +220,7 @@ function WinePage({ wine, onBack }: { wine: Wine; onBack: () => void }) {
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-7">
           <div>
             <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance">{wine.producer}</h1>
-            <p className="text-lg text-muted-foreground">{wine.name ?? "No name"}</p>
+            {wine.name ? <p className="text-lg text-muted-foreground">{wine.name}</p> : null}
           </div>
 
           <JudgmentControl value={wine.judgment} onChange={(j) => store.setJudgment(wine.id, j)} />
@@ -326,13 +326,13 @@ function WinePage({ wine, onBack }: { wine: Wine; onBack: () => void }) {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-background/92 px-4 py-3 shadow-bar backdrop-blur-xl lg:bottom-0 lg:left-[17rem]">
+      <div className="fixed inset-x-0 bottom-[calc(3.5625rem+env(safe-area-inset-bottom))] z-30 border-t bg-background/92 px-4 py-3 shadow-bar backdrop-blur-xl lg:bottom-0 lg:left-[17rem]">
         <div className="mx-auto grid max-w-2xl grid-cols-[auto_1fr] gap-2">
           <Button variant="outline" size="xl" onClick={() => store.setOverlay({ kind: "addBottles", wineId: wine.id })}>
             <PlusIcon /> Add Bottles
           </Button>
           <Button size="xl" disabled={count === 0} onClick={() => store.startTakeOut(wine.id)}>
-            <WineIcon /> {count ? `Take out a Bottle · ${count} left` : "No Bottles in the Cellar"}
+            <WineIcon /> {count ? `Take out · ${count} left` : "None in the Cellar"}
           </Button>
         </div>
       </div>
