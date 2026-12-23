@@ -7,16 +7,28 @@
     "library": "Recipe library",
     "plan": "Meal plan",
     "captures": "Captures",
-    "household": "Household"
+    "household": "Household",
+    "cellar": "Cellar",
+    "allWines": "All Wines",
+    "shops": "Shops"
   },
   "tabs": {
     "home": "Home",
     "library": "Library",
     "plan": "Plan",
     "captures": "Captures",
-    "household": "Household"
+    "household": "Household",
+    "cellar": "Cellar",
+    "allWines": "All Wines",
+    "shops": "Shops"
   },
   "captureRecipe": "Capture a recipe",
+  "captureWine": "Capture a Wine",
+  "mode": {
+    "label": "Recipes or Wine",
+    "recipes": "Recipes",
+    "wine": "Wine"
+  },
   "pendingDrafts_one": "{{count}} Capture draft",
   "pendingDrafts_other": "{{count}} Capture drafts",
   "householdMember": "Household member",

@@ -2,13 +2,11 @@
 
 import {
   PlusIcon,
-  SearchIcon,
   SearchXIcon,
   SlidersHorizontalIcon,
   UtensilsIcon,
-  XIcon,
 } from "lucide-react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -34,98 +32,12 @@ import {
   ranksByIncludeIngredients,
   toQueryInput,
 } from "./library/library-state";
+import { SearchField } from "./library/search-field";
 import { useLibraryState } from "./library/use-library-state";
 import { VoiceFilterButton } from "./library/voice-filter-button";
 import { PAGE_WIDTH, PAGE_X, PageHeader } from "./page-layout";
 import { RecipeCard, RecipeCardSkeleton } from "./recipe-card";
 
-
-
-function SearchField({
-  value,
-  onChange,
-  trailing,
-}: {
-  value: string;
-  onChange: (text: string) => void;
-  /** An icon button inside the field, at the right (the voice filter). */
-  trailing?: React.ReactNode;
-}) {
-  const { t } = useTranslation("library");
-  const [text, setText] = useState(value);
-  const lastSent = useRef(value);
-
-  // Follow outside changes, such as Back or "Clear".
-  useEffect(() => {
-    if (value !== lastSent.current) {
-      lastSent.current = value;
-      setText(value);
-    }
-  }, [value]);
-
-  useEffect(() => {
-    if (text === lastSent.current) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      lastSent.current = text;
-      onChange(text);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [onChange, text]);
-
-  return (
-    <form
-      role="search"
-      className="relative min-w-0 flex-1"
-      onSubmit={(event) => {
-        event.preventDefault();
-        (document.activeElement as HTMLElement | null)?.blur();
-      }}
-    >
-      <label htmlFor="library-search" className="sr-only">
-        {t("search.label")}
-      </label>
-      <SearchIcon
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
-      />
-      <input
-        id="library-search"
-        type="search"
-        enterKeyHint="search"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        placeholder={t("search.placeholder")}
-        className={cn("h-11 w-full rounded-full border bg-card pl-11", trailing ? (text ? "pr-20" : "pr-12") : "pr-11", " text-base shadow-card outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 [&::-webkit-search-cancel-button]:hidden")}
-      />
-      {trailing ? (
-        <div className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center">
-          {text ? (
-            <button
-              type="button"
-              aria-label={t("search.clear")}
-              onClick={() => setText("")}
-              className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
-            >
-              <XIcon aria-hidden="true" className="size-4" />
-            </button>
-          ) : null}
-          {trailing}
-        </div>
-      ) : text ? (
-        <button
-          type="button"
-          aria-label={t("search.clear")}
-          onClick={() => setText("")}
-          className="absolute top-1/2 right-0.5 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
-        >
-          <XIcon aria-hidden="true" className="size-4" />
-        </button>
-      ) : null}
-    </form>
-  );
-}
 
 export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolean }) {
   const { t } = useTranslation("library");
@@ -173,6 +85,8 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
             <div className="flex items-center gap-2 lg:w-[28rem] lg:shrink-0">
               <SearchField
+                label={t("search.label")}
+                placeholder={t("search.placeholder")}
                 value={state.text}
                 onChange={(text) => setState({ text }, { replace: true })}
                 trailing={

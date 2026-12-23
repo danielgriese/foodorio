@@ -7,16 +7,28 @@
     "library": "Rezeptsammlung",
     "plan": "Essensplan",
     "captures": "Erfassungen",
-    "household": "Haushalt"
+    "household": "Haushalt",
+    "cellar": "Weinkeller",
+    "allWines": "Alle Weine",
+    "shops": "Händler"
   },
   "tabs": {
     "home": "Start",
     "library": "Rezepte",
     "plan": "Plan",
     "captures": "Erfasst",
-    "household": "Haushalt"
+    "household": "Haushalt",
+    "cellar": "Weinkeller",
+    "allWines": "Alle Weine",
+    "shops": "Händler"
   },
   "captureRecipe": "Rezept erfassen",
+  "captureWine": "Wein erfassen",
+  "mode": {
+    "label": "Rezepte oder Wein",
+    "recipes": "Rezepte",
+    "wine": "Wein"
+  },
   "pendingDrafts_one": "{{count}} Entwurf",
   "pendingDrafts_other": "{{count}} Entwürfe",
   "householdMember": "Haushaltsmitglied",

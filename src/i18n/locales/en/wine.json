@@ -1,0 +1,172 @@
+{
+  "add": "Add a Wine",
+  "edit": "Edit Wine",
+  "estimate": "estimated",
+  "judgment": "Wine judgment",
+  "optional": "optional",
+  "unknown": "Unknown",
+  "noVintage": "No vintage",
+  "date": "Date",
+  "skip": "Skip",
+  "about": "About",
+  "backLabel": "Back label",
+  "loadFailed": "The Wine collection could not be loaded.",
+  "searchOn": "Search on {{site}}",
+  "times": "×{{count}}",
+  "bottles_one": "{{count}} Bottle",
+  "bottles_other": "{{count}} Bottles",
+  "wines_one": "{{count}} Wine",
+  "wines_other": "{{count}} Wines",
+  "cellar": {
+    "title": "Cellar",
+    "noBottles": "No Bottle in the Cellar."
+  },
+  "all": {
+    "title": "All Wines",
+    "favorites": "Favorites"
+  },
+  "stock": {
+    "inCellar": "In the Cellar",
+    "empty": "None left"
+  },
+  "search": {
+    "label": "Search Wines",
+    "placeholder": "Search Wines"
+  },
+  "sort": {
+    "recent": "Newest first",
+    "producer": "By producer"
+  },
+  "filters": {
+    "description": "Choose filters, then show the Wines.",
+    "show_one": "Show {{count}} Wine",
+    "show_other": "Show {{count}} Wines",
+    "stock": "Bottles",
+    "judgments": "Wine judgment",
+    "styles": "Wine style",
+    "shops": "Shop",
+    "grapes": "Grape",
+    "regions": "Region",
+    "countries": "Country",
+    "hideNotForUs": "Hide \"Not for us\""
+  },
+  "empty": {
+    "collectionTitle": "No Wines yet",
+    "collectionBody": "Take a photo of a wine label. Foodorio reads the producer, the grapes and the region.",
+    "cellarTitle": "The Cellar is empty",
+    "cellarBody": "Add a Wine you bought, or add Bottles to a Wine in All Wines.",
+    "noMatchTitle": "No Wine matches",
+    "noMatchBody": "Remove a filter or change the search."
+  },
+  "fields": {
+    "producer": "Producer",
+    "name": "Name",
+    "nameHint": "optional, for example the cuvée",
+    "vintage": "Vintage",
+    "style": "Wine style",
+    "grapes": "Grapes",
+    "grape": "Grape",
+    "share": "Share in percent",
+    "addGrape": "Add grape",
+    "removeGrape": "Remove {{name}}",
+    "region": "Region",
+    "appellation": "Appellation",
+    "country": "Country"
+  },
+  "purchase": {
+    "title": "Purchases",
+    "add": "Add Bottles",
+    "edit": "Edit purchase",
+    "delete": "Delete purchase",
+    "none": "No purchase yet.",
+    "noShop": "No Shop",
+    "each": "{{price}} each",
+    "count": "Bottles",
+    "shop": "Shop",
+    "price": "Price per Bottle (€)"
+  },
+  "note": {
+    "title": "Notes",
+    "add": "Add note",
+    "delete": "Delete note",
+    "none": "No notes yet.",
+    "text": "Note",
+    "placeholder": "How did it taste?",
+    "place": "Place",
+    "placeHint": "optional, for example a restaurant"
+  },
+  "takeOut": {
+    "action": "Take out",
+    "title": "Take out a Bottle",
+    "from": "Take a Bottle out: {{name}}, {{count}} in the Cellar",
+    "done": "Bottle taken out",
+    "undo": "Undo",
+    "howWasIt": "How was it?"
+  },
+  "merge": {
+    "action": "Merge with another Wine",
+    "title": "Merge Wines",
+    "pick": "Which Wine is the same as {{name}}?",
+    "explain": "All Bottles, purchases and notes of \"{{from}}\" move to \"{{into}}\". Then \"{{from}}\" is deleted. You cannot undo this.",
+    "confirm": "Merge",
+    "another": "Pick another Wine"
+  },
+  "delete": {
+    "wine": "Delete Wine",
+    "wineTitle": "Delete this Wine?",
+    "wineBody": "Its Bottles, purchases and notes are deleted too. You cannot undo this.",
+    "purchaseTitle": "Delete this purchase?",
+    "purchaseBody": "Its Bottles that are still in the Cellar are deleted too. Bottles you took out stay in the history.",
+    "noteTitle": "Delete this note?",
+    "noteBody": "You cannot undo this."
+  },
+  "shops": {
+    "title": "Shops",
+    "intro": "Pick a Shop to see which Favorites to buy there again.",
+    "buyAgain_one": "{{count}} Favorite to buy again",
+    "buyAgain_other": "{{count}} Favorites to buy again",
+    "nothingToBuy": "No Favorite to buy again",
+    "visit": "Open the website of {{name}}",
+    "editLink": "Edit the link of {{name}}",
+    "link": "Web link",
+    "linkHint": "Add the website of this Shop. Leave the field empty to remove it.",
+    "emptyTitle": "No Shops yet",
+    "emptyBody": "A Shop shows here after you enter it with a purchase."
+  },
+  "capture": {
+    "title": "Capture a Wine",
+    "leave": "Leave without saving",
+    "frontTitle": "Photograph the front label",
+    "frontHint": "One bottle per photo. Foodorio reads the label and uses it as the image.",
+    "frontAction": "Take or choose a photo",
+    "withoutPhoto": "Enter without a photo",
+    "backTitle": "Add the back label?",
+    "backHint": "The back often names the grapes and the region.",
+    "backAction": "Add the back label",
+    "reading": "Reading the label",
+    "readingHint": "Foodorio reads the label and looks the Wine up. This takes about 5 seconds.",
+    "notRead": "Foodorio could not read this label. Enter the Wine yourself.",
+    "noProducer": "The label shows no producer. Enter it to continue.",
+    "severalWines": "The photo shows several Wines. Foodorio read only one. Check that it is the right one.",
+    "clearedName": "The name is empty: \"{{name}}\" is not a name of its own.",
+    "reviewTitle": "Check the Wine",
+    "frontPhoto": "Front label",
+    "changeCrop": "Change crop",
+    "cropTitle": "Crop the label",
+    "matchTitle_one": "Is this your Wine?",
+    "matchTitle_other": "Is it one of these Wines?",
+    "matchHint": "The label says \"{{name}}\". These are already in your Wine collection.",
+    "matchBottles_one": "{{count}} Bottle in the Cellar",
+    "matchBottles_other": "{{count}} Bottles in the Cellar",
+    "matchYes": "Yes",
+    "matchNo": "No, a new Wine",
+    "addsToExisting": "You add to a Wine you already have.",
+    "useNewImage": "Use the new photo as the image",
+    "bought": "We bought it",
+    "boughtHint": "Puts the Bottles in the Cellar.",
+    "drinking": "We're drinking it",
+    "drinkingHint": "Saves a note, for example from a restaurant. No Bottles.",
+    "save": "Just save it",
+    "saveHint": "Keeps the Wine in All Wines."
+  }
+}

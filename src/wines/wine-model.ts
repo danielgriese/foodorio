@@ -168,7 +168,7 @@ export function labelCrop(
     box.every((value) => value >= 0 && value <= 1000) &&
     bottom > top &&
     right > left &&
-    (bottom - top) * (right - left) >= 0.05 * 1_000_000;
+    (bottom - top) * (right - left) >= 0.1 * 1_000_000;
   const area = trusted
     ? {
         centerX: ((left + right) / 2000) * photo.width,

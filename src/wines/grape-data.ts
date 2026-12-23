@@ -132,6 +132,7 @@ nebbiolo | red | 8417 | Nebbiolo |  |  |  | Spanna, Chiavennasca
 barbera | red | 974 | Barbera
 dolcetto | red | 3626 | Dolcetto |  |  |  | Dolcetto Nero
 freisa | red | 4256 | Freisa
+uva-rara | red | 12830 | Uva Rara
 grignolino | red | 5019 | Grignolino
 brachetto | red | 15630 | Brachetto
 ruche | red | 10318 | Ruchè

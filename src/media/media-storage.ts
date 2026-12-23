@@ -275,8 +275,15 @@ export async function readImageForModel(
     throw new Error(`Media ${mediaId} has no file.`);
   }
 
-  const bytes = await readMediaBytes(media.filename);
+  return imageForModel(await readMediaBytes(media.filename));
+}
+
+/** Image bytes as an upright JPEG sized for model input. */
+export async function imageForModel(
+  bytes: Buffer,
+): Promise<{ mediaType: "image/jpeg"; data: string }> {
   const data = await sharp(bytes)
+    .rotate()
     .resize({
       width: MAX_MODEL_PHOTO_EDGE,
       height: MAX_MODEL_PHOTO_EDGE,

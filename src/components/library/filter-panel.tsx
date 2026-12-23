@@ -36,7 +36,7 @@ import {
   VIEW_ORDER,
 } from "./library-state";
 
-type FacetOption = { value: string; label: string; count: number };
+export type FacetOption = { value: string; label: string; count: number };
 
 export function FacetChip({
   label,
@@ -84,7 +84,7 @@ export function FacetChip({
   );
 }
 
-function Section({
+export function Section({
   title,
   icon: Icon,
   children,
@@ -109,7 +109,7 @@ function Section({
   );
 }
 
-function ChipGroup({
+export function ChipGroup({
   options,
   selected,
   onToggle,

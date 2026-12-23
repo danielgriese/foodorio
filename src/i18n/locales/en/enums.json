@@ -109,5 +109,20 @@
     "text": "Pasted text",
     "manual": "Written by hand",
     "photo": "Photo / book"
+  },
+  "wineStyle": {
+    "red": "Red",
+    "white": "White",
+    "rose": "Rosé",
+    "sparkling": "Sparkling",
+    "sweet": "Sweet",
+    "fortified": "Fortified",
+    "orange": "Orange"
+  },
+  "wineJudgment": {
+    "unrated": "Unrated",
+    "notForUs": "Not for us",
+    "good": "Good",
+    "favorite": "Favorite"
   }
 }
