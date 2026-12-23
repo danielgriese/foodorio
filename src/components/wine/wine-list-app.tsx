@@ -22,7 +22,12 @@ import { PAGE_WIDTH, PAGE_X, PageHeader } from "../page-layout";
 import { useTakeOut } from "./take-out";
 import { useWineCollection } from "./wine-data";
 import { WineDetailSheet } from "./wine-detail-sheet";
-import { ActiveWineFilters, WineFilterSheet, WineSortMenu } from "./wine-filter-controls";
+import {
+  ActiveWineFilters,
+  onlyFavorites,
+  WineFilterSheet,
+  WineSortMenu,
+} from "./wine-filter-controls";
 import { ModeSwitch } from "./wine-mode";
 import { PRICE_FORMAT, StyleDot, useVintageLabel, WineImage } from "./wine-parts";
 import {
@@ -77,7 +82,7 @@ export function WineListApp({ list }: { list: "cellar" | "all" }) {
   };
   const setFilters = (next: Partial<WineFilters>, { replace = false } = {}) =>
     router[replace ? "replace" : "push"](hrefOf({ ...filters, ...next }), { scroll: false });
-  const favorites = filters.judgments.length === 1 && filters.judgments[0] === "favorite";
+  const favorites = onlyFavorites(filters);
 
   return (
     <>
@@ -154,6 +159,7 @@ export function WineListApp({ list }: { list: "cellar" | "all" }) {
             shops={shops}
             filters={filters}
             fixedStock={inCellar}
+            quickChips={!inCellar}
             onChange={(next) => setFilters(next)}
           />
         </div>
@@ -191,16 +197,16 @@ export function WineListApp({ list }: { list: "cellar" | "all" }) {
                 onChange={(sort) => setFilters({ sort }, { replace: true })}
               />
             </div>
-            <ul className="grid gap-x-4 gap-y-2 md:grid-cols-2 2xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-2 2xl:grid-cols-3">
               {shown.map((wine) => (
                 <WineRow
                   key={wine.id}
                   wine={wine}
                   shops={shops}
-                  shopFilter={filters.shops}
+                  filters={filters}
                   href={hrefOf(filters, wine.id)}
                   judgment={
-                    wine.judgment === "unrated" ? null : label("wineJudgment", wine.judgment)
+                    wine.judgment === "unrated" || filters.judgments.length === 1 ? null : label("wineJudgment", wine.judgment)
                   }
                   onTakeOut={() => takeOut.start(wine)}
                 />
@@ -234,14 +240,14 @@ export function WineListApp({ list }: { list: "cellar" | "all" }) {
 function WineRow({
   wine,
   shops,
-  shopFilter,
+  filters,
   href,
   judgment,
   onTakeOut,
 }: {
   wine: Wine;
   shops: WineShop[];
-  shopFilter: string[];
+  filters: WineFilters;
   href: string;
   judgment: string | null;
   onTakeOut: () => void;
@@ -250,7 +256,7 @@ function WineRow({
   const language = useUiLanguage();
   const vintageLabel = useVintageLabel();
   const count = cellarCount(wine);
-  const bought = lastPurchase(wine, shopFilter);
+  const bought = lastPurchase(wine, filters.shops);
   const shop = shops.find(({ id }) => id === bought?.shopId);
   const price =
     bought?.pricePerBottle == null
@@ -258,7 +264,7 @@ function WineRow({
       : formatNumber(bought.pricePerBottle, language, PRICE_FORMAT);
   // With Bottles: which ones. Without: where to buy it again.
   const meta =
-    count > 0 && shopFilter.length === 0
+    count > 0 && filters.shops.length === 0
       ? cellarVintages(wine)
           .map((row) => `${vintageLabel(row.vintage)} ${t("times", { count: row.count })}`)
           .join(", ")
@@ -302,7 +308,7 @@ function WineRow({
           <span className="text-lg leading-5 font-semibold tabular-nums">{count}</span>
           <span className="text-[11px] leading-4 text-muted-foreground">{t("takeOut.action")}</span>
         </button>
-      ) : (
+      ) : filters.stock === "empty" ? null : (
         <span className="shrink-0 px-2 text-xs text-muted-foreground">{t("stock.empty")}</span>
       )}
     </li>

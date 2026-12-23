@@ -174,24 +174,33 @@ function WineFilterBody({
   );
 }
 
+export const onlyFavorites = (filters: WineFilters) =>
+  filters.judgments.length === 1 && filters.judgments[0] === "favorite";
+
 /** Removable chips for every active filter, with "Clear all" at the end. */
 export function ActiveWineFilters({
   wines,
   shops,
   filters,
   fixedStock,
+  quickChips,
   onChange,
-}: FilterProps & { onChange: (next: Partial<WineFilters>) => void }) {
+}: FilterProps & {
+  /** The header already shows Favorites and the stock as quick filters. */
+  quickChips: boolean;
+  onChange: (next: Partial<WineFilters>) => void;
+}) {
   const { t } = useTranslation("wine");
   const { t: tLibrary } = useTranslation("library");
   const facet = useWineFacet();
   const chips: { key: string; label: string; remove: Partial<WineFilters> }[] = [];
 
-  if (filters.stock && !fixedStock) {
+  if (filters.stock && !fixedStock && !quickChips) {
     chips.push({ key: "stock", label: t(`stock.${filters.stock}`), remove: { stock: null } });
   }
   for (const { key } of SECTIONS) {
     if (filters[key].length === 0) continue;
+    if (quickChips && key === "judgments" && onlyFavorites(filters)) continue;
     const options = facet({ wines, shops, filters }, key);
     for (const value of filters[key] as string[]) {
       chips.push({

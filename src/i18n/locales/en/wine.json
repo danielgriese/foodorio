@@ -155,7 +155,7 @@
     "cropTitle": "Crop the label",
     "matchTitle_one": "Is this your Wine?",
     "matchTitle_other": "Is it one of these Wines?",
-    "matchHint": "The label says \"{{name}}\". These are already in your Wine collection.",
+    "matchHint": "The label says \"{{name}}\". Already in your Wine collection:",
     "matchBottles_one": "{{count}} Bottle in the Cellar",
     "matchBottles_other": "{{count}} Bottles in the Cellar",
     "matchYes": "Yes",

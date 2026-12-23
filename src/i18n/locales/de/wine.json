@@ -155,7 +155,7 @@
     "cropTitle": "Etikett zuschneiden",
     "matchTitle_one": "Ist das dein Wein?",
     "matchTitle_other": "Ist es einer dieser Weine?",
-    "matchHint": "Auf dem Etikett steht „{{name}}“. Diese Auswahl ist schon in eurer Weinsammlung.",
+    "matchHint": "Auf dem Etikett steht „{{name}}“. Schon in eurer Weinsammlung:",
     "matchBottles_one": "{{count}} Flasche im Weinkeller",
     "matchBottles_other": "{{count}} Flaschen im Weinkeller",
     "matchYes": "Ja",

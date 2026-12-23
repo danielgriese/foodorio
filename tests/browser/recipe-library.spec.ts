@@ -123,13 +123,22 @@ async function writeRecipe(page: Page, title: string, addToTryQueue = true): Pro
   );
 }
 
-const views = (page: Page) => page.getByRole("navigation", { name: "Recipe views" });
+const views = (page: Page) => page.getByRole("group", { name: "Recipe views" });
 const card = (page: Page, title: string) =>
   page.getByTestId("recipe-card").filter({ hasText: title });
 
 async function openView(page: Page, view: RegExp): Promise<void> {
   await page.goto("/library");
-  await views(page).getByRole("button", { name: view }).click();
+  if (view.test("Try queue")) {
+    await views(page).getByRole("button", { name: view }).click({ timeout: 15_000 });
+    return;
+  }
+  // The other views are in the menu next to the Try queue.
+  await views(page).getByRole("button", { name: "Recipe views" }).click({ timeout: 15_000 });
+  await page.getByRole("menuitemradio", { name: view }).click({ timeout: 15_000 });
+  // The menu stays open after a choice and covers the cards.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
 }
 
 async function openRecipe(page: Page, title: string): Promise<void> {
@@ -469,7 +478,7 @@ test("the interface follows the member's language setting, not the browser", asy
   await sam.goto("/household");
   await expect(sam.locator("html")).toHaveAttribute("lang", "de");
   await expect(sam.getByRole("heading", { name: "Haushalt", exact: true })).toBeVisible();
-  await expect(sam.getByRole("link", { name: "Rezeptsammlung" })).toBeVisible();
+  await expect(sam.getByRole("link", { name: "Rezepte", exact: true })).toBeVisible();
 
   // The other member keeps their own language.
   const alex = await enter(browser, "alex");
@@ -486,4 +495,38 @@ test("the interface follows the member's language setting, not the browser", asy
 
   await sam.getByRole("radio", { name: "German" }).click();
   await expect(sam.getByRole("heading", { name: "Haushalt", exact: true })).toBeVisible();
+});
+
+test("a member adds a Wine, takes the Bottle out and finds it at the Shop", async ({ browser }) => {
+  const alex = await enter(browser, "alex");
+  const sam = await enter(browser, "sam");
+
+  await alex.getByRole("link", { name: "Wine", exact: true }).click();
+  await expect(alex.getByRole("heading", { name: "Cellar", exact: true })).toBeVisible();
+  await alex.getByRole("button", { name: "Capture a Wine" }).click();
+  await alex.getByRole("button", { name: "Enter without a photo" }).click();
+  await alex.getByLabel("Producer").fill("Weingut Beispiel");
+  await alex.getByRole("button", { name: "Continue" }).click();
+  await alex.getByRole("button", { name: /We bought it/ }).click();
+  await alex.getByLabel(/^Shop/).fill("Corner Wines");
+  await alex.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(alex).toHaveURL(/\/wine\?wine=\d+$/);
+
+  // The other member takes the only Bottle out and likes it.
+  await sam.goto("/wine");
+  await sam.getByRole("button", { name: /^Take a Bottle out: Weingut Beispiel/ }).click();
+  await expect(sam.getByRole("heading", { name: "Bottle taken out" })).toBeVisible();
+  await sam.getByRole("button", { name: "Favorite", exact: true }).click();
+  await sam.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(sam.getByText("The Cellar is empty")).toBeVisible();
+
+  // So it is a Favorite to buy again at that Shop.
+  await alex.goto("/wine/shops");
+  await alex.getByRole("link", { name: /Corner Wines/ }).click();
+  await expect(alex).toHaveURL(/\/wine\/all\?/);
+  await expect(alex.getByRole("link", { name: /Weingut Beispiel/ })).toBeVisible();
+
+  // The app opens in the mode that was used last.
+  await alex.goto("/");
+  await expect(alex).toHaveURL(/\/wine$/);
 });

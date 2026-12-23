@@ -38,6 +38,11 @@ export const DEMO_MEMBERS: Record<
 
 /** Collections that hold demo Household records, in a safe delete order. */
 const HOUSEHOLD_COLLECTIONS = [
+  "wine-notes",
+  "wine-bottles",
+  "wine-purchases",
+  "wines",
+  "wine-shops",
   "planned-recipes",
   "cook-soon-votes",
   "cookings",
