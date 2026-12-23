@@ -76,6 +76,9 @@ type Query {
 
   """Translation state of a Recipe for the calling member."""
   recipeTranslation(recipeId: Int!): RecipeTranslationState!
+
+  """The Household's whole Wine collection; the client filters it."""
+  wineCollection: WineCollection!
   quickPicks(limit: Int, exclude: [Int!]): [Recipe!]!
   recipeLibrary(visitId: String!, view: RecipeLibraryView!): [Recipe!]!
   recipe(id: Int!): Recipe!
@@ -11254,6 +11257,12 @@ enum PayloadLockedDocument_document_Relation_RelationTo {
   cook_soon_votes
   planned_recipes
   ingredients
+  grapes
+  wines
+  wine_shops
+  wine_purchases
+  wine_bottles
+  wine_notes
 }
 
 input PayloadLockedDocument_globalSlug_operator {
@@ -19489,6 +19498,107 @@ type RecipeTranslationStep {
   keptOriginal: Boolean!
 }
 
+type WineCollection {
+  wines: [Wine!]!
+  shops: [WineShop!]!
+}
+
+type Wine {
+  id: Int!
+  producer: String!
+  name: String
+  style: WineStyle
+  grapes: [WineGrape!]!
+  region: String
+
+  """ISO 3166 code."""
+  country: String
+  appellation: String
+  judgment: WineJudgment!
+  estimates: [WineEstimateField!]!
+  imageUrl: String
+  largeImageUrl: String
+  backImageUrl: String
+  createdAt: String!
+  bottles: [WineBottle!]!
+  purchases: [WinePurchase!]!
+  notes: [WineNote!]!
+}
+
+enum WineStyle {
+  red
+  white
+  rose
+  sparkling
+  sweet
+  fortified
+  orange
+}
+
+type WineGrape {
+  """The grape as written."""
+  name: String!
+
+  """Percent of the blend."""
+  share: Float
+
+  """Key of the Grape; null while unmapped."""
+  grapeKey: String
+  grapeName: String
+}
+
+enum WineJudgment {
+  unrated
+  notForUs
+  good
+  favorite
+}
+
+enum WineEstimateField {
+  style
+  grapes
+  region
+  country
+  appellation
+}
+
+type WineBottle {
+  id: Int!
+  vintage: Int
+
+  """Null while the Bottle is in the Cellar."""
+  takenOutOn: String
+}
+
+type WinePurchase {
+  id: Int!
+  count: Int!
+  vintage: Int
+  shopId: Int
+
+  """In euros."""
+  pricePerBottle: Float
+  purchasedOn: String
+}
+
+type WineNote {
+  id: Int!
+  text: String
+  vintage: Int
+  notedOn: String
+  place: String
+
+  """Null for a Former member."""
+  author: String
+  mine: Boolean!
+}
+
+type WineShop {
+  id: Int!
+  name: String!
+  url: String
+}
+
 type Mutation {
   createUser(data: mutationUserInput!, draft: Boolean): User
   updateUser(id: Int!, autosave: Boolean, data: mutationUserUpdateInput!, draft: Boolean, trash: Boolean): User
@@ -19646,6 +19756,22 @@ type Mutation {
   """Sets the calling member's app language."""
   setMyLanguage(language: AppLanguage!): AppLanguage!
   suggestRecipeIngredients(recipeId: Int!): RecipeIngredientSuggestions!
+  updateWine(wineId: Int!, wine: WineInput!): Boolean!
+  setWineJudgment(wineId: Int!, judgment: WineJudgment!): Boolean!
+
+  """Moves everything of one Wine to another and deletes the first."""
+  mergeWines(fromId: Int!, intoId: Int!): Boolean!
+  deleteWine(wineId: Int!): Boolean!
+  addWinePurchase(wineId: Int!, purchase: WinePurchaseInput!): Boolean!
+  updateWinePurchase(purchaseId: Int!, purchase: WinePurchaseInput!): Boolean!
+  deleteWinePurchase(purchaseId: Int!): Boolean!
+
+  """Takes one Bottle out of the Cellar and returns its id."""
+  takeOutBottle(wineId: Int!, vintage: Int, takenOutOn: String): Int!
+  putBottleBack(bottleId: Int!): Boolean!
+  addWineNote(wineId: Int!, note: WineNoteInput!): Boolean!
+  deleteWineNote(noteId: Int!): Boolean!
+  updateWineShop(shopId: Int!, url: String): Boolean!
   planRecipe(recipeId: Int!, date: String!): PlannedRecipe!
   movePlannedRecipe(plannedRecipeId: Int!, date: String!): PlannedRecipe!
   removePlannedRecipe(plannedRecipeId: Int!): Boolean!
@@ -19973,6 +20099,12 @@ enum PayloadLockedDocument_DocumentRelationshipInputRelationTo {
   cook_soon_votes
   planned_recipes
   ingredients
+  grapes
+  wines
+  wine_shops
+  wine_purchases
+  wine_bottles
+  wine_notes
 }
 
 input PayloadLockedDocument_UserRelationshipInput {
@@ -20016,6 +20148,12 @@ enum PayloadLockedDocumentUpdate_DocumentRelationshipInputRelationTo {
   cook_soon_votes
   planned_recipes
   ingredients
+  grapes
+  wines
+  wine_shops
+  wine_purchases
+  wine_bottles
+  wine_notes
 }
 
 input PayloadLockedDocumentUpdate_UserRelationshipInput {
@@ -20235,6 +20373,40 @@ An unsure model pick for one Recipe ingredient line; a member confirms or reject
 type IngredientSuggestion {
   original: String!
   ingredient: IngredientSummary!
+}
+
+input WineInput {
+  producer: String!
+  name: String
+  style: WineStyle
+  grapes: [WineGrapeInput!]
+  region: String
+  country: String
+  appellation: String
+  estimates: [WineEstimateField!]
+}
+
+input WineGrapeInput {
+  name: String!
+  share: Float
+  grapeKey: String
+}
+
+input WinePurchaseInput {
+  count: Int!
+  vintage: Int
+
+  """A new name creates the Shop."""
+  shopName: String
+  pricePerBottle: Float
+  purchasedOn: String
+}
+
+input WineNoteInput {
+  text: String
+  vintage: Int
+  notedOn: String
+  place: String
 }
 
 type CookingConfirmation {

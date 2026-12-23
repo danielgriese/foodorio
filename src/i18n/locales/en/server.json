@@ -168,5 +168,24 @@
     "addPhoto": "Add a photo.",
     "tooLarge": "A photo is too large (25 MB at most).",
     "notAnImage": "\"{{name}}\" is not an image Foodorio can read."
+  },
+  "wine": {
+    "notFound": "This is no longer in your Wine collection.",
+    "exists": "\"{{name}}\" is already in your Wine collection.",
+    "producerMissing": "Enter the producer.",
+    "textTooLong": "This text is too long. Use at most {{max}} characters.",
+    "shareInvalid": "A grape share is a percentage from 1 to 100.",
+    "vintageInvalid": "Enter the vintage as a year, for example 2021.",
+    "dateInvalid": "This date is not valid.",
+    "countInvalid": "Enter a number of Bottles from 1 to {{max}}.",
+    "countBelowTaken": "The number of Bottles cannot be lower than {{taken}}: that many are already taken out.",
+    "priceInvalid": "This price is not valid.",
+    "noBottleLeft": "No Bottle of this vintage is left in the Cellar.",
+    "mergeSame": "Pick another Wine to merge with.",
+    "noteEmpty": "Write a Wine note or enter a place.",
+    "noteNotYours": "You can delete only your own Wine notes.",
+    "linkInvalid": "This is not a web link.",
+    "notSaved": "The Wine could not be saved.",
+    "labelNotRead": "The label could not be read."
   }
 }

@@ -168,5 +168,24 @@
     "addPhoto": "Füge ein Foto hinzu.",
     "tooLarge": "Ein Foto ist zu groß (höchstens 25 MB).",
     "notAnImage": "„{{name}}“ ist kein Bild, das Foodorio lesen kann."
+  },
+  "wine": {
+    "notFound": "Das ist nicht mehr in eurer Weinsammlung.",
+    "exists": "„{{name}}“ ist schon in eurer Weinsammlung.",
+    "producerMissing": "Gib das Weingut ein.",
+    "textTooLong": "Dieser Text ist zu lang. Höchstens {{max}} Zeichen.",
+    "shareInvalid": "Ein Rebsortenanteil ist eine Prozentzahl von 1 bis 100.",
+    "vintageInvalid": "Gib den Jahrgang als Jahr ein, zum Beispiel 2021.",
+    "dateInvalid": "Dieses Datum ist ungültig.",
+    "countInvalid": "Gib eine Flaschenzahl von 1 bis {{max}} ein.",
+    "countBelowTaken": "Die Flaschenzahl kann nicht kleiner als {{taken}} sein: So viele sind schon entnommen.",
+    "priceInvalid": "Dieser Preis ist ungültig.",
+    "noBottleLeft": "Von diesem Jahrgang ist keine Flasche mehr im Weinkeller.",
+    "mergeSame": "Wähle einen anderen Wein zum Zusammenführen.",
+    "noteEmpty": "Schreib eine Weinnotiz oder gib einen Ort ein.",
+    "noteNotYours": "Du kannst nur deine eigenen Weinnotizen löschen.",
+    "linkInvalid": "Das ist kein Weblink.",
+    "notSaved": "Der Wein konnte nicht gespeichert werden.",
+    "labelNotRead": "Das Etikett konnte nicht gelesen werden."
   }
 }

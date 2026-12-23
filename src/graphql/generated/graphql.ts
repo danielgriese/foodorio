@@ -355,6 +355,61 @@ export type VoiceFilterStatus =
   | 'APPLIED'
   | 'NOTHING_UNDERSTOOD';
 
+export type WineEstimateField =
+  | 'appellation'
+  | 'country'
+  | 'grapes'
+  | 'region'
+  | 'style';
+
+export type WineGrapeInput = {
+  grapeKey?: string | null | undefined;
+  name: string;
+  share?: number | null | undefined;
+};
+
+export type WineInput = {
+  appellation?: string | null | undefined;
+  country?: string | null | undefined;
+  estimates?: Array<WineEstimateField> | null | undefined;
+  grapes?: Array<WineGrapeInput> | null | undefined;
+  name?: string | null | undefined;
+  producer: string;
+  region?: string | null | undefined;
+  style?: WineStyle | null | undefined;
+};
+
+export type WineJudgment =
+  | 'favorite'
+  | 'good'
+  | 'notForUs'
+  | 'unrated';
+
+export type WineNoteInput = {
+  notedOn?: string | null | undefined;
+  place?: string | null | undefined;
+  text?: string | null | undefined;
+  vintage?: number | null | undefined;
+};
+
+export type WinePurchaseInput = {
+  count: number;
+  pricePerBottle?: number | null | undefined;
+  purchasedOn?: string | null | undefined;
+  /** A new name creates the Shop. */
+  shopName?: string | null | undefined;
+  vintage?: number | null | undefined;
+};
+
+export type WineStyle =
+  | 'fortified'
+  | 'orange'
+  | 'red'
+  | 'rose'
+  | 'sparkling'
+  | 'sweet'
+  | 'white';
+
 export type CaptureDraftContentFieldsFragment = { title: string | null, description: string | null, imageUrl: string | null, servings: number | null, yieldText: string | null, prepTimeMinutes: number | null, cookTimeMinutes: number | null, totalTimeMinutes: number | null, tags: Array<string> | null, course: CaptureDraft_Course | null, cuisine: CaptureDraft_Cuisine | null, occasion: CaptureDraft_Occasion | null, diets: Array<CaptureDraft_Diets> | null, difficulty: CaptureDraft_Difficulty | null, estimatedFields: Array<CaptureDraft_EstimatedFields> | null, notes: string | null, publisher: string | null, creatorName: string | null, instructionsHandoff: boolean | null, image: { id: number, url: string | null, alt: string | null, sizes: { hero: { url: string | null } | null } | null } | null, ingredients: Array<{ id: string | null, heading: string | null, original: string | null, quantity: number | null, quantityMax: number | null, unit: string | null, name: string | null, qualifiers: string | null }> | null, steps: Array<{ id: string | null, heading: string | null, text: string | null }> | null };
 
 export type PendingCapturesQueryVariables = Exact<{ [key: string]: never; }>;
@@ -737,6 +792,106 @@ export type VoiceFilterMutationVariables = Exact<{
 
 export type VoiceFilterMutation = { voiceFilter: { status: VoiceFilterStatus, heard: string | null, filters: string | null } };
 
+export type WineCollectionQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type WineCollectionQuery = { wineCollection: { wines: Array<{ id: number, producer: string, name: string | null, style: WineStyle | null, region: string | null, country: string | null, appellation: string | null, judgment: WineJudgment, estimates: Array<WineEstimateField>, imageUrl: string | null, largeImageUrl: string | null, backImageUrl: string | null, createdAt: string, grapes: Array<{ name: string, share: number | null, grapeKey: string | null, grapeName: string | null }>, bottles: Array<{ id: number, vintage: number | null, takenOutOn: string | null }>, purchases: Array<{ id: number, count: number, vintage: number | null, shopId: number | null, pricePerBottle: number | null, purchasedOn: string | null }>, notes: Array<{ id: number, text: string | null, vintage: number | null, notedOn: string | null, place: string | null, author: string | null, mine: boolean }> }>, shops: Array<{ id: number, name: string, url: string | null }> } };
+
+export type WineFieldsFragment = { id: number, producer: string, name: string | null, style: WineStyle | null, region: string | null, country: string | null, appellation: string | null, judgment: WineJudgment, estimates: Array<WineEstimateField>, imageUrl: string | null, largeImageUrl: string | null, backImageUrl: string | null, createdAt: string, grapes: Array<{ name: string, share: number | null, grapeKey: string | null, grapeName: string | null }>, bottles: Array<{ id: number, vintage: number | null, takenOutOn: string | null }>, purchases: Array<{ id: number, count: number, vintage: number | null, shopId: number | null, pricePerBottle: number | null, purchasedOn: string | null }>, notes: Array<{ id: number, text: string | null, vintage: number | null, notedOn: string | null, place: string | null, author: string | null, mine: boolean }> };
+
+export type UpdateWineMutationVariables = Exact<{
+  wineId: number;
+  wine: WineInput;
+}>;
+
+
+export type UpdateWineMutation = { updateWine: boolean };
+
+export type SetWineJudgmentMutationVariables = Exact<{
+  wineId: number;
+  judgment: WineJudgment;
+}>;
+
+
+export type SetWineJudgmentMutation = { setWineJudgment: boolean };
+
+export type MergeWinesMutationVariables = Exact<{
+  fromId: number;
+  intoId: number;
+}>;
+
+
+export type MergeWinesMutation = { mergeWines: boolean };
+
+export type DeleteWineMutationVariables = Exact<{
+  wineId: number;
+}>;
+
+
+export type DeleteWineMutation = { deleteWine: boolean };
+
+export type AddWinePurchaseMutationVariables = Exact<{
+  wineId: number;
+  purchase: WinePurchaseInput;
+}>;
+
+
+export type AddWinePurchaseMutation = { addWinePurchase: boolean };
+
+export type UpdateWinePurchaseMutationVariables = Exact<{
+  purchaseId: number;
+  purchase: WinePurchaseInput;
+}>;
+
+
+export type UpdateWinePurchaseMutation = { updateWinePurchase: boolean };
+
+export type DeleteWinePurchaseMutationVariables = Exact<{
+  purchaseId: number;
+}>;
+
+
+export type DeleteWinePurchaseMutation = { deleteWinePurchase: boolean };
+
+export type TakeOutBottleMutationVariables = Exact<{
+  wineId: number;
+  vintage?: number | null | undefined;
+  takenOutOn?: string | null | undefined;
+}>;
+
+
+export type TakeOutBottleMutation = { takeOutBottle: number };
+
+export type PutBottleBackMutationVariables = Exact<{
+  bottleId: number;
+}>;
+
+
+export type PutBottleBackMutation = { putBottleBack: boolean };
+
+export type AddWineNoteMutationVariables = Exact<{
+  wineId: number;
+  note: WineNoteInput;
+}>;
+
+
+export type AddWineNoteMutation = { addWineNote: boolean };
+
+export type DeleteWineNoteMutationVariables = Exact<{
+  noteId: number;
+}>;
+
+
+export type DeleteWineNoteMutation = { deleteWineNote: boolean };
+
+export type UpdateWineShopMutationVariables = Exact<{
+  shopId: number;
+  url?: string | null | undefined;
+}>;
+
+
+export type UpdateWineShopMutation = { updateWineShop: boolean };
+
 export class TypedDocumentString<TResult, TVariables>
   extends String
   implements DocumentTypeDecoration<TResult, TVariables>
@@ -1016,6 +1171,51 @@ export const RecipeTranslationStateFieldsFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"RecipeTranslationStateFields"}) as unknown as TypedDocumentString<RecipeTranslationStateFieldsFragment, unknown>;
+export const WineFieldsFragmentDoc = new TypedDocumentString(`
+    fragment WineFields on Wine {
+  id
+  producer
+  name
+  style
+  grapes {
+    name
+    share
+    grapeKey
+    grapeName
+  }
+  region
+  country
+  appellation
+  judgment
+  estimates
+  imageUrl
+  largeImageUrl
+  backImageUrl
+  createdAt
+  bottles {
+    id
+    vintage
+    takenOutOn
+  }
+  purchases {
+    id
+    count
+    vintage
+    shopId
+    pricePerBottle
+    purchasedOn
+  }
+  notes {
+    id
+    text
+    vintage
+    notedOn
+    place
+    author
+    mine
+  }
+}
+    `, {"fragmentName":"WineFields"}) as unknown as TypedDocumentString<WineFieldsFragment, unknown>;
 export const PendingCapturesDocument = new TypedDocumentString(`
     query PendingCaptures {
   CaptureDrafts(limit: 100, sort: "-createdAt") {
@@ -1892,3 +2092,119 @@ export const VoiceFilterDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<VoiceFilterMutation, VoiceFilterMutationVariables>;
+export const WineCollectionDocument = new TypedDocumentString(`
+    query WineCollection {
+  wineCollection {
+    wines {
+      ...WineFields
+    }
+    shops {
+      id
+      name
+      url
+    }
+  }
+}
+    fragment WineFields on Wine {
+  id
+  producer
+  name
+  style
+  grapes {
+    name
+    share
+    grapeKey
+    grapeName
+  }
+  region
+  country
+  appellation
+  judgment
+  estimates
+  imageUrl
+  largeImageUrl
+  backImageUrl
+  createdAt
+  bottles {
+    id
+    vintage
+    takenOutOn
+  }
+  purchases {
+    id
+    count
+    vintage
+    shopId
+    pricePerBottle
+    purchasedOn
+  }
+  notes {
+    id
+    text
+    vintage
+    notedOn
+    place
+    author
+    mine
+  }
+}`) as unknown as TypedDocumentString<WineCollectionQuery, WineCollectionQueryVariables>;
+export const UpdateWineDocument = new TypedDocumentString(`
+    mutation UpdateWine($wineId: Int!, $wine: WineInput!) {
+  updateWine(wineId: $wineId, wine: $wine)
+}
+    `) as unknown as TypedDocumentString<UpdateWineMutation, UpdateWineMutationVariables>;
+export const SetWineJudgmentDocument = new TypedDocumentString(`
+    mutation SetWineJudgment($wineId: Int!, $judgment: WineJudgment!) {
+  setWineJudgment(wineId: $wineId, judgment: $judgment)
+}
+    `) as unknown as TypedDocumentString<SetWineJudgmentMutation, SetWineJudgmentMutationVariables>;
+export const MergeWinesDocument = new TypedDocumentString(`
+    mutation MergeWines($fromId: Int!, $intoId: Int!) {
+  mergeWines(fromId: $fromId, intoId: $intoId)
+}
+    `) as unknown as TypedDocumentString<MergeWinesMutation, MergeWinesMutationVariables>;
+export const DeleteWineDocument = new TypedDocumentString(`
+    mutation DeleteWine($wineId: Int!) {
+  deleteWine(wineId: $wineId)
+}
+    `) as unknown as TypedDocumentString<DeleteWineMutation, DeleteWineMutationVariables>;
+export const AddWinePurchaseDocument = new TypedDocumentString(`
+    mutation AddWinePurchase($wineId: Int!, $purchase: WinePurchaseInput!) {
+  addWinePurchase(wineId: $wineId, purchase: $purchase)
+}
+    `) as unknown as TypedDocumentString<AddWinePurchaseMutation, AddWinePurchaseMutationVariables>;
+export const UpdateWinePurchaseDocument = new TypedDocumentString(`
+    mutation UpdateWinePurchase($purchaseId: Int!, $purchase: WinePurchaseInput!) {
+  updateWinePurchase(purchaseId: $purchaseId, purchase: $purchase)
+}
+    `) as unknown as TypedDocumentString<UpdateWinePurchaseMutation, UpdateWinePurchaseMutationVariables>;
+export const DeleteWinePurchaseDocument = new TypedDocumentString(`
+    mutation DeleteWinePurchase($purchaseId: Int!) {
+  deleteWinePurchase(purchaseId: $purchaseId)
+}
+    `) as unknown as TypedDocumentString<DeleteWinePurchaseMutation, DeleteWinePurchaseMutationVariables>;
+export const TakeOutBottleDocument = new TypedDocumentString(`
+    mutation TakeOutBottle($wineId: Int!, $vintage: Int, $takenOutOn: String) {
+  takeOutBottle(wineId: $wineId, vintage: $vintage, takenOutOn: $takenOutOn)
+}
+    `) as unknown as TypedDocumentString<TakeOutBottleMutation, TakeOutBottleMutationVariables>;
+export const PutBottleBackDocument = new TypedDocumentString(`
+    mutation PutBottleBack($bottleId: Int!) {
+  putBottleBack(bottleId: $bottleId)
+}
+    `) as unknown as TypedDocumentString<PutBottleBackMutation, PutBottleBackMutationVariables>;
+export const AddWineNoteDocument = new TypedDocumentString(`
+    mutation AddWineNote($wineId: Int!, $note: WineNoteInput!) {
+  addWineNote(wineId: $wineId, note: $note)
+}
+    `) as unknown as TypedDocumentString<AddWineNoteMutation, AddWineNoteMutationVariables>;
+export const DeleteWineNoteDocument = new TypedDocumentString(`
+    mutation DeleteWineNote($noteId: Int!) {
+  deleteWineNote(noteId: $noteId)
+}
+    `) as unknown as TypedDocumentString<DeleteWineNoteMutation, DeleteWineNoteMutationVariables>;
+export const UpdateWineShopDocument = new TypedDocumentString(`
+    mutation UpdateWineShop($shopId: Int!, $url: String) {
+  updateWineShop(shopId: $shopId, url: $url)
+}
+    `) as unknown as TypedDocumentString<UpdateWineShopMutation, UpdateWineShopMutationVariables>;

@@ -42,7 +42,9 @@ export type ModelKind =
   /** Recipe translation on a member's request (text in, text out). */
   | "translation"
   /** Ingredient mapping: picks catalog Ingredients for unmapped lines. */
-  | "ingredients";
+  | "ingredients"
+  /** Photos of a wine label, and the lookup of the Wine they show. */
+  | "wine";
 
 type Env = Record<string, string | undefined>;
 
@@ -59,6 +61,7 @@ export const MODEL_ENV_VARS: Record<ModelKind, string> = {
   voice: "GEMINI_VOICE_MODEL",
   translation: "GEMINI_TRANSLATION_MODEL",
   ingredients: "GEMINI_INGREDIENTS_MODEL",
+  wine: "GEMINI_WINE_MODEL",
 };
 
 export const MODEL_MAX_RETRIES = 3;

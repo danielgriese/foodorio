@@ -1,6 +1,6 @@
 # Foodorio
 
-Foodorio gives a household a curated recipe library and a shared queue of recipes it wants to try. Meal planning is a secondary use of that collection.
+Foodorio gives a household a curated recipe library and a shared queue of recipes it wants to try. Meal planning is a secondary use of that collection. A Wine collection with its Cellar sits beside the recipe library.
 
 ## Language
 
@@ -72,7 +72,7 @@ The optional elapsed duration from starting a Recipe until it is ready, includin
 _Avoid_: Total effort, Preparation time
 
 **Estimate**:
-A value for a Recipe's servings, Preparation time, Cooking time, Total time, difficulty, Occasion, course, cuisine, or diets that Foodorio inferred at Capture because the Source did not state it. It is a good-sense guess from the ingredients, their amounts, and the method, never an invented ingredient, amount, or step; a value the Source states always wins, and content without ingredients or steps gets none. A Recipe and its Capture draft keep one list of the fields that hold Estimates, and Foodorio shows them with a quiet marker. When a Household member saves a changed value, that value is theirs and no longer an Estimate.
+A value for a Recipe's servings, Preparation time, Cooking time, Total time, difficulty, Occasion, course, cuisine, or diets that Foodorio inferred at Capture because the Source did not state it, or a value for a Wine's Wine style, Wine grapes and their shares, region, country, or appellation that Foodorio inferred or looked up because the label did not print it. It is a good-sense guess from the ingredients, their amounts, and the method, never an invented ingredient, amount, or step; a value the Source states always wins, and content without ingredients or steps gets none. A Recipe and its Capture draft keep one list of the fields that hold Estimates, and Foodorio shows them with a quiet marker. When a Household member saves a changed value, that value is theirs and no longer an Estimate.
 _Avoid_: Guess, default, suggestion (for these fields), hallucination
 
 **Occasion**:
@@ -193,6 +193,58 @@ _Avoid_: Cooking note, source correction
 **Recipe share**:
 A live, read-only view of a household's current Recipe offered outside that household, excluding Recipe notes and Cooking history. It creates no recipient-owned Recipe until explicit import; the imported copy is independent, same-Source imports preserve an existing Recipe, and revocation or deletion ends only future access.
 _Avoid_: Shared household Recipe, automatic copy
+
+**Wine collection**:
+The Household's record of every Wine it cares about: Wines it owns now, Wines it drank and might buy again, and Wines it tasted elsewhere, for example in a restaurant. A Wine stays in the Wine collection when its last Bottle is gone.
+_Avoid_: Wine list, cellar (for the whole collection)
+
+**Wine**:
+The identity of a wine in a Household's Wine collection: its producer and its name or cuvée, with what is known about it, such as grapes, region, and style. The vintage is not part of a Wine's identity; it belongs to the Bottles and Wine purchases, so the 2019 and the 2021 of one cuvée are one Wine. A Wine may have no Bottles at all. Its identity is its producer and its name; a Wine with no separate name, for example an estate wine, has only its producer, and two Wines with the same producer and the same name, or both without a name, are one Wine. The Household judges a Wine once, as a whole, with its Wine judgment; Household members add Wine notes. A Wine has no Discard: a Wine the Household does not like stays in the Wine collection, so the Household does not buy it again. Wine deletion removes it permanently.
+_Avoid_: Bottle, label, vintage, cellar entry
+
+**Wine style**:
+The preset that says what kind of wine a Wine is: red, white, rosé, sparkling, sweet, fortified, or orange.
+_Avoid_: Colour, type, category
+
+**Grape**:
+The Foodorio-owned canonical identity of a grape variety, shared across Households and referenced by Wine grapes. A Grape has one canonical name; other names for the same variety, such as Shiraz for Syrah or Grauburgunder for Pinot Gris, are Grape aliases.
+_Avoid_: Variety, cépage, raw grape text
+
+**Grape catalog**:
+The Foodorio-maintained shared set of Grapes and approved Grape aliases. Like the Ingredient catalog, it grows only through centrally managed changes, never directly through Household activity.
+_Avoid_: Household grape list
+
+**Wine grape**:
+A grape entry on a Wine that keeps the name as written and an optional share in percent of the blend, and references a Grape when the identity is clear: by an approved Grape alias or a confident model pick. An unknown grape, for example a new PIWI variety, stays unmapped and shows under its written name. The shares need not add up to 100; a share printed on the label is the label's, a looked-up share is an Estimate.
+_Avoid_: Grape (for the entry), blend component
+
+**Wine judgment**:
+The Household's one current verdict on a Wine: Unrated, Not for us, Good, or Favorite. Favorite means the Household wants the Wine again and again. A rating from outside Foodorio is never a Wine judgment, and Foodorio does not keep one.
+_Avoid_: Rating, score, stars, Favorite flag
+
+**Wine note**:
+A Household-member-attributed observation about a Wine, which may name a vintage, a date, and a place, for example the restaurant where the Household drank it. A Wine the Household tasted elsewhere is a Wine with Wine notes and no Bottles. Like a Recipe note, it keeps a Former member placeholder when its author's membership ends.
+_Avoid_: Tasting, review, tasting note (as a separate record)
+
+**Bottle**:
+One physical bottle of a Wine, of a known or unknown vintage, that the Household owns or owned. A Bottle is in the Cellar until a Household member takes it out, whether the Household drank it, gave it away, or poured it away; Foodorio records no reason. It then stays in the Wine's history.
+_Avoid_: Wine, stock, inventory item
+
+**Cellar**:
+The Household's Bottles that are not yet taken out, wherever they are stored. It answers "what wine do we have at home". It is one place: Foodorio does not track where in the home a Bottle lies.
+_Avoid_: Wine collection, inventory, stock
+
+**Wine purchase**:
+One buying of Bottles of one Wine: the number of Bottles, and, when known, the date, the Shop, the price per Bottle, and the vintage. A gift is a Wine purchase without a Shop or a price. Changing or deleting a Wine purchase changes its Bottles that are still in the Cellar, never those already taken out. Recording it adds that number of Bottles to the Cellar, and it answers "where did we buy this, and for how much" when the Household wants to buy the Wine again.
+_Avoid_: Order, receipt
+
+**Shop**:
+A place where the Household buys Wine, online or in person, for example a wine merchant or a wine app. It is a reusable name within one Household, with an optional web link.
+_Avoid_: Store, vendor, merchant (as the term)
+
+**Wine Capture**:
+A Household member's attempt to add a Wine from photos of its label: the front, and optionally the back. Foodorio reads the label and looks the Wine up, and the member confirms the producer and the name, picks an existing Wine when Foodorio finds a likely one, and says whether the Household bought the Bottles, is drinking the Wine now, or only keeps it. A Wine Capture has no draft: it ends when the member saves or leaves, and only a save changes the Wine collection.
+_Avoid_: Capture (which makes a Recipe), label scan, import
 
 **Share message**:
 An optional message written specifically for the recipients of a Recipe share. It is distinct from the household's private Recipe notes.

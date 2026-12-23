@@ -12,6 +12,7 @@ import * as migration_20261213_125637_instagram_playback from './20261213_125637
 import * as migration_20261213_185114_video_read_at from './20261213_185114_video_read_at';
 import * as migration_20261213_202140_recipe_folders from './20261213_202140_recipe_folders';
 import * as migration_20261213_205536_recipe_translations from './20261213_205536_recipe_translations';
+import * as migration_20261223_161527_wine_collection from './20261223_161527_wine_collection';
 
 export const migrations = [
   {
@@ -82,6 +83,11 @@ export const migrations = [
   {
     up: migration_20261213_205536_recipe_translations.up,
     down: migration_20261213_205536_recipe_translations.down,
-    name: '20261213_205536_recipe_translations'
+    name: '20261213_205536_recipe_translations',
+  },
+  {
+    up: migration_20261223_161527_wine_collection.up,
+    down: migration_20261223_161527_wine_collection.down,
+    name: '20261223_161527_wine_collection'
   },
 ];

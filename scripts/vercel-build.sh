@@ -27,4 +27,5 @@ esac
 
 npx payload run src/ingredients/sync-catalog.cli.ts
 npx payload run src/ingredients/backfill-recipe-ingredients.cli.ts
+npx payload run src/wines/sync-grapes.cli.ts
 npx next build
