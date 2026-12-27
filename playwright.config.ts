@@ -2,7 +2,7 @@ import { pathToFileURL } from "node:url";
 
 import { defineConfig } from "@playwright/test";
 
-import { fixedPostgresTestDatabaseUrl } from "./tests/helpers/postgres-test-database";
+import { browserTestDatabaseName, fixedPostgresTestDatabaseUrl } from "./tests/helpers/postgres-test-database";
 
 const browserTestPort = process.env.BROWSER_TEST_PORT ?? "3000";
 const browserTestOrigin = `http://127.0.0.1:${browserTestPort}`;
@@ -30,7 +30,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
-      DATABASE_URL: fixedPostgresTestDatabaseUrl("foodorio_browser_test"),
+      DATABASE_URL: fixedPostgresTestDatabaseUrl(browserTestDatabaseName()),
       BROWSER_TEST_FAKE_OUTSIDE: "true",
       GOOGLE_GENERATIVE_AI_API_KEY: "browser-test-fake-model",
       NODE_OPTIONS: `--import ${fakeOutside}`,

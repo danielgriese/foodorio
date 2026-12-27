@@ -37,8 +37,13 @@ test("trial sessions share one Household without exposing other tenants", async 
     "data-household-id",
     householdId!,
   );
+  // The interface shows in the member's language. Other journeys change it, so
+  // this one sets its own.
+  const language = await samPage.request.post("/api/graphql", {
+    data: { query: "mutation { setMyLanguage(language: DE) }" },
+  });
+  expect(await language.json()).toEqual({ data: { setMyLanguage: "DE" } });
   await samPage.goto("/household");
-  // The interface shows in the member's language; the default is German.
   const members = samPage.getByRole("region", { name: /mitglieder/i });
   await expect(members.getByText("Alex", { exact: true })).toBeVisible();
   await expect(members.getByText("Sam", { exact: true })).toBeVisible();

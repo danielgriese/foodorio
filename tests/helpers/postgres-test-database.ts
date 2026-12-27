@@ -102,6 +102,15 @@ export function fixedPostgresTestDatabaseUrl(databaseName: string) {
   return databaseUrl(databaseName);
 }
 
+/**
+ * The database of one browser suite run. The port is part of the name: suites
+ * that run at the same time from several checkouts need different ports, so
+ * they never drop or share each other's database.
+ */
+export function browserTestDatabaseName() {
+  return `foodorio_browser_test_${process.env.BROWSER_TEST_PORT ?? "3000"}`;
+}
+
 export async function recreateFixedPostgresTestDatabase(databaseName: string) {
   const admin = new pg.Client({ connectionString: adminDatabaseUrl() });
   await admin.connect();
