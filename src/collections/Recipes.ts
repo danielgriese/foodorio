@@ -324,6 +324,13 @@ export const Recipes: CollectionConfig = {
       admin: { description: "Original language (ISO 639-1), e.g. de, en, it." },
     },
     {
+      // When the running automatic translation was queued; null when none
+      // runs (src/recipes/automatic-translation.ts).
+      name: "translationQueuedAt",
+      type: "date",
+      admin: { readOnly: true, description: "Set while the automatic translation runs." },
+    },
+    {
       // The title of the stored, fresh translation into the signed-in
       // member's language; null otherwise. Lists show it instead of the
       // title; library text search matches both.

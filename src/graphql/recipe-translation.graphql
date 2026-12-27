@@ -4,6 +4,7 @@ fragment RecipeTranslationStateFields on RecipeTranslationState {
   recipeLanguage
   canTranslate
   stale
+  translating
   translation {
     language
     sourceLanguage

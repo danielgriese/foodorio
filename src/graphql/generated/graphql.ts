@@ -690,21 +690,21 @@ export type UpdateRecipeMutationVariables = Exact<{
 
 export type UpdateRecipeMutation = { updateRecipe: { id: number } };
 
-export type RecipeTranslationStateFieldsFragment = { recipeId: number, memberLanguage: AppLanguage, recipeLanguage: string | null, canTranslate: boolean, stale: boolean, translation: { language: AppLanguage, sourceLanguage: string | null, title: string, description: string | null, notes: string | null, translatedAt: string, ingredients: Array<{ heading: string | null, text: string, name: string | null, qualifiers: string | null, keptOriginal: boolean }>, steps: Array<{ heading: string | null, text: string, keptOriginal: boolean }> } | null };
+export type RecipeTranslationStateFieldsFragment = { recipeId: number, memberLanguage: AppLanguage, recipeLanguage: string | null, canTranslate: boolean, stale: boolean, translating: boolean, translation: { language: AppLanguage, sourceLanguage: string | null, title: string, description: string | null, notes: string | null, translatedAt: string, ingredients: Array<{ heading: string | null, text: string, name: string | null, qualifiers: string | null, keptOriginal: boolean }>, steps: Array<{ heading: string | null, text: string, keptOriginal: boolean }> } | null };
 
 export type RecipeTranslationQueryVariables = Exact<{
   recipeId: number;
 }>;
 
 
-export type RecipeTranslationQuery = { recipeTranslation: { recipeId: number, memberLanguage: AppLanguage, recipeLanguage: string | null, canTranslate: boolean, stale: boolean, translation: { language: AppLanguage, sourceLanguage: string | null, title: string, description: string | null, notes: string | null, translatedAt: string, ingredients: Array<{ heading: string | null, text: string, name: string | null, qualifiers: string | null, keptOriginal: boolean }>, steps: Array<{ heading: string | null, text: string, keptOriginal: boolean }> } | null } };
+export type RecipeTranslationQuery = { recipeTranslation: { recipeId: number, memberLanguage: AppLanguage, recipeLanguage: string | null, canTranslate: boolean, stale: boolean, translating: boolean, translation: { language: AppLanguage, sourceLanguage: string | null, title: string, description: string | null, notes: string | null, translatedAt: string, ingredients: Array<{ heading: string | null, text: string, name: string | null, qualifiers: string | null, keptOriginal: boolean }>, steps: Array<{ heading: string | null, text: string, keptOriginal: boolean }> } | null } };
 
 export type TranslateRecipeMutationVariables = Exact<{
   recipeId: number;
 }>;
 
 
-export type TranslateRecipeMutation = { translateRecipe: { status: TranslateRecipeStatus, state: { recipeId: number, memberLanguage: AppLanguage, recipeLanguage: string | null, canTranslate: boolean, stale: boolean, translation: { language: AppLanguage, sourceLanguage: string | null, title: string, description: string | null, notes: string | null, translatedAt: string, ingredients: Array<{ heading: string | null, text: string, name: string | null, qualifiers: string | null, keptOriginal: boolean }>, steps: Array<{ heading: string | null, text: string, keptOriginal: boolean }> } | null } } };
+export type TranslateRecipeMutation = { translateRecipe: { status: TranslateRecipeStatus, state: { recipeId: number, memberLanguage: AppLanguage, recipeLanguage: string | null, canTranslate: boolean, stale: boolean, translating: boolean, translation: { language: AppLanguage, sourceLanguage: string | null, title: string, description: string | null, notes: string | null, translatedAt: string, ingredients: Array<{ heading: string | null, text: string, name: string | null, qualifiers: string | null, keptOriginal: boolean }>, steps: Array<{ heading: string | null, text: string, keptOriginal: boolean }> } | null } } };
 
 export type SetMyLanguageMutationVariables = Exact<{
   language: AppLanguage;
@@ -994,6 +994,7 @@ export const RecipeTranslationStateFieldsFragmentDoc = new TypedDocumentString(`
   recipeLanguage
   canTranslate
   stale
+  translating
   translation {
     language
     sourceLanguage
@@ -1799,6 +1800,7 @@ export const RecipeTranslationDocument = new TypedDocumentString(`
   recipeLanguage
   canTranslate
   stale
+  translating
   translation {
     language
     sourceLanguage
@@ -1835,6 +1837,7 @@ export const TranslateRecipeDocument = new TypedDocumentString(`
   recipeLanguage
   canTranslate
   stale
+  translating
   translation {
     language
     sourceLanguage

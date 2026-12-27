@@ -39,7 +39,7 @@ export type ModelKind =
   | "video"
   /** A spoken Recipe library filter request (audio input). */
   | "voice"
-  /** Recipe translation on a member's request (text in, text out). */
+  /** Recipe translation after each save, or on request (text in, text out). */
   | "translation"
   /** Ingredient mapping: picks catalog Ingredients for unmapped lines. */
   | "ingredients";

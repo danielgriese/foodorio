@@ -16,6 +16,7 @@ import {
 } from "../collections/fields/recipe-content-fields";
 import { cacheRemoteImage } from "../media/media-storage";
 import type { CaptureDraft, Recipe } from "../payload-types";
+import { queueRecipeTranslations } from "../recipes/automatic-translation";
 import { INGREDIENT_PICKS_CONTEXT } from "../ingredients/recipe-ingredient-mapping";
 import {
   normalizeRecipeContent,
@@ -624,6 +625,8 @@ export async function confirmCapture(
       await commitTransaction(req);
     }
 
+    await queueRecipeTranslations(req, recipe);
+
     return recipe;
   } catch (error) {
     await killTransaction(req);
@@ -716,7 +719,7 @@ export async function updateRecipeContent(
     ? relationshipIdOrNull(recipe.image)
     : await resolveImage(req, content.imageUrl, recipe, content.title);
 
-  return req.payload.update({
+  const updated = await req.payload.update({
     collection: "recipes",
     id: recipe.id,
     data: {
@@ -735,6 +738,9 @@ export async function updateRecipeContent(
     overrideAccess: false,
     req,
   });
+  await queueRecipeTranslations(req, updated);
+
+  return updated;
 }
 
 /**

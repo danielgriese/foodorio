@@ -3913,6 +3913,7 @@ type Recipe {
   alsoSeenOn: [Source!]
   title: String!
   language: String
+  translationQueuedAt: DateTime
   translatedTitle: String
   linkOnly: Boolean
   description: String
@@ -4147,6 +4148,7 @@ input Recipe_where {
   alsoSeenOn: Recipe_alsoSeenOn_operator
   title: Recipe_title_operator
   language: Recipe_language_operator
+  translationQueuedAt: Recipe_translationQueuedAt_operator
   translatedTitle: Recipe_translatedTitle_operator
   linkOnly: Recipe_linkOnly_operator
   description: Recipe_description_operator
@@ -4243,6 +4245,17 @@ input Recipe_language_operator {
   in: [String]
   not_in: [String]
   all: [String]
+  exists: Boolean
+}
+
+input Recipe_translationQueuedAt_operator {
+  equals: DateTime
+  not_equals: DateTime
+  greater_than_equal: DateTime
+  greater_than: DateTime
+  less_than_equal: DateTime
+  less_than: DateTime
+  like: DateTime
   exists: Boolean
 }
 
@@ -4809,6 +4822,7 @@ input Recipe_where_and {
   alsoSeenOn: Recipe_alsoSeenOn_operator
   title: Recipe_title_operator
   language: Recipe_language_operator
+  translationQueuedAt: Recipe_translationQueuedAt_operator
   translatedTitle: Recipe_translatedTitle_operator
   linkOnly: Recipe_linkOnly_operator
   description: Recipe_description_operator
@@ -4868,6 +4882,7 @@ input Recipe_where_or {
   alsoSeenOn: Recipe_alsoSeenOn_operator
   title: Recipe_title_operator
   language: Recipe_language_operator
+  translationQueuedAt: Recipe_translationQueuedAt_operator
   translatedTitle: Recipe_translatedTitle_operator
   linkOnly: Recipe_linkOnly_operator
   description: Recipe_description_operator
@@ -4939,6 +4954,7 @@ type RecipesDocAccessFields {
   alsoSeenOn: RecipesDocAccessFields_alsoSeenOn
   title: RecipesDocAccessFields_title
   language: RecipesDocAccessFields_language
+  translationQueuedAt: RecipesDocAccessFields_translationQueuedAt
   translatedTitle: RecipesDocAccessFields_translatedTitle
   linkOnly: RecipesDocAccessFields_linkOnly
   description: RecipesDocAccessFields_description
@@ -5090,6 +5106,29 @@ type RecipesDocAccessFields_language_Update {
 }
 
 type RecipesDocAccessFields_language_Delete {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_translationQueuedAt {
+  create: RecipesDocAccessFields_translationQueuedAt_Create
+  read: RecipesDocAccessFields_translationQueuedAt_Read
+  update: RecipesDocAccessFields_translationQueuedAt_Update
+  delete: RecipesDocAccessFields_translationQueuedAt_Delete
+}
+
+type RecipesDocAccessFields_translationQueuedAt_Create {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_translationQueuedAt_Read {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_translationQueuedAt_Update {
+  permission: Boolean!
+}
+
+type RecipesDocAccessFields_translationQueuedAt_Delete {
   permission: Boolean!
 }
 
@@ -14175,6 +14214,7 @@ type RecipesFields {
   alsoSeenOn: RecipesFields_alsoSeenOn
   title: RecipesFields_title
   language: RecipesFields_language
+  translationQueuedAt: RecipesFields_translationQueuedAt
   translatedTitle: RecipesFields_translatedTitle
   linkOnly: RecipesFields_linkOnly
   description: RecipesFields_description
@@ -14326,6 +14366,29 @@ type RecipesFields_language_Update {
 }
 
 type RecipesFields_language_Delete {
+  permission: Boolean!
+}
+
+type RecipesFields_translationQueuedAt {
+  create: RecipesFields_translationQueuedAt_Create
+  read: RecipesFields_translationQueuedAt_Read
+  update: RecipesFields_translationQueuedAt_Update
+  delete: RecipesFields_translationQueuedAt_Delete
+}
+
+type RecipesFields_translationQueuedAt_Create {
+  permission: Boolean!
+}
+
+type RecipesFields_translationQueuedAt_Read {
+  permission: Boolean!
+}
+
+type RecipesFields_translationQueuedAt_Update {
+  permission: Boolean!
+}
+
+type RecipesFields_translationQueuedAt_Delete {
   permission: Boolean!
 }
 
@@ -19455,6 +19518,9 @@ type RecipeTranslationState {
   canTranslate: Boolean!
   translation: RecipeTranslationText
   stale: Boolean!
+
+  """The automatic translation of the last save is still running."""
+  translating: Boolean!
 }
 
 """The language a Household member reads Recipes in."""

@@ -207,7 +207,7 @@ Every model call goes to Google Gemini through the AI SDK Google provider
 | estimates | Diets, course, cuisine, Occasion, tags, and Estimates for content read without the model; `npm run recipes:estimate` | `GEMINI_ESTIMATES_MODEL` |
 | video | Read from video | `GEMINI_VIDEO_MODEL` |
 | voice | Voice filter in the Recipe library | `GEMINI_VOICE_MODEL` |
-| translation | Recipe translation on a member's request (Recipe detail) | `GEMINI_TRANSLATION_MODEL` |
+| translation | Recipe translation after each save, and `npm run recipes:translate` | `GEMINI_TRANSLATION_MODEL` |
 | ingredients | Ingredient model pick for lines the alias mapping leaves unmapped (at Capture and "Suggest Ingredients") | `GEMINI_INGREDIENTS_MODEL` |
 
 - **Default:** `gemini-3.5-flash-lite` for text, estimates, video, voice, translation and ingredients ($0.30
@@ -295,10 +295,24 @@ Minuten von Cookidoo". Code: `src/recipes/voice-filter.ts` (server),
 
 ### Recipe translation
 
-A member translates a Recipe into their app language (German or English)
-on Recipe detail. Code: `src/recipes/recipe-translation.ts`. The Recipe
-keeps its original text; the translation is stored per Recipe and language
-(`recipe-translations`) and every member of the Household sees it.
+Foodorio translates every saved Recipe into every app language
+(`APP_LANGUAGES` in `src/recipes/languages.ts`: German and English). Code:
+`src/recipes/recipe-translation.ts`. The Recipe keeps its original text; the
+translation is stored per Recipe and language (`recipe-translations`) and
+every member of the Household sees it.
+
+- **Automatic:** a confirmed Capture, a written Recipe and an edit each start
+  a durable run (`src/recipes/automatic-translation.ts`,
+  `src/workflows/recipe-translation.ts`), one model call per missing
+  language. Recipe detail shows "Translating…" meanwhile. If a run fails, it
+  offers "Translate to …".
+- **Stored Recipes:** `RECIPES_TRANSLATE_LIMIT=50 npm run recipes:translate`
+  translates Recipes saved before this was automatic (at most
+  `RECIPES_TRANSLATE_LIMIT` Recipes per run, default 50). It is safe to
+  rerun and runs only by hand.
+- **Another language:** add its code to `APP_LANGUAGES`, create a migration
+  (the code is a database enum), add the interface texts (`docs/i18n.md`),
+  then run `npm run recipes:translate`.
 
 - **Numbers never change.** The model translates the words; every number
   of a line must come back as written ("1,5" stays "1,5"). A line that lost
