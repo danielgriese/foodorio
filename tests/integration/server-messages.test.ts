@@ -29,6 +29,7 @@ const PLACEHOLDER = /\{\{\s*([\w.]+)\s*\}\}/g;
 const SAMPLES: Record<string, string>[] = [
   {
     max: "30",
+    taken: "2",
     status: "403",
     number: "3",
     site: "plantkitchen.example",
@@ -39,6 +40,7 @@ const SAMPLES: Record<string, string>[] = [
   },
   {
     max: "6",
+    taken: "11",
     status: "404",
     number: "12",
     site: "the-cook.co.uk",

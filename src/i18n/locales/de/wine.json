@@ -1,0 +1,172 @@
+{
+  "add": "Wein erfassen",
+  "edit": "Wein bearbeiten",
+  "estimate": "geschätzt",
+  "judgment": "Bewertung",
+  "optional": "optional",
+  "unknown": "Unbekannt",
+  "noVintage": "Ohne Jahrgang",
+  "date": "Datum",
+  "skip": "Überspringen",
+  "about": "Über den Wein",
+  "backLabel": "Rückenetikett",
+  "loadFailed": "Die Weinsammlung konnte nicht geladen werden.",
+  "searchOn": "Auf {{site}} suchen",
+  "times": "×{{count}}",
+  "bottles_one": "{{count}} Flasche",
+  "bottles_other": "{{count}} Flaschen",
+  "wines_one": "{{count}} Wein",
+  "wines_other": "{{count}} Weine",
+  "cellar": {
+    "title": "Weinkeller",
+    "noBottles": "Keine Flasche im Weinkeller."
+  },
+  "all": {
+    "title": "Alle Weine",
+    "favorites": "Favoriten"
+  },
+  "stock": {
+    "inCellar": "Im Weinkeller",
+    "empty": "Keine mehr da"
+  },
+  "search": {
+    "label": "Weine suchen",
+    "placeholder": "Weine suchen"
+  },
+  "sort": {
+    "recent": "Neueste zuerst",
+    "producer": "Nach Weingut"
+  },
+  "filters": {
+    "description": "Wähle Filter und zeig dann die Weine an.",
+    "show_one": "{{count}} Wein anzeigen",
+    "show_other": "{{count}} Weine anzeigen",
+    "stock": "Flaschen",
+    "judgments": "Bewertung",
+    "styles": "Weinart",
+    "shops": "Händler",
+    "grapes": "Rebsorte",
+    "regions": "Region",
+    "countries": "Land",
+    "hideNotForUs": "„Nichts für uns“ ausblenden"
+  },
+  "empty": {
+    "collectionTitle": "Noch keine Weine",
+    "collectionBody": "Fotografiere ein Weinetikett. Foodorio liest Weingut, Rebsorten und Region.",
+    "cellarTitle": "Der Weinkeller ist leer",
+    "cellarBody": "Erfasse einen gekauften Wein oder füge unter „Alle Weine“ Flaschen hinzu.",
+    "noMatchTitle": "Kein Wein passt",
+    "noMatchBody": "Entferne einen Filter oder ändere die Suche."
+  },
+  "fields": {
+    "producer": "Weingut",
+    "name": "Name",
+    "nameHint": "optional, zum Beispiel die Cuvée",
+    "vintage": "Jahrgang",
+    "style": "Weinart",
+    "grapes": "Rebsorten",
+    "grape": "Rebsorte",
+    "share": "Anteil in Prozent",
+    "addGrape": "Rebsorte hinzufügen",
+    "removeGrape": "{{name}} entfernen",
+    "region": "Region",
+    "appellation": "Appellation",
+    "country": "Land"
+  },
+  "purchase": {
+    "title": "Käufe",
+    "add": "Flaschen hinzufügen",
+    "edit": "Kauf bearbeiten",
+    "delete": "Kauf löschen",
+    "none": "Noch kein Kauf.",
+    "noShop": "Ohne Händler",
+    "each": "je {{price}}",
+    "count": "Flaschen",
+    "shop": "Händler",
+    "price": "Preis pro Flasche (€)"
+  },
+  "note": {
+    "title": "Notizen",
+    "add": "Notiz hinzufügen",
+    "delete": "Notiz löschen",
+    "none": "Noch keine Notizen.",
+    "text": "Notiz",
+    "placeholder": "Wie hat er geschmeckt?",
+    "place": "Ort",
+    "placeHint": "optional, zum Beispiel ein Restaurant"
+  },
+  "takeOut": {
+    "action": "Entnehmen",
+    "title": "Flasche entnehmen",
+    "from": "Flasche entnehmen: {{name}}, {{count}} im Weinkeller",
+    "done": "Flasche entnommen",
+    "undo": "Rückgängig",
+    "howWasIt": "Wie war er?"
+  },
+  "merge": {
+    "action": "Mit anderem Wein zusammenführen",
+    "title": "Weine zusammenführen",
+    "pick": "Welcher Wein ist derselbe wie {{name}}?",
+    "explain": "Alle Flaschen, Käufe und Notizen von „{{from}}“ gehen zu „{{into}}“. Danach wird „{{from}}“ gelöscht. Du kannst das nicht rückgängig machen.",
+    "confirm": "Zusammenführen",
+    "another": "Anderen Wein wählen"
+  },
+  "delete": {
+    "wine": "Wein löschen",
+    "wineTitle": "Diesen Wein löschen?",
+    "wineBody": "Seine Flaschen, Käufe und Notizen werden auch gelöscht. Du kannst das nicht rückgängig machen.",
+    "purchaseTitle": "Diesen Kauf löschen?",
+    "purchaseBody": "Seine Flaschen, die noch im Weinkeller sind, werden auch gelöscht. Entnommene Flaschen bleiben erhalten.",
+    "noteTitle": "Diese Notiz löschen?",
+    "noteBody": "Du kannst das nicht rückgängig machen."
+  },
+  "shops": {
+    "title": "Händler",
+    "intro": "Wähle einen Händler und sieh, welche Favoriten du dort nachkaufen kannst.",
+    "buyAgain_one": "{{count}} Favorit zum Nachkaufen",
+    "buyAgain_other": "{{count}} Favoriten zum Nachkaufen",
+    "nothingToBuy": "Kein Favorit zum Nachkaufen",
+    "visit": "Website von {{name}} öffnen",
+    "editLink": "Link von {{name}} bearbeiten",
+    "link": "Weblink",
+    "linkHint": "Füge die Website dieses Händlers hinzu. Lass das Feld leer, um sie zu entfernen.",
+    "emptyTitle": "Noch keine Händler",
+    "emptyBody": "Ein Händler erscheint hier, sobald du ihn bei einem Kauf einträgst."
+  },
+  "capture": {
+    "title": "Wein erfassen",
+    "leave": "Ohne Speichern verlassen",
+    "frontTitle": "Vorderetikett fotografieren",
+    "frontHint": "Eine Flasche pro Foto. Foodorio liest das Etikett und nimmt es als Bild.",
+    "frontAction": "Foto aufnehmen oder wählen",
+    "withoutPhoto": "Ohne Foto eingeben",
+    "backTitle": "Rückenetikett hinzufügen?",
+    "backHint": "Hinten stehen oft Rebsorten und Region.",
+    "backAction": "Rückenetikett hinzufügen",
+    "reading": "Etikett wird gelesen",
+    "readingHint": "Foodorio liest das Etikett und schlägt den Wein nach. Das dauert etwa 5 Sekunden.",
+    "notRead": "Foodorio konnte dieses Etikett nicht lesen. Gib den Wein selbst ein.",
+    "noProducer": "Auf dem Etikett steht kein Weingut. Gib es ein, um fortzufahren.",
+    "severalWines": "Das Foto zeigt mehrere Weine. Foodorio hat nur einen gelesen. Prüfe, ob es der richtige ist.",
+    "clearedName": "Der Name ist leer: „{{name}}“ ist kein eigener Name.",
+    "reviewTitle": "Wein prüfen",
+    "frontPhoto": "Vorderetikett",
+    "changeCrop": "Ausschnitt ändern",
+    "cropTitle": "Etikett zuschneiden",
+    "matchTitle_one": "Ist das dein Wein?",
+    "matchTitle_other": "Ist es einer dieser Weine?",
+    "matchHint": "Auf dem Etikett steht „{{name}}“. Schon in eurer Weinsammlung:",
+    "matchBottles_one": "{{count}} Flasche im Weinkeller",
+    "matchBottles_other": "{{count}} Flaschen im Weinkeller",
+    "matchYes": "Ja",
+    "matchNo": "Nein, ein neuer Wein",
+    "addsToExisting": "Du ergänzt einen Wein, den ihr schon habt.",
+    "useNewImage": "Neues Foto als Bild verwenden",
+    "bought": "Wir haben ihn gekauft",
+    "boughtHint": "Legt die Flaschen in den Weinkeller.",
+    "drinking": "Wir trinken ihn gerade",
+    "drinkingHint": "Speichert eine Notiz, zum Beispiel aus dem Restaurant. Ohne Flaschen.",
+    "save": "Nur speichern",
+    "saveHint": "Der Wein steht dann unter „Alle Weine“."
+  }
+}

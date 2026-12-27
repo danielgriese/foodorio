@@ -109,5 +109,20 @@
     "text": "Eingefügter Text",
     "manual": "Selbst geschrieben",
     "photo": "Foto / Buch"
+  },
+  "wineStyle": {
+    "red": "Rotwein",
+    "white": "Weißwein",
+    "rose": "Rosé",
+    "sparkling": "Schaumwein",
+    "sweet": "Süßwein",
+    "fortified": "Likörwein",
+    "orange": "Orangewein"
+  },
+  "wineJudgment": {
+    "unrated": "Unbewertet",
+    "notForUs": "Nichts für uns",
+    "good": "Gut",
+    "favorite": "Favorit"
   }
 }

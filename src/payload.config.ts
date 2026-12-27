@@ -9,6 +9,7 @@ import { CreatorWebsites } from "./collections/CreatorWebsites";
 import { Media } from "./collections/Media";
 import { CookSoonVotes } from "./collections/CookSoonVotes";
 import { Cookings } from "./collections/Cookings";
+import { Grapes } from "./collections/Grapes";
 import { HouseholdMemberships } from "./collections/HouseholdMemberships";
 import { Households } from "./collections/Households";
 import { Ingredients } from "./collections/Ingredients";
@@ -22,6 +23,7 @@ import { ShareTokens } from "./collections/ShareTokens";
 import { SourceSnapshots } from "./collections/SourceSnapshots";
 import { Sources } from "./collections/Sources";
 import { Users } from "./collections/Users";
+import { WineBottles, WineNotes, WinePurchases, Wines, WineShops } from "./collections/Wines";
 import { captureMutations } from "./graphql/capture-mutations";
 import { householdMemberMutations } from "./graphql/household-member-mutations";
 import { shareTokenMutations, shareTokenQueries } from "./graphql/share-token-graphql";
@@ -44,6 +46,7 @@ import {
 } from "./graphql/recipe-translation-graphql";
 import { recipeLibrarySearchQuery } from "./graphql/recipe-library-search-query";
 import { voiceFilterMutations } from "./graphql/voice-filter-mutation";
+import { wineMutations, wineQueries } from "./graphql/wine-graphql";
 import { quickPicks } from "./recipes/quick-picks";
 import { startTryQueueVisit } from "./recipes/try-queue-visits";
 
@@ -75,6 +78,12 @@ export default buildConfig({
     CookSoonVotes,
     PlannedRecipes,
     Ingredients,
+    Grapes,
+    Wines,
+    WineShops,
+    WinePurchases,
+    WineBottles,
+    WineNotes,
   ],
   db: databaseAdapter,
   editor: lexicalEditor(),
@@ -103,6 +112,7 @@ export default buildConfig({
         ...shareTokenQueries(GraphQL),
         ...recipeFolderQueries(GraphQL),
         ...recipeTranslationQueries(GraphQL),
+        ...wineQueries(GraphQL),
         quickPicks: {
           type: new GraphQL.GraphQLNonNull(
             new GraphQL.GraphQLList(new GraphQL.GraphQLNonNull(recipeType)),
@@ -181,6 +191,7 @@ export default buildConfig({
         ...voiceFilterMutations(GraphQL),
         ...recipeTranslationMutations(GraphQL),
         ...ingredientMutations(GraphQL),
+        ...wineMutations(GraphQL),
         ...mealPlanMutations(GraphQL, {
           plannedRecipe: collections["planned-recipes"].graphQL!.type,
           cookingConfirmation,

@@ -31,6 +31,7 @@ import { Logo } from "./logo";
 import { localToday } from "./meal-plan";
 import { PAGE_WIDTH, PAGE_X, PageHeader } from "./page-layout";
 import { RecipeCard, RecipeCardSkeleton } from "./recipe-card";
+import { ModeSwitch } from "./wine/wine-mode";
 
 const RAIL_LIMIT = 12;
 
@@ -375,7 +376,11 @@ export function HomeApp({ voiceFilter = false }: { voiceFilter?: boolean }) {
             </Link>
           ) : null
         }
-      />
+      >
+        <div className={cn(PAGE_WIDTH, PAGE_X, "pb-2 lg:hidden")}>
+          <ModeSwitch />
+        </div>
+      </PageHeader>
       <main className={cn(PAGE_WIDTH, "flex flex-1 flex-col gap-5 pt-2 pb-10 lg:gap-10")}>
         <SearchLauncher voiceFilter={voiceFilter} />
         {isPending ? (

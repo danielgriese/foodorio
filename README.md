@@ -27,6 +27,7 @@ Domain terms are defined in [CONTEXT.md](CONTEXT.md).
    ```bash
    npm run provision:trial      # trial Household (Alex, Sam) used by the tests
    npm run ingredients:sync     # loads the Ingredient catalog
+   npm run grapes:sync          # loads the Grape catalog for Wines
    npm run ingredients:backfill # maps existing Recipe lines; safe to rerun
    npm run recipes:estimate     # optional: Estimates for stored Recipes (model calls)
    ```
@@ -114,7 +115,7 @@ It never creates the trial or isolation Households.
 | `GCS_PRIVATE_KEY` | with `GCS_BUCKET` | Service account private key (PEM, `\n` escapes allowed). A credential. |
 | `VIDEO_DOWNLOADER_URL` | no | URL of the video download service (`https://foodorio-video-downloader-x74ph32sda-ey.a.run.app`), no path. Needs the `GCS_*` values: the service writes into that bucket, and `GCS_CLIENT_EMAIL` signs the ID token it requires. Unset: Foodorio uses only the direct video link, as before. Not a secret. |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | for full Capture | Gemini API key for every model call (see "Models" below). Use a paid-tier key only: on the free tier Google may use the content to improve its products. Unset: Instagram captions, photos, pasted text, and pages without recipe data fall back to basic page data, no Estimates are suggested, and no video is read. A credential. |
-| `GEMINI_TEXT_MODEL`, `GEMINI_VISION_MODEL`, `GEMINI_ESTIMATES_MODEL`, `GEMINI_VIDEO_MODEL`, `GEMINI_VOICE_MODEL`, `GEMINI_TRANSLATION_MODEL` | no | Override the model id for one kind of call. Default `gemini-3.5-flash-lite`; photos `gemini-4-hydrogen` (`src/extraction/models.ts`). |
+| `GEMINI_TEXT_MODEL`, `GEMINI_VISION_MODEL`, `GEMINI_ESTIMATES_MODEL`, `GEMINI_VIDEO_MODEL`, `GEMINI_VOICE_MODEL`, `GEMINI_TRANSLATION_MODEL`, `GEMINI_WINE_MODEL` | no | Override the model id for one kind of call. Default `gemini-3.5-flash-lite`; photos `gemini-4-hydrogen` (`src/extraction/models.ts`). |
 | `DATABASE_POOL_MAX` | no | Maximum open Postgres connections per process. Default 10. The integration suite sets 3. |
 
 ## How Capture works
@@ -208,6 +209,7 @@ Every model call goes to Google Gemini through the AI SDK Google provider
 | video | Read from video | `GEMINI_VIDEO_MODEL` |
 | voice | Voice filter in the Recipe library | `GEMINI_VOICE_MODEL` |
 | translation | Recipe translation after each save, and `npm run recipes:translate` | `GEMINI_TRANSLATION_MODEL` |
+| wine | Wine Capture: the label read and the lookup of what the label does not say | `GEMINI_WINE_MODEL` |
 | ingredients | Ingredient model pick for lines the alias mapping leaves unmapped (at Capture and "Suggest Ingredients") | `GEMINI_INGREDIENTS_MODEL` |
 
 - **Default:** `gemini-3.5-flash-lite` for text, estimates, video, voice, translation and ingredients ($0.30

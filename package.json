@@ -16,6 +16,7 @@
     "payload": "payload",
     "ingredients:sync": "payload run src/ingredients/sync-catalog.cli.ts",
     "ingredients:backfill": "payload run src/ingredients/backfill-recipe-ingredients.cli.ts",
+    "grapes:sync": "payload run src/wines/sync-grapes.cli.ts",
     "recipes:estimate": "payload run src/recipes/estimate-recipes.cli.ts",
     "recipes:translate": "payload run src/recipes/translate-recipes.cli.ts",
     "provision:trial": "payload run src/provisioning/provision-trial-household.cli.ts",

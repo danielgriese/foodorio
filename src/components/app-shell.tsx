@@ -3,15 +3,18 @@
 import {
   BookOpenIcon,
   CalendarDaysIcon,
+  GrapeIcon,
   HomeIcon,
   InboxIcon,
   KeyRoundIcon,
   PlusIcon,
+  StoreIcon,
   UsersIcon,
+  WineIcon,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 
 import { Spinner } from "@/components/ui/spinner";
@@ -22,8 +25,17 @@ import { usePendingCaptures } from "./capture-drafts-data";
 import { useMe } from "./app-data";
 import { CaptureSheetProvider, useCaptureSheet } from "./capture-sheet";
 import { Logo } from "./logo";
+import { type AppMode, ModeSwitch, useAppMode, useRememberedMode } from "./wine/wine-mode";
 
-type NavKey = "home" | "library" | "plan" | "captures" | "household";
+type NavKey =
+  | "home"
+  | "library"
+  | "plan"
+  | "captures"
+  | "household"
+  | "cellar"
+  | "allWines"
+  | "shops";
 
 type NavItem = {
   href: string;
@@ -33,7 +45,14 @@ type NavItem = {
   match: (pathname: string) => boolean;
 };
 
-const NAV_ITEMS: NavItem[] = [
+const HOUSEHOLD: NavItem = {
+  href: "/household",
+  key: "household",
+  icon: UsersIcon,
+  match: (path) => path.startsWith("/household"),
+};
+
+const RECIPE_ITEMS: NavItem[] = [
   { href: "/", key: "home", icon: HomeIcon, match: (path) => path === "/" || path.startsWith("/picks") },
   {
     href: "/library",
@@ -55,13 +74,37 @@ const NAV_ITEMS: NavItem[] = [
     // Writing a recipe is one of the Capture ways in.
     match: (path) => path.startsWith("/captures") || path === "/recipes/new",
   },
+];
+
+const WINE_ITEMS: NavItem[] = [
+  { href: "/wine", key: "cellar", icon: WineIcon, match: (path) => path === "/wine" },
   {
-    href: "/household",
-    key: "household",
-    icon: UsersIcon,
-    match: (path) => path.startsWith("/household"),
+    href: "/wine/all",
+    key: "allWines",
+    icon: GrapeIcon,
+    match: (path) => path.startsWith("/wine/all"),
+  },
+  {
+    href: "/wine/shops",
+    key: "shops",
+    icon: StoreIcon,
+    match: (path) => path.startsWith("/wine/shops"),
   },
 ];
+
+const NAV_ITEMS: Record<AppMode, NavItem[]> = { recipes: RECIPE_ITEMS, wine: WINE_ITEMS };
+
+/** The "+" of a mode: a Recipe Capture sheet, or the Wine Capture screen. */
+function useAdd(): { mode: AppMode; label: string; add: () => void } {
+  const { t } = useTranslation("nav");
+  const mode = useAppMode();
+  const router = useRouter();
+  const { open } = useCaptureSheet();
+
+  return mode === "wine"
+    ? { mode, label: t("captureWine"), add: () => router.push("/wine/add") }
+    : { mode, label: t("captureRecipe"), add: open };
+}
 
 function usePendingCount(): number {
   const { data } = usePendingCaptures();
@@ -91,7 +134,7 @@ function CountBadge({ count, className }: { count: number; className?: string })
 function SideNav({ pathname }: { pathname: string }) {
   const { t } = useTranslation("nav");
   const pending = usePendingCount();
-  const { open } = useCaptureSheet();
+  const { mode, label, add } = useAdd();
   const { data } = useMe();
   const member = data?.meProductAccess?.user?.membership;
 
@@ -101,16 +144,17 @@ function SideNav({ pathname }: { pathname: string }) {
         <Logo className="size-9" />
         <span className="font-heading text-2xl font-semibold tracking-tight">Foodorio</span>
       </Link>
+      <ModeSwitch className="-mb-2" />
       <button
         type="button"
-        onClick={open}
+        onClick={add}
         className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground shadow-raised transition-colors hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <PlusIcon aria-hidden="true" className="size-5" />
-        {t("captureRecipe")}
+        {label}
       </button>
       <nav aria-label={t("main")} className="flex flex-col gap-1">
-        {NAV_ITEMS.map((item) => {
+        {[...NAV_ITEMS[mode], HOUSEHOLD].map((item) => {
           const active = item.match(pathname);
           const Icon = item.icon;
 
@@ -173,9 +217,9 @@ export function MemberAvatar({
 function BottomTabBar({ pathname }: { pathname: string }) {
   const { t } = useTranslation("nav");
   const pending = usePendingCount();
-  const { open } = useCaptureSheet();
+  const { mode, label, add } = useAdd();
   // Household is not a tab on phones: Home links to it from the avatar.
-  const [home, library, plan, captures] = NAV_ITEMS;
+  const items = NAV_ITEMS[mode];
 
   const tab = (item: NavItem) => {
     const active = item.match(pathname);
@@ -214,20 +258,19 @@ function BottomTabBar({ pathname }: { pathname: string }) {
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/92 pb-safe shadow-bar backdrop-blur-xl lg:hidden"
     >
       <div className="mx-auto flex max-w-xl items-stretch px-1">
-        {tab(home)}
-        {tab(library)}
+        {/* Equal sides keep the "+" in the middle, with any number of tabs. */}
+        <div className="flex flex-2">{items.slice(0, 2).map(tab)}</div>
         <div className="flex flex-1 items-start justify-center">
           <button
             type="button"
-            onClick={open}
-            aria-label={t("captureRecipe")}
+            onClick={add}
+            aria-label={label}
             className="-mt-5 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-raised ring-4 ring-background transition-transform active:scale-95 focus-visible:ring-ring/60 focus-visible:outline-none"
           >
             <PlusIcon aria-hidden="true" className="size-7" strokeWidth={2.25} />
           </button>
         </div>
-        {tab(plan)}
-        {tab(captures)}
+        <div className="flex flex-2">{items.slice(2).map(tab)}</div>
       </div>
     </nav>
   );
@@ -256,13 +299,14 @@ function AccessNeeded({ message }: { message?: string }) {
 
 /** Screens where a sticky action bar replaces the mobile tab bar. */
 function hidesTabBar(pathname: string): boolean {
-  return /^\/recipes\/\d+(?:\/edit)?\/?$/.test(pathname);
+  return /^\/recipes\/\d+(?:\/edit)?\/?$/.test(pathname) || pathname === "/wine/add";
 }
 
 function ShellFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { data, error, isPending } = useMe();
   const membership = data?.meProductAccess?.user?.membership;
+  useRememberedMode();
 
   if (isPending) {
     return (

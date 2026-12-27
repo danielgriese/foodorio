@@ -15,6 +15,7 @@ import deRecipe from "./locales/de/recipe.json";
 import deRecipeForm from "./locales/de/recipeForm.json";
 import deServer from "./locales/de/server.json";
 import deShortcut from "./locales/de/shortcut.json";
+import deWine from "./locales/de/wine.json";
 import enCapture from "./locales/en/capture.json";
 import enCommon from "./locales/en/common.json";
 import enEnums from "./locales/en/enums.json";
@@ -28,6 +29,7 @@ import enRecipe from "./locales/en/recipe.json";
 import enRecipeForm from "./locales/en/recipeForm.json";
 import enServer from "./locales/en/server.json";
 import enShortcut from "./locales/en/shortcut.json";
+import enWine from "./locales/en/wine.json";
 
 export const resources = {
   en: {
@@ -43,6 +45,7 @@ export const resources = {
     picks: enPicks,
     household: enHousehold,
     shortcut: enShortcut,
+    wine: enWine,
     server: enServer,
   },
   de: {
@@ -58,6 +61,7 @@ export const resources = {
     picks: dePicks,
     household: deHousehold,
     shortcut: deShortcut,
+    wine: deWine,
     server: deServer,
   },
 } as const;

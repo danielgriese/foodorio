@@ -85,6 +85,12 @@ export interface Config {
     'cook-soon-votes': CookSoonVote;
     'planned-recipes': PlannedRecipe;
     ingredients: Ingredient;
+    grapes: Grape;
+    wines: Wine;
+    'wine-shops': WineShop;
+    'wine-purchases': WinePurchase;
+    'wine-bottles': WineBottle;
+    'wine-notes': WineNote;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -109,6 +115,12 @@ export interface Config {
     'cook-soon-votes': CookSoonVotesSelect<false> | CookSoonVotesSelect<true>;
     'planned-recipes': PlannedRecipesSelect<false> | PlannedRecipesSelect<true>;
     ingredients: IngredientsSelect<false> | IngredientsSelect<true>;
+    grapes: GrapesSelect<false> | GrapesSelect<true>;
+    wines: WinesSelect<false> | WinesSelect<true>;
+    'wine-shops': WineShopsSelect<false> | WineShopsSelect<true>;
+    'wine-purchases': WinePurchasesSelect<false> | WinePurchasesSelect<true>;
+    'wine-bottles': WineBottlesSelect<false> | WineBottlesSelect<true>;
+    'wine-notes': WineNotesSelect<false> | WineNotesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -866,6 +878,184 @@ export interface PlannedRecipe {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grapes".
+ */
+export interface Grape {
+  id: number;
+  /**
+   * Stable catalog key used by the sync command. Never change it after creation.
+   */
+  key: string;
+  name: string;
+  colour: 'red' | 'white' | 'pink';
+  /**
+   * Number in the Vitis International Variety Catalogue; a cross-reference.
+   */
+  vivc?: string | null;
+  /**
+   * Approved Grape aliases. Only these map a Wine grape without a model pick.
+   */
+  aliases?:
+    | {
+        language: 'en' | 'de' | 'fr' | 'it';
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wines".
+ */
+export interface Wine {
+  id: number;
+  household: number | Household;
+  producer: string;
+  name?: string | null;
+  /**
+   * Household + producer + name; one Wine per identity.
+   */
+  identityKey: string;
+  style?: ('red' | 'white' | 'rose' | 'sparkling' | 'sweet' | 'fortified' | 'orange') | null;
+  grapes?:
+    | {
+        name: string;
+        share?: number | null;
+        grape?: (number | null) | Grape;
+        id?: string | null;
+      }[]
+    | null;
+  region?: string | null;
+  country?:
+    | (
+        | 'AR'
+        | 'AM'
+        | 'AU'
+        | 'AT'
+        | 'BE'
+        | 'BR'
+        | 'BG'
+        | 'CA'
+        | 'CL'
+        | 'CN'
+        | 'HR'
+        | 'CY'
+        | 'CZ'
+        | 'DK'
+        | 'FR'
+        | 'GE'
+        | 'DE'
+        | 'GR'
+        | 'HU'
+        | 'IN'
+        | 'IL'
+        | 'IT'
+        | 'JP'
+        | 'LB'
+        | 'LU'
+        | 'MK'
+        | 'MX'
+        | 'MD'
+        | 'ME'
+        | 'MA'
+        | 'NL'
+        | 'NZ'
+        | 'PE'
+        | 'PL'
+        | 'PT'
+        | 'RO'
+        | 'RS'
+        | 'SK'
+        | 'SI'
+        | 'ZA'
+        | 'ES'
+        | 'SE'
+        | 'CH'
+        | 'TN'
+        | 'TR'
+        | 'GB'
+        | 'US'
+        | 'UA'
+        | 'UY'
+      )
+    | null;
+  appellation?: string | null;
+  judgment: 'unrated' | 'notForUs' | 'good' | 'favorite';
+  /**
+   * Fields whose value Foodorio inferred or looked up.
+   */
+  estimates?: ('style' | 'grapes' | 'region' | 'country' | 'appellation')[] | null;
+  frontImage?: (number | null) | Media;
+  backImage?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wine-shops".
+ */
+export interface WineShop {
+  id: number;
+  household: number | Household;
+  name: string;
+  nameKey: string;
+  url?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wine-purchases".
+ */
+export interface WinePurchase {
+  id: number;
+  household: number | Household;
+  wine: number | Wine;
+  count: number;
+  vintage?: number | null;
+  shop?: (number | null) | WineShop;
+  /**
+   * In euros. Unset for a gift or an unknown price.
+   */
+  pricePerBottle?: number | null;
+  purchasedOn?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wine-bottles".
+ */
+export interface WineBottle {
+  id: number;
+  household: number | Household;
+  wine: number | Wine;
+  vintage?: number | null;
+  purchase?: (number | null) | WinePurchase;
+  takenOutOn?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wine-notes".
+ */
+export interface WineNote {
+  id: number;
+  household: number | Household;
+  wine: number | Wine;
+  membership: number | HouseholdMembership;
+  text?: string | null;
+  vintage?: number | null;
+  notedOn?: string | null;
+  place?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -955,6 +1145,30 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ingredients';
         value: number | Ingredient;
+      } | null)
+    | ({
+        relationTo: 'grapes';
+        value: number | Grape;
+      } | null)
+    | ({
+        relationTo: 'wines';
+        value: number | Wine;
+      } | null)
+    | ({
+        relationTo: 'wine-shops';
+        value: number | WineShop;
+      } | null)
+    | ({
+        relationTo: 'wine-purchases';
+        value: number | WinePurchase;
+      } | null)
+    | ({
+        relationTo: 'wine-bottles';
+        value: number | WineBottle;
+      } | null)
+    | ({
+        relationTo: 'wine-notes';
+        value: number | WineNote;
       } | null);
   globalSlug?: string | null;
   user:
@@ -1471,6 +1685,108 @@ export interface IngredientsSelect<T extends boolean = true> {
         id?: T;
       };
   mergedInto?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grapes_select".
+ */
+export interface GrapesSelect<T extends boolean = true> {
+  key?: T;
+  name?: T;
+  colour?: T;
+  vivc?: T;
+  aliases?:
+    | T
+    | {
+        language?: T;
+        text?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wines_select".
+ */
+export interface WinesSelect<T extends boolean = true> {
+  household?: T;
+  producer?: T;
+  name?: T;
+  identityKey?: T;
+  style?: T;
+  grapes?:
+    | T
+    | {
+        name?: T;
+        share?: T;
+        grape?: T;
+        id?: T;
+      };
+  region?: T;
+  country?: T;
+  appellation?: T;
+  judgment?: T;
+  estimates?: T;
+  frontImage?: T;
+  backImage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wine-shops_select".
+ */
+export interface WineShopsSelect<T extends boolean = true> {
+  household?: T;
+  name?: T;
+  nameKey?: T;
+  url?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wine-purchases_select".
+ */
+export interface WinePurchasesSelect<T extends boolean = true> {
+  household?: T;
+  wine?: T;
+  count?: T;
+  vintage?: T;
+  shop?: T;
+  pricePerBottle?: T;
+  purchasedOn?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wine-bottles_select".
+ */
+export interface WineBottlesSelect<T extends boolean = true> {
+  household?: T;
+  wine?: T;
+  vintage?: T;
+  purchase?: T;
+  takenOutOn?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wine-notes_select".
+ */
+export interface WineNotesSelect<T extends boolean = true> {
+  household?: T;
+  wine?: T;
+  membership?: T;
+  text?: T;
+  vintage?: T;
+  notedOn?: T;
+  place?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -28,6 +28,7 @@ export const NAMESPACES = [
   "picks",
   "household",
   "shortcut",
+  "wine",
   "server",
 ] as const;
 

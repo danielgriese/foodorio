@@ -1,0 +1,104 @@
+query WineCollection {
+  wineCollection {
+    wines {
+      ...WineFields
+    }
+    shops {
+      id
+      name
+      url
+    }
+  }
+}
+
+fragment WineFields on Wine {
+  id
+  producer
+  name
+  style
+  grapes {
+    name
+    share
+    grapeKey
+    grapeName
+  }
+  region
+  country
+  appellation
+  judgment
+  estimates
+  imageUrl
+  largeImageUrl
+  backImageUrl
+  createdAt
+  bottles {
+    id
+    vintage
+    takenOutOn
+  }
+  purchases {
+    id
+    count
+    vintage
+    shopId
+    pricePerBottle
+    purchasedOn
+  }
+  notes {
+    id
+    text
+    vintage
+    notedOn
+    place
+    author
+    mine
+  }
+}
+
+mutation UpdateWine($wineId: Int!, $wine: WineInput!) {
+  updateWine(wineId: $wineId, wine: $wine)
+}
+
+mutation SetWineJudgment($wineId: Int!, $judgment: WineJudgment!) {
+  setWineJudgment(wineId: $wineId, judgment: $judgment)
+}
+
+mutation MergeWines($fromId: Int!, $intoId: Int!) {
+  mergeWines(fromId: $fromId, intoId: $intoId)
+}
+
+mutation DeleteWine($wineId: Int!) {
+  deleteWine(wineId: $wineId)
+}
+
+mutation AddWinePurchase($wineId: Int!, $purchase: WinePurchaseInput!) {
+  addWinePurchase(wineId: $wineId, purchase: $purchase)
+}
+
+mutation UpdateWinePurchase($purchaseId: Int!, $purchase: WinePurchaseInput!) {
+  updateWinePurchase(purchaseId: $purchaseId, purchase: $purchase)
+}
+
+mutation DeleteWinePurchase($purchaseId: Int!) {
+  deleteWinePurchase(purchaseId: $purchaseId)
+}
+
+mutation TakeOutBottle($wineId: Int!, $vintage: Int, $takenOutOn: String) {
+  takeOutBottle(wineId: $wineId, vintage: $vintage, takenOutOn: $takenOutOn)
+}
+
+mutation PutBottleBack($bottleId: Int!) {
+  putBottleBack(bottleId: $bottleId)
+}
+
+mutation AddWineNote($wineId: Int!, $note: WineNoteInput!) {
+  addWineNote(wineId: $wineId, note: $note)
+}
+
+mutation DeleteWineNote($noteId: Int!) {
+  deleteWineNote(noteId: $noteId)
+}
+
+mutation UpdateWineShop($shopId: Int!, $url: String) {
+  updateWineShop(shopId: $shopId, url: $url)
+}
