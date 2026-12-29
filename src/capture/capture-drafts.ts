@@ -1,3 +1,4 @@
+import { sql } from "@payloadcms/db-postgres";
 import {
   commitTransaction,
   initTransaction,
@@ -142,12 +143,41 @@ export async function queueExtraction(
   }
 }
 
+/** What the member supplied with a link; it is read instead of the link. */
+export type SuppliedInput =
+  | { kind: "text"; pastedText: string }
+  | { kind: "page"; pageHtml: string; suppliedImage: number | null; pastedText: null };
+
+/** Reads an existing draft again, from what the member supplied. */
+export async function restartWithInput(
+  req: PayloadRequest,
+  draft: CaptureDraft,
+  input: SuppliedInput,
+): Promise<CaptureDraft> {
+  const updated = await req.payload.update({
+    collection: "capture-drafts",
+    id: draft.id,
+    data: {
+      ...input,
+      status: "processing",
+      attempt: draft.attempt + 1,
+      errorMessage: null,
+    },
+    depth: 0,
+    overrideAccess: false,
+    req,
+  });
+
+  await queueExtraction(req, updated);
+  return updated;
+}
+
 async function createUrlDraft(
   req: PayloadRequest,
   active: ActiveHouseholdMembership,
   url: string,
   normalizedUrl: string,
-  recipeId?: number,
+  { recipeId, input }: { recipeId?: number; input?: SuppliedInput } = {},
 ): Promise<CaptureDraft> {
   try {
     const draft = await req.payload.create({
@@ -162,6 +192,7 @@ async function createUrlDraft(
         attempt: 1,
         title: hostnameTitle(normalizedUrl),
         recipe: recipeId ?? null,
+        ...input,
       },
       depth: 0,
       overrideAccess: false,
@@ -174,7 +205,7 @@ async function createUrlDraft(
     // A concurrent submission of the same Source won the unique identity.
     const existing = await findDraftByUrl(req, normalizedUrl);
     if (existing) {
-      return existing;
+      return input ? restartWithInput(req, existing, input) : existing;
     }
     throw error;
   }
@@ -194,10 +225,15 @@ export type LinkCaptureResult = CaptureSubmission & {
  * existing Recipe or Capture draft; otherwise a draft is created immediately
  * and extraction starts. The Link tab (`submitCapture`) and the iPhone
  * Shortcut endpoint both use this.
+ *
+ * With `loadInput` (called only when no Recipe has this Source), the draft
+ * is read from the member's text or page from its first attempt. The link
+ * itself is never read, so no such reading can finish late and win.
  */
 export async function submitLinkCapture(
   req: PayloadRequest,
   url: string,
+  loadInput?: () => Promise<SuppliedInput>,
 ): Promise<LinkCaptureResult> {
   const active = await requireActiveHouseholdMembership(req);
   const originalUrl = requireLinkFromText(url);
@@ -216,8 +252,12 @@ export async function submitLinkCapture(
     }
   }
 
+  const input = await loadInput?.();
   const existingDraft = await findDraftByUrl(req, normalizedUrl);
   if (existingDraft) {
+    if (input) {
+      await restartWithInput(req, existingDraft, input);
+    }
     return {
       draftId: existingDraft.id,
       recipeId: null,
@@ -226,7 +266,7 @@ export async function submitLinkCapture(
     };
   }
 
-  const draft = await createUrlDraft(req, active, originalUrl, normalizedUrl);
+  const draft = await createUrlDraft(req, active, originalUrl, normalizedUrl, { input });
   return { draftId: draft.id, recipeId: null, outcome: "started", title: draft.title ?? null };
 }
 
@@ -234,8 +274,9 @@ export async function submitLinkCapture(
 export async function submitCapture(
   req: PayloadRequest,
   url: string,
+  loadInput?: () => Promise<SuppliedInput>,
 ): Promise<CaptureSubmission> {
-  const { draftId, recipeId } = await submitLinkCapture(req, url);
+  const { draftId, recipeId } = await submitLinkCapture(req, url, loadInput);
   return { draftId, recipeId };
 }
 
@@ -288,7 +329,7 @@ export async function captureRecipeSource(
     active,
     source.url ?? source.normalizedUrl,
     source.normalizedUrl,
-    recipe.id,
+    { recipeId: recipe.id },
   );
   return { draftId: draft.id, recipeId: null };
 }
@@ -764,6 +805,69 @@ export async function loadDraftForExtraction(
 }
 
 /**
+ * Runs a background change of a draft while its row is locked. Payload
+ * saves the whole document it read, so without the lock a member's change
+ * between that read and the save would be lost. With it, the member's
+ * change waits, or it came first and `operation` reads it.
+ */
+export async function withLockedDraft<Result>(
+  req: PayloadRequest,
+  draftId: number,
+  operation: () => Promise<Result>,
+): Promise<Result> {
+  const ownsTransaction = await initTransaction(req);
+
+  try {
+    const transactionId = await req.transactionID;
+    const session = transactionId ? req.payload.db.sessions?.[transactionId] : undefined;
+
+    if (!session) {
+      throw new Error("A Capture draft write needs a database transaction.");
+    }
+    await (session.db as { execute: (query: unknown) => Promise<unknown> }).execute(
+      sql`SELECT id FROM capture_drafts WHERE id = ${draftId} FOR UPDATE`,
+    );
+
+    const result = await operation();
+    if (ownsTransaction) {
+      await commitTransaction(req);
+    }
+    return result;
+  } catch (error) {
+    await killTransaction(req);
+    throw error;
+  }
+}
+
+/**
+ * A background write to a draft, only while `attempt` is still being read.
+ * Returns the draft as it was before the write, or null for a stale attempt.
+ */
+export async function writeDraftAttempt(
+  req: PayloadRequest,
+  draftId: number,
+  attempt: number,
+  dataFrom: (draft: CaptureDraft) => Partial<CaptureDraft>,
+): Promise<CaptureDraft | null> {
+  return withLockedDraft(req, draftId, async () => {
+    const draft = await loadDraftForExtraction(req, draftId, attempt);
+
+    if (draft) {
+      await req.payload.update({
+        collection: "capture-drafts",
+        id: draftId,
+        data: dataFrom(draft),
+        depth: 0,
+        overrideAccess: true,
+        req,
+      });
+    }
+
+    return draft;
+  });
+}
+
+/**
  * The suggested Recipe image of a photo Capture: the member's own dish
  * photo (or crop) wins; otherwise the page photo the model recognized as a
  * picture of the dish; otherwise none.
@@ -781,47 +885,43 @@ function photoDraftImage(draft: CaptureDraft, dishPhotoIndex: number | null): nu
   return dishPhotoIndex == null ? null : (photoIds[dishPhotoIndex] ?? null);
 }
 
+export type ExtractionResult =
+  | {
+      ok: true;
+      content: PartialRecipeContent;
+      imageId: number | null;
+      method: string;
+      warnings: string[];
+      linkedPage?: { url: string; contentRead: boolean } | null;
+      sourceCreator?: string | null;
+      /** The follow-the-link search result; null clears an earlier one. */
+      linkSearch?: LinkSearchData | null;
+      /** Photo Captures: index of the page photo that mainly shows the dish. */
+      dishPhotoIndex?: number | null;
+      /** The fields of `content` that hold model estimates. */
+      estimated?: EstimableField[];
+      /** The language of the recipe text (ISO 639-1), when a model call said. */
+      language?: string | null;
+    }
+  | { ok: false; errorMessage: string };
+
 export async function completeDraftExtraction(
   req: PayloadRequest,
   draftId: number,
   attempt: number,
-  result:
-    | {
-        ok: true;
-        content: PartialRecipeContent;
-        imageId: number | null;
-        method: string;
-        warnings: string[];
-        linkedPage?: { url: string; contentRead: boolean } | null;
-        sourceCreator?: string | null;
-        /** The follow-the-link search result; null clears an earlier one. */
-        linkSearch?: LinkSearchData | null;
-        /** Photo Captures: index of the page photo that mainly shows the dish. */
-        dishPhotoIndex?: number | null;
-        /** The fields of `content` that hold model estimates. */
-        estimated?: EstimableField[];
-        /** The language of the recipe text (ISO 639-1), when a model call said. */
-        language?: string | null;
-      }
-    | { ok: false; errorMessage: string },
+  result: ExtractionResult,
 ): Promise<void> {
-  const draft = await loadDraftForExtraction(req, draftId, attempt);
+  await writeDraftAttempt(req, draftId, attempt, (draft) =>
+    result.ok
+      ? readyDraftData(draft, result)
+      : { status: "failed", errorMessage: result.errorMessage },
+  );
+}
 
-  if (!draft) {
-    return;
-  }
-
-  if (!result.ok) {
-    await req.payload.update({
-      collection: "capture-drafts",
-      id: draftId,
-      data: { status: "failed", errorMessage: result.errorMessage },
-      overrideAccess: true,
-      req,
-    });
-    return;
-  }
-
+function readyDraftData(
+  draft: CaptureDraft,
+  result: Extract<ExtractionResult, { ok: true }>,
+): Partial<CaptureDraft> {
   const content = normalizeRecipeContent(result.content);
   // Pasted text read for a link draft carries no image or attribution;
   // keep what an earlier attempt read from the same Source.
@@ -834,37 +934,31 @@ export async function completeDraftExtraction(
     content.creatorName ??= draft.creatorName ?? null;
   }
 
-  await req.payload.update({
-    collection: "capture-drafts",
-    id: draftId,
-    data: {
-      ...recipeContentData(content),
-      title: content.title || draft.title,
-      image:
-        draft.kind === "photo"
-          ? photoDraftImage(draft, result.dishPhotoIndex ?? null)
-          : keepImage
-            ? relationshipIdOrNull(draft.image)
-            : result.imageId,
-      status: "ready",
-      errorMessage: null,
-      extractionMethod: result.method,
-      warnings: result.warnings,
-      estimatedFields: result.estimated ?? [],
-      // The Source snapshot keeps what the Source stated: no estimates and
-      // no Ingredient mapping. It also keeps the text's language; the
-      // Recipe gets it at confirm.
-      extracted: {
-        ...withoutIngredientMapping(withoutEstimates(content, result.estimated ?? [])),
-        language: result.language ?? null,
-      },
-      ...linkedPageData(result.linkedPage ?? null),
-      creatorHandle: result.sourceCreator ?? draft.creatorHandle ?? null,
-      linkSearch: result.linkSearch ?? NO_LINK_SEARCH,
+  return {
+    ...recipeContentData(content),
+    title: content.title || draft.title,
+    image:
+      draft.kind === "photo"
+        ? photoDraftImage(draft, result.dishPhotoIndex ?? null)
+        : keepImage
+          ? relationshipIdOrNull(draft.image)
+          : result.imageId,
+    status: "ready",
+    errorMessage: null,
+    extractionMethod: result.method,
+    warnings: result.warnings,
+    estimatedFields: result.estimated ?? [],
+    // The Source snapshot keeps what the Source stated: no estimates and
+    // no Ingredient mapping. It also keeps the text's language; the
+    // Recipe gets it at confirm.
+    extracted: {
+      ...withoutIngredientMapping(withoutEstimates(content, result.estimated ?? [])),
+      language: result.language ?? null,
     },
-    overrideAccess: true,
-    req,
-  });
+    ...linkedPageData(result.linkedPage ?? null),
+    creatorHandle: result.sourceCreator ?? draft.creatorHandle ?? null,
+    linkSearch: result.linkSearch ?? NO_LINK_SEARCH,
+  };
 }
 
 const NO_LINK_SEARCH = {

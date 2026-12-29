@@ -12,7 +12,12 @@ import {
 import { videoReadDecision, VIDEO_READ_SKIP_MESSAGES } from "../extraction/video-read-rule";
 import type { Source } from "../payload-types";
 import { recipeContentFromDoc } from "../collections/fields/recipe-content-fields";
-import { captureRecipeSource, loadDraftForExtraction, type CaptureSubmission } from "./capture-drafts";
+import {
+  captureRecipeSource,
+  loadDraftForExtraction,
+  withLockedDraft,
+  type CaptureSubmission,
+} from "./capture-drafts";
 import { memberMessage } from "../i18n/server-messages";
 
 /**
@@ -54,14 +59,17 @@ async function writeReadAt(
   source: Pick<Source, "id"> | null,
   videoReadAt: string | null,
 ) {
-  await req.payload.update({
-    collection: "capture-drafts",
-    id: draftId,
-    data: { videoReadAt },
-    depth: 0,
-    overrideAccess: true,
-    req,
-  });
+  // Not bound to the attempt: a newer attempt must see a cleared mark too.
+  await withLockedDraft(req, draftId, () =>
+    req.payload.update({
+      collection: "capture-drafts",
+      id: draftId,
+      data: { videoReadAt },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    }),
+  );
 
   if (source) {
     await req.payload.update({

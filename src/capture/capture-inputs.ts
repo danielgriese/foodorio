@@ -24,9 +24,13 @@ import {
 } from "../recipes/recipe-content";
 import { requireSavableRecipe } from "../recipes/recipe-savability";
 import { PAGE_HTML_BUDGET_BYTES } from "./page-capture-budget";
-import { normalizeSourceUrl } from "../sources/source-url";
 import { requireLinkFromText } from "./shared-url";
-import { queueExtraction, submitCapture, type CaptureSubmission } from "./capture-drafts";
+import {
+  queueExtraction,
+  restartWithInput,
+  submitCapture,
+  type CaptureSubmission,
+} from "./capture-drafts";
 import { memberMessage } from "../i18n/server-messages";
 
 /**
@@ -52,30 +56,6 @@ function uniqueDraftKey(active: ActiveHouseholdMembership): string {
   return `${active.householdId}:draft:${randomUUID()}`;
 }
 
-async function restartWithText(
-  req: PayloadRequest,
-  draft: CaptureDraft,
-  text: string,
-): Promise<CaptureDraft> {
-  const updated = await req.payload.update({
-    collection: "capture-drafts",
-    id: draft.id,
-    data: {
-      kind: "text",
-      pastedText: text,
-      status: "processing",
-      attempt: draft.attempt + 1,
-      errorMessage: null,
-    },
-    depth: 0,
-    overrideAccess: false,
-    req,
-  });
-
-  await queueExtraction(req, updated);
-  return updated;
-}
-
 /**
  * Pasted recipe text. With a Source URL the usual Source uniqueness applies
  * (a known Recipe opens; an open draft for that URL is read again from the
@@ -89,25 +69,9 @@ export async function submitTextCapture(
   const active = await requireActiveHouseholdMembership(req);
   const pastedText = cleanPastedText(text);
   const sourceUrl = url?.trim() ? requireLinkFromText(url) : null;
-  const normalizedUrl = sourceUrl ? normalizeSourceUrl(sourceUrl) : null;
 
-  if (sourceUrl && normalizedUrl) {
-    // Reuses the link flow's lookups; a new draft is turned into a text draft.
-    const submission = await submitCapture(req, sourceUrl);
-
-    if (submission.recipeId) {
-      return submission;
-    }
-
-    const draft = await req.payload.findByID({
-      collection: "capture-drafts",
-      id: submission.draftId!,
-      depth: 0,
-      overrideAccess: false,
-      req,
-    });
-    await restartWithText(req, draft, pastedText);
-    return submission;
+  if (sourceUrl) {
+    return submitCapture(req, sourceUrl, async () => ({ kind: "text", pastedText }));
   }
 
   const draft = await req.payload.create({
@@ -152,41 +116,14 @@ export async function submitPageCapture(
     throw new Error(memberMessage("capture.pageEmpty"));
   }
 
-  const submission = await submitCapture(req, url);
-
-  if (submission.recipeId) {
-    return submission;
-  }
-
-  const draft = await req.payload.findByID({
-    collection: "capture-drafts",
-    id: submission.draftId!,
-    depth: 0,
-    overrideAccess: false,
-    req,
-  });
-  const suppliedImage = image?.dataUrl
-    ? await storeSuppliedImage(req, image.dataUrl, image.url, null)
-    : null;
-  const updated = await req.payload.update({
-    collection: "capture-drafts",
-    id: draft.id,
-    data: {
-      kind: "page",
-      pageHtml,
-      suppliedImage,
-      pastedText: null,
-      status: "processing",
-      attempt: draft.attempt + 1,
-      errorMessage: null,
-    },
-    depth: 0,
-    overrideAccess: false,
-    req,
-  });
-
-  await queueExtraction(req, updated);
-  return submission;
+  return submitCapture(req, url, async () => ({
+    kind: "page",
+    pageHtml,
+    suppliedImage: image?.dataUrl
+      ? await storeSuppliedImage(req, image.dataUrl, image.url, null)
+      : null,
+    pastedText: null,
+  }));
 }
 
 /** "Paste the recipe text instead" for a draft whose link could not be read. */
@@ -208,7 +145,7 @@ export async function providePastedText(
     throw new Error(memberMessage("capture.photoCaptureNoText"));
   }
 
-  return restartWithText(req, draft, cleanPastedText(text));
+  return restartWithInput(req, draft, { kind: "text", pastedText: cleanPastedText(text) });
 }
 
 /**

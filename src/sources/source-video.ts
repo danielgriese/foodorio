@@ -350,7 +350,7 @@ export async function storeCaptureVideo(
   candidate: SourceVideoCandidate | null,
   deps: VideoDeps = defaultVideoDeps(),
 ): Promise<CaptureVideoOutcome> {
-  const { loadDraftForExtraction } = await import("../capture/capture-drafts");
+  const { loadDraftForExtraction, writeDraftAttempt } = await import("../capture/capture-drafts");
 
   try {
     const draft = await loadDraftForExtraction(req, draftId, attempt);
@@ -369,8 +369,8 @@ export async function storeCaptureVideo(
       : null;
 
     if (source?.videoStorageKey) {
-      await writeDraftVideo(req, draftId, videoFieldsOf(source));
-      return "kept";
+      const fields = videoFieldsOf(source);
+      return (await writeDraftAttempt(req, draftId, attempt, () => fields)) ? "kept" : "stale";
     }
 
     const result = await getSourceVideo(
@@ -391,7 +391,7 @@ export async function storeCaptureVideo(
     const { video } = result;
 
     // The member may have retried or deleted the draft meanwhile.
-    if (!(await loadDraftForExtraction(req, draftId, attempt))) {
+    if (!(await writeDraftAttempt(req, draftId, attempt, () => video))) {
       await deps.storage?.deleteVideo(video.videoStorageKey).catch(() => undefined);
       return "stale";
     }
@@ -399,7 +399,6 @@ export async function storeCaptureVideo(
     if (source) {
       await writeSourceVideo(req, source.id, video);
     }
-    await writeDraftVideo(req, draftId, video);
     return "stored";
   } catch (error) {
     req.payload.logger.warn({ msg: `Video step failed for Capture draft ${draftId}.`, err: error });
@@ -423,23 +422,16 @@ export async function recordCapturePlayback(
     return;
   }
 
-  const { loadDraftForExtraction } = await import("../capture/capture-drafts");
+  const { writeDraftAttempt } = await import("../capture/capture-drafts");
 
   try {
-    const draft = await loadDraftForExtraction(req, draftId, attempt);
+    const draft = await writeDraftAttempt(req, draftId, attempt, () => ({
+      instagramPlayback: playback,
+    }));
 
     if (!draft) {
       return;
     }
-
-    await req.payload.update({
-      collection: "capture-drafts",
-      id: draftId,
-      data: { instagramPlayback: playback },
-      depth: 0,
-      overrideAccess: true,
-      req,
-    });
 
     const source = draft.normalizedUrl
       ? await sourceForDraft(req, Number(relationshipId(draft.household)), draft.normalizedUrl)
@@ -458,17 +450,6 @@ async function writeSourcePlayback(req: PayloadRequest, sourceId: number, playba
     collection: "sources",
     id: sourceId,
     data: { instagramPlayback: playback },
-    depth: 0,
-    overrideAccess: true,
-    req,
-  });
-}
-
-async function writeDraftVideo(req: PayloadRequest, draftId: number, video: StoredVideoFields) {
-  await req.payload.update({
-    collection: "capture-drafts",
-    id: draftId,
-    data: video,
     depth: 0,
     overrideAccess: true,
     req,

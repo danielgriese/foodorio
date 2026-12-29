@@ -13,7 +13,11 @@ import {
   submitCapture,
   updateRecipeContent,
 } from "../../src/capture/capture-drafts";
-import { createManualRecipe } from "../../src/capture/capture-inputs";
+import {
+  createManualRecipe,
+  submitPageCapture,
+  submitTextCapture,
+} from "../../src/capture/capture-inputs";
 import { searchCreatorRecipe } from "../../src/capture/link-search";
 import { pickCaptureCandidate, searchCreatorWebsite } from "../../src/capture/link-search-requests";
 import type { PageFetch } from "../../src/extraction/link-follow/fetch-budget";
@@ -290,6 +294,51 @@ describe("Capture", () => {
 
     const draft = await payload.findByID({ collection: "capture-drafts", id: draftId! });
     expect(draft).toMatchObject({ status: "processing", attempt: 2 });
+  });
+
+  it("reads only the pasted text or the browser's page when they come with a new link", async () => {
+    const text = "Pasted noodles: 200 g noodles, 1 tbsp soy sauce. Boil and mix.";
+    const html = `<html><body>${"Noodles from the member's browser. ".repeat(4)}</body></html>`;
+    const pasted = await submitTextCapture(await memberReq(), text, "https://example.com/pasted");
+    const page = await submitPageCapture(await memberReq(), "https://example.com/page", html);
+
+    // One reading each: no reading of the link starts first.
+    expect(started.filter(([id]) => id === pasted.draftId)).toEqual([[pasted.draftId, 1]]);
+    expect(started.filter(([id]) => id === page.draftId)).toEqual([[page.draftId, 1]]);
+    expect(
+      await payload.findByID({ collection: "capture-drafts", id: pasted.draftId! }),
+    ).toMatchObject({
+      kind: "text",
+      pastedText: text,
+      normalizedUrl: "https://example.com/pasted",
+      status: "processing",
+    });
+    expect(
+      await payload.findByID({
+        collection: "capture-drafts",
+        id: page.draftId!,
+        showHiddenFields: true,
+      }),
+    ).toMatchObject({ kind: "page", pageHtml: html, status: "processing" });
+  });
+
+  it("keeps pasted text when the reading of its link finishes at the same moment", async () => {
+    const text = "Pasted noodles: 200 g noodles, 1 tbsp soy sauce. Boil and mix.";
+
+    for (let round = 0; round < 25; round += 1) {
+      const url = `https://example.com/race-${round}`;
+      const { draftId } = await submitCapture(await memberReq(), url);
+      // Different delays let the two writes meet at different points.
+      await Promise.all([
+        submitTextCapture(await memberReq(), text, url),
+        new Promise((resolve) => setTimeout(resolve, round)).then(() => extractInto(draftId!, 1)),
+      ]);
+
+      expect(
+        await payload.findByID({ collection: "capture-drafts", id: draftId! }),
+        `round ${round}`,
+      ).toMatchObject({ kind: "text", pastedText: text, attempt: 2, status: "processing" });
+    }
   });
 
   it("enriches a link-only stub in place and keeps its queue state and judgment", async () => {
