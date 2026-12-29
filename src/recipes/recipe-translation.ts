@@ -57,7 +57,8 @@ import {
  *   under an older version counts as stale and can be made again.
  * - The action is not offered when the Recipe's language is the member's
  *   language. A Recipe whose language is unknown (saved before Captures
- *   stored it) gets the action; the model then detects the language, and
+ *   stored it) gets the action, which Recipe detail starts by itself when
+ *   a member opens it; the model then detects the language, and
  *   when it already is the member's language nothing is stored but the
  *   language. The same corrects a wrong stored language.
  * - A Recipe edited during the model call stores nothing (`RecipeChanged`):

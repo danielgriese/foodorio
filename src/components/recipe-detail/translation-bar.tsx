@@ -74,8 +74,9 @@ function languageName(code: string, language: UiLanguage): string {
 /**
  * The translation line under the Recipe title: "Translated from English ·
  * Show original", or "Translating…" while the automatic translation runs.
- * When that run failed: "Translate to German", with a stale note after an
- * edit.
+ * While the Recipe's language is unknown the run may find that there is
+ * nothing to translate, so the line stays empty until then. When the run
+ * failed: "Translate to German", with a stale note after an edit.
  */
 export function TranslationBar({
   state,
@@ -83,17 +84,17 @@ export function TranslationBar({
   onShowOriginal,
   onTranslate,
   pending,
+  automatic,
   error,
-  sameLanguage,
 }: {
   state: State | undefined;
   showOriginal: boolean;
   onShowOriginal: (value: boolean) => void;
   onTranslate: () => void;
   pending: boolean;
+  /** The automatic translation starts now or runs; no member pressed the button. */
+  automatic: boolean;
   error: unknown;
-  /** The last request found the Recipe already in the member's language. */
-  sameLanguage: boolean;
 }) {
   const { t } = useTranslation("recipe");
   const language = useUiLanguage();
@@ -147,25 +148,17 @@ export function TranslationBar({
     );
   }
 
-  if (sameLanguage && !state.canTranslate) {
-    return (
-      <p className="text-sm text-muted-foreground" role="status">
-        {t("translation.alreadyIn", { language: target })}
-      </p>
-    );
-  }
-
   if (!state.canTranslate) {
     return null;
   }
 
-  if (state.translating) {
-    return (
+  if (state.translating || automatic) {
+    return state.recipeLanguage ? (
       <p className="flex items-center gap-1.5 text-sm text-muted-foreground" role="status">
         <Spinner className="text-primary" />
         {t("translation.translating")}
       </p>
-    );
+    ) : null;
   }
 
   return (

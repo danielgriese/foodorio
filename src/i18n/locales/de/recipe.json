@@ -124,7 +124,6 @@
     "showLanguage": "{{language}} zeigen",
     "keptLines_one": "{{count}} Zeile behält ihren Originaltext, damit die Mengen exakt bleiben.",
     "keptLines_other": "{{count}} Zeilen behalten ihren Originaltext, damit die Mengen exakt bleiben.",
-    "alreadyIn": "Dieses Rezept ist schon auf {{language}}.",
     "stale": "Das Rezept wurde nach der Übersetzung geändert. Übersetze es noch einmal, um es auf {{language}} zu sehen.",
     "translating": "Wird übersetzt …",
     "translateTo": "Auf {{language}} übersetzen",

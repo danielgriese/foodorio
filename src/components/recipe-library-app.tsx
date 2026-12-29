@@ -114,7 +114,7 @@ export function RecipeLibraryApp({ voiceFilter = false }: { voiceFilter?: boolea
                 ) : null}
               </Button>
             </div>
-            <div className="scrollbar-none -mx-4 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+            <div className="scrollbar-none relative -mx-4 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
               <ViewSwitch
                 view={state.view}
                 counts={viewCounts}

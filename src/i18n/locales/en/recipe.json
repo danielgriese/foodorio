@@ -124,7 +124,6 @@
     "showLanguage": "Show {{language}}",
     "keptLines_one": "{{count}} line keeps its original wording, so its amounts stay exact.",
     "keptLines_other": "{{count}} lines keep their original wording, so their amounts stay exact.",
-    "alreadyIn": "This Recipe is already in {{language}}.",
     "stale": "The Recipe changed after its translation. Translate it again to see it in {{language}}.",
     "translating": "Translating…",
     "translateTo": "Translate to {{language}}",

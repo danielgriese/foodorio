@@ -8,6 +8,8 @@ import { Trans, useTranslation } from "react-i18next";
 import { formatQuantity } from "@/recipes/ingredient-parser";
 import { cn } from "@/lib/utils";
 
+import { BELOW_BAR } from "../page-layout";
+
 type Ingredient = {
   id?: string | null;
   heading?: string | null;
@@ -90,7 +92,7 @@ export function IngredientList({
   return (
     <section className="flex flex-col gap-4" aria-labelledby="ingredients-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="ingredients-title" tabIndex={-1} className="scroll-mt-5 font-heading text-2xl font-semibold tracking-tight">
+        <h2 id="ingredients-title" tabIndex={-1} className={cn(BELOW_BAR, "font-heading text-2xl font-semibold tracking-tight")}>
           {t("ingredients.title")}
         </h2>
         {servings && target ? (
@@ -165,7 +167,7 @@ export function IngredientList({
                   >
                     {done ? <CheckIcon className="size-3" strokeWidth={3} /> : null}
                   </span>
-                  <span className={cn("min-w-0 flex-1", done && "line-through")}>
+                  <span className={cn("min-w-0 flex-1 [overflow-wrap:anywhere]", done && "line-through")}>
                     {parts ? (
                       <>
                         <span className="font-medium">{parts.name}</span>

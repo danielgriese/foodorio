@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 /** Page gutters and width shared by every screen. */
 export const PAGE_X = "px-4 sm:px-6 lg:px-10";
 export const PAGE_WIDTH = "mx-auto w-full max-w-7xl";
+/** Room for the sticky bar of the Recipe page above a section it jumps to. */
+export const BELOW_BAR = "scroll-mt-[calc(4.25rem+env(safe-area-inset-top))]";
 
 /**
  * Sticky page header: compact on mobile, roomier on desktop. `leading`

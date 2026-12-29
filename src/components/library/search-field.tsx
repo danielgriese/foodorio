@@ -6,28 +6,41 @@ import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
-/** The search field of a list. It sends the text after a short pause. */
+/**
+ * The search field of a list. It sends the text after a short pause, so no
+ * member has to press Enter. `onSubmit` is for a list that Enter opens.
+ */
 export function SearchField({
   label,
   placeholder,
   value,
   onChange,
+  onSubmit,
   trailing,
 }: {
   label: string;
   placeholder: string;
   value: string;
   onChange: (text: string) => void;
+  onSubmit?: (text: string) => void;
   /** An icon button inside the field, at the right (the voice filter). */
   trailing?: React.ReactNode;
 }) {
   const { t } = useTranslation("library");
   const [text, setText] = useState(value);
   const lastSent = useRef(value);
+  // Texts sent and not yet back in `value`. The URL returns them later and
+  // trimmed, so they must not replace what the member types meanwhile.
+  const inFlight = useRef<string[]>([]);
 
   // Follow outside changes, such as Back or "Clear".
   useEffect(() => {
-    if (value !== lastSent.current) {
+    const own = inFlight.current.indexOf(value.trim());
+
+    if (own >= 0) {
+      inFlight.current.splice(0, own + 1);
+    } else if (value.trim() !== lastSent.current.trim()) {
+      inFlight.current = [];
       lastSent.current = value;
       setText(value);
     }
@@ -39,10 +52,13 @@ export function SearchField({
     }
     const timer = setTimeout(() => {
       lastSent.current = text;
+      if (text.trim() !== value.trim()) {
+        inFlight.current.push(text.trim());
+      }
       onChange(text);
     }, 250);
     return () => clearTimeout(timer);
-  }, [onChange, text]);
+  }, [onChange, text, value]);
 
   return (
     <form
@@ -51,6 +67,7 @@ export function SearchField({
       onSubmit={(event) => {
         event.preventDefault();
         (document.activeElement as HTMLElement | null)?.blur();
+        onSubmit?.(text);
       }}
     >
       <label htmlFor="library-search" className="sr-only">

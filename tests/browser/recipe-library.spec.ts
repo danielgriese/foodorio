@@ -471,6 +471,65 @@ test("members set and reverse a Recipe judgment", async ({ browser }) => {
   await expect(card(alex, "Judgment Risotto")).toBeVisible();
 });
 
+test("Home searches while a member types, and Back returns to the results", async ({ browser }) => {
+  const alex = await enter(browser, "alex");
+  await writeRecipe(alex, "Quince Crumble");
+  await alex.goto("/");
+
+  // No Enter: the results take the place of the lists.
+  await alex.getByRole("searchbox").pressSequentially("quin");
+  const results = alex.getByRole("region", { name: "Search results" });
+  await expect(results.getByTestId("recipe-card")).toHaveCount(1);
+  await card(alex, "Quince Crumble").getByRole("link").first().click();
+  await expect(alex).toHaveURL(/\/recipes\/\d+$/);
+  await expect(alex.getByRole("heading", { name: "Quince Crumble" })).toBeVisible();
+
+  await alex.goBack();
+  await expect(alex.getByRole("searchbox")).toHaveValue("quin");
+  await expect(card(alex, "Quince Crumble")).toBeVisible();
+
+  // Enter opens the library with the same text.
+  await alex.getByRole("searchbox").press("Enter");
+  await expect(alex).toHaveURL(/\/library\?q=quin$/);
+});
+
+test("on a phone a Recipe with many suggested tags fits the screen and keeps its buttons", async ({
+  browser,
+}) => {
+  const alex = await enter(browser, "alex");
+  await alex.setViewportSize({ width: 360, height: 560 });
+  await writeRecipe(alex, "Tagged Stew");
+
+  // Suggested values come from the model; the answer gets them here.
+  await alex.route("**/api/graphql", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    if (body.data?.recipe?.title) {
+      Object.assign(body.data.recipe, {
+        course: "main",
+        cuisine: "italian",
+        diets: ["vegetarian", "vegan", "glutenFree", "dairyFree"],
+        estimatedFields: ["course", "cuisine", "diets"],
+        tags: ["Weeknight cooking", "Meal prep", "One pot", "Family dinner"],
+        creatorName: "a_very_long_account_name_without_any_spaces_official",
+      });
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await alex.goto("/library");
+  await card(alex, "Tagged Stew").getByRole("link").first().click();
+  await expect(alex.getByText("Family dinner")).toBeAttached();
+  expect(await alex.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+  // Scrolled down to the steps, the buttons stay in reach in a small bar.
+  const bar = alex.getByTestId("recipe-bar");
+  await expect(bar).toHaveCount(0);
+  await alex.getByRole("link", { name: "Steps", exact: true }).click();
+  await expect(bar.getByRole("link", { name: "Edit recipe" })).toBeInViewport();
+  await bar.getByRole("button", { name: "Back" }).click();
+  await expect(alex).toHaveURL(/\/library$/);
+});
+
 test("the interface follows the member's language setting, not the browser", async ({ browser }) => {
   // German is the default language of a member; the test browser asks for English.
   const sam = await enter(browser, "sam", "DE");

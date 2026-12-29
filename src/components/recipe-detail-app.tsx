@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
@@ -73,7 +73,7 @@ import { IngredientList } from "./recipe-detail/ingredient-list";
 import { TranslationBar, translatedText } from "./recipe-detail/translation-bar";
 import { useWakeLock } from "./recipe-detail/use-wake-lock";
 import { RecipeImage } from "./recipe-image";
-import { BackLink } from "./page-layout";
+import { BackLink, BELOW_BAR } from "./page-layout";
 import {
   openSourceLabel,
   recipeFromLabel,
@@ -86,6 +86,26 @@ type DetailRecipe = RecipeDetailQuery["recipe"];
 
 const GLASS_BUTTON =
   "flex size-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/55 focus-visible:ring-3 focus-visible:ring-white/70 focus-visible:outline-none";
+
+/** The same buttons in the sticky bar, on the page color. */
+const BAR_BUTTON =
+  "flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+
+/** True when the element left the screen at the top. */
+function useScrolledPast(element: HTMLElement | null): boolean {
+  const [past, setPast] = useState(false);
+
+  useEffect(() => {
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setPast(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+
+  return past;
+}
 
 function statusLabel(recipe: DetailRecipe, t: TFunction<"recipe">): string | null {
   if (recipe.judgment === "discarded") return t("status.discarded");
@@ -334,7 +354,7 @@ function StepList({
               </span>
               <p
                 className={cn(
-                  "pt-0.5 whitespace-pre-line",
+                  "min-w-0 pt-0.5 whitespace-pre-line [overflow-wrap:anywhere]",
                   large ? "text-xl leading-9" : "text-[17px] leading-7",
                 )}
               >
@@ -634,6 +654,23 @@ function useInstagramPlaybackCheck(recipeId: number, needed: boolean) {
   }, [needed, recipeId, mutate]);
 }
 
+/**
+ * A Recipe saved before translation was automatic has no translation, and
+ * often no known language: opening it starts the translation, so no member
+ * has to ask. A Recipe that is already in the member's language only gets
+ * its language stored. After a failure the button is there.
+ */
+function useAutomaticTranslation(recipeId: number, needed: boolean, start: () => void) {
+  // Once per visit: a failure waits for the button or the next visit.
+  const startedFor = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!needed || startedFor.current === recipeId) return;
+    startedFor.current = recipeId;
+    start();
+  }, [needed, recipeId, start]);
+}
+
 export function RecipeDetailApp({
   recipeId,
   videoDownloader = false,
@@ -666,6 +703,11 @@ export function RecipeDetailApp({
   const { data: translationState } = useRecipeTranslation(recipeId);
   const translate = useTranslateRecipe(recipeId);
   const [showOriginal, setShowOriginal] = useState(false);
+  const [translationAsked, setTranslationAsked] = useState(false);
+  const needsTranslation = Boolean(translationState?.canTranslate && !translationState.translating);
+  useAutomaticTranslation(recipeId, needsTranslation, translate.mutate);
+  const [heroButtons, setHeroButtons] = useState<HTMLElement | null>(null);
+  const showBar = useScrolledPast(heroButtons);
   const { data, error, isPending } = useQuery({
     queryKey: ["recipe", recipeId],
     queryFn: () =>
@@ -818,8 +860,64 @@ export function RecipeDetailApp({
     readAt: storedVideoSource?.videoReadAt ? String(storedVideoSource.videoReadAt) : null,
   }).read;
 
+  // Back stands apart; these sit at the right, over the photo and in the bar.
+  const headerActions = (buttonClass: string, favoriteClass: string) => (
+    <div className="flex shrink-0 items-center gap-2">
+      {recipe.judgment !== "discarded" ? (
+        <button
+          type="button"
+          aria-pressed={isFavorite}
+          aria-label={isFavorite ? t("header.removeFavorite") : t("header.addFavorite")}
+          disabled={setJudgment.isPending}
+          onClick={() =>
+            setJudgment.mutate({
+              recipeId: recipe.id,
+              judgment: isFavorite ? "NEUTRAL" : "FAVORITE",
+            })
+          }
+          className={cn(buttonClass, isFavorite && favoriteClass)}
+        >
+          <HeartIcon aria-hidden="true" className={cn("size-5", isFavorite && "fill-current")} />
+        </button>
+      ) : null}
+      <button
+        type="button"
+        aria-label={
+          folders.length > 0 ? t("header.foldersIn", { count: folders.length }) : t("header.folders")
+        }
+        aria-haspopup="dialog"
+        onClick={() => setFoldersOpen(true)}
+        className={buttonClass}
+      >
+        <FolderIcon aria-hidden="true" className={cn("size-5", folders.length > 0 && "fill-current")} />
+      </button>
+      <Link href={`/recipes/${recipe.id}/edit`} aria-label={t("header.edit")} className={buttonClass}>
+        <PencilIcon aria-hidden="true" className="size-5" />
+      </Link>
+    </div>
+  );
+
   return (
     <main className={cn("flex flex-1 flex-col pb-40 lg:pb-0", cookMode && "cook-mode")}>
+      {/* Takes no height, so the photo stays at the top edge of the screen. */}
+      <div className="sticky top-0 z-30 h-0">
+        {showBar ? (
+          <div
+            className="animate-in border-b border-border/60 bg-background/90 pt-safe backdrop-blur-xl duration-150 fade-in-0"
+            data-testid="recipe-bar"
+          >
+            <div className="mx-auto flex h-12 max-w-5xl items-center gap-1 px-2 sm:px-4 lg:px-2">
+              <button type="button" onClick={goBack} aria-label={t("actions.back", { ns: "common" })} className={BAR_BUTTON}>
+                <ArrowLeftIcon aria-hidden="true" className="size-5" />
+              </button>
+              <p aria-hidden="true" className="min-w-0 flex-1 truncate font-heading text-base font-semibold">
+                {text.title}
+              </p>
+              {headerActions(BAR_BUTTON, "text-primary")}
+            </div>
+          </div>
+        ) : null}
+      </div>
       <div className="relative lg:px-10">
         {embed && showPlayer ? (
           // The player takes the hero's place; the content sheet still
@@ -878,48 +976,11 @@ export function RecipeDetailApp({
         {showPlayer ? null : (
           <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent lg:hidden" />
         )}
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:inset-x-10 lg:mx-auto lg:mt-6 lg:max-w-5xl lg:px-4">
+        <div ref={setHeroButtons} className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:inset-x-10 lg:mx-auto lg:mt-6 lg:max-w-5xl lg:px-4">
           <button type="button" onClick={goBack} aria-label={t("actions.back", { ns: "common" })} className={GLASS_BUTTON}>
             <ArrowLeftIcon aria-hidden="true" className="size-5" />
           </button>
-          <div className="flex items-center gap-2">
-            {recipe.judgment !== "discarded" ? (
-              <button
-                type="button"
-                aria-pressed={isFavorite}
-                aria-label={isFavorite ? t("header.removeFavorite") : t("header.addFavorite")}
-                disabled={setJudgment.isPending}
-                onClick={() =>
-                  setJudgment.mutate({
-                    recipeId: recipe.id,
-                    judgment: isFavorite ? "NEUTRAL" : "FAVORITE",
-                  })
-                }
-                className={cn(GLASS_BUTTON, isFavorite && "bg-card text-primary hover:bg-card")}
-              >
-                <HeartIcon aria-hidden="true" className={cn("size-5", isFavorite && "fill-current")} />
-              </button>
-            ) : null}
-            <button
-              type="button"
-              aria-label={
-                folders.length > 0
-                  ? t("header.foldersIn", { count: folders.length })
-                  : t("header.folders")
-              }
-              aria-haspopup="dialog"
-              onClick={() => setFoldersOpen(true)}
-              className={GLASS_BUTTON}
-            >
-              <FolderIcon
-                aria-hidden="true"
-                className={cn("size-5", folders.length > 0 && "fill-current")}
-              />
-            </button>
-            <Link href={`/recipes/${recipe.id}/edit`} aria-label={t("header.edit")} className={GLASS_BUTTON}>
-              <PencilIcon aria-hidden="true" className="size-5" />
-            </Link>
-          </div>
+          {headerActions(GLASS_BUTTON, "bg-card text-primary hover:bg-card")}
         </div>
       </div>
 
@@ -930,7 +991,7 @@ export function RecipeDetailApp({
               {t("header.instagramWatchNote")}
             </p>
           ) : null}
-          <header className="flex flex-col gap-3">
+          <header className="flex flex-col gap-3 [overflow-wrap:anywhere]">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {sourceUrl ? (
                 <a
@@ -983,15 +1044,18 @@ export function RecipeDetailApp({
               state={translationState}
               showOriginal={showOriginal}
               onShowOriginal={setShowOriginal}
-              onTranslate={() =>
-                translate.mutate(undefined, { onSuccess: () => setShowOriginal(false) })
-              }
+              onTranslate={() => {
+                setTranslationAsked(true);
+                translate.mutate(undefined, { onSuccess: () => setShowOriginal(false) });
+              }}
               pending={translate.isPending}
+              automatic={!translationAsked && !translate.isError}
               error={translate.error}
-              sameLanguage={translate.data?.status === "SAME_LANGUAGE"}
             />
             {classification.length + (recipe.diets ?? []).length + (recipe.tags ?? []).length > 0 ? (
-              <div className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+              // `relative` keeps the hidden "suggested" texts inside this scrolling
+              // row; without it they widen the page.
+              <div className="scrollbar-none relative -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
                 {classification.map(({ label, estimated }) => (
                   <span
                     key={label}
@@ -1035,7 +1099,7 @@ export function RecipeDetailApp({
               <div
                 role="group"
                 aria-label={t("header.folders")}
-                className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+                className="scrollbar-none relative -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
               >
                 {folders.map((folder) => (
                   <Link
@@ -1096,7 +1160,7 @@ export function RecipeDetailApp({
           {ingredients.length > 0 || steps.length > 0 ? (
             <div className="grid gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-14">
               {ingredients.length > 0 ? (
-                <div className="lg:sticky lg:top-6 lg:self-start">
+                <div className="lg:sticky lg:top-18 lg:self-start">
                   <IngredientList
                     ingredients={ingredients}
                     servings={recipe.servings}
@@ -1110,7 +1174,7 @@ export function RecipeDetailApp({
                 {steps.length > 0 ? (
                   <section className="flex flex-col gap-5" aria-labelledby="steps-title">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <h2 id="steps-title" tabIndex={-1} className="scroll-mt-5 font-heading text-2xl font-semibold tracking-tight">
+                      <h2 id="steps-title" tabIndex={-1} className={cn(BELOW_BAR, "font-heading text-2xl font-semibold tracking-tight")}>
                         {t("steps.title")}
                       </h2>
                       <button
@@ -1163,7 +1227,7 @@ export function RecipeDetailApp({
                 {text.notes ? (
                   <section className="flex flex-col gap-2 rounded-2xl bg-highlight/25 p-5">
                     <h2 className="font-heading text-xl font-semibold">{t("notes.title")}</h2>
-                    <p className="whitespace-pre-line text-[15px] leading-6">{text.notes}</p>
+                    <p className="whitespace-pre-line text-[15px] leading-6 [overflow-wrap:anywhere]">{text.notes}</p>
                   </section>
                 ) : null}
               </div>

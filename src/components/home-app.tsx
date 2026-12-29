@@ -4,12 +4,13 @@ import {
   ChevronRightIcon,
   PlusIcon,
   RotateCcwIcon,
-  SearchIcon,
+  SearchXIcon,
   SparklesIcon,
   UtensilsIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import { useMe, useRecipeLibrarySearch } from "./app-data";
 import { CaptureForm } from "./capture-form";
 import { useCaptureSheet } from "./capture-sheet";
 import { libraryHref, parseLibraryState } from "./library/library-state";
+import { SearchField } from "./library/search-field";
 import { VoiceFilterButton } from "./library/voice-filter-button";
 import { Logo } from "./logo";
 import { localToday } from "./meal-plan";
@@ -187,50 +189,119 @@ function RecipeRail({
   );
 }
 
-/** Search opens the Recipe library with the text; the microphone, with the spoken filters. */
-function SearchLauncher({ voiceFilter }: { voiceFilter: boolean }) {
+/** Home shows results from this many letters on. */
+const SEARCH_MIN_LETTERS = 2;
+const SEARCH_LIMIT = 24;
+
+/**
+ * The search text of Home, kept in the URL so Back from a Recipe returns to
+ * the same results. It changes no server data, so the URL changes without
+ * a navigation.
+ */
+function useHomeSearch() {
+  const text = useSearchParams().get("q") ?? "";
+  const setText = useCallback((next: string) => {
+    window.history.replaceState(
+      null,
+      "",
+      next.trim() ? `/?${new URLSearchParams({ q: next.trim() })}` : "/",
+    );
+  }, []);
+
+  return [text, setText] as const;
+}
+
+/**
+ * Search shows results on Home while the member types; Enter opens the
+ * Recipe library with the text, and the microphone with the spoken filters.
+ */
+function HomeSearch({
+  voiceFilter,
+  text,
+  onChange,
+}: {
+  voiceFilter: boolean;
+  text: string;
+  onChange: (text: string) => void;
+}) {
   const { t } = useTranslation("home");
   const router = useRouter();
 
   return (
-    <form
-      role="search"
-      className={cn(PAGE_X, "lg:max-w-2xl")}
-      onSubmit={(event) => {
-        event.preventDefault();
-        const text = String(new FormData(event.currentTarget).get("q") ?? "");
-        router.push(libraryHref({ text }));
-      }}
-    >
-      <div className="relative">
-        <label htmlFor="home-search" className="sr-only">
-          {t("search.label")}
-        </label>
-        <SearchIcon
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
-        />
-        <input
-          id="home-search"
-          name="q"
-          type="search"
-          enterKeyHint="search"
-          placeholder={t("search.placeholder")}
-          className={cn(
-            "h-12 w-full rounded-full border bg-card pl-12 text-base shadow-card outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40",
-            voiceFilter ? "pr-14" : "pr-4",
-          )}
-        />
-        {voiceFilter ? (
-          <div className="absolute top-1/2 right-1.5 -translate-y-1/2">
+    <div className={cn(PAGE_X, "flex lg:max-w-2xl")}>
+      <SearchField
+        label={t("search.label")}
+        placeholder={t("search.placeholder")}
+        value={text}
+        onChange={onChange}
+        onSubmit={(submitted) => router.push(libraryHref({ text: submitted }))}
+        trailing={
+          voiceFilter ? (
             <VoiceFilterButton
               state={parseLibraryState(new URLSearchParams())}
               onApply={(next) => router.push(libraryHref(next))}
             />
-          </div>
+          ) : undefined
+        }
+      />
+    </div>
+  );
+}
+
+/** The Recipes that match the search text, in place of the rails. */
+function HomeSearchResults({ text }: { text: string }) {
+  const { t } = useTranslation("library");
+  const { data, isPending, isError, isPlaceholderData, refetch } = useRecipeLibrarySearch(
+    { view: "ALL", text },
+    { limit: SEARCH_LIMIT },
+  );
+  const result = data?.recipeLibrarySearch;
+
+  return (
+    <section className="flex flex-col gap-2" aria-label={t("search.results")}>
+      <div aria-live="polite">
+        {result ? (
+          <SectionHeading
+            title={t("resultCount", { count: result.totalCount })}
+            href={result.totalCount ? libraryHref({ text }) : undefined}
+          />
         ) : null}
       </div>
-    </form>
+      <div className={PAGE_X}>
+        {isError ? (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 py-1 pr-1 pl-4">
+            <p role="alert" className="text-sm font-medium text-destructive">
+              {t("loadFailed")}
+            </p>
+            <Button variant="ghost" size="touch" onClick={() => void refetch()}>
+              <RotateCcwIcon data-icon="inline-start" aria-hidden="true" />
+              {t("actions.retry", { ns: "common" })}
+            </Button>
+          </div>
+        ) : result?.totalCount === 0 ? (
+          <EmptyPanel icon={SearchXIcon} title={t("empty.noMatchTitle")} text={t("empty.noMatchBody")} />
+        ) : (
+          <ul
+            className={cn(
+              "grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3 sm:gap-4 lg:grid-cols-5",
+              isPlaceholderData && "opacity-60",
+            )}
+          >
+            {isPending
+              ? Array.from({ length: 6 }, (_, index) => (
+                  <li key={index}>
+                    <RecipeCardSkeleton />
+                  </li>
+                ))
+              : result?.recipes.map((recipe) => (
+                  <li key={recipe.id}>
+                    <RecipeCard recipe={recipe} />
+                  </li>
+                ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -346,6 +417,7 @@ function Welcome() {
 export function HomeApp({ voiceFilter = false }: { voiceFilter?: boolean }) {
   const { t } = useTranslation("home");
   const label = useEnumLabel();
+  const [searchText, setSearchText] = useHomeSearch();
   const { data: me } = useMe();
   const { data: all, isPending } = useRecipeLibrarySearch({ view: "ALL" }, { limit: 0 });
   const { data: planned } = useRecipeLibrarySearch(
@@ -382,8 +454,10 @@ export function HomeApp({ voiceFilter = false }: { voiceFilter?: boolean }) {
         </div>
       </PageHeader>
       <main className={cn(PAGE_WIDTH, "flex flex-1 flex-col gap-5 pt-2 pb-10 lg:gap-10")}>
-        <SearchLauncher voiceFilter={voiceFilter} />
-        {isPending ? (
+        <HomeSearch voiceFilter={voiceFilter} text={searchText} onChange={setSearchText} />
+        {searchText.trim().length >= SEARCH_MIN_LETTERS ? (
+          <HomeSearchResults text={searchText.trim()} />
+        ) : isPending ? (
           // One neutral placeholder until the library size is known, so a
           // new Household does not see rails flash before the welcome.
           <RailSkeleton variant="rail" />

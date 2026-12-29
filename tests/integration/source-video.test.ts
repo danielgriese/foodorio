@@ -195,6 +195,7 @@ describe("Instagram embed: does it play in place", () => {
       warnings: [],
       method: "model-assisted",
       classified: true,
+      language: "de",
     });
 
     const result = await instagramAdapter.extract({
@@ -205,6 +206,8 @@ describe("Instagram embed: does it play in place", () => {
 
     expect(result.instagramPlayback).toBe("linkOnly");
     expect(result.video).toBeUndefined();
+    // The Recipe stores it, so a German Recipe offers no translation into German.
+    expect(result.language).toBe("de");
     expect(fetchPublic).toHaveBeenCalledTimes(1);
   });
 });

@@ -387,6 +387,7 @@ export const instagramAdapter: ExtractionAdapter = {
       warnings: hasRecipe ? [...warnings, ...assisted.warnings] : warnings,
       method: hasRecipe ? "model-assisted" : "page-metadata",
       classified: assisted.classified,
+      language: assisted.language,
       ...(hasRecipe && assisted.estimates ? { estimates: assisted.estimates } : {}),
       sourceCreator: attribution.creatorName,
       followUp,

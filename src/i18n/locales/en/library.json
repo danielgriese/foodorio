@@ -6,7 +6,8 @@
   "search": {
     "label": "Search the Recipe library",
     "placeholder": "Search recipes…",
-    "clear": "Clear search"
+    "clear": "Clear search",
+    "results": "Search results"
   },
   "sort": {
     "buttonLabel": "Sort: {{sort}}",

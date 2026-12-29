@@ -6,7 +6,8 @@
   "search": {
     "label": "Rezeptsammlung durchsuchen",
     "placeholder": "Rezepte suchen …",
-    "clear": "Suche leeren"
+    "clear": "Suche leeren",
+    "results": "Suchergebnisse"
   },
   "sort": {
     "buttonLabel": "Sortieren: {{sort}}",
