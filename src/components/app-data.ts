@@ -236,15 +236,33 @@ export function useSetMyLanguage() {
   });
 }
 
+/** How often Recipe detail asks for a translation that is still running. */
+const TRANSLATION_POLL_MS = 3_000;
+
 const recipeTranslationKey = (recipeId: number) => ["recipe-translation", recipeId] as const;
 
 /** A Recipe's translation state for the member (stored translation, action offered). */
 export function useRecipeTranslation(recipeId: number) {
+  const queryClient = useQueryClient();
+  const queryKey = recipeTranslationKey(recipeId);
+
   return useQuery({
-    queryKey: recipeTranslationKey(recipeId),
-    queryFn: async () =>
-      (await graphqlClient.request({ document: RecipeTranslationDocument, variables: { recipeId } }))
-        .recipeTranslation,
+    queryKey,
+    queryFn: async () => {
+      const wasTranslating = queryClient.getQueryData<{ translating: boolean }>(queryKey)?.translating;
+      const { recipeTranslation } = await graphqlClient.request({
+        document: RecipeTranslationDocument,
+        variables: { recipeId },
+      });
+
+      if (wasTranslating && !recipeTranslation.translating) {
+        // Lists show the translated title now.
+        void queryClient.invalidateQueries({ queryKey: RECIPE_LIBRARY_QUERY_KEY });
+      }
+
+      return recipeTranslation;
+    },
+    refetchInterval: ({ state }) => (state.data?.translating ? TRANSLATION_POLL_MS : false),
   });
 }
 

@@ -157,7 +157,7 @@
   },
   "languageSetting": {
     "title": "Language",
-    "text": "The interface shows in this language, and Recipes in another language offer a translation into it. It is your own setting; your phone's language does not change it.",
+    "text": "The interface shows in this language, and Foodorio translates Recipes in another language into it. It is your own setting; your phone's language does not change it.",
     "german": "German",
     "english": "English"
   },

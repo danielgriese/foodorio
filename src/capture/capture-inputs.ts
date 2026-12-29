@@ -18,6 +18,7 @@ import {
   type MemberPhotoUpload,
 } from "../media/media-storage";
 import type { CaptureDraft, Recipe } from "../payload-types";
+import { queueRecipeTranslations } from "../recipes/automatic-translation";
 import {
   normalizeRecipeContent,
   type PartialRecipeContent,
@@ -289,6 +290,8 @@ export async function createManualRecipe(
     if (ownsTransaction) {
       await commitTransaction(req);
     }
+
+    await queueRecipeTranslations(req, recipe);
 
     return recipe;
   } catch (error) {

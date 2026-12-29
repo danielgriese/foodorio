@@ -21,7 +21,8 @@ import {
 } from "./languages";
 
 /**
- * Recipe translation on request (issue #67).
+ * Recipe translation (issue #67). Every save starts it for every app
+ * language (`automatic-translation.ts`); a member can also ask for it.
  *
  * A Recipe keeps its original text. A translation is its own stored record
  * per Recipe and app language (collection `recipe-translations`): title,
@@ -38,6 +39,8 @@ import {
  *   the stored translation → translated, reused, sameLanguage (stores the
  *   detected Recipe language), or a typed failure: off, nothingToTranslate,
  *   failed. Never throws for a model problem.
+ * - `translateStoredRecipe(req, recipeId, language, deps)`: the same for a
+ *   trusted background run, without a member.
  * - `setMemberLanguage(req, language)`: the calling member's app language.
  *
  * Rules:
@@ -56,7 +59,9 @@ import {
  *   language. A Recipe whose language is unknown (saved before Captures
  *   stored it) gets the action; the model then detects the language, and
  *   when it already is the member's language nothing is stored but the
- *   language.
+ *   language. The same corrects a wrong stored language.
+ * - A Recipe edited during the model call stores nothing (`RecipeChanged`):
+ *   the answer belongs to the old text.
  * - Off when `isModelConfigured()` is false. Stored translations still
  *   show; no new ones are made.
  *
@@ -99,6 +104,8 @@ export type RecipeTranslationView = {
   translation: StoredTranslation | null;
   /** The Recipe's text changed since the translation was made. */
   stale: boolean;
+  /** The automatic translation of the last save is still running. */
+  translating: boolean;
 };
 
 export type TranslateOutcome =
@@ -112,7 +119,7 @@ export type TranslateOutcome =
 
 export { recipeTextHash, TRANSLATION_VERSION } from "./recipe-text-hash";
 
-function hasTranslatableText(recipe: Recipe): boolean {
+export function hasTranslatableText(recipe: Recipe): boolean {
   return (recipe.ingredients ?? []).length > 0 || (recipe.steps ?? []).length > 0;
 }
 
@@ -369,7 +376,7 @@ export function translatedRows(text: OriginalText, answer: TranslationAnswer): T
 // ---------------------------------------------------------------------------
 // Stored records
 
-const translationKey = (recipeId: number, language: AppLanguage) => `${recipeId}:${language}`;
+export const translationKey = (recipeId: number, language: AppLanguage) => `${recipeId}:${language}`;
 
 /**
  * A stored translation as the member reads it: metric hints inserted when
@@ -455,6 +462,16 @@ function isFreshTranslation(stored: Pick<RecipeTranslation, "sourceHash">, recip
   return stored.sourceHash === recipeTextHash(recipe);
 }
 
+/** After this time a run counts as lost, and the action is offered again. */
+const TRANSLATING_LIMIT_MS = 5 * 60_000;
+
+function isTranslating(recipe: Recipe): boolean {
+  return (
+    Boolean(recipe.translationQueuedAt) &&
+    Date.now() - Date.parse(recipe.translationQueuedAt!) < TRANSLATING_LIMIT_MS
+  );
+}
+
 function viewOf(
   recipe: Recipe,
   memberLanguage: AppLanguage,
@@ -463,18 +480,20 @@ function viewOf(
 ): RecipeTranslationView {
   const recipeLanguage = normalizeLanguageCode(recipe.language);
   const stale = stored ? !isFreshTranslation(stored, recipe) : false;
+  const canTranslate =
+    configured &&
+    hasTranslatableText(recipe) &&
+    recipeLanguage !== memberLanguage &&
+    (!stored || stale);
 
   return {
     recipeId: recipe.id,
     memberLanguage,
     recipeLanguage,
-    canTranslate:
-      configured &&
-      hasTranslatableText(recipe) &&
-      recipeLanguage !== memberLanguage &&
-      (!stored || stale),
+    canTranslate,
     translation: stored ? storedTranslation(stored, recipe) : null,
     stale,
+    translating: canTranslate && isTranslating(recipe),
   };
 }
 
@@ -505,12 +524,33 @@ async function storeRecipeLanguage(req: PayloadRequest, recipe: Recipe, language
   recipe.language = language;
 }
 
+/** The hash of the Recipe's text as stored now; null when it was deleted. */
+async function currentTextHash(req: PayloadRequest, recipeId: number): Promise<string | null> {
+  const recipe = await findRecipe(req, recipeId);
+  return recipe ? recipeTextHash(recipe) : null;
+}
+
+async function findRecipe(req: PayloadRequest, recipeId: number): Promise<Recipe | null> {
+  const found = await req.payload.find({
+    collection: "recipes",
+    where: { id: { equals: recipeId } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+
+  return found.docs[0] ?? null;
+}
+
 /** What one translation run did: for the member outcome and the log. */
-type TranslationRun = {
+export type TranslationRun = {
   status: "translated" | "reused" | "sameLanguage" | "off" | "nothingToTranslate" | "failed";
   error: string | null;
   /** The Recipe's language: detected in the call, else as stored. */
   from: string | null;
+  /** The stored Recipe language was wrong and is the target language now. */
+  languageCorrected: boolean;
   /** A model call was made. */
   called: boolean;
   usage: TranslationUsage;
@@ -533,6 +573,7 @@ async function translateRecipeInto(
     status,
     error: null,
     from: normalizeLanguageCode(recipe.language),
+    languageCorrected: false,
     called: false,
     usage: { inputTokens: null, outputTokens: null },
     ms: 0,
@@ -590,6 +631,15 @@ async function translateRecipeInto(
         : "Error";
   }
 
+  // An edit during the call: the answer belongs to the old text. Storing it
+  // could also replace the translation of the new text.
+  if (result !== "failed" && (await currentTextHash(req, recipe.id)) !== hash) {
+    result = "failed";
+    error = "RecipeChanged";
+    rows = null;
+    detected = null;
+  }
+
   const ms = deps.now() - started;
   const from = detected ?? normalizeLanguageCode(recipe.language);
 
@@ -618,17 +668,27 @@ async function translateRecipeInto(
     ].join(" "),
   );
 
-  const done = (status: TranslationRun["status"]) =>
-    run(status, { error: status === "failed" ? (error ?? "Error") : null, from, called: true, usage, ms });
+  const done = (status: TranslationRun["status"], languageCorrected = false) =>
+    run(status, {
+      error: status === "failed" ? (error ?? "Error") : null,
+      from,
+      languageCorrected,
+      called: true,
+      usage,
+      ms,
+    });
 
+  // The text is in the target language already. A known language was wrong
+  // then: without the correction the Recipe would ask for this again.
+  if (result === "sameLanguage") {
+    const corrected = normalizeLanguageCode(recipe.language) !== null;
+    await storeRecipeLanguage(req, recipe, target);
+    return done("sameLanguage", corrected);
+  }
   // The detected language is stored for a Recipe saved before Captures
   // stored it; a known language stays.
   if (detected && !normalizeLanguageCode(recipe.language)) {
-    await storeRecipeLanguage(req, recipe, result === "sameLanguage" ? target : detected);
-  }
-
-  if (result === "sameLanguage") {
-    return done("sameLanguage");
+    await storeRecipeLanguage(req, recipe, detected);
   }
   if (!rows) {
     return done("failed");
@@ -669,6 +729,23 @@ async function translateRecipeInto(
 }
 
 /**
+ * Translates a Recipe as it is stored now, for a trusted background run
+ * without a member. A Recipe deleted meanwhile has nothing to translate.
+ */
+export async function translateStoredRecipe(
+  req: PayloadRequest,
+  recipeId: number,
+  language: AppLanguage,
+  deps: RecipeTranslationDeps = defaultRecipeTranslationDeps(),
+): Promise<Pick<TranslationRun, "status" | "error" | "languageCorrected">> {
+  const recipe = await findRecipe(req, recipeId);
+
+  return recipe
+    ? translateRecipeInto(req, recipe, language, deps)
+    : { status: "nothingToTranslate", error: null, languageCorrected: false };
+}
+
+/**
  * Translates the Recipe into `language` (default: the member's app
  * language) and stores it, or reuses the stored, fresh translation.
  */
@@ -690,13 +767,6 @@ export async function translateRecipe(
       return { status: run.status };
     case "failed":
       return { status: "failed", error: run.error ?? "Error" };
-    case "sameLanguage":
-      if (normalizeLanguageCode(recipe.language) !== target) {
-        // The model says the text is in the target language, though the
-        // stored language says otherwise: nothing to store, no action.
-        return { status: "sameLanguage", view: { ...(await view()), canTranslate: false } };
-      }
-      return { status: "sameLanguage", view: await view() };
     default:
       return { status: run.status, view: await view() };
   }

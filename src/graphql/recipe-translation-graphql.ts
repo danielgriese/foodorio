@@ -1,6 +1,7 @@
 import type * as GraphQLModule from "graphql";
 import type { PayloadRequest } from "payload";
 
+import { APP_LANGUAGES } from "../recipes/languages";
 import {
   recipeTranslationView,
   setMemberLanguage,
@@ -28,7 +29,9 @@ function translationTypes(GraphQL: typeof GraphQLModule) {
   const appLanguage = new GraphQLEnumType({
     name: "AppLanguage",
     description: "The language a Household member reads Recipes in.",
-    values: { DE: { value: "de" }, EN: { value: "en" } },
+    values: Object.fromEntries(
+      APP_LANGUAGES.map((language) => [language.toUpperCase(), { value: language }]),
+    ),
   });
   const ingredient = new GraphQLObjectType({
     name: "RecipeTranslationIngredient",
@@ -71,6 +74,10 @@ function translationTypes(GraphQL: typeof GraphQLModule) {
       canTranslate: { type: nonNull(GraphQLBoolean) },
       translation: { type: translation },
       stale: { type: nonNull(GraphQLBoolean) },
+      translating: {
+        type: nonNull(GraphQLBoolean),
+        description: "The automatic translation of the last save is still running.",
+      },
     },
   });
   const status = new GraphQLEnumType({

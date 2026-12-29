@@ -72,8 +72,10 @@ function languageName(code: string, language: UiLanguage): string {
 }
 
 /**
- * The translation line under the Recipe title: "Translate to German", or
- * "Translated from English · Show original", or a stale note.
+ * The translation line under the Recipe title: "Translated from English ·
+ * Show original", or "Translating…" while the automatic translation runs.
+ * When that run failed: "Translate to German", with a stale note after an
+ * edit.
  */
 export function TranslationBar({
   state,
@@ -155,6 +157,15 @@ export function TranslationBar({
 
   if (!state.canTranslate) {
     return null;
+  }
+
+  if (state.translating) {
+    return (
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground" role="status">
+        <Spinner className="text-primary" />
+        {t("translation.translating")}
+      </p>
+    );
   }
 
   return (

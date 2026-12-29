@@ -13,6 +13,8 @@
  * - A recipe extraction from text: the first line is the title, lines that
  *   start with "- " are ingredients, lines that start with "1." are steps.
  * - A recipe extraction from photos: one fixed recipe.
+ * - A Recipe translation: "already in the target language", so the pages
+ *   show the original text.
  * - Any other call (estimates, Ingredient pick, …): the emptiest valid
  *   object (null, [], "", false, 0, or the first allowed value).
  *
@@ -74,7 +76,9 @@ function answer(request) {
   const output = emptyValue(schema);
   const properties = schema?.properties ?? {};
 
-  if (properties.ingredients && properties.steps) {
+  if (properties.alreadyInTargetLanguage) {
+    output.alreadyInTargetLanguage = true;
+  } else if (properties.ingredients && properties.steps) {
     const parts = (request.contents ?? []).flatMap((content) => content.parts ?? []);
     const hasPhotos = parts.some((part) => part.inlineData || part.fileData);
     const recipe = hasPhotos
